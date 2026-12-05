@@ -6,6 +6,7 @@ import { Badge } from "@/components/common/EBadge";
 import { Button } from "@/components/common/EButton";
 import { MangaGrid, MangaGridSkeleton } from "@/components/MangaGrid";
 import { SectionTitle } from "@/components/PageHeader";
+import { DragonSequenceWidget } from "@/components/DragonSequenceWidget";
 import { fetchCatalog, fetchHistory, fetchLatestUpdates } from "@/lib/api";
 import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
 import { useProfile, useSession } from "@/hooks/useAuth";
@@ -169,16 +170,9 @@ function HomePage() {
       </section>
 
 
-      <section className="home-pet-link mb-10 overflow-hidden rounded-2xl border border-orange-400/15 bg-gradient-to-r from-orange-400/[0.07] via-card to-violet-500/[0.06] p-4 transition-all duration-300 hover:border-orange-300/30 sm:p-5">
-        <Link to="/sequencia" className="group flex items-center gap-3 sm:gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-orange-400/20 bg-orange-400/10 text-orange-300"><Flame className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold">Fagulha e sua sequência</span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">Acompanhe seu dragãozinho e mantenha sua jornada de leitura.</span>
-          </span>
-          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary transition-transform group-hover:translate-x-1">Ver evolução <ArrowRight className="h-4 w-4" /></span>
-        </Link>
-      </section>
+      <div className="mx-auto mb-10 max-w-4xl">
+        <DragonSequenceWidget compact />
+      </div>
       <section className="overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-r from-violet-950/40 via-card to-fuchsia-950/30 p-5 sm:flex sm:items-center sm:justify-between sm:p-7">
         <div className="flex items-start gap-4"><span className="rounded-2xl bg-primary/10 p-3 text-primary"><WandSparkles className="h-6 w-6" /></span><div><h2 className="font-bold">Não sabe o que ler agora?</h2><p className="mt-1 text-sm text-muted-foreground">Deixe a Eternal encontrar uma história que combine com você.</p></div></div>
         <Link to="/me-surpreenda" className="mt-4 inline-block sm:mt-0"><Button className="gap-2 rounded-xl">Me surpreenda <Sparkles className="h-4 w-4" /></Button></Link>
