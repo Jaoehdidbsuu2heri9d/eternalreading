@@ -347,3 +347,89 @@ body > * {
 @media (prefers-reduced-motion: reduce) {
   .dragon-float, .dragon-wing { animation: none !important; }
 }
+
+
+/* ===== Eternal 2026 — acabamento global da nova experiência ===== */
+:root {
+  --radius: 1rem;
+  --surface: oklch(0.175 0.018 286);
+  --surface-2: oklch(0.215 0.022 288);
+  --card: oklch(0.185 0.019 287);
+  --border: oklch(0.31 0.026 290 / 52%);
+  --shadow-card: 0 16px 44px -26px oklch(0 0 0 / 92%);
+}
+
+html {
+  scrollbar-gutter: stable;
+  scrollbar-color: oklch(0.42 0.12 295 / 65%) transparent;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at 78% -12%, oklch(0.34 0.13 296 / 13%), transparent 34rem),
+    radial-gradient(ellipse at 4% 42%, oklch(0.28 0.09 270 / 8%), transparent 30rem);
+  background-attachment: fixed;
+}
+
+.eternal-app-shell {
+  isolation: isolate;
+}
+
+.eternal-sidebar {
+  background-image: linear-gradient(180deg, oklch(0.17 0.022 287 / 98%), oklch(0.135 0.018 286 / 99%));
+}
+
+.eternal-sidebar a:focus-visible,
+.eternal-sidebar button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.eternal-sidebar nav a[aria-current="page"] {
+  color: oklch(0.96 0.025 292);
+  background: linear-gradient(100deg, oklch(0.48 0.19 298 / 22%), oklch(0.38 0.12 280 / 10%));
+  box-shadow: inset 2px 0 0 oklch(0.76 0.14 296), 0 8px 24px -18px oklch(0.55 0.22 300 / 65%);
+}
+
+.eternal-app-shell header {
+  border-color: oklch(1 0 0 / 7%);
+  background: oklch(0.145 0.016 286 / 82%);
+  backdrop-filter: blur(22px) saturate(145%);
+}
+
+@media (max-width: 1279px) {
+  .eternal-app-shell main {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .eternal-app-shell main {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eternal-app-shell a,
+  .eternal-app-shell button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .eternal-sidebar nav a {
+    transition: color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  }
+
+  .eternal-sidebar nav a:hover {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
