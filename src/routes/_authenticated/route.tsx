@@ -4,6 +4,7 @@ import { Footer } from "@/components/Footer";
 import { AchievementUnlockToast } from "@/components/AchievementUnlockToast";
 import { MobileNav } from "@/components/MobileNav";
 import { Navbar } from "@/components/Navbar";
+import { DesktopSidebar } from "@/components/DesktopSidebar";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -33,12 +34,15 @@ function AuthenticatedLayout() {
   if (isReader) return <><Outlet /><AchievementUnlockToast userId={user?.id} profile={profile} /></>;
 
   return (
-    <div className="flex min-h-screen min-h-[100dvh] w-full min-w-0 flex-col overflow-x-clip">
-      <Navbar profile={profile ?? null} />
-      <main className="w-full min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] xl:pb-0">
-        <Outlet />
-      </main>
-      <Footer />
+    <div className="eternal-app-shell flex min-h-screen min-h-[100dvh] w-full min-w-0 overflow-x-clip">
+      <DesktopSidebar {...(profile ? { username: profile.username } : {})} />
+      <div className="flex min-h-screen min-h-[100dvh] min-w-0 flex-1 flex-col">
+        <Navbar profile={profile ?? null} />
+        <main className="w-full min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] xl:pb-0">
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
       <MobileNav {...(profile ? { username: profile.username } : {})} />
       <AchievementUnlockToast userId={user?.id} profile={profile} />
     </div>
