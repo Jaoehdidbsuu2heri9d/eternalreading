@@ -50,61 +50,41 @@ function HomePage() {
         .eternal-home .home-feature:after { content:""; pointer-events:none; position:absolute; inset:0; opacity:.2; background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px); background-size:48px 48px; mask-image:linear-gradient(90deg,transparent,black 75%); }
         .eternal-home .home-feature-content { position:relative; z-index:2; }\n        @media (prefers-reduced-motion: reduce) { .eternal-home .home-rise, .eternal-home .home-rise-delay, .eternal-home .home-glow { animation: none !important; } }\n      `}</style>
       <div aria-hidden className="home-glow pointer-events-none absolute left-1/3 top-0 -z-10 h-96 w-96 rounded-full bg-violet-600/20 blur-[130px]" />
-      <div className="home-rise mb-9 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-7">
-        <div>
-          <p className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.32em] text-primary"><Sparkles className="h-3.5 w-3.5" /> Eternal Reading <span className="h-px w-8 bg-primary/50" /></p>
-          <h1 className="mt-3 max-w-3xl bg-gradient-to-r from-white via-violet-100 to-violet-400 bg-clip-text text-3xl font-black tracking-[-0.055em] text-transparent sm:text-4xl lg:text-5xl">Encontre sua próxima obsessão.</h1>
-          <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground sm:text-base">Explore mundos novos, acompanhe seus favoritos e continue de onde parou.</p>
-        </div>
-        <Link to="/explorar">
-          <Button variant="outline" className="group gap-2 rounded-2xl border-primary/25 bg-white/[0.035] px-5 shadow-lg shadow-violet-950/10 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:bg-primary/10 hover:shadow-xl hover:shadow-violet-950/30">Explorar catálogo <ArrowRight className="h-4 w-4" /></Button>
-        </Link>
-      </div>
-
-      {hero ? (
-        <section className="home-feature home-rise-delay group relative isolate mb-14 min-h-[500px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#090711] shadow-[0_35px_110px_-35px_rgba(109,40,217,.58)] ring-1 ring-white/[0.07] sm:min-h-[540px] lg:min-h-[590px]">
-          {hero.banner_url || hero.cover_url ? (
-            <img src={hero.banner_url ?? hero.cover_url ?? ""} alt="" width={1600} height={900}
-              className="absolute inset-0 h-full w-full scale-[1.015] object-cover opacity-50 transition-transform duration-[1200ms] ease-out group-hover:scale-[1.065]" />
-          ) : null}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#08060e] via-[#08060e]/88 to-[#08060e]/10" />
-          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_78%_18%,rgba(139,92,246,.32),transparent_45%)]" />
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#09070e]/95 via-transparent to-black/10" />
-          <div className="relative z-[1] flex min-h-[500px] flex-col items-start justify-end gap-4 p-5 sm:min-h-[540px] sm:flex-row sm:items-center sm:justify-start sm:gap-0 sm:p-10 lg:min-h-[590px] lg:p-14">
-            {hero.cover_url ? <img src={hero.cover_url} alt={`Capa de ${hero.title}`} width={640} height={960}
-              className="home-feature-cover mb-0 h-36 w-24 shrink-0 self-start rounded-xl border border-white/20 object-cover shadow-2xl shadow-black/60 sm:mr-8 sm:h-auto sm:max-h-[390px] sm:w-60 sm:self-center sm:rounded-2xl lg:mr-12 lg:max-h-[440px] lg:w-72" /> : null}
-            <div className="home-feature-content min-w-0 max-w-2xl">
-              <div className="mb-4 flex flex-wrap items-center gap-2">
-                <Badge tone="eternal" className="gap-1"><Sparkles className="h-3 w-3" aria-hidden /> Em destaque</Badge>
-                {hero.status ? <Badge>{String(hero.status)}</Badge> : null}
-              </div>
-              <h2 className="home-title max-w-xl text-4xl leading-[1.02] text-white drop-shadow-2xl sm:text-5xl lg:text-7xl">{hero.title}</h2>
-              {hero.synopsis ? <p className="mt-4 line-clamp-3 max-w-xl text-sm leading-6 text-white/70 sm:text-base">{hero.synopsis}</p> : null}
-              <div className="mt-4 flex flex-wrap gap-2">
-                {hero.genres?.slice(0, 4).map((g) => <Badge key={g.id} className="border-white/10 bg-white/5 text-white/80">{g.name}</Badge>)}
-              </div>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link to="/obra/$slug" params={{ slug: hero.slug }}>
-                  <Button size="lg" className="gap-2 rounded-xl px-6"><BookOpen className="h-4 w-4" /> Começar a ler</Button>
-                </Link>
-                <Link to="/obra/$slug" params={{ slug: hero.slug }}>
-                  <Button size="lg" variant="outline" className="rounded-xl border-white/20 bg-white/5 text-white hover:bg-white/10">Ver detalhes</Button>
-                </Link>
-              </div>
+      <section className="home-rise relative isolate mb-12 overflow-hidden rounded-[2rem] border border-white/[0.09] bg-[#0c0914] shadow-[0_32px_100px_-42px_rgba(124,58,237,.62)]">
+        {hero?.banner_url || hero?.cover_url ? <img src={hero.banner_url ?? hero.cover_url ?? ""} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25 blur-[1px] scale-105" /> : null}
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_78%_25%,rgba(139,92,246,.28),transparent_42%),linear-gradient(105deg,#0b0912_12%,rgba(11,9,18,.94)_48%,rgba(11,9,18,.48)_100%)]" />
+        <div aria-hidden className="absolute inset-0 opacity-[0.13] [background-image:linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:42px_42px] [mask-image:linear-gradient(90deg,transparent,black)]" />
+        <div className="relative grid min-h-[480px] items-center gap-7 px-5 py-8 sm:px-9 sm:py-10 lg:min-h-[560px] lg:grid-cols-[1.05fr_.95fr] lg:gap-3 lg:px-14">
+          <div className="relative z-10 max-w-2xl">
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-400/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.22em] text-violet-200"><Sparkles className="h-3.5 w-3.5" /> Eternal Reading</span>
+              <span className="text-[11px] font-medium text-white/45">SEU UNIVERSO DE HISTÓRIAS</span>
+            </div>
+            <p className="mb-3 text-sm font-medium text-violet-200/80">Bem-vindo de volta, {profile?.display_name ?? profile?.username ?? "leitor"}.</p>
+            <h1 className="max-w-xl text-[2.65rem] font-black leading-[.98] tracking-[-.065em] text-white sm:text-6xl lg:text-[4.5rem]">Sua próxima <span className="bg-gradient-to-r from-violet-300 via-fuchsia-200 to-white bg-clip-text text-transparent">obsessão</span> começa aqui.</h1>
+            <p className="mt-5 max-w-lg text-sm leading-7 text-white/60 sm:text-base">Histórias para maratonar, mundos para explorar e novos capítulos esperando por você.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link to="/explorar"><Button size="lg" className="group gap-2 rounded-xl px-6 shadow-lg shadow-violet-950/40">Explorar catálogo <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Button></Link>
+              <Link to="/atualizacoes"><Button size="lg" variant="outline" className="rounded-xl border-white/15 bg-white/[0.04] px-5 text-white hover:bg-white/10">Ver novidades</Button></Link>
+            </div>
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/10 pt-5 text-xs text-white/45">
+              <span className="inline-flex items-center gap-2"><BookOpen className="h-4 w-4 text-violet-300" /> Continue sua jornada</span>
+              <span className="inline-flex items-center gap-2"><Flame className="h-4 w-4 text-orange-300" /> Descubra o que está em alta</span>
             </div>
           </div>
-          <div aria-hidden className="absolute bottom-0 right-0 h-1 w-1/3 bg-gradient-to-l from-primary/80 to-transparent" />
-        </section>
-      ) : featured.isLoading ? (
-        <div className="mb-10 h-[390px] animate-pulse rounded-[2rem] border border-border bg-card" />
-      ) : (
-        <section className="mb-10 rounded-[2rem] border border-border bg-gradient-to-br from-card to-violet-950/20 p-8 sm:p-12">
-          <Sparkles className="mb-4 h-7 w-7 text-primary" />
-          <h2 className="text-3xl font-black">Um universo de histórias espera por você.</h2>
-          <p className="mt-3 max-w-xl text-muted-foreground">Novas obras aparecerão aqui assim que forem publicadas no catálogo.</p>
-          <Link to="/explorar" className="mt-5 inline-block"><Button>Explorar obras</Button></Link>
-        </section>
-      )}
+          {hero ? <Link to="/obra/$slug" params={{slug:hero.slug}} className="group relative mx-auto flex w-full max-w-[390px] items-center justify-center lg:min-h-[430px]">
+            <div aria-hidden className="absolute h-[78%] w-[78%] rounded-full bg-violet-500/25 blur-[75px] transition-all duration-700 group-hover:bg-fuchsia-500/30" />
+            {hero.cover_url ? <img src={hero.cover_url} alt={`Capa de ${hero.title}`} className="relative z-[1] max-h-[360px] w-auto max-w-[68%] rounded-2xl border border-white/20 object-cover shadow-[0_30px_65px_rgba(0,0,0,.65)] transition duration-700 group-hover:-translate-y-2 group-hover:rotate-2 group-hover:scale-[1.03] sm:max-h-[410px] lg:max-h-[440px]" /> : <div className="relative z-[1] grid aspect-[2/3] max-h-[360px] w-52 place-items-center rounded-2xl border border-white/15 bg-white/5 text-violet-200"><BookOpen className="h-12 w-12" /></div>}
+            <div className="absolute bottom-2 left-1/2 z-[2] w-[min(92%,340px)] -translate-x-1/2 rounded-2xl border border-white/15 bg-[#100c19]/90 p-4 shadow-2xl backdrop-blur-xl transition duration-300 group-hover:-translate-y-2">
+              <div className="mb-2 flex items-center justify-between gap-2"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-200">Em destaque</span>{hero.status ? <span className="text-[10px] text-white/45">{String(hero.status)}</span> : null}</div>
+              <p className="line-clamp-1 text-lg font-extrabold tracking-tight text-white">{hero.title}</p>
+              <p className="mt-1 line-clamp-1 text-xs text-white/50">{hero.genres?.slice(0,3).map(g=>g.name).join(" · ") || "Uma história esperando por você"}</p>
+              <span className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-violet-200">Conhecer obra <ArrowRight className="h-3.5 w-3.5" /></span>
+            </div>
+          </Link> : featured.isLoading ? <div className="mx-auto h-72 w-52 animate-pulse rounded-2xl bg-white/10" /> : <div className="mx-auto max-w-xs rounded-3xl border border-white/10 bg-white/[0.04] p-8 text-center"><Sparkles className="mx-auto mb-3 h-8 w-8 text-violet-300" /><p className="font-bold text-white">Novas histórias em breve</p><p className="mt-2 text-sm text-white/50">Explore o catálogo para encontrar sua próxima leitura.</p></div>}
+        </div>
+        <div aria-hidden className="absolute bottom-0 left-0 h-px w-full bg-gradient-to-r from-transparent via-violet-300/60 to-transparent" />
+      </section>
 
       <section className="home-section mb-14">
         <SectionTitle><span className="inline-flex items-center gap-2"><Flame className="h-5 w-5 text-orange-400" aria-hidden /> Em alta na Eternal</span></SectionTitle>
