@@ -5,7 +5,6 @@ import { ArrowRight, BookOpen, Flame, Sparkles, WandSparkles } from "lucide-reac
 import { Badge } from "@/components/common/EBadge";
 import { Button } from "@/components/common/EButton";
 import { MangaGrid, MangaGridSkeleton } from "@/components/MangaGrid";
-import { DragonSequenceWidget } from "@/components/DragonSequenceWidget";
 import { SectionTitle } from "@/components/PageHeader";
 import { fetchCatalog, fetchHistory, fetchLatestUpdates } from "@/lib/api";
 import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
@@ -50,11 +49,11 @@ function HomePage() {
         .eternal-home .home-feature:after { content:""; pointer-events:none; position:absolute; inset:0; opacity:.2; background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px); background-size:48px 48px; mask-image:linear-gradient(90deg,transparent,black 75%); }
         .eternal-home .home-feature-content { position:relative; z-index:2; }\n        @media (prefers-reduced-motion: reduce) { .eternal-home .home-rise, .eternal-home .home-rise-delay, .eternal-home .home-glow { animation: none !important; } }\n      `}</style>
       <div aria-hidden className="home-glow pointer-events-none absolute left-1/3 top-0 -z-10 h-96 w-96 rounded-full bg-violet-600/20 blur-[130px]" />
-      <div className="home-rise mb-7 flex flex-wrap items-center justify-between gap-4">
+      <div className="home-rise mb-9 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-7">
         <div>
           <p className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.32em] text-primary"><Sparkles className="h-3.5 w-3.5" /> Eternal Reading <span className="h-px w-8 bg-primary/50" /></p>
-          <h1 className="mt-3 max-w-3xl bg-gradient-to-r from-white via-violet-100 to-violet-400 bg-clip-text text-3xl font-black tracking-[-0.045em] text-transparent sm:text-4xl lg:text-5xl">Seu próximo mundo começa aqui.</h1>
-          <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground sm:text-base">Histórias para descobrir. Capítulos para devorar. Seu universo de leitura começa aqui.</p>
+          <h1 className="mt-3 max-w-3xl bg-gradient-to-r from-white via-violet-100 to-violet-400 bg-clip-text text-3xl font-black tracking-[-0.055em] text-transparent sm:text-4xl lg:text-5xl">Encontre sua próxima obsessão.</h1>
+          <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground sm:text-base">Explore mundos novos, acompanhe seus favoritos e continue de onde parou.</p>
         </div>
         <Link to="/explorar">
           <Button variant="outline" className="group gap-2 rounded-2xl border-primary/25 bg-white/[0.035] px-5 shadow-lg shadow-violet-950/10 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:bg-primary/10 hover:shadow-xl hover:shadow-violet-950/30">Explorar catálogo <ArrowRight className="h-4 w-4" /></Button>
@@ -108,6 +107,31 @@ function HomePage() {
         </section>
       )}
 
+      <section className="home-section mb-14">
+        <SectionTitle><span className="inline-flex items-center gap-2"><Flame className="h-5 w-5 text-orange-400" aria-hidden /> Em alta na Eternal</span></SectionTitle>
+        {popular.isLoading ? <MangaGridSkeleton count={6} /> : <MangaGrid items={(popular.data ?? []).slice(0, 6)} />}
+      </section>
+
+      <section className="home-section mb-14">
+        <SectionTitle action={<Link to="/atualizacoes" className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">Ver todas <ArrowRight className="h-4 w-4" /></Link>}>
+          <span className="inline-flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" aria-hidden /> Atualizações recentes</span>
+        </SectionTitle>
+        {updates.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({length:4}).map((_,i)=><div key={i} className="h-28 animate-pulse rounded-2xl border border-border bg-card" />)}</div> :
+          latest.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{latest.map((u) => {
+            const manga = u.manga as { slug: string; title: string; cover_url: string | null; scan: { name: string } | null } | null;
+            if (!manga) return null;
+            return <Link key={u.id} to="/obra/$slug" params={{ slug: manga.slug }} className="group flex items-center gap-3 rounded-2xl border border-border bg-card/70 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg hover:shadow-violet-950/20">
+              <img src={manga.cover_url ?? ""} alt={`Capa de ${manga.title}`} loading="lazy" className="h-20 w-14 rounded-xl object-cover shadow-md transition-transform group-hover:scale-[1.03]" />
+              <div className="min-w-0"><p className="line-clamp-2 text-sm font-semibold">{manga.title}</p><p className="mt-1 text-xs text-primary">Cap. {formatChapterNumber(Number(u.number))}</p><p className="mt-1 text-xs text-muted-foreground">{formatRelativeDate(u.published_at)}</p><p className="mt-1 truncate text-[11px] text-muted-foreground">{manga.scan?.name}</p></div>
+            </Link>;
+          })}</div> : <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">Nenhuma atualização recente disponível.</p>}
+      </section>
+
+      <section className="home-section mb-14">
+        <SectionTitle action={<Link to="/explorar" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">Ver catálogo <ArrowRight className="h-4 w-4" /></Link>}>Descubra novas histórias</SectionTitle>
+        {featured.isLoading ? <MangaGridSkeleton count={6} /> : <MangaGrid items={(featured.data ?? []).slice(0, 6)} />}
+      </section>
+
       <section className="mb-10 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <div className="home-glass relative overflow-hidden rounded-3xl border border-white/[0.09] bg-card/70 p-5 shadow-xl shadow-black/10 transition-all duration-300 hover:border-primary/30 sm:p-6">
           <div aria-hidden className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-primary/10 blur-3xl" />
@@ -146,31 +170,17 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="home-section mb-14">
-        <SectionTitle action={<Link to="/atualizacoes" className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">Ver todas <ArrowRight className="h-4 w-4" /></Link>}>
-          <span className="inline-flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" aria-hidden /> Atualizações recentes</span>
-        </SectionTitle>
-        {updates.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({length:4}).map((_,i)=><div key={i} className="h-28 animate-pulse rounded-2xl border border-border bg-card" />)}</div> :
-          latest.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{latest.map((u) => {
-            const manga = u.manga as { slug: string; title: string; cover_url: string | null; scan: { name: string } | null } | null;
-            if (!manga) return null;
-            return <Link key={u.id} to="/obra/$slug" params={{ slug: manga.slug }} className="group flex items-center gap-3 rounded-2xl border border-border bg-card/70 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg hover:shadow-violet-950/20">
-              <img src={manga.cover_url ?? ""} alt={`Capa de ${manga.title}`} loading="lazy" className="h-20 w-14 rounded-xl object-cover shadow-md transition-transform group-hover:scale-[1.03]" />
-              <div className="min-w-0"><p className="line-clamp-2 text-sm font-semibold">{manga.title}</p><p className="mt-1 text-xs text-primary">Cap. {formatChapterNumber(Number(u.number))}</p><p className="mt-1 text-xs text-muted-foreground">{formatRelativeDate(u.published_at)}</p><p className="mt-1 truncate text-[11px] text-muted-foreground">{manga.scan?.name}</p></div>
-            </Link>;
-          })}</div> : <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">Nenhuma atualização recente disponível.</p>}
-      </section>
 
-      <section className="home-section mb-14">
-        <SectionTitle><span className="inline-flex items-center gap-2"><Flame className="h-5 w-5 text-orange-400" aria-hidden /> Em alta na Eternal</span></SectionTitle>
-        {popular.isLoading ? <MangaGridSkeleton count={6} /> : <MangaGrid items={(popular.data ?? []).slice(0, 6)} />}
+      <section className="home-pet-link mb-10 overflow-hidden rounded-2xl border border-orange-400/15 bg-gradient-to-r from-orange-400/[0.07] via-card to-violet-500/[0.06] p-4 transition-all duration-300 hover:border-orange-300/30 sm:p-5">
+        <Link to="/sequencia" className="group flex items-center gap-3 sm:gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-orange-400/20 bg-orange-400/10 text-orange-300"><Flame className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold">Fagulha e sua sequência</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">Acompanhe seu dragãozinho e mantenha sua jornada de leitura.</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary transition-transform group-hover:translate-x-1">Ver evolução <ArrowRight className="h-4 w-4" /></span>
+        </Link>
       </section>
-
-      <section className="home-section mb-14">
-        <SectionTitle action={<Link to="/explorar" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">Ver catálogo <ArrowRight className="h-4 w-4" /></Link>}>Descubra novas histórias</SectionTitle>
-        {featured.isLoading ? <MangaGridSkeleton count={6} /> : <MangaGrid items={(featured.data ?? []).slice(0, 6)} />}
-      </section>
-
       <section className="overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-r from-violet-950/40 via-card to-fuchsia-950/30 p-5 sm:flex sm:items-center sm:justify-between sm:p-7">
         <div className="flex items-start gap-4"><span className="rounded-2xl bg-primary/10 p-3 text-primary"><WandSparkles className="h-6 w-6" /></span><div><h2 className="font-bold">Não sabe o que ler agora?</h2><p className="mt-1 text-sm text-muted-foreground">Deixe a Eternal encontrar uma história que combine com você.</p></div></div>
         <Link to="/me-surpreenda" className="mt-4 inline-block sm:mt-0"><Button className="gap-2 rounded-xl">Me surpreenda <Sparkles className="h-4 w-4" /></Button></Link>
