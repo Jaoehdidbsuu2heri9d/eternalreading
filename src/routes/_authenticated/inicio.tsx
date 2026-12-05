@@ -60,8 +60,6 @@ function HomePage() {
         </Link>
       </div>
 
-      <DragonSequenceWidget compact />
-
       {hero ? (
         <section className="home-feature home-rise-delay group relative isolate mb-14 min-h-[500px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#090711] shadow-[0_35px_110px_-35px_rgba(109,40,217,.58)] ring-1 ring-white/[0.07] sm:min-h-[540px] lg:min-h-[590px]">
           {hero.banner_url || hero.cover_url ? (
