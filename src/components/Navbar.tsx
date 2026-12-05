@@ -34,32 +34,19 @@ export function Navbar({ profile }: { profile?: Profile | null }) {
 
   return (
     <header className="sticky top-0 z-40 w-full min-w-0 border-b border-border bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 w-full min-w-0 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:gap-4 sm:px-4">
-        <Logo to="/inicio" className="shrink-0" />
-
-        <nav className="hidden items-center gap-1 xl:flex" aria-label="Navegação principal">
-          {links.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="rounded-lg px-2 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              activeProps={{ className: "bg-secondary text-foreground" }}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
+      <div className="flex h-14 w-full min-w-0 items-center gap-2 px-3 sm:h-[68px] sm:gap-4 sm:px-6">
+        <Logo to="/inicio" className="shrink-0 xl:hidden" />
 
         <Link
           to="/me-surpreenda"
-          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-primary/30 bg-primary/10 px-2 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15 sm:gap-1.5 sm:px-3"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-primary/25 bg-primary/[0.09] px-2.5 py-2 text-sm font-semibold text-primary transition-all hover:border-primary/45 hover:bg-primary/[0.14] sm:px-3"
           aria-label="Abrir Me Surpreenda"
         >
           <Sparkles className="h-4 w-4" aria-hidden />
           <span className="hidden min-[480px]:inline">Me Surpreenda</span>
         </Link>
 
-        <form onSubmit={submitSearch} className="hidden 2xl:block" role="search">
+        <form onSubmit={submitSearch} className="hidden min-w-0 max-w-md flex-1 md:block" role="search">
           <label htmlFor="busca-topo" className="sr-only">
             Pesquisar obras
           </label>
@@ -73,12 +60,12 @@ export function Navbar({ profile }: { profile?: Profile | null }) {
               value={term}
               onChange={(e) => setTerm(e.target.value)}
               placeholder="Pesquisar..."
-              className="h-10 w-56 rounded-xl border border-border bg-surface pl-9 pr-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 w-full rounded-xl border border-white/[0.08] bg-white/[0.035] pl-9 pr-3 text-sm transition-colors placeholder:text-muted-foreground/75 hover:border-white/[0.14] focus-visible:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
         </form>
 
-        <div className={cn("flex shrink-0 items-center gap-1", "ml-auto lg:ml-0")}>
+        <div className={cn("ml-auto flex shrink-0 items-center gap-1.5")}>
           <NotificationBell {...(profile ? { userId: profile.id } : {})} />
           <UserMenu profile={profile ?? null} />
         </div>
