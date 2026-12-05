@@ -347,3 +347,53 @@ body > * {
 @media (prefers-reduced-motion: reduce) {
   .dragon-float, .dragon-wing { animation: none !important; }
 }
+
+/* ===== Eternal premium experience: ambient light, depth and motion ===== */
+@keyframes eternal-ambient-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .55; }
+  50% { transform: translate3d(3%, -4%, 0) scale(1.08); opacity: .9; }
+}
+@keyframes eternal-rise-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes eternal-shine {
+  0% { transform: translateX(-130%) skewX(-18deg); }
+  55%, 100% { transform: translateX(220%) skewX(-18deg); }
+}
+@keyframes eternal-orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.eternal-ambient { animation: eternal-ambient-drift 13s ease-in-out infinite; will-change: transform, opacity; }
+.eternal-rise-in { animation: eternal-rise-in .72s cubic-bezier(.2,.75,.25,1) both; }
+.eternal-rise-in-delay-1 { animation-delay: 90ms; }
+.eternal-rise-in-delay-2 { animation-delay: 180ms; }
+.eternal-rise-in-delay-3 { animation-delay: 270ms; }
+.eternal-glass {
+  background: linear-gradient(145deg, oklch(1 0 0 / 7%), oklch(1 0 0 / 2%));
+  border: 1px solid oklch(1 0 0 / 10%);
+  box-shadow: 0 24px 70px -38px oklch(0 0 0 / 85%), inset 0 1px 0 oklch(1 0 0 / 6%);
+  backdrop-filter: blur(22px);
+}
+.eternal-card {
+  position: relative; isolation: isolate;
+  transition: transform .35s cubic-bezier(.2,.75,.25,1), border-color .35s ease, box-shadow .35s ease;
+}
+.eternal-card:hover {
+  transform: translateY(-4px);
+  border-color: oklch(0.68 0.2 300 / 42%);
+  box-shadow: 0 22px 48px -28px oklch(0.55 0.23 300 / 48%);
+}
+.eternal-card-shine { position: relative; overflow: hidden; }
+.eternal-card-shine::after {
+  content: ""; position: absolute; inset: 0 auto 0 -45%; width: 32%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, oklch(1 0 0 / 9%), transparent);
+  transform: skewX(-18deg); opacity: 0;
+}
+.eternal-card-shine:hover::after { opacity: 1; animation: eternal-shine .85s ease; }
+.eternal-orbit { animation: eternal-orbit 32s linear infinite; }
+.eternal-text-glow { text-shadow: 0 0 34px oklch(0.62 0.22 300 / 30%); }
+.eternal-divider { height: 1px; background: linear-gradient(90deg, transparent, oklch(0.62 0.22 300 / 38%), oklch(0.7 0.16 265 / 18%), transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .eternal-ambient, .eternal-rise-in, .eternal-orbit { animation: none !important; }
+  .eternal-card, .eternal-card:hover { transition: none !important; transform: none !important; }
+  .eternal-card-shine::after { display: none !important; }
+}

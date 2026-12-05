@@ -23,7 +23,7 @@ export function MangaCard({ manga, latestChapter, className }: MangaCardProps) {
       to="/obra/$slug"
       params={{ slug: manga.slug }}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300",
+        "eternal-card eternal-card-shine group relative flex flex-col overflow-hidden rounded-2xl border border-white/[.08] bg-card/90 shadow-[0_12px_34px_-24px_rgba(0,0,0,.9)]",
         "hover:-translate-y-1 hover:border-primary/50 hover:shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
@@ -34,7 +34,7 @@ export function MangaCard({ manga, latestChapter, className }: MangaCardProps) {
             src={manga.cover_url}
             alt={`Capa de ${manga.title}`}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.075]"
           />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent" />
@@ -54,8 +54,8 @@ export function MangaCard({ manga, latestChapter, className }: MangaCardProps) {
         </div>
       </div>
 
-      <div className="space-y-1 p-3">
-        <h3 className="line-clamp-1 text-sm font-semibold text-foreground">{manga.title}</h3>
+      <div className="space-y-1 border-t border-white/[.045] bg-gradient-to-b from-white/[.025] to-transparent p-3">
+        <h3 className="line-clamp-1 text-sm font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">{manga.title}</h3>
         <p className="line-clamp-1 text-xs text-muted-foreground">
           {manga.genres?.slice(0, 2).map((g) => g.name).join(" • ") || manga.type}
         </p>
