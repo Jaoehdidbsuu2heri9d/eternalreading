@@ -1,0 +1,96 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  BookOpen, ChevronLeft, ChevronRight, Clock3, Compass, Crown,
+  Flame, Heart, Home, MessageSquare, Sparkles, Swords, Trophy,
+} from "lucide-react";
+import { Logo } from "@/components/Logo";
+
+const groups = [
+  {
+    label: "Biblioteca",
+    items: [
+      { to: "/inicio", label: "Início", Icon: Home },
+      { to: "/explorar", label: "Explorar obras", Icon: Compass },
+      { to: "/atualizacoes", label: "Atualizações", Icon: Sparkles },
+      { to: "/favoritos", label: "Favoritos", Icon: Heart },
+      { to: "/historico", label: "Histórico", Icon: Clock3 },
+    ],
+  },
+  {
+    label: "Comunidade",
+    items: [
+      { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
+      { to: "/ranking", label: "Ranking", Icon: Trophy },
+      { to: "/faccoes", label: "Facções", Icon: Swords },
+      { to: "/conquistas", label: "Conquistas", Icon: Crown },
+      { to: "/sequencia", label: "Sequência", Icon: Flame },
+    ],
+  },
+] as const;
+
+export function DesktopSidebar({ username }: { username?: string }) {
+  const [collapsed, setCollapsed] = useState(false);
+
+  return (
+    <aside
+      className={`eternal-sidebar sticky top-0 hidden h-screen shrink-0 flex-col border-r border-white/[0.07] bg-[#100e17]/95 px-3 py-5 backdrop-blur-2xl transition-[width] duration-300 xl:flex ${collapsed ? "w-[76px]" : "w-[248px]"}`}
+      aria-label="Navegação lateral"
+    >
+      <div className={`mb-8 flex items-center ${collapsed ? "justify-center" : "justify-between"}`}>
+        {collapsed ? (
+          <Link to="/inicio" aria-label="Eternal Reading" className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-500/15 text-lg font-black text-violet-200 ring-1 ring-violet-300/20">E</Link>
+        ) : <Logo to="/inicio" className="max-w-[164px]" />}
+        <button
+          type="button"
+          onClick={() => setCollapsed((value) => !value)}
+          className={`grid h-8 w-8 place-items-center rounded-xl text-white/45 transition hover:bg-white/[0.07] hover:text-white ${collapsed ? "absolute right-[-13px] top-7 z-10 border border-white/10 bg-[#191522]" : ""}`}
+          aria-label={collapsed ? "Expandir navegação" : "Recolher navegação"}
+          title={collapsed ? "Expandir navegação" : "Recolher navegação"}
+        >
+          {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto overflow-x-hidden">
+        {groups.map((group) => (
+          <section key={group.label}>
+            {!collapsed && (
+              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">{group.label}</p>
+            )}
+            <nav className="space-y-1" aria-label={group.label}>
+              {group.items.map(({ to, label, Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  title={collapsed ? label : undefined}
+                  activeOptions={{ exact: to === "/inicio" }}
+                  className={`group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-white/55 transition-all duration-200 hover:bg-white/[0.055] hover:text-white ${collapsed ? "justify-center px-0" : ""}`}
+                  activeProps={{ className: "bg-violet-500/[0.14] text-violet-100 shadow-[inset_2px_0_0_#a78bfa]" }}
+                >
+                  <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                  {!collapsed && <span className="truncate">{label}</span>}
+                  {!collapsed && to === "/inicio" && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-violet-300 opacity-0 group-[.bg-violet-500\/\[0\.14\]]:opacity-100" />}
+                </Link>
+              ))}
+            </nav>
+          </section>
+        ))}
+      </div>
+
+      <Link
+        to="/me-surpreenda"
+        title={collapsed ? "Me surpreenda" : undefined}
+        className={`mt-5 flex min-h-12 items-center gap-3 rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/15 to-fuchsia-500/[0.06] px-3 text-sm font-semibold text-violet-100 transition hover:border-violet-300/40 hover:from-violet-500/20 ${collapsed ? "justify-center px-0" : ""}`}
+      >
+        <Sparkles className="h-[18px] w-[18px] shrink-0" />
+        {!collapsed && <span>Me surpreenda</span>}
+      </Link>
+      {username && !collapsed && (
+        <Link to="/perfil/$username" params={{ username }} className="mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-white/40 transition hover:bg-white/[0.05] hover:text-white/80">
+          <BookOpen className="h-4 w-4" /> Seu espaço na Eternal
+        </Link>
+      )}
+    </aside>
+  );
+}
