@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
@@ -27,6 +27,7 @@ function ReaderPage() {
   const { obra, capitulo } = Route.useParams();
   const { user } = useSession();
   const queryClient = useQueryClient();
+  const [readingProgress, setReadingProgress] = useState(0);
   const manga = useQuery({ queryKey: ["manga", obra], queryFn: () => fetchMangaBySlug(obra) });
   const chapters = useQuery({
     queryKey: ["chapters", manga.data?.id],
@@ -92,6 +93,7 @@ function ReaderPage() {
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const pct = max > 0 ? Math.round((window.scrollY / max) * 100) : 100;
+      setReadingProgress(pct);
       const now = Date.now();
       if (now - last > 3000 || pct >= 98) {
         last = now;
@@ -132,13 +134,17 @@ function ReaderPage() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <Link to="/obra/$slug" params={{ slug: obra }} aria-label="Voltar à obra" className="rounded-lg p-1 hover:bg-secondary">
+          <Link to="/obra/$slug" params={{ slug: obra }} aria-label="Voltar à obra" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.035] transition hover:bg-white/[0.08]">
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{manga.data?.title ?? "…"}</p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{manga.data?.title ?? "…"}</p>
             <p className="text-xs text-muted-foreground">Capítulo {formatChapterNumber(capitulo)}</p>
           </div>
+          <span className="shrink-0 text-xs font-semibold tabular-nums text-violet-200">{readingProgress}%</span>
+        </div>
+        <div className="h-[2px] w-full bg-white/[0.06]" role="progressbar" aria-label="Progresso da leitura" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readingProgress}>
+          <div className="h-full bg-gradient-to-r from-violet-500 via-fuchsia-400 to-violet-300 transition-[width] duration-150" style={{ width: `${readingProgress}%` }} />
         </div>
       </header>
       <main className="mx-auto max-w-3xl">
