@@ -40,13 +40,13 @@ function HomePage() {
   const latest = (updates.data ?? []).slice(0, 4);
 
   return (
-    <div className="relative mx-auto max-w-[1440px] px-4 pb-16 pt-5 sm:px-6 sm:pt-8 lg:px-8">
-      <div aria-hidden className="pointer-events-none absolute left-1/3 top-0 -z-10 h-96 w-96 rounded-full bg-violet-700/10 blur-[120px]" />
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="relative isolate mx-auto min-h-screen max-w-[1600px] overflow-hidden px-4 pb-20 pt-6 sm:px-6 sm:pt-9 lg:px-10">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[680px] overflow-hidden"><div className="eternal-ambient absolute -left-40 -top-48 h-[520px] w-[520px] rounded-full bg-violet-700/15 blur-[120px]" /><div className="eternal-ambient absolute -right-40 top-20 h-[460px] w-[460px] rounded-full bg-fuchsia-600/10 blur-[130px]" /><div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/30 to-background" /></div>
+      <div className="eternal-rise-in mb-7 flex flex-wrap items-end justify-between gap-4 sm:mb-9">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.28em] text-primary">Eternal Reading</p>
-          <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Seu próximo mundo começa aqui.</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Histórias para descobrir. Capítulos para devorar.</p>
+          <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.24em] text-primary shadow-[0_0_30px_-12px_var(--primary)]">✦ Eternal Reading <span className="text-foreground/35">/</span> <span className="text-muted-foreground">Seu universo</span></p>
+          <h1 className="eternal-text-glow mt-2 text-3xl font-black leading-[1.08] tracking-[-.045em] sm:text-4xl lg:text-5xl">Toda história merece <span className="text-gradient-eternal">um universo.</span></h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">Seu próximo capítulo, sua próxima obsessão e novas jornadas começam aqui.</p>
         </div>
         <Link to="/explorar">
           <Button variant="outline" className="gap-2 rounded-xl">Explorar catálogo <ArrowRight className="h-4 w-4" /></Button>
@@ -56,22 +56,22 @@ function HomePage() {
       <DragonSequenceWidget compact />
 
       {hero ? (
-        <section className="group relative isolate mb-10 min-h-[390px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#100d18] shadow-2xl shadow-violet-950/20 sm:min-h-[430px]">
+        <section className="eternal-rise-in eternal-rise-in-delay-2 group relative isolate mb-10 min-h-[440px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#0c0913] shadow-[0_35px_100px_-45px_rgba(91,33,182,.65)] sm:min-h-[500px] lg:rounded-[2.4rem]">
           {hero.banner_url || hero.cover_url ? (
             <img src={hero.banner_url ?? hero.cover_url ?? ""} alt="" width={1600} height={900}
               className="absolute inset-0 h-full w-full object-cover opacity-45 transition-transform duration-700 group-hover:scale-[1.025]" />
           ) : null}
           <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#09070e] via-[#09070e]/90 to-[#09070e]/20" />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#09070e]/95 via-transparent to-black/10" />
-          <div className="relative flex min-h-[390px] items-end p-6 sm:min-h-[430px] sm:items-center sm:p-10 lg:p-14">
+          <div className="relative flex min-h-[440px] items-end p-6 sm:min-h-[500px] sm:items-center sm:p-10 lg:p-14">
             {hero.cover_url ? <img src={hero.cover_url} alt={`Capa de ${hero.title}`} width={640} height={960}
-              className="mr-9 hidden max-h-[300px] w-48 rounded-2xl border border-white/15 object-cover shadow-2xl shadow-black/50 sm:block lg:w-56" /> : null}
+              className="mr-9 hidden max-h-[330px] w-48 rounded-2xl border border-white/20 object-cover shadow-[0_28px_60px_rgba(0,0,0,.6)] transition-transform duration-700 group-hover:-rotate-1 group-hover:scale-[1.025] sm:block lg:w-56" /> : null}
             <div className="max-w-2xl">
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <Badge tone="eternal" className="gap-1"><Sparkles className="h-3 w-3" aria-hidden /> Em destaque</Badge>
                 {hero.status ? <Badge>{String(hero.status)}</Badge> : null}
               </div>
-              <h2 className="max-w-xl text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">{hero.title}</h2>
+              <h2 className="max-w-xl text-4xl font-black leading-[1.02] tracking-[-.045em] text-white sm:text-5xl lg:text-6xl">{hero.title}</h2>
               {hero.synopsis ? <p className="mt-4 line-clamp-3 max-w-xl text-sm leading-6 text-white/70 sm:text-base">{hero.synopsis}</p> : null}
               <div className="mt-4 flex flex-wrap gap-2">
                 {hero.genres?.slice(0, 4).map((g) => <Badge key={g.id} className="border-white/10 bg-white/5 text-white/80">{g.name}</Badge>)}
@@ -99,8 +99,8 @@ function HomePage() {
         </section>
       )}
 
-      <section className="mb-10 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card via-card to-violet-950/20 p-5 sm:p-6">
+      <section className="mb-12 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
+        <div className="eternal-card eternal-glass relative overflow-hidden rounded-[1.8rem] p-5 sm:p-7">
           <div aria-hidden className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-primary/10 blur-3xl" />
           <div className="relative flex items-start justify-between gap-3">
             <div>
@@ -127,7 +127,7 @@ function HomePage() {
             </ul>
           ) : <p className="relative mt-5 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">Sua próxima leitura começa no catálogo. Escolha uma obra e seu progresso ficará registrado aqui.</p>}
         </div>
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6">
+        <div className="eternal-card eternal-glass relative overflow-hidden rounded-[1.8rem] p-5 sm:p-7">
           <div aria-hidden className="absolute -bottom-10 -right-8 h-40 w-40 rounded-full bg-fuchsia-500/10 blur-3xl" />
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Nível de leitor</p>
           <p className="mt-3 text-4xl font-black text-gradient-eternal">Nv. {profile?.level ?? 1}</p>
@@ -145,7 +145,7 @@ function HomePage() {
           latest.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{latest.map((u) => {
             const manga = u.manga as { slug: string; title: string; cover_url: string | null; scan: { name: string } | null } | null;
             if (!manga) return null;
-            return <Link key={u.id} to="/obra/$slug" params={{ slug: manga.slug }} className="group flex items-center gap-3 rounded-2xl border border-border bg-card/70 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg hover:shadow-violet-950/20">
+            return <Link key={u.id} to="/obra/$slug" params={{ slug: manga.slug }} className="eternal-card eternal-card-shine group flex items-center gap-3 rounded-2xl border border-white/[.08] bg-white/[.025] p-3 backdrop-blur-lg">
               <img src={manga.cover_url ?? ""} alt={`Capa de ${manga.title}`} loading="lazy" className="h-20 w-14 rounded-xl object-cover shadow-md transition-transform group-hover:scale-[1.03]" />
               <div className="min-w-0"><p className="line-clamp-2 text-sm font-semibold">{manga.title}</p><p className="mt-1 text-xs text-primary">Cap. {formatChapterNumber(Number(u.number))}</p><p className="mt-1 text-xs text-muted-foreground">{formatRelativeDate(u.published_at)}</p><p className="mt-1 truncate text-[11px] text-muted-foreground">{manga.scan?.name}</p></div>
             </Link>;
@@ -162,7 +162,7 @@ function HomePage() {
         {featured.isLoading ? <MangaGridSkeleton count={6} /> : <MangaGrid items={(featured.data ?? []).slice(0, 6)} />}
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-r from-violet-950/40 via-card to-fuchsia-950/30 p-5 sm:flex sm:items-center sm:justify-between sm:p-7">
+      <section className="eternal-card eternal-glass relative isolate overflow-hidden rounded-[2rem] p-6 sm:flex sm:items-center sm:justify-between sm:p-9">
         <div className="flex items-start gap-4"><span className="rounded-2xl bg-primary/10 p-3 text-primary"><WandSparkles className="h-6 w-6" /></span><div><h2 className="font-bold">Não sabe o que ler agora?</h2><p className="mt-1 text-sm text-muted-foreground">Deixe a Eternal encontrar uma história que combine com você.</p></div></div>
         <Link to="/me-surpreenda" className="mt-4 inline-block sm:mt-0"><Button className="gap-2 rounded-xl">Me surpreenda <Sparkles className="h-4 w-4" /></Button></Link>
       </section>
