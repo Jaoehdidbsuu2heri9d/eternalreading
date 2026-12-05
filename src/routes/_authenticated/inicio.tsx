@@ -41,13 +41,20 @@ function HomePage() {
 
   return (
     <div className="eternal-home relative mx-auto max-w-[1440px] px-4 pb-16 pt-5 sm:px-6 sm:pt-8 lg:px-8">
-      <style>{`\n        @keyframes eternalHomeRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }\n        @keyframes eternalHomeGlow { 0%, 100% { opacity: .35; transform: scale(.96); } 50% { opacity: .7; transform: scale(1.06); } }\n        .eternal-home .home-rise { animation: eternalHomeRise .7s cubic-bezier(.2,.75,.25,1) both; }\n        .eternal-home .home-rise-delay { animation: eternalHomeRise .85s .12s cubic-bezier(.2,.75,.25,1) both; }\n        .eternal-home .home-glow { animation: eternalHomeGlow 8s ease-in-out infinite; }\n        .eternal-home .home-glass { background: linear-gradient(135deg, rgba(255,255,255,.075), rgba(255,255,255,.018)); backdrop-filter: blur(18px); }\n        @media (prefers-reduced-motion: reduce) { .eternal-home .home-rise, .eternal-home .home-rise-delay, .eternal-home .home-glow { animation: none !important; } }\n      `}</style>
+      <style>{`\n        @keyframes eternalHomeRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }\n        @keyframes eternalHomeGlow { 0%, 100% { opacity: .35; transform: scale(.96); } 50% { opacity: .7; transform: scale(1.06); } }\n        .eternal-home .home-rise { animation: eternalHomeRise .7s cubic-bezier(.2,.75,.25,1) both; }\n        .eternal-home .home-rise-delay { animation: eternalHomeRise .85s .12s cubic-bezier(.2,.75,.25,1) both; }\n        .eternal-home .home-glow { animation: eternalHomeGlow 8s ease-in-out infinite; }\n        .eternal-home .home-glass { background: linear-gradient(135deg, rgba(255,255,255,.075), rgba(255,255,255,.018)); backdrop-filter: blur(18px); }
+        .eternal-home .home-section { position:relative; padding-top:1.65rem; }
+        .eternal-home .home-section:before { content:""; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,rgba(168,85,247,.5),rgba(255,255,255,.08),transparent 88%); }
+        .eternal-home .home-title { letter-spacing:-.05em; font-weight:900; }
+        .eternal-home .home-feature-cover { filter:drop-shadow(0 28px 32px rgba(0,0,0,.55)); transition:transform .7s cubic-bezier(.2,.8,.2,1),filter .7s ease; }
+        .eternal-home .home-feature:hover .home-feature-cover { transform:translateY(-8px) rotate(1deg) scale(1.025); filter:drop-shadow(0 38px 42px rgba(0,0,0,.7)); }
+        .eternal-home .home-feature:after { content:""; pointer-events:none; position:absolute; inset:0; opacity:.2; background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px); background-size:48px 48px; mask-image:linear-gradient(90deg,transparent,black 75%); }
+        .eternal-home .home-feature-content { position:relative; z-index:2; }\n        @media (prefers-reduced-motion: reduce) { .eternal-home .home-rise, .eternal-home .home-rise-delay, .eternal-home .home-glow { animation: none !important; } }\n      `}</style>
       <div aria-hidden className="home-glow pointer-events-none absolute left-1/3 top-0 -z-10 h-96 w-96 rounded-full bg-violet-600/20 blur-[130px]" />
       <div className="home-rise mb-7 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.32em] text-primary"><Sparkles className="h-3.5 w-3.5" /> Eternal Reading <span className="h-px w-8 bg-primary/50" /></p>
           <h1 className="mt-3 max-w-3xl bg-gradient-to-r from-white via-violet-100 to-violet-400 bg-clip-text text-3xl font-black tracking-[-0.045em] text-transparent sm:text-4xl lg:text-5xl">Seu próximo mundo começa aqui.</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Histórias para descobrir. Capítulos para devorar.</p>
+          <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground sm:text-base">Histórias para descobrir. Capítulos para devorar. Seu universo de leitura começa aqui.</p>
         </div>
         <Link to="/explorar">
           <Button variant="outline" className="group gap-2 rounded-2xl border-primary/25 bg-white/[0.035] px-5 shadow-lg shadow-violet-950/10 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:bg-primary/10 hover:shadow-xl hover:shadow-violet-950/30">Explorar catálogo <ArrowRight className="h-4 w-4" /></Button>
@@ -57,22 +64,23 @@ function HomePage() {
       <DragonSequenceWidget compact />
 
       {hero ? (
-        <section className="home-rise-delay group relative isolate mb-12 min-h-[410px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#100d18] shadow-[0_30px_100px_-35px_rgba(109,40,217,.45)] ring-1 ring-white/[0.04] sm:min-h-[460px]">
+        <section className="home-feature home-rise-delay group relative isolate mb-14 min-h-[500px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#090711] shadow-[0_35px_110px_-35px_rgba(109,40,217,.58)] ring-1 ring-white/[0.07] sm:min-h-[540px] lg:min-h-[590px]">
           {hero.banner_url || hero.cover_url ? (
             <img src={hero.banner_url ?? hero.cover_url ?? ""} alt="" width={1600} height={900}
               className="absolute inset-0 h-full w-full scale-[1.015] object-cover opacity-50 transition-transform duration-[1200ms] ease-out group-hover:scale-[1.065]" />
           ) : null}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#09070e] via-[#09070e]/85 to-[#09070e]/15" />\n          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(139,92,246,.22),transparent_42%)]" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#08060e] via-[#08060e]/88 to-[#08060e]/10" />
+          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_78%_18%,rgba(139,92,246,.32),transparent_45%)]" />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#09070e]/95 via-transparent to-black/10" />
-          <div className="relative flex min-h-[390px] items-end p-6 sm:min-h-[430px] sm:items-center sm:p-10 lg:p-14">
+          <div className="relative z-[1] flex min-h-[500px] items-end p-6 sm:min-h-[540px] sm:items-center sm:p-10 lg:min-h-[590px] lg:p-14">
             {hero.cover_url ? <img src={hero.cover_url} alt={`Capa de ${hero.title}`} width={640} height={960}
-              className="mr-9 hidden max-h-[300px] w-48 rounded-2xl border border-white/15 object-cover shadow-2xl shadow-black/50 sm:block lg:w-56" /> : null}
-            <div className="max-w-2xl">
+              className="home-feature-cover mr-8 hidden max-h-[390px] w-60 rounded-2xl border border-white/20 object-cover shadow-2xl shadow-black/60 sm:block lg:mr-12 lg:max-h-[440px] lg:w-72" /> : null}
+            <div className="home-feature-content max-w-2xl">
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <Badge tone="eternal" className="gap-1"><Sparkles className="h-3 w-3" aria-hidden /> Em destaque</Badge>
                 {hero.status ? <Badge>{String(hero.status)}</Badge> : null}
               </div>
-              <h2 className="max-w-xl text-3xl font-black leading-[1.04] tracking-[-0.04em] text-white drop-shadow-2xl sm:text-4xl lg:text-6xl">{hero.title}</h2>
+              <h2 className="home-title max-w-xl text-4xl leading-[1.02] text-white drop-shadow-2xl sm:text-5xl lg:text-7xl">{hero.title}</h2>
               {hero.synopsis ? <p className="mt-4 line-clamp-3 max-w-xl text-sm leading-6 text-white/70 sm:text-base">{hero.synopsis}</p> : null}
               <div className="mt-4 flex flex-wrap gap-2">
                 {hero.genres?.slice(0, 4).map((g) => <Badge key={g.id} className="border-white/10 bg-white/5 text-white/80">{g.name}</Badge>)}
@@ -138,7 +146,7 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="mb-10">
+      <section className="home-section mb-14">
         <SectionTitle action={<Link to="/atualizacoes" className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">Ver todas <ArrowRight className="h-4 w-4" /></Link>}>
           <span className="inline-flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" aria-hidden /> Atualizações recentes</span>
         </SectionTitle>
@@ -153,12 +161,12 @@ function HomePage() {
           })}</div> : <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">Nenhuma atualização recente disponível.</p>}
       </section>
 
-      <section className="mb-10">
+      <section className="home-section mb-14">
         <SectionTitle><span className="inline-flex items-center gap-2"><Flame className="h-5 w-5 text-orange-400" aria-hidden /> Em alta na Eternal</span></SectionTitle>
         {popular.isLoading ? <MangaGridSkeleton count={6} /> : <MangaGrid items={(popular.data ?? []).slice(0, 6)} />}
       </section>
 
-      <section className="mb-10">
+      <section className="home-section mb-14">
         <SectionTitle action={<Link to="/explorar" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">Ver catálogo <ArrowRight className="h-4 w-4" /></Link>}>Descubra novas histórias</SectionTitle>
         {featured.isLoading ? <MangaGridSkeleton count={6} /> : <MangaGrid items={(featured.data ?? []).slice(0, 6)} />}
       </section>
