@@ -18,3 +18,4 @@
 - Site branding uses a shared Logo component backed by a CDN asset pointer; the favicon is a small local raster derived from the same artwork to keep branding consistent.
 - Animated media uploads share MIME normalization and use lazy-loaded Mediabunny container metadata for duration/resolution validation, avoiding dependence on browser codec decoding.
 - Invitation assistance is shared between the existing invite and signup routes via InviteCommunityCTA; keep invitation validation separate from this presentation-only link.
+- Community SELECT RLS: `profiles`, `user_achievements`, `user_factions` and `faction_season_members` restrict direct SELECT to owner/admin; cross-member views read minimal public fields via SECURITY DEFINER RPCs (`public_profile_by_username`, `public_profiles_by_ids`, `profile_faction`, `faction_roster_overview`, `faction_top_members`, `faction_season_member_counts`).
