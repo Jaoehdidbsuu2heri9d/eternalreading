@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Heart } from "lucide-react";
+import { ArrowLeft, BookOpen, Eye, Heart, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
@@ -66,46 +66,111 @@ function MangaPage() {
 
   return (
     <div className="w-full min-w-0 overflow-x-clip">
-      <div className="relative h-40 w-full overflow-hidden sm:h-72">
-        <img src={m.banner_url ?? m.cover_url ?? ""} alt="" className="h-full w-full object-cover opacity-40 blur-sm" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
-      </div>
-      <div className="mx-auto -mt-24 w-full min-w-0 max-w-5xl px-4 pb-8 sm:-mt-40 sm:pb-10">
-        <div className="relative flex min-w-0 flex-col gap-5 sm:flex-row sm:gap-6">
-          <img src={m.cover_url ?? ""} alt={`Capa de ${m.title}`} className="w-36 max-w-[52vw] shrink-0 self-center rounded-2xl shadow-2xl sm:w-56 sm:self-start" />
-          <div className="min-w-0 flex-1 space-y-3 sm:pt-24">
-            <div className="flex flex-wrap gap-2">
+      <section className="relative isolate min-h-[250px] overflow-hidden sm:min-h-[340px]">
+        {m.banner_url || m.cover_url ? (
+          <img
+            src={m.banner_url ?? m.cover_url ?? ""}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full scale-105 object-cover opacity-35 blur-[2px]"
+          />
+        ) : null}
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/35" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/15" />
+        <div className="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-violet-500/15 blur-[100px]" />
+        <div className="relative mx-auto flex min-h-[250px] max-w-6xl items-start px-4 pb-24 pt-6 sm:min-h-[340px] sm:pt-8">
+          <Link to="/explorar" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 text-xs font-semibold text-white/75 backdrop-blur-xl transition hover:border-violet-300/30 hover:bg-black/35 hover:text-white">
+            <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar ao catálogo
+          </Link>
+        </div>
+      </section>
+
+      <div className="mx-auto -mt-32 w-full min-w-0 max-w-6xl px-4 pb-10 sm:-mt-44">
+        <section className="relative grid min-w-0 gap-6 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <div className="mx-auto w-36 max-w-[52vw] sm:mx-0 sm:w-full">
+            <div className="overflow-hidden rounded-2xl border border-white/15 bg-card shadow-[0_24px_70px_-24px_rgba(0,0,0,.9)] ring-1 ring-black/20">
+              {m.cover_url ? (
+                <img src={m.cover_url} alt={`Capa de ${m.title}`} className="aspect-[2/3] w-full object-cover" />
+              ) : (
+                <div className="flex aspect-[2/3] items-center justify-center bg-gradient-to-br from-violet-500/15 to-card">
+                  <BookOpen className="h-12 w-12 text-muted-foreground/50" aria-hidden />
+                </div>
+              )}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-white/[0.07] bg-card/75 px-2 py-2.5 text-center">
+                <BookOpen className="mx-auto mb-1 h-4 w-4 text-violet-300" aria-hidden />
+                <p className="text-sm font-bold tabular-nums">{list.length}</p>
+                <p className="text-[10px] text-muted-foreground">Capítulos</p>
+              </div>
+              <div className="rounded-xl border border-white/[0.07] bg-card/75 px-2 py-2.5 text-center">
+                <Eye className="mx-auto mb-1 h-4 w-4 text-sky-300" aria-hidden />
+                <p className="text-sm font-bold tabular-nums">{formatNumber(m.views)}</p>
+                <p className="text-[10px] text-muted-foreground">Leituras</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="min-w-0 pt-1 sm:pt-16 lg:pt-20">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
               <Badge tone="primary">{TYPE_LABEL[m.type]}</Badge>
               <Badge>{STATUS_LABEL[m.status]}</Badge>
+              <span className="inline-flex items-center gap-1 rounded-full border border-violet-300/15 bg-violet-400/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-violet-200">
+                <Sparkles className="h-3 w-3" aria-hidden /> Biblioteca Eternal
+              </span>
             </div>
-            <h1 className="break-words text-2xl font-bold leading-tight sm:text-3xl">{m.title}</h1>
-            {m.alt_title && <p className="text-sm text-muted-foreground">{m.alt_title}</p>}
-            <p className="text-sm text-muted-foreground">
-              {m.author && <>Autor: {m.author} • </>}
-              {m.artist && <>Arte: {m.artist} • </>}
-              {formatNumber(m.views)} leituras
+            <h1 className="break-words text-3xl font-black leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">{m.title}</h1>
+            {m.alt_title && <p className="mt-2 break-words text-sm text-muted-foreground">{m.alt_title}</p>}
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+              {m.author && <>Autor: <span className="text-foreground/85">{m.author}</span> <span className="px-1 text-white/20">·</span> </>}
+              {m.artist && <>Arte: <span className="text-foreground/85">{m.artist}</span> <span className="px-1 text-white/20">·</span> </>}
+              {m.scan && <>Scan: <span className="text-violet-200">{m.scan.name}</span></>}
             </p>
-            {m.scan && <p className="text-sm">Scan: <span className="text-primary">{m.scan.name}</span></p>}
-            <div className="flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               {m.genres?.map((g) => <Badge key={g.id} tone="muted">{g.name}</Badge>)}
             </div>
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="mt-6 flex flex-wrap gap-3">
               {readParam && (
                 <Link to="/ler/$obra/$capitulo" params={{ obra: slug, capitulo: readParam }}>
-                  <Button><BookOpen className="h-4 w-4" />{last ? "Continuar" : "Ler agora"}</Button>
+                  <Button className="min-h-11 rounded-xl px-5 shadow-[0_10px_30px_-12px_hsl(var(--primary)/.8)]">
+                    <BookOpen className="h-4 w-4" />{last ? "Continuar leitura" : "Começar a ler"}
+                  </Button>
                 </Link>
               )}
-              <Button variant="outline" onClick={() => toggle.mutate()} disabled={toggle.isPending} aria-pressed={!!fav.data}>
+              <Button variant="outline" className="min-h-11 rounded-xl border-white/10 bg-white/[0.035] px-4" onClick={() => toggle.mutate()} disabled={toggle.isPending} aria-pressed={!!fav.data}>
                 <Heart className={fav.data ? "h-4 w-4 fill-primary text-primary" : "h-4 w-4"} />
-                {fav.data ? "Favoritado" : "Favoritar"}
+                {fav.data ? "Na sua lista" : "Adicionar aos favoritos"}
               </Button>
             </div>
           </div>
-        </div>
-        {m.synopsis && <p className="mt-6 break-words leading-7 text-muted-foreground sm:mt-8 sm:leading-relaxed">{m.synopsis}</p>}
-        <h2 className="mb-3 mt-8 text-xl font-semibold">Capítulos</h2>
-        <ChapterList chapters={list} mangaSlug={slug} />
-        <Comments mangaId={m.id} chapterId={null} {...(user ? { me: user.id } : {})} />
+        </section>
+
+        {m.synopsis && (
+          <section className="mt-9 rounded-2xl border border-white/[0.07] bg-gradient-to-br from-card/95 via-card/75 to-violet-500/[0.045] p-5 shadow-[0_18px_50px_-36px_rgba(0,0,0,.9)] sm:mt-12 sm:p-6">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="h-5 w-1 rounded-full bg-gradient-to-b from-violet-300 to-fuchsia-500" />
+              <h2 className="text-base font-bold sm:text-lg">Sobre a obra</h2>
+            </div>
+            <p className="max-w-4xl whitespace-pre-line break-words text-sm leading-7 text-muted-foreground sm:text-[15px]">{m.synopsis}</p>
+          </section>
+        )}
+
+        <section className="mt-9 sm:mt-12">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300/75">Sua próxima página</p>
+              <h2 className="text-xl font-bold sm:text-2xl">Capítulos</h2>
+              <p className="mt-1 text-xs text-muted-foreground">{list.length} capítulos disponíveis</p>
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-card/55">
+            <ChapterList chapters={list} mangaSlug={slug} />
+          </div>
+        </section>
+
+        <section className="mt-10 border-t border-white/[0.07] pt-8">
+          <Comments mangaId={m.id} chapterId={null} {...(user ? { me: user.id } : {})} />
+        </section>
       </div>
     </div>
   );
