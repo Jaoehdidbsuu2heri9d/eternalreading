@@ -69,10 +69,10 @@ function HomePage() {
           <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#08060e] via-[#08060e]/88 to-[#08060e]/10" />
           <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_78%_18%,rgba(139,92,246,.32),transparent_45%)]" />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#09070e]/95 via-transparent to-black/10" />
-          <div className="relative z-[1] flex min-h-[500px] items-end p-6 sm:min-h-[540px] sm:items-center sm:p-10 lg:min-h-[590px] lg:p-14">
+          <div className="relative z-[1] flex min-h-[500px] flex-col items-start justify-end gap-4 p-5 sm:min-h-[540px] sm:flex-row sm:items-center sm:justify-start sm:gap-0 sm:p-10 lg:min-h-[590px] lg:p-14">
             {hero.cover_url ? <img src={hero.cover_url} alt={`Capa de ${hero.title}`} width={640} height={960}
-              className="home-feature-cover mr-8 hidden max-h-[390px] w-60 rounded-2xl border border-white/20 object-cover shadow-2xl shadow-black/60 sm:block lg:mr-12 lg:max-h-[440px] lg:w-72" /> : null}
-            <div className="home-feature-content max-w-2xl">
+              className="home-feature-cover mb-0 h-36 w-24 shrink-0 self-start rounded-xl border border-white/20 object-cover shadow-2xl shadow-black/60 sm:mr-8 sm:h-auto sm:max-h-[390px] sm:w-60 sm:self-center sm:rounded-2xl lg:mr-12 lg:max-h-[440px] lg:w-72" /> : null}
+            <div className="home-feature-content min-w-0 max-w-2xl">
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <Badge tone="eternal" className="gap-1"><Sparkles className="h-3 w-3" aria-hidden /> Em destaque</Badge>
                 {hero.status ? <Badge>{String(hero.status)}</Badge> : null}
