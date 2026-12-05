@@ -16,7 +16,7 @@ const columns = [
 /** Rodapé do site. */
 export function Footer() {
   return (
-    <footer className="mt-12 w-full min-w-0 border-t border-border bg-surface/50 pb-[calc(4rem+env(safe-area-inset-bottom))] sm:mt-16 xl:pb-0">
+    <footer className="mt-14 w-full min-w-0 border-t border-white/[.07] bg-gradient-to-b from-white/[.025] to-transparent pb-[calc(4rem+env(safe-area-inset-bottom))] sm:mt-20 xl:pb-0">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
           <Logo />
@@ -50,7 +50,7 @@ export function Footer() {
           </p>
         </div>
       </div>
-      <div className="border-t border-border px-4 py-5 text-center text-xs text-muted-foreground">
+      <div className="border-t border-white/[.07] px-4 py-6 text-center text-xs text-muted-foreground">
         © {new Date().getFullYear()} Eternal. Todo o conteúdo pertence aos seus respectivos autores. <SecretDiscovery kind="hidden_area" />
       </div>
     </footer>
