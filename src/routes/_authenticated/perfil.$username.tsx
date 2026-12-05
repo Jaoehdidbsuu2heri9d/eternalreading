@@ -65,9 +65,9 @@ function ProfilePage() {
   const profile = useQuery({
     queryKey: ["profile-by-username", username],
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("*").eq("username", username).maybeSingle();
+      const { data, error } = await supabase.rpc("public_profile_by_username", { p_username: username });
       if (error) throw error;
-      return data as Profile | null;
+      return (data?.[0] ?? null) as Profile | null;
     },
   });
   const p = profile.data;
@@ -75,20 +75,20 @@ function ProfilePage() {
     queryKey: ["profile-faction", p?.id],
     enabled: !!p,
     queryFn: async () => {
-      const { data: membership, error: membershipError } = await supabase
-        .from("user_factions")
-        .select("faction_slug, contribution_points")
-        .eq("user_id", p!.id)
-        .maybeSingle();
-      if (membershipError) throw membershipError;
-      if (!membership) return null;
-      const { data: faction, error: factionError } = await supabase
-        .from("factions")
-        .select("slug, name, accent_color, emblem")
-        .eq("slug", membership.faction_slug)
-        .maybeSingle();
-      if (factionError) throw factionError;
-      return faction ? { ...membership, faction } : null;
+      const { data, error } = await supabase.rpc("profile_faction", { p_user: p!.id });
+      if (error) throw error;
+      const row = data?.[0];
+      if (!row) return null;
+      return {
+        faction_slug: row.faction_slug,
+        contribution_points: row.contribution_points,
+        faction: {
+          slug: row.faction_slug,
+          name: row.faction_name,
+          accent_color: row.accent_color,
+          emblem: row.emblem,
+        },
+      };
     },
     staleTime: 60_000,
   });

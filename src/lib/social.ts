@@ -2,12 +2,11 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export type MiniProfile = { id: string; username: string; display_name: string | null; avatar_path: string | null; avatar_url: string | null; level: number };
-const MINI = "id, username, display_name, avatar_path, avatar_url, level";
 
 async function profilesById(ids: string[]): Promise<Map<string, MiniProfile>> {
   const uniq = [...new Set(ids)];
   if (!uniq.length) return new Map();
-  const { data } = await supabase.from("profiles").select(MINI).in("id", uniq);
+  const { data } = await supabase.rpc("public_profiles_by_ids", { p_ids: uniq });
   return new Map((data ?? []).map((p) => [p.id, p as MiniProfile]));
 }
 

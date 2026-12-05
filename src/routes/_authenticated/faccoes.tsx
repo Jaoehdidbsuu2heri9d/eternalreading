@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -49,8 +49,11 @@ type FactionMembership = {
   contribution_points: number;
 };
 
-type MemberProfile = {
-  id: string;
+type FactionTopMember = {
+  user_id: string;
+  faction_slug: string;
+  contribution_points: number;
+  joined_at: string;
   username: string;
   display_name: string | null;
   avatar_url: string | null;
@@ -175,34 +178,29 @@ function FactionsPage() {
     staleTime: 5 * 60_000,
   });
 
-  const membersQuery = useQuery({
-    queryKey: ["eternal-faction-members"],
+  const overviewQuery = useQuery({
+    queryKey: ["eternal-faction-overview"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("user_factions")
-        .select("*")
-        .order("contribution_points", { ascending: false })
-        .order("joined_at", { ascending: true });
+      const { data, error } = await supabase.rpc("faction_roster_overview");
       if (error) throw error;
-      return (data ?? []) as FactionMembership[];
+      return data ?? [];
     },
     staleTime: 30_000,
   });
 
-  const profilesQuery = useQuery({
-    queryKey: ["eternal-faction-member-profiles", membersQuery.data?.map((m) => m.user_id).join(",")],
-    enabled: !!membersQuery.data?.length,
+  const myMembershipQuery = useQuery({
+    queryKey: ["eternal-my-faction", user?.id],
+    enabled: !!user?.id,
     queryFn: async () => {
-      const ids = [...new Set((membersQuery.data ?? []).map((m) => m.user_id))];
-      if (!ids.length) return [] as MemberProfile[];
       const { data, error } = await supabase
-        .from("profiles")
-        .select("id, username, display_name, avatar_url, avatar_path, level")
-        .in("id", ids);
+        .from("user_factions")
+        .select("user_id, faction_slug, joined_at, contribution_points")
+        .eq("user_id", user!.id)
+        .maybeSingle();
       if (error) throw error;
-      return (data ?? []) as MemberProfile[];
+      return (data ?? null) as FactionMembership | null;
     },
-    staleTime: 60_000,
+    staleTime: 30_000,
   });
 
   const joinMutation = useMutation({
@@ -216,8 +214,9 @@ function FactionsPage() {
     },
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["eternal-faction-members"] }),
-        queryClient.invalidateQueries({ queryKey: ["eternal-faction-member-profiles"] }),
+        queryClient.invalidateQueries({ queryKey: ["eternal-faction-overview"] }),
+        queryClient.invalidateQueries({ queryKey: ["eternal-my-faction"] }),
+        queryClient.invalidateQueries({ queryKey: ["eternal-faction-top-members"] }),
         queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] }),
         queryClient.invalidateQueries({ queryKey: ["faction-season-scores"] }),
         queryClient.invalidateQueries({ queryKey: ["faction-season-members-counts"] }),
@@ -226,38 +225,45 @@ function FactionsPage() {
   });
 
   const factions = factionsQuery.data ?? [];
-  const memberships = membersQuery.data ?? [];
-  const profiles = profilesQuery.data ?? [];
-  const profileById = useMemo(() => new Map(profiles.map((profile) => [profile.id, profile])), [profiles]);
-  const myMembership = memberships.find((membership) => membership.user_id === user?.id);
+  const overview = overviewQuery.data ?? [];
+  const myMembership = myMembershipQuery.data ?? null;
   const myFaction = factions.find((faction) => faction.slug === myMembership?.faction_slug) ?? null;
   const activeSlug = selectedSlug ?? myFaction?.slug ?? factions[0]?.slug ?? null;
   const activeFaction = factions.find((faction) => faction.slug === activeSlug) ?? null;
 
+  const topMembersQuery = useQuery({
+    queryKey: ["eternal-faction-top-members", activeSlug],
+    enabled: !!activeSlug,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("faction_top_members", { p_faction_slug: activeSlug!, p_limit: 8 });
+      if (error) throw error;
+      return (data ?? []) as FactionTopMember[];
+    },
+    staleTime: 30_000,
+  });
+
   const factionsWithStats: FactionWithStats[] = factions.map((faction) => {
-    const roster = memberships.filter((member) => member.faction_slug === faction.slug);
+    const stats = overview.find((item) => item.faction_slug === faction.slug);
     return {
       ...faction,
-      memberCount: roster.length,
-      points: roster.reduce((sum, member) => sum + member.contribution_points, 0),
+      memberCount: stats?.member_count ?? 0,
+      points: stats?.total_points ?? 0,
     };
   });
-  const selectedRoster = memberships
-    .filter((membership) => membership.faction_slug === activeFaction?.slug)
-    .slice(0, 8);
-  const loading = factionsQuery.isLoading || membersQuery.isLoading;
+  const selectedRoster = topMembersQuery.data ?? [];
+  const loading = factionsQuery.isLoading || overviewQuery.isLoading;
 
   const topTotalPoints = factionsWithStats.reduce((sum, faction) => sum + faction.points, 0);
-  const memberCount = memberships.length;
+  const memberCount = overview.reduce((sum, item) => sum + item.member_count, 0);
 
-  if (factionsQuery.isError || membersQuery.isError) {
+  if (factionsQuery.isError || overviewQuery.isError) {
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-10 pb-28 sm:px-6">
         <section role="alert" className="rounded-3xl border border-destructive/30 bg-card p-8 text-center">
           <Shield className="mx-auto h-10 w-10 text-primary" aria-hidden />
           <h1 className="mt-4 text-xl font-bold">As ordens estão reunindo seus arquivos</h1>
           <p className="mt-2 text-sm text-muted-foreground">Não foi possível carregar as facções neste momento.</p>
-          <button type="button" onClick={() => { void factionsQuery.refetch(); void membersQuery.refetch(); }}
+          <button type="button" onClick={() => { void factionsQuery.refetch(); void overviewQuery.refetch(); }}
             className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Tentar novamente</button>
         </section>
       </main>
@@ -442,15 +448,13 @@ function FactionsPage() {
                   {selectedRoster.length ? (
                     <ul className="mt-4 space-y-3">
                       {selectedRoster.map((membership, index) => {
-                        const profile = profileById.get(membership.user_id);
-                        if (!profile) return null;
                         return (
                           <li key={membership.user_id} className="flex min-w-0 items-center gap-3">
                             <span className="w-5 shrink-0 text-xs font-bold text-muted-foreground">{index + 1}</span>
-                            <UserAvatar userId={profile.id} username={profile.username} avatarPath={profile.avatar_path} avatarUrl={profile.avatar_url} size={38} />
+                            <UserAvatar userId={membership.user_id} username={membership.username} avatarPath={membership.avatar_path} avatarUrl={membership.avatar_url} size={38} />
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold">{profile.display_name || profile.username}</p>
-                              <p className="truncate text-xs text-muted-foreground">@{profile.username} · Nv. {profile.level}</p>
+                              <p className="truncate text-sm font-semibold">{membership.display_name || membership.username}</p>
+                              <p className="truncate text-xs text-muted-foreground">@{membership.username} · Nv. {membership.level}</p>
                             </div>
                             <span className="shrink-0 text-xs font-bold tabular-nums" style={{ color: activeFaction.accent_color }}>{membership.contribution_points} pts</span>
                           </li>

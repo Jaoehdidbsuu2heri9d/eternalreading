@@ -2545,6 +2545,10 @@ export type Database = {
           owners: number
         }[]
       }
+      admin_delete_cosmetic: {
+        Args: { p_cosmetic: string }
+        Returns: undefined
+      }
       admin_grant_achievement: {
         Args: { p_ach: string; p_reason: string; p_user: string }
         Returns: boolean
@@ -2746,6 +2750,35 @@ export type Database = {
           target_count: number
         }[]
       }
+      faction_roster_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          faction_slug: string
+          member_count: number
+          total_points: number
+        }[]
+      }
+      faction_season_member_counts: {
+        Args: { p_season_id: string }
+        Returns: {
+          faction_slug: string
+          member_count: number
+        }[]
+      }
+      faction_top_members: {
+        Args: { p_faction_slug: string; p_limit?: number }
+        Returns: {
+          avatar_path: string
+          avatar_url: string
+          contribution_points: number
+          display_name: string
+          faction_slug: string
+          joined_at: string
+          level: number
+          user_id: string
+          username: string
+        }[]
+      }
       frame_popularity: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2831,6 +2864,16 @@ export type Database = {
           unlocked_at: string
         }[]
       }
+      profile_faction: {
+        Args: { p_user: string }
+        Returns: {
+          accent_color: string
+          contribution_points: number
+          emblem: string
+          faction_name: string
+          faction_slug: string
+        }[]
+      }
       profile_public_stats: {
         Args: { p_user: string }
         Returns: {
@@ -2841,6 +2884,35 @@ export type Database = {
           week_chapters: number
           weekly_activity: Json
           works_read: number
+        }[]
+      }
+      public_profile_by_username: {
+        Args: { p_username: string }
+        Returns: {
+          avatar_path: string
+          avatar_url: string
+          banner_url: string
+          bio: string
+          created_at: string
+          display_name: string
+          gif_banner_equipped: boolean
+          gif_banner_path: string
+          id: string
+          level: number
+          plan: Database["public"]["Enums"]["plan_tier"]
+          username: string
+          xp: number
+        }[]
+      }
+      public_profiles_by_ids: {
+        Args: { p_ids: string[] }
+        Returns: {
+          avatar_path: string
+          avatar_url: string
+          display_name: string
+          id: string
+          level: number
+          username: string
         }[]
       }
       reader_title: {

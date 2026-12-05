@@ -164,9 +164,7 @@ export function FactionWarBoard() {
     enabled: !!season?.id,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("faction_season_members")
-        .select("user_id, faction_slug")
-        .eq("season_id", season!.id);
+        .rpc("faction_season_member_counts", { p_season_id: season!.id });
       if (error) throw error;
       return data ?? [];
     },
@@ -218,6 +216,7 @@ export function FactionWarBoard() {
   const myFactionSlug = missionRows[0]?.my_faction_slug ?? null;
   const completedHistory = (historyQuery.data ?? []).filter((item) => item.status === "completed");
   const members = membersQuery.data ?? [];
+  const totalParticipants = members.reduce((sum, item) => sum + item.member_count, 0);
 
   return (
     <section className="mb-8 space-y-5">
@@ -251,7 +250,7 @@ export function FactionWarBoard() {
         {season ? (
           <div className="relative mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><CalendarClock className="h-3.5 w-3.5" aria-hidden /> {dateInBrazil(season.start_at)} — {dateInBrazil(season.end_at)}</span>
-            <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" aria-hidden /> {members.length} participantes inscritos</span>
+            <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" aria-hidden /> {totalParticipants} participantes inscritos</span>
           </div>
         ) : null}
       </div>
@@ -277,7 +276,7 @@ export function FactionWarBoard() {
                   if (!faction) return null;
                   const Icon = iconByEmblem[faction.emblem] ?? Shield;
                   const style = colors[faction.slug] ?? colors["ordem-da-chama"]!;
-                  const count = members.filter((member) => member.faction_slug === faction.slug).length;
+                  const count = members.find((member) => member.faction_slug === faction.slug)?.member_count ?? 0;
                   const winner = !isCurrentSeason && season.winner_slug === faction.slug;
                   return (
                     <li key={score.faction_slug} className={`rounded-2xl border p-3 sm:p-4 ${style.border} ${index === 0 && isCurrentSeason ? style.bg : "bg-background/30"}`}>

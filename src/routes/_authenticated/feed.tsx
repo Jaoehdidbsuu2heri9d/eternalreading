@@ -92,8 +92,7 @@ function publicError(error: unknown) {
 async function attachAuthors(posts: FeedPost[]): Promise<FeedPost[]> {
   const ids = [...new Set(posts.map((post) => post.user_id))];
   if (!ids.length) return posts;
-  const { data, error } = await db.from("profiles")
-    .select("id,username,display_name,avatar_path,avatar_url,level").in("id", ids);
+  const { data, error } = await supabase.rpc("public_profiles_by_ids", { p_ids: ids });
   if (error) throw error;
   const authors = new Map<string, MiniProfile>((data ?? []).map((profile: MiniProfile) => [profile.id, profile] as const));
   return posts.map((post) => ({ ...post, author: authors.get(post.user_id) }));
@@ -563,7 +562,7 @@ function FeedComments({ postId, userId, onReport }: { postId: string; userId: st
       if (repliesResult.error) throw repliesResult.error;
       const replies = (repliesResult.data ?? []) as FeedComment[];
       const ids = [...new Set([...parents, ...replies].map((comment) => comment.user_id))];
-      const profilesResult = ids.length ? await db.from("profiles").select("id,username,display_name,avatar_path,avatar_url,level").in("id", ids) : { data: [], error: null };
+      const profilesResult = ids.length ? await supabase.rpc("public_profiles_by_ids", { p_ids: ids }) : { data: [], error: null };
       if (profilesResult.error) throw profilesResult.error;
       const profiles = new Map<string, MiniProfile>((profilesResult.data ?? []).map((profile: MiniProfile) => [profile.id, profile] as const));
       const addAuthor = (comment: FeedComment) => ({ ...comment, author: profiles.get(comment.user_id) });
