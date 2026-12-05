@@ -433,3 +433,26 @@ body {
     scroll-behavior: auto;
   }
 }
+
+
+.eternal-mobile-nav {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.eternal-mobile-nav a[aria-current="page"] {
+  color: oklch(0.9 0.13 296);
+}
+
+.eternal-mobile-nav a[aria-current="page"] svg {
+  filter: drop-shadow(0 0 8px oklch(0.68 0.18 296 / 45%));
+}
+
+.eternal-mobile-nav button[aria-expanded="true"] {
+  color: oklch(0.9 0.13 296);
+}
+
+.eternal-mobile-nav a:focus-visible,
+.eternal-mobile-nav button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+}
