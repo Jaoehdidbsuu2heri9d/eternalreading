@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
+import { Compass, Search, SlidersHorizontal } from "lucide-react";
 
 import { Input, Select } from "@/components/common/EInput";
 import { MangaGrid, MangaGridSkeleton } from "@/components/MangaGrid";
-import { PageHeader } from "@/components/PageHeader";
 import { fetchCatalog, fetchGenres, fetchScans } from "@/lib/api";
 import { STATUS_LABEL, TYPE_LABEL } from "@/lib/types";
 
@@ -54,18 +54,38 @@ function ExplorePage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
-      <PageHeader title="Explorar" subtitle="Encontre sua próxima leitura." />
+    <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 sm:py-9">
+      <header className="relative mb-7 overflow-hidden rounded-[1.75rem] border border-white/[0.07] bg-gradient-to-br from-violet-500/[0.13] via-card/85 to-fuchsia-500/[0.055] px-5 py-7 sm:mb-9 sm:px-8 sm:py-9">
+        <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full bg-violet-500/15 blur-[80px]" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-400/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-200">
+              <Compass className="h-3.5 w-3.5" aria-hidden /> Biblioteca Eternal
+            </div>
+            <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Explore novas histórias<span className="text-violet-300">.</span></h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Encontre seu próximo universo. Filtre por gênero, formato, status ou scan e descubra uma nova leitura.</p>
+          </div>
+          <div className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-violet-300/15 bg-violet-400/[0.08] text-violet-200 sm:flex">
+            <Search className="h-7 w-7" aria-hidden />
+          </div>
+        </div>
+      </header>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <div className="sm:col-span-2 lg:col-span-2">
+      <section className="mb-7 rounded-2xl border border-white/[0.07] bg-card/65 p-3 shadow-[0_18px_48px_-38px_rgba(0,0,0,.9)] backdrop-blur-xl sm:mb-8 sm:p-4">
+        <div className="mb-3 flex items-center gap-2 px-1">
+          <SlidersHorizontal className="h-4 w-4 text-violet-300" aria-hidden />
+          <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-foreground/80">Refinar descoberta</h2>
+        </div>
+        <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-6">
+        <div className="col-span-2 min-w-0 lg:col-span-2">
           <label htmlFor="busca" className="sr-only">
             Pesquisar por nome
           </label>
           <Input
             id="busca"
             defaultValue={search.q ?? ""}
-            placeholder="Pesquisar por nome..."
+            placeholder="Buscar por título, personagem ou obra..."
+            className="h-11 rounded-xl border-white/[0.08] bg-black/15 pl-3"
             onChange={(e) => update({ q: e.target.value || undefined })}
           />
         </div>
@@ -118,7 +138,7 @@ function ExplorePage() {
           aria-label="Scan"
           value={search.scan ?? ""}
           onChange={(e) => update({ scan: e.target.value || undefined })}
-          className="sm:col-span-2 lg:col-span-1"
+          className="col-span-2 min-w-0 sm:col-span-1 lg:col-span-1"
         >
           <option value="">Todas as scans</option>
           {(scans.data ?? []).map((s) => (
@@ -127,6 +147,17 @@ function ExplorePage() {
             </option>
           ))}
         </Select>
+        </div>
+      </section>
+
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-violet-300/75">Catálogo</p>
+          <h2 className="mt-1 text-lg font-bold sm:text-xl">Histórias para descobrir</h2>
+        </div>
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {catalog.isLoading ? "Buscando obras…" : (catalog.data ?? []).length + " obras encontradas"}
+        </p>
       </div>
 
       {catalog.isLoading ? <MangaGridSkeleton /> : <MangaGrid items={catalog.data ?? []} />}
