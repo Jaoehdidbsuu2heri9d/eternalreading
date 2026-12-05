@@ -33,7 +33,7 @@ export function Navbar({ profile }: { profile?: Profile | null }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full min-w-0 border-b border-border bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 w-full min-w-0 border-b border-white/[.07] bg-background/75 shadow-[0_10px_35px_-28px_rgba(0,0,0,.9)] backdrop-blur-2xl">
       <div className="mx-auto flex h-14 w-full min-w-0 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:gap-4 sm:px-4">
         <Logo to="/inicio" className="shrink-0" />
 
@@ -42,8 +42,8 @@ export function Navbar({ profile }: { profile?: Profile | null }) {
             <Link
               key={l.to}
               to={l.to}
-              className="rounded-lg px-2 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              activeProps={{ className: "bg-secondary text-foreground" }}
+              className="rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-all duration-200 hover:bg-white/[.06] hover:text-foreground"
+              activeProps={{ className: "rounded-xl bg-primary/12 px-2.5 py-2 text-[13px] font-semibold text-primary shadow-[inset_0_0_0_1px_oklch(0.58_0.235_300_/_18%)]" }}
             >
               {l.label}
             </Link>
@@ -73,7 +73,7 @@ export function Navbar({ profile }: { profile?: Profile | null }) {
               value={term}
               onChange={(e) => setTerm(e.target.value)}
               placeholder="Pesquisar..."
-              className="h-10 w-56 rounded-xl border border-border bg-surface pl-9 pr-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 w-56 rounded-xl border border-white/10 bg-white/[.04] pl-9 pr-3 text-sm placeholder:text-muted-foreground transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:bg-white/[.07]"
             />
           </div>
         </form>
