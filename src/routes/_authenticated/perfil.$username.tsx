@@ -251,8 +251,8 @@ function ProfilePage() {
   };
 
   return (
-    <div style={bgItem ? { background: cosmeticBackground(bgItem.preview, bgMedia) } : undefined} className={`min-h-full ${animClass(bgItem?.animation)}`}>
-      <div className="relative h-44 overflow-hidden sm:h-60">
+    <div style={bgItem ? { background: cosmeticBackground(bgItem.preview, bgMedia) } : undefined} className={`min-h-full min-w-0 overflow-x-clip ${animClass(bgItem?.animation)}`}>
+      <div className="relative h-48 overflow-hidden sm:h-64">
         {gifUrl ? (
           customIsVideo ? <BannerVideo src={gifUrl} /> : <img src={gifUrl} alt="" className="h-full w-full object-cover" />
         ) : bannerItem ? (
@@ -266,7 +266,7 @@ function ProfilePage() {
       </div>
       <div className="mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
         <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined}>
-          <div className="relative overflow-hidden rounded-[13px] bg-background/90 p-4 sm:p-6">
+          <div className="relative overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7">
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
             <div className="relative flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
               <div className="relative shrink-0 self-start">
@@ -389,7 +389,7 @@ function ProfilePage() {
           {statCards.map((item) => {
             const Icon = item.icon;
             return (
-              <article key={item.label} className="group relative min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card/75 p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 sm:p-4">
+              <article key={item.label} className="group relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-br from-card/95 to-card/55 p-3.5 shadow-[0_12px_32px_-26px_rgba(0,0,0,.9)] transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/10 sm:p-4">
                 <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${item.wash} ${item.tone}`}>
                   <Icon className="h-4 w-4" aria-hidden />
                 </span>
@@ -400,7 +400,7 @@ function ProfilePage() {
           })}
         </section>
 
-        <section className="surface-panel mt-4 rounded-3xl p-4 sm:p-5">
+        <section className="surface-panel mt-4 rounded-3xl border-white/[0.07] bg-gradient-to-br from-card/85 to-card/50 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><CalendarDays className="h-5 w-5" aria-hidden /></span>
