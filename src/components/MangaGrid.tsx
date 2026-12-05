@@ -14,15 +14,16 @@ export function MangaGrid({
 }) {
   if (items.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-        {empty}
-      </p>
+      <div className="rounded-2xl border border-dashed border-border/80 bg-card/35 px-6 py-12 text-center">
+        <p className="text-sm font-medium text-foreground">{empty}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Tente ajustar os filtros ou explorar outras categorias.</p>
+      </div>
     );
   }
   return (
     <div
       className={cn(
-        "grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-5 xl:grid-cols-6",
+        "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 xl:grid-cols-6 2xl:gap-5",
         className,
       )}
     >
@@ -36,13 +37,14 @@ export function MangaGrid({
 /** Esqueleto de carregamento com o mesmo formato da grade. */
 export function MangaGridSkeleton({ count = 12 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-5 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 xl:grid-cols-6">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div key={i} className="overflow-hidden rounded-[1.15rem] border border-border/80 bg-card">
           <div className="aspect-[2/3] animate-pulse bg-surface-2" />
-          <div className="space-y-2 p-3">
-            <div className="h-3 w-3/4 animate-pulse rounded bg-surface-2" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-surface-2" />
+          <div className="space-y-2.5 p-3">
+            <div className="h-3 w-4/5 animate-pulse rounded-full bg-surface-2" />
+            <div className="h-2.5 w-1/2 animate-pulse rounded-full bg-surface-2" />
+            <div className="h-2 w-2/3 animate-pulse rounded-full bg-surface-2" />
           </div>
         </div>
       ))}
