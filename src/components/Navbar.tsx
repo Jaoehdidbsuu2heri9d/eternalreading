@@ -6,21 +6,8 @@ import { Logo } from "@/components/Logo";
 import { UserMenu } from "@/components/UserMenu";
 import { NotificationBell } from "@/components/NotificationBell";
 import type { Profile } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
-const links = [
-  { to: "/inicio", label: "Início" },
-  { to: "/feed", label: "Eternal Feed" },
-  { to: "/explorar", label: "Explorar" },
-  { to: "/atualizacoes", label: "Atualizações" },
-  { to: "/ranking", label: "Ranking" },
-  { to: "/faccoes", label: "Facções" },
-  { to: "/favoritos", label: "Favoritos" },
-  { to: "/historico", label: "Histórico" },
-  { to: "/scans", label: "Scans" },
-  { to: "/conquistas", label: "Conquistas" },
-  { to: "/hall-da-fama", label: "Hall da Fama" },
-] as const;
+
 
 /** Barra de navegação superior (desktop e tablet). */
 export function Navbar({ profile }: { profile?: Profile | null }) {
@@ -65,7 +52,7 @@ export function Navbar({ profile }: { profile?: Profile | null }) {
           </div>
         </form>
 
-        <div className={cn("ml-auto flex shrink-0 items-center gap-1.5")}>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <NotificationBell {...(profile ? { userId: profile.id } : {})} />
           <UserMenu profile={profile ?? null} />
         </div>
