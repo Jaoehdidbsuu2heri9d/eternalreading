@@ -52,13 +52,13 @@ export function DesktopSidebar({ username }: { username?: string }) {
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto overflow-x-hidden">
+      <nav aria-label="Navegação principal" className="min-h-0 flex-1 space-y-7 overflow-y-auto overflow-x-hidden">
         {groups.map((group) => (
           <section key={group.label}>
             {!collapsed && (
               <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">{group.label}</p>
             )}
-            <nav className="space-y-1" aria-label={group.label}>
+            <div className="space-y-1">
               {group.items.map(({ to, label, Icon }) => (
                 <Link
                   key={to}
@@ -72,10 +72,10 @@ export function DesktopSidebar({ username }: { username?: string }) {
                   {!collapsed && <span className="truncate">{label}</span>}
                 </Link>
               ))}
-            </nav>
+            </div>
           </section>
         ))}
-      </div>
+      </nav>
 
       <Link
         to="/me-surpreenda"
