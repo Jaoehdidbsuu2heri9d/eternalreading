@@ -26,7 +26,7 @@ const secondary = [
 export function MobileNav({ username }: { username?: string }) {
   const [more, setMore] = useState(false);
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 w-full border-t border-border bg-background/98 shadow-[0_-8px_28px_rgba(0,0,0,0.3)] backdrop-blur-xl xl:hidden" aria-label="Navegação inferior">
+    <nav className="fixed inset-x-0 bottom-0 z-50 w-full border-t border-white/[.09] bg-background/82 shadow-[0_-16px_44px_-24px_rgba(0,0,0,.85)] backdrop-blur-2xl xl:hidden" aria-label="Navegação inferior">
       {more && (
         <div id="mobile-more" className="eternal-glass absolute inset-x-3 bottom-full mb-3 max-h-[70dvh] overflow-y-auto rounded-3xl p-4 shadow-2xl" aria-label="Mais páginas">
           <div className="mx-auto mb-3 flex max-w-lg items-center justify-between">
