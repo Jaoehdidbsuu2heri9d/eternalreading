@@ -38,7 +38,7 @@ export async function fetchTitles(): Promise<ReaderTitle[]> {
 }
 
 export function useTitles() {
-  return useQuery({ queryKey: ["reader-titles"], queryFn: fetchTitles, staleTime: 5 * 60_000 });
+  return useQuery({ queryKey: ["reader-titles", "aura-v2"], queryFn: fetchTitles, staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: true });
 }
 
 /** Título correspondente a um nível (maior level_min <= nível). */
