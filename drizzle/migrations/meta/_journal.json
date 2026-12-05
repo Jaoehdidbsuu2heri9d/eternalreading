@@ -267,6 +267,13 @@
       "when": 1796484669199,
       "tag": "0037_tighten_community_select_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796492400000,
+      "tag": "0038_reader_aura_titles",
+      "breakpoints": true
     }
   ]
 }
