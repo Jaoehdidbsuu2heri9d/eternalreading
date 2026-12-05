@@ -70,7 +70,6 @@ export function DesktopSidebar({ username }: { username?: string }) {
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
                   {!collapsed && <span className="truncate">{label}</span>}
-                  {!collapsed && to === "/inicio" && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-violet-300 opacity-0 group-[.bg-violet-500\/\[0\.14\]]:opacity-100" />}
                 </Link>
               ))}
             </nav>
