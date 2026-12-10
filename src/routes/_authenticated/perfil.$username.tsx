@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowUpRight, BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, Share2, Shield, Sparkles, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/common/EBadge";
+import { AccountRankEmblem } from "@/components/AccountRankEmblem";
 import { MangaGrid } from "@/components/MangaGrid";
 import { UserAvatar } from "@/components/UserAvatar";
 import { FollowPanel } from "@/components/social/FollowPanel";
@@ -12,6 +13,7 @@ import { fetchFavorites } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { useEquipped, useSignedUrl } from "@/lib/media";
 import { levelProgress, PLAN_LABEL, type Profile } from "@/lib/types";
+import { ACCOUNT_RANKS, getAccountRank, getAccountRankProgress } from "@/lib/account-ranks";
 import { nextTitle, useTitles } from "@/lib/titles";
 import { useSession } from "@/hooks/useAuth";
 import { animClass, useVisibleAnim } from "@/lib/cosmetics";
@@ -203,6 +205,8 @@ function ProfilePage() {
   if (profile.isLoading) return <div className="p-8 text-muted-foreground">Carregando…</div>;
   if (!p) return <div className="p-8">Perfil não encontrado.</div>;
   const lv = levelProgress(p.xp, p.level);
+  const accountRank = getAccountRank(p.level);
+  const accountRankProgress = getAccountRankProgress(p.xp, p.level);
   const nextT = nextTitle(titlesQ.data, p.level);
   const bannerItem = equipped?.["banner"];
   const bgItem = equipped?.["background"];
@@ -270,10 +274,7 @@ function ProfilePage() {
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
             <div className="relative flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
               <div className="relative shrink-0 self-start">
-                <UserAvatar userId={p.id} username={p.username} avatarPath={p.avatar_path} avatarUrl={p.avatar_url} size={120} className="border-4 border-background shadow-xl ring-2 ring-primary/25" />
-                <span className="absolute -bottom-1 -right-1 flex h-8 min-w-8 items-center justify-center rounded-full border-2 border-background bg-background px-1.5 text-xs font-black text-primary shadow-lg">
-                  {p.level}
-                </span>
+                <UserAvatar userId={p.id} username={p.username} avatarPath={p.avatar_path} avatarUrl={p.avatar_url} size={120} className="border-4 border-background shadow-xl ring-2 ring-primary/25" badge={<AccountRankEmblem rank={accountRank} size="xs" />} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-primary">
@@ -281,7 +282,8 @@ function ProfilePage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">{p.display_name ?? p.username}</h1>
-                  {badge && <Badge tone="primary">{badge}</Badge>}
+                  <AccountRankEmblem rank={accountRank} size="sm" showLabel />
+                  {badge && <Badge tone="primary">{badge}</Badge>
                   {betaTesterBadgeQ.data ? (
                     <span title="Assinatura real confirmada durante a beta antes do lançamento oficial" className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/30 bg-violet-400/10 px-2.5 py-1 text-xs font-extrabold tracking-wide text-violet-200 shadow-[0_0_18px_rgba(167,139,250,0.12)]">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden /> Testador Beta
@@ -353,25 +355,52 @@ function ProfilePage() {
             <p className="mt-3 text-[11px] text-muted-foreground">Os cosméticos ficam na coleção para você equipar em Personalizar; o legado da temporada permanece registrado no perfil.</p>
           </section>
         ) : null}
-        <section className="surface-panel relative mt-6 overflow-hidden rounded-3xl border border-primary/15 bg-gradient-to-br from-violet-500/10 via-card to-fuchsia-500/5 p-4 sm:p-5">
-          <div aria-hidden className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-violet-500/10 blur-3xl" />
-          <div className="relative mb-3 flex items-center justify-between gap-3">
+        <section
+          className="surface-panel relative mt-6 overflow-hidden rounded-3xl border p-4 sm:p-5"
+          style={{ borderColor: `${accountRank.color}55` }}
+        >
+          <div aria-hidden className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full blur-3xl" style={{ backgroundColor: `${accountRank.color}24` }} />
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Trophy className="h-5 w-5" aria-hidden /></span>
+              <AccountRankEmblem rank={accountRank} size="md" />
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Progressão do leitor</p>
-                <p className="text-lg font-black">Nível {p.level}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Classe da conta</p>
+                <p className="text-xl font-black tracking-tight" style={{ color: accountRank.color }}>{accountRank.name}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Nível {p.level} · {p.xp.toLocaleString("pt-BR")} XP</p>
               </div>
             </div>
-            <span className="shrink-0 rounded-xl border border-border bg-background/60 px-3 py-2 text-xs font-bold tabular-nums">{lv.pct}%</span>
+            <span className="shrink-0 rounded-xl border border-border bg-background/60 px-3 py-2 text-xs font-bold tabular-nums">{Math.round(lv.pct)}% do nível</span>
           </div>
-          <div className="relative h-3 overflow-hidden rounded-full bg-secondary/80">
-            <div className="gradient-eternal h-full rounded-full transition-[width] duration-700" style={{ width: `${lv.pct}%` }} />
+
+          <div className="relative mt-4 h-3 overflow-hidden rounded-full bg-secondary/80">
+            <div
+              className="h-full rounded-full transition-[width] duration-700"
+              style={{
+                width: `${lv.pct}%`,
+                background: `linear-gradient(90deg, ${accountRank.color}, ${accountRankProgress.nextRank?.color ?? accountRank.color})`,
+              }}
+            />
           </div>
           <div className="relative mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold tabular-nums">{p.xp.toLocaleString("pt-BR")} XP acumulados</span>
-            <span className="text-muted-foreground">{Math.max(0, lv.next - p.xp).toLocaleString("pt-BR")} XP para o próximo nível</span>
+            <span className="font-semibold tabular-nums">{Math.max(0, lv.next - p.xp).toLocaleString("pt-BR")} XP para o próximo nível</span>
+            <span className="text-muted-foreground">{accountRankProgress.nextRank ? `Próxima classe: ${accountRankProgress.nextRank.name}` : "Classe máxima alcançada"}</span>
           </div>
+
+          <div className="relative mt-4 rounded-xl border border-border/70 bg-background/35 p-3">
+            <div className="mb-2 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              <span>Ascensão de classe</span>
+              <span style={{ color: accountRank.color }}>{Math.round(accountRankProgress.progress)}%</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-secondary/80">
+              <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${accountRankProgress.progress}%`, backgroundColor: accountRank.color }} />
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              {accountRankProgress.nextRank
+                ? `Faltam ${accountRankProgress.xpToNext.toLocaleString("pt-BR")} XP para alcançar ${accountRankProgress.nextRank.name}.`
+                : "Você alcançou a classe Deus. Seu nome está no topo da ascensão da Eternal."}
+            </p>
+          </div>
+
           <div className="relative mt-3 flex items-start gap-2 rounded-xl border border-border/70 bg-background/35 p-3">
             <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
             {nextT ? (
@@ -382,6 +411,42 @@ function ProfilePage() {
             ) : (
               <p className="text-xs text-muted-foreground">Título máximo alcançado. Seu progresso continua registrado.</p>
             )}
+          </div>
+        </section>
+
+        <section className="mt-4 rounded-3xl border border-border/80 bg-gradient-to-br from-card via-card to-background p-4 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Evolução</p>
+              <h2 className="mt-1 text-lg font-black sm:text-xl">Escada de autoridade</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Cada classe possui seu próprio brasão. Sua jornada vai do Bronze até Deus.</p>
+            </div>
+            <span className="rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-wider" style={{ borderColor: `${accountRank.color}66`, color: accountRank.color }}>
+              Classe atual · {accountRank.name}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {ACCOUNT_RANKS.map((rank) => {
+              const unlocked = p.level >= rank.levelMin;
+              const current = accountRank.key === rank.key;
+              return (
+                <article
+                  key={rank.key}
+                  aria-current={current ? "step" : undefined}
+                  className={`relative flex min-w-0 items-center gap-2 overflow-hidden rounded-2xl border p-2.5 transition duration-300 sm:gap-3 sm:p-3 ${current ? "bg-primary/[0.07] shadow-lg" : unlocked ? "bg-background/55 hover:bg-background/80" : "bg-background/25 opacity-65"}`}
+                  style={{ borderColor: current ? `${rank.color}99` : unlocked ? `${rank.color}35` : "hsl(var(--border))", boxShadow: current ? `0 0 24px ${rank.color}18` : undefined }}
+                >
+                  <AccountRankEmblem rank={rank} size="sm" muted={!unlocked} />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-black sm:text-sm" style={{ color: unlocked ? rank.color : undefined }}>{rank.name}</p>
+                    <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">Nível {rank.levelMin}+</p>
+                    <p className={`mt-1 text-[9px] font-bold uppercase tracking-wide ${current ? "text-primary" : unlocked ? "text-emerald-300" : "text-muted-foreground"}`}>
+                      {current ? "Sua classe" : unlocked ? "Conquistada" : "Bloqueada"}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
 
