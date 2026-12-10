@@ -288,6 +288,13 @@
       "when": 1796922000000,
       "tag": "0040_faction_gamification",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796924929980,
+      "tag": "0041_event_theme_global_identity",
+      "breakpoints": true
     }
   ]
 }
