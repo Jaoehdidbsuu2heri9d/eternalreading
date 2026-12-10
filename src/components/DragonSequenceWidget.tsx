@@ -491,7 +491,7 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
       ) : null}
 
       {/* Tail behind the body */}
-      <path d="M202 198 C245 218 267 198 255 174 C250 164 238 166 236 177 C245 180 244 190 232 191 C221 192 211 183 204 176"
+      <path className="dragon-tail" d="M202 198 C245 218 267 198 255 174 C250 164 238 166 236 177 C245 180 244 190 232 191 C221 192 211 183 204 176"
         fill="none" stroke={colors.deep} strokeWidth="19" strokeLinecap="round" />
       <path d="M250 171 L270 159 L265 184Z" fill={body} stroke={colors.deep} strokeWidth="3" strokeLinejoin="round" />
 
@@ -509,13 +509,13 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
       <path d="M113 225l7 5 7-5 M181 225l7 5 7-5" fill="none" stroke={colors.light} strokeWidth="3" strokeLinecap="round" />
 
       {/* Body and belly */}
-      <ellipse cx="160" cy="183" rx="65" ry="65" fill={bodyGradient} stroke={colors.deep} strokeWidth="4" />
+      <ellipse className="dragon-body" cx="160" cy="183" rx="65" ry="65" fill={bodyGradient} stroke={colors.deep} strokeWidth="4" />
       <ellipse cx="160" cy="195" rx="38" ry="43" fill={bellyGradient} />
       <path d="M137 174 Q160 165 183 174 M129 190 Q160 181 191 190 M130 207 Q160 199 190 207 M139 222 Q160 216 181 222"
         fill="none" stroke={colors.deep} strokeOpacity=".20" strokeWidth="3" strokeLinecap="round" />
 
       {/* Head silhouette, cheek tufts and horns */}
-      <path d="M111 91 C103 64 119 37 148 30 C179 22 207 43 211 72 C224 88 218 119 198 132 C178 146 137 139 119 120Z"
+      <path className="dragon-head" d="M111 91 C103 64 119 37 148 30 C179 22 207 43 211 72 C224 88 218 119 198 132 C178 146 137 139 119 120Z"
         fill={bodyGradient} stroke={colors.deep} strokeWidth="4" />
       <path d="M119 54 L106 25 Q130 29 140 47 M187 45 L207 21 Q214 43 202 61"
         fill={"url(#" + svgId + "-horn)"} stroke={colors.deep} strokeWidth="3" strokeLinejoin="round" />
@@ -556,7 +556,7 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
         fill="none" stroke={colors.deep} strokeWidth="3.5" strokeLinecap="round" />
 
       {/* Tiny chest flame */}
-      <path d="M160 150 C143 169 154 181 160 181 C176 178 178 163 165 151 C166 160 159 161 160 150Z"
+      <path className="dragon-heartflame" d="M160 150 C143 169 154 181 160 181 C176 178 178 163 165 151 C166 160 159 161 160 150Z"
         fill="#fb923c" stroke="#c2410c" strokeWidth="2" />
       <path d="M160 163 C154 171 158 176 161 176 C167 172 165 167 160 163Z" fill="#fef3c7" />
 
