@@ -100,7 +100,7 @@ export function GlobalEventTheme({ children }: { children: ReactNode }) {
   useEffect(() => {
     const rootElement = document.documentElement;
     const brandName = theme?.brand_name?.trim() || "Eternal";
-    const previousBrand = rootElement.dataset.eventBrand || "Eternal";
+    const previousBrand = rootElement.dataset["eventBrand"] || "Eternal";
     const parts = document.title.split(" — ");
     const lastIndex = parts.length - 1;
 
@@ -109,7 +109,7 @@ export function GlobalEventTheme({ children }: { children: ReactNode }) {
     } else if (parts[lastIndex] === previousBrand || parts[lastIndex] === "Eternal" || parts[lastIndex] === "Eternal Reading") {
       parts[lastIndex] = brandName;
     }
-    rootElement.dataset.eventBrand = brandName;
+    rootElement.dataset["eventBrand"] = brandName;
     document.title = parts.join(" — ");
   }, [theme?.brand_name, pathname]);
 
