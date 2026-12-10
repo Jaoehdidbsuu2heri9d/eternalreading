@@ -364,7 +364,8 @@ function ProfilePage() {
             <div className="flex min-w-0 items-center gap-3">
               <AccountRankEmblem rank={accountRank} size="md" />
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Classe da conta</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Progressão do leitor</p>
+                <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-primary">Classe da conta</p>
                 <p className="text-xl font-black tracking-tight" style={{ color: accountRank.color }}>{accountRank.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">Nível {p.level} · {p.xp.toLocaleString("pt-BR")} XP</p>
               </div>
