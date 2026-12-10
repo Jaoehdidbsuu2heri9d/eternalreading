@@ -164,11 +164,10 @@
 }
 
 /* ===== Temas globais de eventos ===== */
-html[data-event-animations="false"] *,
-html[data-event-animations="false"] *::before,
-html[data-event-animations="false"] *::after {
+html[data-event-animations="false"] .event-announcement__ornament,
+html[data-event-animations="false"] .event-atmosphere__particle,
+html[data-event-animations="false"][data-event-decoration="aurora"] body::before {
   animation: none !important;
-  transition-duration: 0s !important;
 }
 html[data-event-decoration="snow"] body {
   background-image: radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--event-accent, #fff) 24%, transparent) 0 1px, transparent 2px),

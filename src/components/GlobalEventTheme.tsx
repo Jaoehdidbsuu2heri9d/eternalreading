@@ -96,6 +96,23 @@ export function GlobalEventTheme({ children }: { children: ReactNode }) {
     root.style.setProperty("--input", "color-mix(in srgb, " + secondary_color + " 70%, " + background_color + " 30%)");
   }, [theme]);
 
+  // The active campaign also owns the visible page title; restore the normal brand when it expires.
+  useEffect(() => {
+    const rootElement = document.documentElement;
+    const brandName = theme?.brand_name?.trim() || "Eternal";
+    const previousBrand = rootElement.dataset.eventBrand || "Eternal";
+    const parts = document.title.split(" — ");
+    const lastIndex = parts.length - 1;
+
+    if (parts[0] === previousBrand || parts[0] === "Eternal" || parts[0] === "Eternal Reading") {
+      parts[0] = brandName;
+    } else if (parts[lastIndex] === previousBrand || parts[lastIndex] === "Eternal" || parts[lastIndex] === "Eternal Reading") {
+      parts[lastIndex] = brandName;
+    }
+    rootElement.dataset.eventBrand = brandName;
+    document.title = parts.join(" — ");
+  }, [theme?.brand_name, pathname]);
+
   return <>
     {theme && !isReader ? <EventAtmosphere theme={theme} /> : null}
     {theme && !isReader ? <EventAnnouncement theme={theme} /> : null}
