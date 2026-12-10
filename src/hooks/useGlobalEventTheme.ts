@@ -44,8 +44,8 @@ export function useGlobalEventTheme() {
   return useQuery({
     queryKey: ["global-event-theme"],
     queryFn: fetchGlobalEventTheme,
-    refetchInterval: 60_000,
-    staleTime: 30_000,
+    refetchInterval: 30_000,
+    staleTime: 10_000,
     retry: 1,
   });
 }

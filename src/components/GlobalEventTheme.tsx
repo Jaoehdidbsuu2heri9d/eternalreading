@@ -2,6 +2,7 @@ import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useGlobalEventTheme, type PublicEventTheme } from "@/hooks/useGlobalEventTheme";
 
+const DEFAULT_EVENT_GLYPHS = ["✧", "✦", "✧"];
 const EVENT_GLYPHS: Record<string, string[]> = {
   snow: ["❄", "✧", "·"], petals: ["✿", "❀", "✧"], flowers: ["✿", "❀", "✦"],
   sparkles: ["✧", "✦", "✧"], stars: ["✦", "✧", "⋆"], hearts: ["♡", "♥", "✧"],
@@ -16,8 +17,8 @@ const PARTICLES = Array.from({ length: 24 }, (_, index) => ({
 }));
 
 function EventAtmosphere({ theme }: { theme: PublicEventTheme }) {
-  const glyphs = EVENT_GLYPHS[theme.decoration] ?? EVENT_GLYPHS.sparkles;
-  const count = Math.max(0, Math.min(24, theme.effects_intensity * 7 + 3));
+  const glyphs: string[] = EVENT_GLYPHS[theme.decoration] ?? DEFAULT_EVENT_GLYPHS;
+  const count = Math.max(0, Math.min(24, theme.effects_intensity * 8));
   if (!theme.animations_enabled || count === 0 || theme.decoration === "none") return null;
   return (
     <div className="event-atmosphere" aria-hidden="true">
