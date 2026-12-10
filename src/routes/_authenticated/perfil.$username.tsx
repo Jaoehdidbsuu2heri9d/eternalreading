@@ -283,7 +283,7 @@ function ProfilePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">{p.display_name ?? p.username}</h1>
                   <AccountRankEmblem rank={accountRank} size="sm" showLabel />
-                  {badge && <Badge tone="primary">{badge}</Badge>
+                  {badge && <Badge tone="primary">{badge}</Badge>}
                   {betaTesterBadgeQ.data ? (
                     <span title="Assinatura real confirmada durante a beta antes do lançamento oficial" className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/30 bg-violet-400/10 px-2.5 py-1 text-xs font-extrabold tracking-wide text-violet-200 shadow-[0_0_18px_rgba(167,139,250,0.12)]">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden /> Testador Beta
