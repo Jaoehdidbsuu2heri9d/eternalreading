@@ -54,8 +54,9 @@ export function FrameArtwork({
   const motionClass = animation && animation !== "none" ? "frame-artwork__motion--" + animation : "frame-artwork__motion--glow";
 
   return (
-    <span aria-hidden="true" className={cn("pointer-events-none absolute z-[2] frame-artwork", motionClass, "frame-artwork--" + theme)}
+    <span aria-hidden="true" className={cn("pointer-events-none absolute z-[2] frame-artwork", motionClass, "frame-artwork--" + theme, "frame-artwork--rarity-" + (rarity ?? "common"))}
       style={{ inset: -pad, width: size + pad * 2, height: size + pad * 2, color: tone, ["--frame-tone" as string]: tone, ["--frame-accent" as string]: accent }}>
+      <span className="frame-artwork__energy-ring" />
       <svg viewBox="0 0 100 100" className="h-full w-full overflow-visible" fill="none">
         <defs>
           <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">

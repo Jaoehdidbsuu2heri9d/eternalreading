@@ -108,10 +108,14 @@ function ShopPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      <div className="relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/80 via-background to-slate-950 p-5 shadow-[0_20px_70px_-35px_rgba(168,85,247,.6)] sm:p-7">
+      <div className="eternal-shop-hero relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/80 via-background to-slate-950 p-5 shadow-[0_20px_70px_-35px_rgba(168,85,247,.6)] sm:p-7">
         <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-fuchsia-500/10 blur-3xl" />
+        <span className="eternal-shop-hero__eyebrow">ETERNAL ATELIER <span aria-hidden="true">✦</span> COSMETICS</span>
         <PageHeader title="Loja de Cosméticos" subtitle="Relíquias animadas, efeitos raros e identidade visual para sua jornada na Eternal." />
-        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm"><Coins className="h-4 w-4 text-amber-300" aria-hidden /><span className="text-muted-foreground">Sua carteira</span><strong className="text-amber-200">{formatCoins(balance)} EC</strong></div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm"><Coins className="h-4 w-4 text-amber-300" aria-hidden /><span className="text-muted-foreground">Sua carteira</span><strong className="text-amber-200">{formatCoins(balance)} EC</strong></div>
+          <Link to="/loja/molduras" className="eternal-shop-hero__link">Explorar molduras animadas <span aria-hidden="true">↗</span></Link>
+        </div>
       </div>
 
       <div className="surface-panel mb-6 grid gap-3 rounded-2xl p-4 sm:grid-cols-3">
@@ -157,7 +161,7 @@ function ShopPage() {
         </div>
       ) : (
         <>
-          <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="eternal-shop-toolbar mb-6 grid gap-3 rounded-2xl p-3 sm:grid-cols-2 lg:grid-cols-5">
             <Input placeholder="Pesquisar item…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar item" />
             <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filtrar por categoria">
               <option value="all">Todas as categorias</option>
@@ -181,9 +185,9 @@ function ShopPage() {
                 const color = RARITY_COLOR[c.rarity];
                 const s = status(c);
                 return (
-                  <div key={c.id} className={`surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
-                    style={{ borderTop: `2px solid ${color}`, boxShadow: ["legendary", "mythic"].includes(c.rarity) ? `0 0 24px -12px ${color}` : undefined }}>
-                    <button className="block w-full" onClick={() => setSel(c)} aria-label={`Prévia de ${c.name}`}>
+                  <div key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
+                    style={{ ["--cosmetic-rarity" as string]: color }}>
+                    <button className="eternal-shop-card__visual block w-full" onClick={() => setSel(c)} aria-label={`Prévia de ${c.name}`}>
                       <CosmeticPreview kind={c.kind} preview={c.preview} animation={c.animation} mediaUrl={c.media_url} mediaPath={c.media_path} mediaType={c.media_type} effect={c.effect} slug={c.slug} frameCategory={c.frame_category} rarity={c.rarity} />
                     </button>
                     <div className="space-y-2 p-4">

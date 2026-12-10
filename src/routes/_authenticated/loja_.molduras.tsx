@@ -168,23 +168,26 @@ function FramesShop() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
       <nav className="mb-3 text-sm text-muted-foreground"><Link to="/loja" className="hover:text-primary">Loja</Link> / Molduras</nav>
-      <PageHeader title="Molduras" subtitle="Molduras para o seu avatar. Teste no seu perfil antes de comprar." />
-
-      <div className="surface-panel mb-5 flex items-center gap-3 rounded-2xl p-4">
-        <span className="gradient-eternal flex h-10 w-10 items-center justify-center rounded-full"><Coins className="h-5 w-5 text-primary-foreground" aria-hidden /></span>
-        <div><p className="text-xs text-muted-foreground">Saldo</p><p className="text-xl font-bold">{formatCoins(balance)}</p></div>
-      </div>
+      <section className="eternal-shop-hero eternal-shop-hero--frames mb-6 overflow-hidden rounded-3xl border border-primary/20 p-5 sm:p-7">
+        <span className="eternal-shop-hero__eyebrow">ETERNAL ATELIER <span aria-hidden="true">✦</span> FRAME COLLECTION</span>
+        <PageHeader title="Molduras" subtitle="Arte viva para seu avatar. Experimente cada efeito no seu perfil antes de adquirir." />
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm">
+          <Coins className="h-4 w-4 text-amber-300" aria-hidden />
+          <span className="text-muted-foreground">Saldo disponível</span>
+          <strong className="text-amber-200">{formatCoins(balance)} EC</strong>
+        </div>
+      </section>
 
       {msg && <p role="status" className={`mb-4 text-sm ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
 
       <div className="mb-4 flex flex-wrap gap-2">
         {HIGHLIGHTS.map(([k, l]) => (
           <button key={k} onClick={() => setHl(hl === k ? null : k)} aria-pressed={hl === k}
-            className={`rounded-full px-3 py-1.5 text-sm transition ${hl === k ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>{l}</button>
+            className={`eternal-shop-highlight rounded-full px-3 py-1.5 text-sm transition ${hl === k ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>{l}</button>
         ))}
       </div>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="eternal-shop-toolbar mb-6 grid gap-3 rounded-2xl p-3 sm:grid-cols-2 lg:grid-cols-4">
         <Input placeholder="Pesquisar molduras..." value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar molduras" />
         <Select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Categoria">
           <option value="all">Todas as categorias</option>
@@ -215,10 +218,10 @@ function FramesShop() {
             const s = status(c); const color = RARITY_COLOR[c.rarity] ?? "#94a3b8";
             const high = ["legendary", "mythic", "secret"].includes(c.rarity);
             return (
-              <article key={c.id} className={`surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
-                style={{ borderTop: `2px solid ${color}`, boxShadow: high ? `0 0 28px -12px ${color}` : undefined }}>
+              <article key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
+                style={{ ["--cosmetic-rarity" as string]: color }}>
                 <button onClick={() => { setSel(c); setTryOn(false); }} aria-label={`Ver ${c.name}`}
-                  className="relative flex h-40 w-full items-center justify-center bg-surface-2/40">
+                  className="eternal-shop-card__visual relative flex h-44 w-full items-center justify-center bg-surface-2/40">
                   <UserAvatar username="Eternal" size={84} showFrame={false} previewFrame={{ ...c, media_path: null, media_url: null }} />
                   {c.featured && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 text-xs"><Sparkles className="h-3 w-3" aria-hidden />Destaque</span>}
                   <span className="absolute right-3 top-3 rounded-full bg-background/70 px-2 py-0.5 text-[10px] font-semibold tracking-wide">{s.state}</span>
