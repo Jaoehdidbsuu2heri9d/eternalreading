@@ -5,7 +5,6 @@ const migration = readFileSync("drizzle/migrations/0035_beta_launch_protections.
 const media = readFileSync("src/routes/api/public/media/$.ts", "utf8");
 const api = readFileSync("src/lib/api.ts", "utf8");
 const root = readFileSync("src/routes/__root.tsx", "utf8");
-const banner = readFileSync("src/components/BetaLaunchBanner.tsx", "utf8");
 const footer = readFileSync("src/components/SiteLegalFooter.tsx", "utf8");
 const terms = readFileSync("src/routes/termos.tsx", "utf8");
 const privacy = readFileSync("src/routes/privacidade.tsx", "utf8");
@@ -16,9 +15,8 @@ const webhook = readFileSync("src/routes/api/public/webhooks/asaas.ts", "utf8");
 const profile = readFileSync("src/routes/_authenticated/perfil.$username.tsx", "utf8");
 const workflow = readFileSync(".github/workflows/achievements-ci.yml", "utf8");
 
-test("o anúncio de beta e as páginas legais estão ligadas ao layout global", () => {
-  expect(banner).toContain("27 de novembro de 2026");
-  expect(root).toContain("<BetaLaunchBanner />");
+test("o anúncio de beta não aparece no layout global e as páginas legais continuam acessíveis", () => {
+  expect(root).not.toContain("BetaLaunchBanner");
   expect(root).toContain("<SiteLegalFooter />");
   expect(footer).toContain('to="/termos"');
   expect(footer).toContain('to="/privacidade"');
