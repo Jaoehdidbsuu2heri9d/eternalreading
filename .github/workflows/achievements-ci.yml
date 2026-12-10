@@ -55,7 +55,7 @@ jobs:
       - name: Preparar Playwright
         run: |
           npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Testar layouts responsivos
         run: npx playwright test
       - name: Guardar capturas e erros
