@@ -1,4 +1,10 @@
 # Tasks
+- [ ] Audit current frontend, backend, schema, RPCs, RLS, generated types and migration state.
+- [ ] Verify and fix the existing loot crates and drops flow, including migration 0043.
+- [ ] Verify and fix global event/theme creation, scheduling and reader-facing application.
+- [ ] Check the other requested reader, progression, social and admin flows for proven regressions only.
+- [ ] Run focused and existing tests, typecheck/build checks and desktop/mobile browser validation.
+- [ ] Report confirmed findings, changed files, applied/pending migrations and remaining blockers.
 - [x] Replace site logo and favicon with the supplied artwork.
 - [x] Diagnose and fix animated banner uploads.
 - [x] Test real GIF and video uploads, persisted profile display and cancellation.
