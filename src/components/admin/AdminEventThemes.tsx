@@ -238,13 +238,7 @@ export function AdminEventThemes() {
       if (row.ends_at && Date.parse(row.ends_at) <= now) {
         throw new Error("Este evento já terminou. Ajuste a data final antes de ativá-lo.");
       }
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) throw new Error("Sessão expirada.");
-      const { error: expireError } = await (supabase as any).from("site_event_themes")
-        .update({ status: "archived", updated_by: auth.user.id }).eq("status", "active").neq("id", row.id);
-      if (expireError) throw expireError;
-      const { error } = await (supabase as any).from("site_event_themes")
-        .update({ status: "active", updated_by: auth.user.id }).eq("id", row.id);
+      const { error } = await supabase.rpc("owner_activate_site_event_theme", { p_theme: row.id });
       if (error) throw error;
     },
     onSuccess: () => {

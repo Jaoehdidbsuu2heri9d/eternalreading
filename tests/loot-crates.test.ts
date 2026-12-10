@@ -107,6 +107,8 @@ test("loja, inventário, administração e menus ficam integrados sem duplicar C
   expect(lootUi).toContain("Sons não são reproduzidos");
   expect(lootServer).toContain("requireSupabaseAuth");
   expect(lootServer).toContain("supabaseAdmin");
+  expect(lootServer).toContain('.in("crate_id", allOwned.map((crate) => crate.id))');
+  expect(lootServer).toContain("inventoryOpenings.data");
   expect(adminNavigation).toContain('id:"baus",label:"Baús & Drops"');
   expect(adminPage).toContain("<AdminLootCrates />");
   expect(adminUi).toContain("Baús distribuídos");

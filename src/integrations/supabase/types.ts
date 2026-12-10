@@ -1543,6 +1543,193 @@ export type Database = {
         }
         Relationships: []
       }
+      loot_crate_rewards: {
+        Row: {
+          active: boolean
+          coin_amount: number | null
+          cosmetic_id: string | null
+          crate_type_id: string
+          created_at: string
+          id: string
+          reward_type: string
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          coin_amount?: number | null
+          cosmetic_id?: string | null
+          crate_type_id: string
+          created_at?: string
+          id?: string
+          reward_type: string
+          weight?: number
+        }
+        Update: {
+          active?: boolean
+          coin_amount?: number | null
+          cosmetic_id?: string | null
+          crate_type_id?: string
+          created_at?: string
+          id?: string
+          reward_type?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loot_crate_rewards_cosmetic_id_fkey"
+            columns: ["cosmetic_id"]
+            isOneToOne: false
+            referencedRelation: "cosmetics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loot_crate_rewards_crate_type_id_fkey"
+            columns: ["crate_type_id"]
+            isOneToOne: false
+            referencedRelation: "loot_crate_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loot_crate_types: {
+        Row: {
+          active: boolean
+          coin_price: number | null
+          created_at: string
+          description: string
+          drop_weight: number
+          id: string
+          in_shop: boolean
+          name: string
+          rarity: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          coin_price?: number | null
+          created_at?: string
+          description?: string
+          drop_weight?: number
+          id?: string
+          in_shop?: boolean
+          name: string
+          rarity: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          coin_price?: number | null
+          created_at?: string
+          description?: string
+          drop_weight?: number
+          id?: string
+          in_shop?: boolean
+          name?: string
+          rarity?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      loot_openings: {
+        Row: {
+          coins_awarded: number
+          cosmetic_id: string | null
+          crate_id: string
+          created_at: string
+          duplicate_converted: boolean
+          id: string
+          reward_description: string
+          reward_metadata: NonNullable<Json>
+          reward_name: string
+          reward_preview: string | null
+          reward_rarity: string
+          reward_type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins_awarded?: number
+          cosmetic_id?: string | null
+          crate_id: string
+          created_at?: string
+          duplicate_converted?: boolean
+          id?: string
+          reward_description?: string
+          reward_metadata?: NonNullable<Json>
+          reward_name: string
+          reward_preview?: string | null
+          reward_rarity: string
+          reward_type: string
+          user_id: string
+        }
+        Update: {
+          coins_awarded?: number
+          cosmetic_id?: string | null
+          crate_id?: string
+          created_at?: string
+          duplicate_converted?: boolean
+          id?: string
+          reward_description?: string
+          reward_metadata?: NonNullable<Json>
+          reward_name?: string
+          reward_preview?: string | null
+          reward_rarity?: string
+          reward_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loot_openings_cosmetic_id_fkey"
+            columns: ["cosmetic_id"]
+            isOneToOne: false
+            referencedRelation: "cosmetics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loot_openings_crate_id_fkey"
+            columns: ["crate_id"]
+            isOneToOne: true
+            referencedRelation: "user_loot_crates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loot_settings: {
+        Row: {
+          drop_chance_percent: number
+          duplicate_coin_compensation: number
+          enabled: boolean
+          id: number
+          max_daily_drops: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          drop_chance_percent?: number
+          duplicate_coin_compensation?: number
+          enabled?: boolean
+          id?: number
+          max_daily_drops?: number
+          updated_at?: string
+        }
+        Update: {
+          drop_chance_percent?: number
+          duplicate_coin_compensation?: number
+          enabled?: boolean
+          id?: number
+          max_daily_drops?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       manga: {
         Row: {
           age_rating: string | null
@@ -2446,6 +2633,52 @@ export type Database = {
           },
         ]
       }
+      user_loot_crates: {
+        Row: {
+          crate_type_id: string
+          created_at: string
+          id: string
+          purchase_request_id: string | null
+          source: string
+          source_chapter_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          crate_type_id: string
+          created_at?: string
+          id?: string
+          purchase_request_id?: string | null
+          source: string
+          source_chapter_id?: string | null
+          user_id: string
+        }
+        Update: {
+          crate_type_id?: string
+          created_at?: string
+          id?: string
+          purchase_request_id?: string | null
+          source?: string
+          source_chapter_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_loot_crates_crate_type_id_fkey"
+            columns: ["crate_type_id"]
+            isOneToOne: false
+            referencedRelation: "loot_crate_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_loot_crates_source_chapter_id_fkey"
+            columns: ["source_chapter_id"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -2570,6 +2803,10 @@ export type Database = {
         Args: { p_amount: number; p_reason: string; p_user: string }
         Returns: number
       }
+      admin_issue_loot_crate: {
+        Args: { p_crate: string; p_reason: string; p_user: string }
+        Returns: string
+      }
       admin_list_manual_supporters: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2645,6 +2882,42 @@ export type Database = {
         }
         Returns: string
       }
+      admin_save_loot_crate: {
+        Args: {
+          p_active: boolean
+          p_coin_price: number
+          p_description: string
+          p_drop_weight: number
+          p_id: string
+          p_in_shop: boolean
+          p_name: string
+          p_rarity: string
+          p_slug: string
+          p_sort_order: number
+        }
+        Returns: string
+      }
+      admin_save_loot_reward: {
+        Args: {
+          p_active: boolean
+          p_coin_amount: number
+          p_cosmetic_id: string
+          p_crate_type_id: string
+          p_id: string
+          p_reward_type: string
+          p_weight: number
+        }
+        Returns: string
+      }
+      admin_save_loot_settings: {
+        Args: {
+          p_daily_limit: number
+          p_drop_chance: number
+          p_duplicate_coins: number
+          p_enabled: boolean
+        }
+        Returns: undefined
+      }
       admin_set_chapter_pages: {
         Args: { p_chapter: string; p_urls: string[] }
         Returns: undefined
@@ -2692,6 +2965,10 @@ export type Database = {
         Returns: boolean
       }
       buy_cosmetic: { Args: { p_cosmetic: string }; Returns: number }
+      buy_loot_crate: {
+        Args: { p_crate: string; p_request: string }
+        Returns: string
+      }
       check_achievements: { Args: Record<PropertyKey, never>; Returns: number }
       choose_faction: { Args: { p_faction_slug: string }; Returns: boolean }
       coins_apply: {
@@ -2806,6 +3083,10 @@ export type Database = {
           owners: number
         }[]
       }
+      grant_chapter_loot_drop: {
+        Args: { p_chapter: string; p_user: string }
+        Returns: string
+      }
       hall_of_fame: {
         Args: { p_limit?: number }
         Returns: {
@@ -2870,6 +3151,11 @@ export type Database = {
           xp_reward: number
         }[]
       }
+      open_loot_crate: { Args: { p_crate: string }; Returns: Json }
+      owner_activate_site_event_theme: {
+        Args: { p_theme: string }
+        Returns: undefined
+      }
       owner_add_admin: { Args: { p_user: string }; Returns: undefined }
       owner_remove_admin: { Args: { p_user: string }; Returns: undefined }
       profile_achievements: {
@@ -2924,6 +3210,7 @@ export type Database = {
           xp: number
         }[]
       }
+      public_profile_favorites: { Args: { p_user: string }; Returns: Json }
       public_profiles_by_ids: {
         Args: { p_ids: string[] }
         Returns: {
@@ -2974,6 +3261,11 @@ export type Database = {
       }
       record_chapter_open: { Args: { p_chapter: string }; Returns: boolean }
       record_chapter_read: { Args: { p_chapter: string }; Returns: boolean }
+      record_chapter_read_result: { Args: { p_chapter: string }; Returns: Json }
+      record_chapter_read_with_rewards: {
+        Args: { p_chapter: string }
+        Returns: Json
+      }
       redeem_invite_code: { Args: { p_code: string }; Returns: boolean }
       set_featured_achievements: {
         Args: { p_ids: string[] }

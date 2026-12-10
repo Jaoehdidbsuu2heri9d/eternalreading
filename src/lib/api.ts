@@ -209,6 +209,17 @@ export async function fetchFavorites(userId: string) {
   return signMangaList(favorites);
 }
 
+export async function fetchPublicFavorites(userId: string) {
+  const { data, error } = await supabase.rpc("public_profile_favorites", { p_user: userId });
+  if (error) throw error;
+  const payload = data as { total?: number; items?: RawManga[] } | null;
+  const favorites = (payload?.items ?? []).map((row) => mapManga(row));
+  return {
+    items: await signMangaList(favorites),
+    total: Number(payload?.total ?? favorites.length),
+  };
+}
+
 export async function isFavorite(userId: string, mangaId: string) {
   const { data, error } = await supabase
     .from("favorites")

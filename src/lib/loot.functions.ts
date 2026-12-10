@@ -48,6 +48,14 @@ export const getLootCenter = createServerFn({ method: "GET" })
       if (result.error) throw result.error;
     }
 
+    const allOwned = owned.data ?? [];
+    // The recent history is intentionally capped, but opened state must cover the
+    // whole inventory page or an old opened crate could become available again.
+    const inventoryOpenings = allOwned.length
+      ? await db.from("loot_openings").select("crate_id").in("crate_id", allOwned.map((crate) => crate.id)).limit(300)
+      : { data: [], error: null };
+    if (inventoryOpenings.error) throw inventoryOpenings.error;
+
     const cosmeticIds = [...new Set((rewards.data ?? [])
       .map((reward) => reward.cosmetic_id).filter((id): id is string => !!id))];
     const cosmeticResult = cosmeticIds.length
@@ -67,8 +75,7 @@ export const getLootCenter = createServerFn({ method: "GET" })
       rewards: rewardRows.filter((reward) => reward.crate_type_id === crate.id),
     }));
     const crateMap = new Map(crateRows.map((crate) => [crate.id, crate]));
-    const allOwned = owned.data ?? [];
-    const openedIds = new Set((openings.data ?? []).map((opening) => opening.crate_id));
+    const openedIds = new Set((inventoryOpenings.data ?? []).map((opening) => opening.crate_id));
     const inventory = allOwned
       .filter((crate) => !openedIds.has(crate.id))
       .map((crate) => ({ ...crate, crate: crateMap.get(crate.crate_type_id) ?? null }));
@@ -94,7 +101,7 @@ export const buyLootCrate = createServerFn({ method: "POST" })
     requestId: z.string().uuid(),
   }).parse(value))
   .handler(async ({ data, context }) => {
-    const rpc = context.supabase.rpc as unknown as (
+    const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
       name: string, args: Record<string, unknown>,
     ) => Promise<{ data: unknown; error: { message: string } | null }>;
     const { data: crateId, error } = await rpc("buy_loot_crate", {
@@ -108,7 +115,7 @@ export const openLootCrate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value) => CrateIdInput.parse(value))
   .handler(async ({ data, context }) => {
-    const rpc = context.supabase.rpc as unknown as (
+    const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
       name: string, args: Record<string, unknown>,
     ) => Promise<{ data: unknown; error: { message: string } | null }>;
     const { data: reward, error } = await rpc("open_loot_crate", { p_crate: data.crateId });
@@ -174,7 +181,7 @@ export const adminSaveLootSettings = createServerFn({ method: "POST" })
   .inputValidator((value) => AdminSettingsInput.parse(value))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const rpc = context.supabase.rpc as unknown as (
+    const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
       name: string, args: Record<string, unknown>,
     ) => Promise<{ data: unknown; error: { message: string } | null }>;
     const { error } = await rpc("admin_save_loot_settings", {
@@ -202,7 +209,7 @@ export const adminSaveLootCrate = createServerFn({ method: "POST" })
   .inputValidator((value) => AdminCrateInput.parse(value))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const rpc = context.supabase.rpc as unknown as (
+    const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
       name: string, args: Record<string, unknown>,
     ) => Promise<{ data: unknown; error: { message: string } | null }>;
     const { data: id, error } = await rpc("admin_save_loot_crate", {
@@ -229,7 +236,7 @@ export const adminSaveLootReward = createServerFn({ method: "POST" })
   .inputValidator((value) => AdminRewardInput.parse(value))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const rpc = context.supabase.rpc as unknown as (
+    const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
       name: string, args: Record<string, unknown>,
     ) => Promise<{ data: unknown; error: { message: string } | null }>;
     const { data: id, error } = await rpc("admin_save_loot_reward", {
@@ -255,7 +262,7 @@ export const adminIssueLootCrate = createServerFn({ method: "POST" })
       .select("id").ilike("username", data.username).maybeSingle();
     if (profileError) throw profileError;
     if (!profile) throw new Error("Leitor não encontrado.");
-    const rpc = context.supabase.rpc as unknown as (
+    const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
       name: string, args: Record<string, unknown>,
     ) => Promise<{ data: unknown; error: { message: string } | null }>;
     const { data: id, error } = await rpc("admin_issue_loot_crate", {

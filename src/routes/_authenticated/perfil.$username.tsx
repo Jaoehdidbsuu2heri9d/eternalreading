@@ -9,7 +9,7 @@ import { MangaGrid } from "@/components/MangaGrid";
 import { UserAvatar } from "@/components/UserAvatar";
 import { FollowPanel } from "@/components/social/FollowPanel";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchFavorites } from "@/lib/api";
+import { fetchPublicFavorites } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { useEquipped, useSignedUrl } from "@/lib/media";
 import { levelProgress, PLAN_LABEL, type Profile } from "@/lib/types";
@@ -144,7 +144,7 @@ function ProfilePage() {
     },
     staleTime: 60_000,
   });
-  const favs = useQuery({ queryKey: ["favorites", p?.id], enabled: !!p, queryFn: () => fetchFavorites(p!.id) });
+  const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
   const { data: equipped } = useEquipped(p?.id);
   // GIF só aparece se o dono ainda tiver plano (conferido também ao salvar).
   const gifUrl = useSignedUrl("profile-banners", p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
@@ -230,7 +230,7 @@ function ProfilePage() {
   const statCards = [
     { label: "Obras lidas", value: stats.data?.works_read, icon: BookOpen, tone: "text-violet-300", wash: "bg-violet-400/10" },
     { label: "Capítulos", value: stats.data?.chapters_read, icon: CalendarDays, tone: "text-sky-300", wash: "bg-sky-400/10" },
-    { label: "Favoritos", value: favs.data?.length, icon: Heart, tone: "text-pink-300", wash: "bg-pink-400/10" },
+    { label: "Favoritos", value: favs.data?.total, icon: Heart, tone: "text-pink-300", wash: "bg-pink-400/10" },
     { label: "Conquistas", value: stats.data?.achievements_count, icon: Trophy, tone: "text-amber-300", wash: "bg-amber-400/10" },
     { label: "Dias seguidos", value: stats.data?.current_streak, icon: Flame, tone: "text-orange-300", wash: "bg-orange-400/10" },
   ];
@@ -585,10 +585,10 @@ function ProfilePage() {
           </section>
         )}
         <h2 className="mb-3 mt-8 text-xl font-semibold">Favoritos</h2>
-        {(favs.data ?? []).length === 0 ? (
+        {(favs.data?.items ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum favorito ainda.</p>
         ) : (
-          <MangaGrid items={favs.data ?? []} />
+          <MangaGrid items={favs.data?.items ?? []} />
         )}
       </div>
     </div>

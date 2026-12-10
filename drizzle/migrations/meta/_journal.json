@@ -309,6 +309,20 @@
       "when": 1796931000000,
       "tag": "0043_loot_crates",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796931121555,
+      "tag": "0044_confirm_loot_crates",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796931172496,
+      "tag": "0045_harden_loot_events_and_profiles",
+      "breakpoints": true
     }
   ]
 }
