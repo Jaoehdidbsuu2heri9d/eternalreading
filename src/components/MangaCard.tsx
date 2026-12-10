@@ -88,9 +88,16 @@ export function MangaCard({ manga, latestChapter, className }: MangaCardProps) {
         </p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-1.5 text-[10px] text-muted-foreground/85">
           <span className="min-w-0 truncate">{manga.scan?.name ?? "Eternal"}</span>
-          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums" title={`${formatNumber(manga.views)} leituras`}>
-            <Eye className="h-3 w-3" aria-hidden />{formatNumber(manga.views)}
-          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            {latestChapter != null ? (
+              <span className="rounded-md bg-surface-2 px-1.5 py-0.5 font-semibold tabular-nums">
+                Cap. {formatChapterNumber(latestChapter)}
+              </span>
+            ) : null}
+            <span className="inline-flex items-center gap-1 tabular-nums" title={`${formatNumber(manga.views)} leituras`}>
+              <Eye className="h-3 w-3" aria-hidden />{formatNumber(manga.views)}
+            </span>
+          </div>
         </div>
       </div>
     </Link>
