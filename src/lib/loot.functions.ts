@@ -101,7 +101,7 @@ export const buyLootCrate = createServerFn({ method: "POST" })
       p_crate: data.crateId, p_request: data.requestId,
     });
     if (error) throw new Error(error.message);
-    return { crateId };
+    return { crateId: z.string().uuid().parse(crateId) };
   });
 
 export const openLootCrate = createServerFn({ method: "POST" })
@@ -212,7 +212,7 @@ export const adminSaveLootCrate = createServerFn({ method: "POST" })
       p_drop_weight: data.dropWeight, p_sort_order: data.sortOrder,
     });
     if (error) throw new Error(error.message);
-    return { id };
+    return { id: z.string().uuid().parse(id) };
   });
 
 const AdminRewardInput = z.object({
@@ -238,7 +238,7 @@ export const adminSaveLootReward = createServerFn({ method: "POST" })
       p_weight: data.weight, p_active: data.active,
     });
     if (error) throw new Error(error.message);
-    return { id };
+    return { id: z.string().uuid().parse(id) };
   });
 
 export const adminIssueLootCrate = createServerFn({ method: "POST" })
@@ -262,5 +262,5 @@ export const adminIssueLootCrate = createServerFn({ method: "POST" })
       p_user: profile.id, p_crate: data.crateId, p_reason: data.reason,
     });
     if (error) throw new Error(error.message);
-    return { id };
+    return { id: z.string().uuid().parse(id) };
   });

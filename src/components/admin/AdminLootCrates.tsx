@@ -170,11 +170,11 @@ function CrateEditor({ crate, onSave, saving }: {
   saving: boolean;
 }) {
   const [draft, setDraft] = useState<CrateDraft>(() => ({
-    id: String(crate.id), slug: String(crate.slug), name: String(crate.name),
-    description: String(crate.description ?? ""), rarity: crate.rarity as CrateDraft["rarity"],
-    active: Boolean(crate.active), inShop: Boolean(crate.in_shop),
-    coinPrice: crate.coin_price == null ? null : Number(crate.coin_price),
-    dropWeight: Number(crate.drop_weight), sortOrder: Number(crate.sort_order),
+    id: String(crate["id"]), slug: String(crate["slug"]), name: String(crate["name"]),
+    description: String(crate["description"] ?? ""), rarity: crate["rarity"] as CrateDraft["rarity"],
+    active: Boolean(crate["active"]), inShop: Boolean(crate["in_shop"]),
+    coinPrice: crate["coin_price"] == null ? null : Number(crate["coin_price"]),
+    dropWeight: Number(crate["drop_weight"]), sortOrder: Number(crate["sort_order"]),
   }));
   return (
     <div className="rounded-xl border border-border p-4">
@@ -208,11 +208,11 @@ function RewardEditor({ reward, crates, cosmetics, onSave, saving }: {
   saving: boolean;
 }) {
   const [draft, setDraft] = useState<RewardDraft>(() => ({
-    id: String(reward.id), crateTypeId: String(reward.crate_type_id),
-    rewardType: reward.reward_type as RewardDraft["rewardType"],
-    cosmeticId: reward.cosmetic_id ? String(reward.cosmetic_id) : null,
-    coinAmount: reward.coin_amount == null ? null : Number(reward.coin_amount),
-    weight: Number(reward.weight), active: Boolean(reward.active),
+    id: String(reward["id"]), crateTypeId: String(reward["crate_type_id"]),
+    rewardType: reward["reward_type"] as RewardDraft["rewardType"],
+    cosmeticId: reward["cosmetic_id"] ? String(reward["cosmetic_id"]) : null,
+    coinAmount: reward["coin_amount"] == null ? null : Number(reward["coin_amount"]),
+    weight: Number(reward["weight"]), active: Boolean(reward["active"]),
   }));
   return (
     <div className="rounded-xl border border-border p-3">
@@ -229,14 +229,14 @@ function RewardFields({ draft, onChange, crates, cosmetics }: {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="space-y-1 text-xs"><span>Baú</span><Select value={draft.crateTypeId} onChange={(event) => onChange({ ...draft, crateTypeId: event.target.value })}>
-        <option value="">Selecione</option>{crates.map((crate) => <option key={String(crate.id)} value={String(crate.id)}>{String(crate.name)}</option>)}
+        <option value="">Selecione</option>{crates.map((crate) => <option key={String(crate["id"])} value={String(crate["id"])}>{String(crate["name"])}</option>)}
       </Select></label>
       <label className="space-y-1 text-xs"><span>Tipo</span><Select value={draft.rewardType} onChange={(event) => onChange({ ...draft, rewardType: event.target.value as RewardDraft["rewardType"], cosmeticId: null, coinAmount: null })}>
         <option value="cosmetic">Cosmético</option><option value="coins">Eternal Coins</option>
       </Select></label>
       {draft.rewardType === "cosmetic" ? (
         <label className="space-y-1 text-xs"><span>Cosmético</span><Select value={draft.cosmeticId ?? ""} onChange={(event) => onChange({ ...draft, cosmeticId: event.target.value || null })}>
-          <option value="">Selecione</option>{cosmetics.map((cosmetic) => <option key={String(cosmetic.id)} value={String(cosmetic.id)}>{String(cosmetic.name)} · {rarityLabel[String(cosmetic.rarity)] ?? String(cosmetic.rarity)}</option>)}
+          <option value="">Selecione</option>{cosmetics.map((cosmetic) => <option key={String(cosmetic["id"])} value={String(cosmetic["id"])}>{String(cosmetic["name"])} · {rarityLabel[String(cosmetic["rarity"])] ?? String(cosmetic["rarity"])}</option>)}
         </Select></label>
       ) : (
         <label className="space-y-1 text-xs"><span>Quantidade de EC</span><Input type="number" min={1} max={100000} value={draft.coinAmount ?? ""} onChange={(event) => onChange({ ...draft, coinAmount: event.target.value ? Math.floor(Number(event.target.value)) : null })} /></label>

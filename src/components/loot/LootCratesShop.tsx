@@ -8,7 +8,9 @@ import { buyLootCrate, getLootCenter, openLootCrate } from "@/lib/loot.functions
 import { formatCoins } from "@/lib/coins";
 import { CosmeticPreview } from "@/components/cosmetics/CosmeticPreview";
 
-const RARITY: Record<string, { label: string; color: string; panel: string; glow: string }> = {
+type RarityMeta = { label: string; color: string; panel: string; glow: string };
+
+const RARITY: Record<string, RarityMeta> & { common: RarityMeta } = {
   common: { label: "Comum", color: "#94a3b8", panel: "from-slate-500/15 via-slate-950/70 to-slate-900/30", glow: "shadow-slate-400/10" },
   uncommon: { label: "Incomum", color: "#34d399", panel: "from-emerald-500/15 via-slate-950/70 to-teal-950/30", glow: "shadow-emerald-400/10" },
   rare: { label: "Raro", color: "#38bdf8", panel: "from-sky-500/20 via-slate-950/75 to-blue-950/40", glow: "shadow-sky-400/20" },
@@ -152,7 +154,7 @@ export function LootCratesShop() {
         ] as const).map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={\`rounded-full border px-4 py-2 text-sm font-semibold transition \${activeTabClass(key)}\`}>{label}</button>
+            className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${activeTabClass(key)}`}>{label}</button>
         ))}
       </div>
 
@@ -168,7 +170,7 @@ export function LootCratesShop() {
                 const crate = item.crate;
                 const meta = RARITY[crate?.rarity ?? "common"] ?? RARITY.common;
                 return (
-                  <article key={item.id} className={\`relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br \${meta.panel} p-4 shadow-xl \${meta.glow}\`}>
+                  <article key={item.id} className={`relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${meta.panel} p-4 shadow-xl ${meta.glow}`}>
                     <div className="absolute inset-x-0 top-0 h-px" style={{ background: meta.color }} />
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-[.18em]" style={{ color: meta.color }}>{meta.label}</span>
@@ -201,7 +203,7 @@ export function LootCratesShop() {
                 const rarityWeight = Number(crate.drop_weight);
                 const odds = totalDropWeight > 0 ? (rarityWeight / totalDropWeight) * dropChance : 0;
                 return (
-                  <article key={crate.id} className={\`overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br \${meta.panel} p-4\`}>
+                  <article key={crate.id} className={`overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${meta.panel} p-4`}>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-widest" style={{ color: meta.color }}>{meta.label}</span>
                       <span className="text-xs text-white/40">Drop estimado: {odds.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}% por capítulo</span>
@@ -214,8 +216,8 @@ export function LootCratesShop() {
                     <details className="mt-3 rounded-xl border border-white/[0.08] bg-black/15 p-3">
                       <summary className="cursor-pointer text-xs font-semibold text-white/70">Ver recompensas e probabilidades</summary>
                       <div className="mt-3 space-y-2">
-                        {(crate.rewards ?? []).map((reward) => {
-                          const poolWeight = (crate.rewards ?? []).reduce((total, item) => total + Number(item.weight), 0);
+                        {(crate.rewards ?? []).map((reward: { id: string; reward_type: string; coin_amount: number | null; weight: number; cosmetic: { name: string; rarity: string } | null }) => {
+                          const poolWeight = (crate.rewards ?? []).reduce((total: number, item: { weight: number }) => total + Number(item.weight), 0);
                           const rewardChance = poolWeight > 0 ? Number(reward.weight) / poolWeight * 100 : 0;
                           const title = reward.reward_type === "coins"
                             ? `${formatCoins(Number(reward.coin_amount ?? 0))} Eternal Coins`

@@ -68,7 +68,7 @@ function ReaderPage() {
     const confirmRead = async () => {
       if (!opened || !reachedEnd || xpGiven.current || disposed || inFlight) return;
       inFlight = true;
-      const readRpc = supabase.rpc as unknown as (
+      const readRpc = supabase.rpc.bind(supabase) as unknown as (
         name: string,
         args: { p_chapter: string },
       ) => Promise<{
@@ -89,6 +89,8 @@ function ReaderPage() {
       if (data?.valid && !error) {
         xpGiven.current = true;
         if (data.loot_drop) setLootDrop(data.loot_drop);
+        void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+        void queryClient.invalidateQueries({ queryKey: ["manga"] });
         void queryClient.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
         void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
         void queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] });
