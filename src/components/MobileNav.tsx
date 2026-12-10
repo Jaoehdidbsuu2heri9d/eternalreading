@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
 import { BookOpen, Clock, Compass, CreditCard, Crown, Flame, Heart, HeartHandshake, Home, MessageSquare, MoreHorizontal, Sparkles, Swords, Trophy, User, X } from "lucide-react";
 
 const primary = [
@@ -26,6 +27,8 @@ const secondary = [
 /** Barra acessível: conquistas ficam sempre visíveis, inclusive em telas de 320px. */
 export function MobileNav({ username }: { username?: string }) {
   const [more, setMore] = useState(false);
+  const { data: theme } = useGlobalEventTheme();
+  const brandName = theme?.brand_name?.trim() || "Eternal";
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 w-full border-t border-border bg-background/98 shadow-[0_-8px_28px_rgba(0,0,0,0.3)] backdrop-blur-xl xl:hidden" aria-label="Navegação inferior">
       {more && (
@@ -37,7 +40,7 @@ export function MobileNav({ username }: { username?: string }) {
           <div className="mx-auto grid max-w-lg grid-cols-2 gap-2">
             {secondary.map(({ to, label, Icon }) => (
               <Link key={to} to={to} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.025] p-3 text-sm transition-colors hover:border-violet-400/30 hover:bg-violet-500/[0.08]">
-                <Icon className="h-4 w-4 text-primary" />{label}
+                <Icon className="h-4 w-4 text-primary" />{to === "/feed" ? brandName + " Feed" : to === "/apoiar" ? "Apoiar " + brandName : label}
               </Link>
             ))}
           </div>

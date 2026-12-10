@@ -5,6 +5,7 @@ import {
   Flame, Heart, Home, MessageSquare, Sparkles, Swords, Trophy,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
 
 const groups = [
   {
@@ -37,6 +38,8 @@ const groups = [
 
 export function DesktopSidebar({ username }: { username?: string }) {
   const [collapsed, setCollapsed] = useState(false);
+  const { data: theme } = useGlobalEventTheme();
+  const brandName = theme?.brand_name?.trim() || "Eternal";
 
   return (
     <aside
@@ -45,7 +48,7 @@ export function DesktopSidebar({ username }: { username?: string }) {
     >
       <div className={`mb-8 flex items-center ${collapsed ? "justify-center" : "justify-between"}`}>
         {collapsed ? (
-          <Link to="/inicio" aria-label="Eternal Reading" className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-500/15 text-lg font-black text-violet-200 ring-1 ring-violet-300/20">E</Link>
+          <Link to="/inicio" aria-label={brandName} title={brandName} className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-500/15 text-lg font-black text-violet-200 ring-1 ring-violet-300/20">{brandName.charAt(0).toUpperCase()}</Link>
         ) : <Logo to="/inicio" className="max-w-[164px]" />}
         <button
           type="button"
@@ -93,7 +96,7 @@ export function DesktopSidebar({ username }: { username?: string }) {
       </Link>
       {username && !collapsed && (
         <Link to="/perfil/$username" params={{ username }} className="mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-white/40 transition hover:bg-white/[0.05] hover:text-white/80">
-          <BookOpen className="h-4 w-4" /> Seu espaço na Eternal
+          <BookOpen className="h-4 w-4" /> Seu espaço na {brandName}
         </Link>
       )}
     </aside>

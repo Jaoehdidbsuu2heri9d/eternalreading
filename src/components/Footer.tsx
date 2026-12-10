@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
 import { SecretDiscovery } from "@/components/SecretDiscovery";
+import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
 
 const columns = [
   {
@@ -15,14 +16,16 @@ const columns = [
 
 /** Rodapé do site. */
 export function Footer() {
+  const { data: theme } = useGlobalEventTheme();
+  const brandName = theme?.brand_name?.trim() || "Eternal";
+  const brandTagline = theme?.brand_tagline?.trim();
   return (
     <footer className="mt-12 w-full min-w-0 border-t border-border bg-surface/50 pb-[calc(4rem+env(safe-area-inset-bottom))] sm:mt-16 xl:pb-0">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
           <Logo />
           <p className="max-w-xs text-sm text-muted-foreground">
-            Comunidade fechada de leitura. Publicamos apenas obras próprias ou autorizadas por
-            scans parceiras.
+            {brandTagline || "Comunidade de leitura, descobertas e novas histórias. Publicamos apenas obras próprias ou autorizadas por scans parceiras."}
           </p>
         </div>
         {columns.map((col) => (
@@ -36,7 +39,7 @@ export function Footer() {
           </div>
         ))}
         <div>
-          <h4 className="mb-3 text-sm font-semibold text-foreground">Eternal</h4>
+          <h4 className="mb-3 text-sm font-semibold text-foreground">{brandName}</h4>
           <ul className="mb-3 space-y-2 text-sm text-muted-foreground">
             <li><Link to="/scans" className="hover:text-foreground">Scans parceiras</Link></li>
             <li><Link to="/seja-parceiro" className="hover:text-foreground">Seja parceiro</Link></li>
