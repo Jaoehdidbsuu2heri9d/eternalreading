@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CalendarDays, Coins, Crown, Flame, Lock, Sparkles, Zap } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
@@ -55,6 +55,7 @@ function FramesShop() {
   const [sort, setSort] = useState("recent");
   const [hl, setHl] = useState<string | null>(null);
   const [sel, setSel] = useState<CosmeticRow | null>(null);
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [tryOn, setTryOn] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -249,7 +250,7 @@ function FramesShop() {
             return (
               <article key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                 style={{ ["--cosmetic-rarity" as string]: color }}>
-                <button type="button" onClick={() => { setSel(c); setTryOn(false); }} aria-label={`Ver ${c.name}`} aria-haspopup="dialog"
+                <button type="button" onClick={(event) => { previewTriggerRef.current = event.currentTarget; setSel(c); setTryOn(false); }} aria-label={`Ver ${c.name}`} aria-haspopup="dialog"
                   className="eternal-shop-card__visual relative flex h-44 w-full items-center justify-center bg-surface-2/40">
                   <UserAvatar username="Eternal" size={84} showFrame={false} previewFrame={{ ...c, media_path: null, media_url: null }} />
                   {c.featured && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 text-xs"><Sparkles className="h-3 w-3" aria-hidden />Destaque</span>}
@@ -272,7 +273,7 @@ function FramesShop() {
 
       <Dialog open={!!sel} onOpenChange={(open) => { if (!open) { setSel(null); setTryOn(false); } }}>
         {sel && (
-          <DialogContent className="surface-panel max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl">
+          <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); previewTriggerRef.current?.focus(); previewTriggerRef.current = null; }} className="surface-panel max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl">
             <DialogHeader className="px-5 pt-5 pr-14 text-left">
               <DialogTitle>{sel.name}</DialogTitle>
               <DialogDescription>{catName(sel.frame_category)} · {RARITY_LABEL[sel.rarity]} · Prévia da moldura na sua identidade.</DialogDescription>

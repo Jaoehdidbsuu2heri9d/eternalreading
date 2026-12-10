@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Coins, Lock } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
@@ -45,6 +45,7 @@ function ShopPage() {
   const [theme, setTheme] = useState("all");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<CosmeticRow | null>(null);
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const items = useQuery({
@@ -208,7 +209,7 @@ function ShopPage() {
                 return (
                   <div key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                     style={{ ["--cosmetic-rarity" as string]: color }}>
-                    <button type="button" className="eternal-shop-card__visual block w-full" onClick={() => setSel(c)} aria-label={`Prévia de ${c.name}`} aria-haspopup="dialog">
+                    <button type="button" className="eternal-shop-card__visual block w-full" onClick={(event) => { previewTriggerRef.current = event.currentTarget; setSel(c); }} aria-label={`Prévia de ${c.name}`} aria-haspopup="dialog">
                       <CosmeticPreview kind={c.kind} preview={c.preview} animation={c.animation} mediaUrl={c.media_url} mediaPath={c.media_path} mediaType={c.media_type} effect={c.effect} slug={c.slug} frameCategory={c.frame_category} rarity={c.rarity} />
                     </button>
                     <div className="space-y-2 p-4">
@@ -235,7 +236,7 @@ function ShopPage() {
 
       <Dialog open={!!sel && !!profile} onOpenChange={(open) => { if (!open) setSel(null); }}>
         {sel && profile && (
-          <DialogContent className="surface-panel max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl">
+          <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); previewTriggerRef.current?.focus(); previewTriggerRef.current = null; }} className="surface-panel max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl">
             <DialogHeader className="px-5 pt-5 pr-14 text-left">
               <DialogTitle>{sel.name}</DialogTitle>
               <DialogDescription>{KIND_LABEL[sel.kind]} · {RARITY_LABEL[sel.rarity]} · Prévia do cosmético no seu perfil.</DialogDescription>
