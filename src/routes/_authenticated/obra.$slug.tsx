@@ -94,9 +94,9 @@ function MangaPage() {
             src={m.banner_url ?? m.cover_url ?? ""}
             alt=""
             aria-hidden="true"
-            loading="eager"
+            loading="lazy"
             decoding="async"
-            className="absolute inset-0 h-full w-full scale-105 object-cover opacity-35 blur-[2px]"
+            className="absolute inset-0 hidden h-full w-full scale-105 object-cover opacity-35 blur-[2px] sm:block"
           />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/35" />
