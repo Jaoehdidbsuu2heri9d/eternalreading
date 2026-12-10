@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { AlertCircle, Check, RefreshCw, X } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { Field, Input } from "@/components/common/EInput";
@@ -34,15 +34,40 @@ function PlansPage() {
   const [chosen, setChosen] = useState<{ id: Paid; name: string; price: string } | null>(null);
   const plans = useQuery({
     queryKey: ["plans"],
-    queryFn: async () => (await supabase.from("subscription_plans").select("*").order("sort")).data ?? [],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("subscription_plans").select("*").order("sort");
+      if (error) throw error;
+      return data ?? [];
+    },
   });
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      <PageHeader title="Planos" subtitle="A leitura é sempre gratuita para membros. Os planos dão benefícios premium e apoiam a comunidade." />
-      <p className="mb-4 text-sm text-muted-foreground">
-        Já assina? Veja em <Link to="/assinatura" className="text-primary hover:underline">Minha assinatura</Link>.
-      </p>
+      <PageHeader title="Planos Eternal" subtitle="A leitura é sempre gratuita para membros. Escolha benefícios extras para personalizar sua experiência e apoiar a comunidade." />
+      <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-primary/20 bg-gradient-to-br from-[#20152e] via-card to-[#111a24] p-5 sm:p-6">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[.16em] text-primary">Sua jornada na Eternal</p>
+          <h2 className="mt-1 text-xl font-black">{profile?.plan ? (profile.plan === "free" ? "Você está no plano Membro" : "Seu plano atual é " + (profile.plan === "eternal_sunshine" ? "Eternal Sunshine" : "Eternal")) : "Conheça os planos"}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Gerencie seu plano, confira benefícios ativos e acompanhe pagamentos na área da assinatura.</p>
+        </div>
+        <Link to="/assinatura" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-border bg-background/50 px-4 py-2.5 text-sm font-semibold transition hover:border-primary/40 hover:bg-primary/5">
+          Minha assinatura
+        </Link>
+      </section>
+      {plans.isLoading ? (
+        <div className="grid gap-4 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-80 animate-pulse rounded-2xl border border-border bg-card" />)}
+        </div>
+      ) : plans.isError ? (
+        <section role="alert" className="rounded-3xl border border-destructive/25 bg-card p-7 text-center">
+          <AlertCircle className="mx-auto h-9 w-9 text-destructive" aria-hidden />
+          <h2 className="mt-3 text-lg font-bold">Os planos não carregaram</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Nenhuma alteração foi feita na sua assinatura.</p>
+          <Button className="mt-4" variant="secondary" onClick={() => void plans.refetch()}>
+            <RefreshCw className="mr-2 h-4 w-4" aria-hidden /> Tentar novamente
+          </Button>
+        </section>
+      ) : (
       <div className="grid gap-4 md:grid-cols-3">
         {(plans.data ?? []).map((p) => {
           const current = profile?.plan === p.id;
@@ -69,6 +94,21 @@ function PlansPage() {
           );
         })}
       </div>
+      )}
+      <section className="mt-6 grid gap-3 md:grid-cols-3">
+        <div className="rounded-2xl border border-border bg-card/60 p-4">
+          <p className="text-sm font-semibold">Confirmação segura</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">O plano só muda quando o servidor recebe e valida a confirmação do pagamento.</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card/60 p-4">
+          <p className="text-sm font-semibold">Leitura gratuita</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">A biblioteca e os capítulos continuam disponíveis para todos os membros.</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card/60 p-4">
+          <p className="text-sm font-semibold">Controle da renovação</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Acompanhe o status e solicite o cancelamento da renovação na área Minha assinatura.</p>
+        </div>
+      </section>
       {chosen && <CheckoutDialog plan={chosen} onClose={() => setChosen(null)} />}
     </div>
   );
@@ -118,7 +158,7 @@ function CheckoutDialog({ plan, onClose }: { plan: { id: Paid; name: string; pri
         </Field>
         {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
         <p className="text-xs text-muted-foreground">
-          Você será levado à página segura do Asaas. Os benefícios são liberados quando o pagamento for confirmado. Seus dados de cartão nunca passam pelo Eternal.
+          Você será encaminhado ao ambiente seguro do provedor de pagamento configurado. Os benefícios são liberados somente após a confirmação recebida pelo servidor; os dados do cartão não passam pelo Eternal.
         </p>
         <Button type="submit" className="w-full" disabled={busy}>{busy ? "Abrindo pagamento…" : "Ir para o pagamento"}</Button>
       </form>

@@ -218,6 +218,7 @@ function FactionsPage() {
         queryClient.invalidateQueries({ queryKey: ["eternal-my-faction"] }),
         queryClient.invalidateQueries({ queryKey: ["eternal-faction-top-members"] }),
         queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["faction-my-season-rank"] }),
         queryClient.invalidateQueries({ queryKey: ["faction-season-scores"] }),
         queryClient.invalidateQueries({ queryKey: ["faction-season-members-counts"] }),
       ]);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  BookOpen, ChevronLeft, ChevronRight, Clock3, Compass, Crown,
+  BookOpen, ChevronLeft, ChevronRight, Clock3, Compass, CreditCard, Crown,
   Flame, Heart, Home, MessageSquare, Sparkles, Swords, Trophy,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
@@ -25,6 +25,12 @@ const groups = [
       { to: "/faccoes", label: "Facções", Icon: Swords },
       { to: "/conquistas", label: "Conquistas", Icon: Crown },
       { to: "/sequencia", label: "Sequência", Icon: Flame },
+    ],
+  },
+  {
+    label: "Conta",
+    items: [
+      { to: "/assinatura", label: "Assinatura Eternal", Icon: CreditCard },
     ],
   },
 ] as const;

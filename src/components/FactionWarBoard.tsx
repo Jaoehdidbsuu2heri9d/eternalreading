@@ -67,6 +67,22 @@ type Mission = {
   completed: boolean;
 };
 
+type MyFactionRank = {
+  season_id: string;
+  faction_slug: string;
+  contribution_points: number;
+  faction_rank: number;
+  faction_member_count: number;
+  chapters_read: number;
+};
+
+function getFactionTier(points: number) {
+  if (points >= 4000) return { label: "Mítica", min: 4000, next: null as number | null };
+  if (points >= 1500) return { label: "Lendária", min: 1500, next: 4000 };
+  if (points >= 500) return { label: "Veterana", min: 500, next: 1500 };
+  return { label: "Ascendente", min: 0, next: 500 };
+}
+
 const iconByEmblem: Record<string, LucideIcon> = {
   flame: Flame,
   moon: Sparkles,
@@ -184,6 +200,19 @@ export function FactionWarBoard() {
     refetchOnWindowFocus: true,
   });
 
+  const myRankQuery = useQuery({
+    queryKey: ["faction-my-season-rank", user?.id],
+    enabled: !!user && isCurrentSeason,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("faction_my_season_rank");
+      if (error) throw error;
+      return ((data ?? [])[0] ?? null) as MyFactionRank | null;
+    },
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+  });
+
   const startSeasonMutation = useMutation({
     mutationFn: async () => {
       const name = seasonName.trim();
@@ -204,6 +233,7 @@ export function FactionWarBoard() {
         queryClient.invalidateQueries({ queryKey: ["faction-season-scores"] }),
         queryClient.invalidateQueries({ queryKey: ["faction-season-members-counts"] }),
         queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["faction-my-season-rank"] }),
       ]);
     },
   });
@@ -213,7 +243,13 @@ export function FactionWarBoard() {
   const scores = scoresQuery.data ?? [];
   const maxScore = Math.max(1, ...scores.map((item) => item.points));
   const missionRows = missionsQuery.data ?? [];
-  const myFactionSlug = missionRows[0]?.my_faction_slug ?? null;
+  const myRank = myRankQuery.data;
+  const myFactionSlug = myRank?.faction_slug ?? missionRows[0]?.my_faction_slug ?? null;
+  const myFactionScore = scores.find((item) => item.faction_slug === myFactionSlug)?.points ?? 0;
+  const factionTier = getFactionTier(myFactionScore);
+  const tierProgress = factionTier.next
+    ? Math.min(100, Math.max(0, Math.round(((myFactionScore - factionTier.min) / (factionTier.next - factionTier.min)) * 100)))
+    : 100;
   const completedHistory = (historyQuery.data ?? []).filter((item) => item.status === "completed");
   const members = membersQuery.data ?? [];
   const totalParticipants = members.reduce((sum, item) => sum + item.member_count, 0);
@@ -254,6 +290,64 @@ export function FactionWarBoard() {
           </div>
         ) : null}
       </div>
+
+      {season && isCurrentSeason ? (
+        <section className="grid gap-4 md:grid-cols-2">
+          <article className="rounded-3xl border border-primary/20 bg-card p-5 sm:p-6">
+            <div className="flex items-center gap-2 text-primary">
+              <Medal className="h-5 w-5" aria-hidden />
+              <p className="text-xs font-bold uppercase tracking-[.16em]">Sua posição na ordem</p>
+            </div>
+            {myRankQuery.isLoading ? (
+              <div className="mt-4 h-16 animate-pulse rounded-xl bg-secondary/60" />
+            ) : myRankQuery.isError ? (
+              <p className="mt-4 text-sm text-muted-foreground">Sua posição não pôde ser carregada agora.</p>
+            ) : myRank ? (
+              <>
+                <div className="mt-3 flex flex-wrap items-end gap-2">
+                  <p className="text-4xl font-black tabular-nums"># {myRank.faction_rank}</p>
+                  <p className="pb-1 text-sm text-muted-foreground">de {myRank.faction_member_count} integrantes ativos</p>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {myRank.contribution_points.toLocaleString("pt-BR")} pontos pessoais · {myRank.chapters_read.toLocaleString("pt-BR")} capítulos válidos.
+                </p>
+              </>
+            ) : (
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                Escolha seu estandarte para começar a construir sua posição pessoal nesta temporada.
+              </p>
+            )}
+          </article>
+
+          <article className="rounded-3xl border border-border bg-card p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[.16em] text-primary">Patente coletiva</p>
+                <h3 className="mt-1 text-xl font-black">{myFactionSlug ? factionTier.label : "Aguardando estandarte"}</h3>
+              </div>
+              <span className="rounded-xl bg-primary/10 p-3 text-primary"><Crown className="h-5 w-5" aria-hidden /></span>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              {myFactionSlug
+                ? myFactionScore.toLocaleString("pt-BR") + " pontos somados pela sua facção nesta temporada."
+                : "Entre em uma das quatro ordens para acompanhar a evolução coletiva."}
+            </p>
+            {myFactionSlug ? (
+              <>
+                <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary">
+                  <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400 transition-[width] duration-500" style={{ width: tierProgress + "%" }} />
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {factionTier.next
+                    ? (factionTier.next - myFactionScore).toLocaleString("pt-BR") + " pontos até a próxima patente"
+                    : "Patente máxima alcançada nesta temporada."}
+                </p>
+              </>
+            ) : null}
+            <p className="mt-2 text-[10px] text-muted-foreground">Patentes são marcos de prestígio calculados pelo placar oficial; não alteram pagamentos nem benefícios de conta.</p>
+          </article>
+        </section>
+      ) : null}
 
       {season ? (
         <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]">

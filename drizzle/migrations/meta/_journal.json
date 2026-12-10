@@ -281,6 +281,13 @@
       "when": 1796921339930,
       "tag": "0039_restrict_event_theme_public_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796922000000,
+      "tag": "0040_faction_gamification",
+      "breakpoints": true
     }
   ]
 }

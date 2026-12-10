@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { BookOpen, Clock, Compass, Crown, Flame, Heart, HeartHandshake, Home, MessageSquare, MoreHorizontal, Sparkles, Swords, Trophy, User, X } from "lucide-react";
+import { BookOpen, Clock, Compass, CreditCard, Crown, Flame, Heart, HeartHandshake, Home, MessageSquare, MoreHorizontal, Sparkles, Swords, Trophy, User, X } from "lucide-react";
 
 const primary = [
   { to: "/inicio", label: "Início", Icon: Home },
@@ -20,6 +20,7 @@ const secondary = [
   { to: "/historico", label: "Histórico", Icon: BookOpen },
   { to: "/hall-da-fama", label: "Hall da Fama", Icon: Crown },
   { to: "/apoiar", label: "Apoiar Eternal", Icon: HeartHandshake },
+  { to: "/assinatura", label: "Minha assinatura", Icon: CreditCard },
 ] as const;
 
 /** Barra acessível: conquistas ficam sempre visíveis, inclusive em telas de 320px. */

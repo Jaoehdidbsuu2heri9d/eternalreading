@@ -74,6 +74,7 @@ function ReaderPage() {
         void queryClient.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
         void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
         void queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] });
+        void queryClient.invalidateQueries({ queryKey: ["faction-my-season-rank"] });
         void queryClient.invalidateQueries({ queryKey: ["faction-season-scores"] });
         void queryClient.invalidateQueries({ queryKey: ["faction-season-members-counts"] });
       } else if (!error && ++attempts < 5) {
