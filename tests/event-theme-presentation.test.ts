@@ -54,7 +54,7 @@ test("a camada global aplica marca temporária, banner, paleta e efeitos sazonai
   expect(root).toContain("brand_name");
   expect(root).toContain("banner_url");
   expect(root).toContain("--surface-2");
-  expect(hook).toContain("refetchInterval: 60_000");
+  expect(hook).toContain("refetchInterval: 30_000");
   expect(logo).toContain("useGlobalEventTheme");
   expect(footer).toContain("brandTagline");
   for (const effect of ["snow", "petals", "hearts", "confetti", "fireworks", "embers", "aurora", "lanterns"]) {
