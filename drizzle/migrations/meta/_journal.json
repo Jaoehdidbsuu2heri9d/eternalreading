@@ -295,6 +295,13 @@
       "when": 1796924929980,
       "tag": "0041_event_theme_global_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796928094936,
+      "tag": "0042_update_manga_read_counts",
+      "breakpoints": true
     }
   ]
 }

@@ -2055,8 +2055,11 @@ export type Database = {
         Row: {
           accent_color: string
           animations_enabled: boolean
+          announcement_text: string
           background_color: string
           banner_url: string | null
+          brand_name: string | null
+          brand_tagline: string
           created_at: string
           created_by: string | null
           decoration: string
@@ -2078,8 +2081,11 @@ export type Database = {
         Insert: {
           accent_color?: string
           animations_enabled?: boolean
+          announcement_text?: string
           background_color?: string
           banner_url?: string | null
+          brand_name?: string | null
+          brand_tagline?: string
           created_at?: string
           created_by?: string | null
           decoration?: string
@@ -2100,8 +2106,11 @@ export type Database = {
         Update: {
           accent_color?: string
           animations_enabled?: boolean
+          announcement_text?: string
           background_color?: string
           banner_url?: string | null
+          brand_name?: string | null
+          brand_tagline?: string
           created_at?: string
           created_by?: string | null
           decoration?: string
@@ -2748,6 +2757,17 @@ export type Database = {
           season_name: string
           season_start_at: string
           target_count: number
+        }[]
+      }
+      faction_my_season_rank: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          chapters_read: number
+          contribution_points: number
+          faction_member_count: number
+          faction_rank: number
+          faction_slug: string
+          season_id: string
         }[]
       }
       faction_roster_overview: {
