@@ -470,7 +470,7 @@ body {
 }
 
 @keyframes eternal-shop-preview-shine {
-  0%, 100% { transform: translateX(-115%) skewX(-18deg); opacity: 0; }
+  0% { transform: translateX(-115%) skewX(-18deg); opacity: 0; }
   35% { opacity: .18; }
   65% { opacity: .08; }
   100% { transform: translateX(115%) skewX(-18deg); opacity: 0; }

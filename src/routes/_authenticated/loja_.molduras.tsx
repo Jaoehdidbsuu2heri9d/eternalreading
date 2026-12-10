@@ -216,7 +216,6 @@ function FramesShop() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((c) => {
             const s = status(c); const color = RARITY_COLOR[c.rarity] ?? "#94a3b8";
-            const high = ["legendary", "mythic", "secret"].includes(c.rarity);
             return (
               <article key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                 style={{ ["--cosmetic-rarity" as string]: color }}>
