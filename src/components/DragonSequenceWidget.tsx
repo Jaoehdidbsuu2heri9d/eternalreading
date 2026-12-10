@@ -428,66 +428,147 @@ function DragonMini({ stage, unlocked }: { stage: number; unlocked: boolean }) {
 
 function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: boolean; factionColor?: string | undefined }) {
   const svgId = useId().replace(/:/g, "");
-  const body = factionColor ?? (["#6ee7b7", "#6ee7b7", "#67e8f9", "#7dd3fc", "#a78bfa", "#fbbf24", "#f0abfc"][stage] ?? "#6ee7b7");
-  const wing = ["#c4b5fd", "#a7f3d0", "#67e8f9", "#93c5fd", "#c4b5fd", "#fcd34d", "#f5d0fe"][stage] ?? "#c4b5fd";
-  const glow = factionColor ?? (["#a78bfa", "#34d399", "#22d3ee", "#60a5fa", "#8b5cf6", "#f59e0b", "#e879f9"][stage] ?? "#a78bfa");
+  const palette = [
+    { body: "#a78bfa", light: "#ddd6fe", deep: "#6d28d9", wing: "#c4b5fd", glow: "#a78bfa" },
+    { body: "#6ee7b7", light: "#d1fae5", deep: "#047857", wing: "#a7f3d0", glow: "#34d399" },
+    { body: "#67e8f9", light: "#cffafe", deep: "#0e7490", wing: "#a5f3fc", glow: "#22d3ee" },
+    { body: "#7dd3fc", light: "#e0f2fe", deep: "#0369a1", wing: "#bae6fd", glow: "#38bdf8" },
+    { body: "#a78bfa", light: "#ede9fe", deep: "#6d28d9", wing: "#ddd6fe", glow: "#8b5cf6" },
+    { body: "#fbbf24", light: "#fef3c7", deep: "#b45309", wing: "#fde68a", glow: "#f59e0b" },
+    { body: "#f0abfc", light: "#fae8ff", deep: "#a21caf", wing: "#f5d0fe", glow: "#e879f9" },
+  ];
+  const colors = palette[Math.min(Math.max(stage, 0), palette.length - 1)]!;
+  const body = factionColor || colors.body;
+  const glow = factionColor || colors.glow;
+  const bodyGradient = "url(#" + svgId + "-body)";
+  const wingGradient = "url(#" + svgId + "-wing)";
+  const bellyGradient = "url(#" + svgId + "-belly)";
+  const glowGradient = "url(#" + svgId + "-aura)";
 
   return (
-    <svg viewBox="0 0 240 190" role="img" aria-label={`Fagulha, dragãozinho estágio ${stage + 1}`} className="dragon-float h-auto w-full overflow-visible">
+    <svg
+      viewBox="0 0 320 280"
+      role="img"
+      aria-label={"Fagulha, mascote da sequência, estágio " + (stage + 1)}
+      className="dragon-float h-auto w-full overflow-visible"
+    >
       <defs>
-        <linearGradient id={`${svgId}-dragon-body`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={body} />
-          <stop offset="100%" stopColor="#0f766e" />
+        <linearGradient id={svgId + "-body"} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={factionColor || colors.light} />
+          <stop offset="48%" stopColor={body} />
+          <stop offset="100%" stopColor={colors.deep} />
         </linearGradient>
-        <linearGradient id={`${svgId}-dragon-wing`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={wing} />
-          <stop offset="100%" stopColor={glow} />
+        <linearGradient id={svgId + "-wing"} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={colors.light} />
+          <stop offset="100%" stopColor={factionColor || colors.wing} />
         </linearGradient>
-        <radialGradient id={`${svgId}-dragon-glow`}>
-          <stop offset="0%" stopColor={glow} stopOpacity=".25" />
+        <linearGradient id={svgId + "-belly"} x1="0" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stopColor="#fff7ed" />
+          <stop offset="100%" stopColor={colors.light} />
+        </linearGradient>
+        <radialGradient id={svgId + "-aura"}>
+          <stop offset="0%" stopColor={glow} stopOpacity=".30" />
+          <stop offset="70%" stopColor={glow} stopOpacity=".10" />
           <stop offset="100%" stopColor={glow} stopOpacity="0" />
         </radialGradient>
+        <linearGradient id={svgId + "-horn"} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fff7ed" />
+          <stop offset="100%" stopColor={colors.wing} />
+        </linearGradient>
+        <filter id={svgId + "-shadow"} x="-40%" y="-40%" width="180%" height="190%">
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
       </defs>
-      <ellipse cx="120" cy="170" rx="58" ry="10" fill="#000" opacity=".18" />
-      <circle cx="120" cy="98" r="82" fill={`url(#${svgId}-dragon-glow)`} />
-      {stage >= 4 ? <circle cx="120" cy="60" r="48" fill="none" stroke={glow} strokeWidth="1.5" strokeDasharray="3 8" opacity=".7" /> : null}
-      <path d="M91 115 C45 134 50 101 68 92 C81 86 83 101 72 105" fill="none" stroke={body} strokeWidth="13" strokeLinecap="round" />
-      <path d="M91 91 C58 48 38 55 42 87 C45 102 60 108 75 110 C64 94 66 83 55 76 C71 78 81 89 87 106Z" fill={`url(#${svgId}-dragon-wing)`} stroke={glow} strokeWidth="2" strokeLinejoin="round" className="dragon-wing" />
-      <path d="M148 91 C180 46 204 57 198 86 C195 103 178 110 164 111 C179 92 173 83 188 74 C171 78 160 91 154 108Z" fill={`url(#${svgId}-dragon-wing)`} stroke={glow} strokeWidth="2" strokeLinejoin="round" className="dragon-wing" />
-      {stage >= 5 ? <path d="M101 36 L107 20 L116 34 L124 16 L132 35 L143 23 L145 43" fill="none" stroke={glow} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
-      <path d="M139 125 C171 140 181 128 178 116" fill="none" stroke={body} strokeWidth="15" strokeLinecap="round" />
-      <path d="M169 120 L181 116 L177 131" fill={body} stroke={glow} strokeWidth="2" strokeLinejoin="round" />
-      {stage >= 2 ? (
-        <>
-          <path d="M82 93 L72 81 L88 83 L91 69 L101 82 L111 77 L113 87" fill={body} stroke="#0f766e" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M145 84 L154 72 L156 87 L168 83 L161 97" fill={body} stroke="#0f766e" strokeWidth="2" strokeLinejoin="round" />
-        </>
+
+      {/* Aura and soft ground shadow */}
+      <ellipse cx="160" cy="250" rx="78" ry="12" fill="#020617" opacity=".24" filter={"url(#" + svgId + "-shadow)"} />
+      <circle cx="160" cy="135" r="116" fill={glowGradient} />
+      {stage >= 4 ? (
+        <g fill="none" stroke={glow} opacity=".62">
+          <circle cx="160" cy="132" r="105" strokeWidth="1.5" strokeDasharray="2 9" />
+          <path d="M160 18v12 M160 234v12 M42 132h12 M266 132h12" strokeWidth="2" strokeLinecap="round" />
+        </g>
       ) : null}
-      <ellipse cx="120" cy="126" rx="40" ry="43" fill={`url(#${svgId}-dragon-body)`} stroke="#0f766e" strokeWidth="2" />
-      <ellipse cx="121" cy="136" rx="22" ry="27" fill="#d1fae5" opacity=".9" />
-      <path d="M110 119 Q121 114 132 119 M107 131 Q121 126 135 131 M109 143 Q121 139 133 143 M113 154 Q121 151 129 154" fill="none" stroke="#6ee7b7" strokeWidth="2" strokeLinecap="round" />
-      <ellipse cx="99" cy="158" rx="17" ry="9" fill={`url(#${svgId}-dragon-body)`} stroke="#0f766e" strokeWidth="2" />
-      <ellipse cx="143" cy="158" rx="17" ry="9" fill="url(#dragon-body)" stroke="#0f766e" strokeWidth="2" />
-      <path d="M91 162 L97 166 L102 161 M135 161 L141 166 L147 161" fill="none" stroke="#ecfdf5" strokeWidth="2" strokeLinecap="round" />
-      <path d="M92 81 C83 62 93 41 112 34 C130 27 151 40 154 59 C165 69 161 91 146 99 C130 110 105 102 95 92Z" fill="url(#dragon-body)" stroke="#0f766e" strokeWidth="2" />
-      <path d="M97 48 L92 30 Q105 33 108 43 M139 42 L148 25 Q154 37 151 49" fill={body} stroke="#0f766e" strokeWidth="2" strokeLinejoin="round" />
-      <ellipse cx="108" cy="69" rx="10" ry="13" fill="#f8fafc" />
-      <ellipse cx="137" cy="69" rx="10" ry="13" fill="#f8fafc" />
-      <ellipse cx={happy ? 110 : 109} cy={happy ? 70 : 71} rx="4.5" ry={happy ? 7 : 5.5} fill="#172554" />
-      <ellipse cx="137" cy="71" rx="4.5" ry={happy ? 7 : 5.5} fill="#172554" />
-      <circle cx="111" cy="67" r="2.2" fill="white" />
-      <circle cx="138" cy="67" r="2.2" fill="white" />
-      <ellipse cx="96" cy="83" rx="7" ry="4" fill="#fda4af" opacity=".65" />
-      <ellipse cx="150" cy="83" rx="7" ry="4" fill="#fda4af" opacity=".65" />
-      <path d={happy ? "M113 85 Q122 97 133 84" : "M114 88 Q122 93 132 88"} fill="none" stroke="#134e4a" strokeWidth="3" strokeLinecap="round" />
-      {stage >= 3 ? <path d="M119 29 L125 18 L132 29" fill="none" stroke={glow} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
+
+      {/* Tail behind the body */}
+      <path d="M202 198 C245 218 267 198 255 174 C250 164 238 166 236 177 C245 180 244 190 232 191 C221 192 211 183 204 176"
+        fill="none" stroke={colors.deep} strokeWidth="19" strokeLinecap="round" />
+      <path d="M250 171 L270 159 L265 184Z" fill={body} stroke={colors.deep} strokeWidth="3" strokeLinejoin="round" />
+
+      {/* Wings */}
+      <path d="M113 135 C79 91 45 91 38 119 C31 147 53 174 91 177 C72 158 72 141 59 128 C82 134 94 151 105 171Z"
+        fill={wingGradient} stroke={colors.deep} strokeWidth="4" strokeLinejoin="round" className="dragon-wing" />
+      <path d="M207 135 C241 91 275 91 282 119 C289 147 267 174 229 177 C248 158 248 141 261 128 C238 134 226 151 215 171Z"
+        fill={wingGradient} stroke={colors.deep} strokeWidth="4" strokeLinejoin="round" className="dragon-wing" />
+      <path d="M54 121 Q75 125 91 157 M266 121 Q245 125 229 157"
+        fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round" />
+
+      {/* Little feet */}
+      <ellipse cx="126" cy="224" rx="25" ry="15" fill={body} stroke={colors.deep} strokeWidth="3" />
+      <ellipse cx="194" cy="224" rx="25" ry="15" fill={body} stroke={colors.deep} strokeWidth="3" />
+      <path d="M113 225l7 5 7-5 M181 225l7 5 7-5" fill="none" stroke={colors.light} strokeWidth="3" strokeLinecap="round" />
+
+      {/* Body and belly */}
+      <ellipse cx="160" cy="183" rx="65" ry="65" fill={bodyGradient} stroke={colors.deep} strokeWidth="4" />
+      <ellipse cx="160" cy="195" rx="38" ry="43" fill={bellyGradient} />
+      <path d="M137 174 Q160 165 183 174 M129 190 Q160 181 191 190 M130 207 Q160 199 190 207 M139 222 Q160 216 181 222"
+        fill="none" stroke={colors.deep} strokeOpacity=".20" strokeWidth="3" strokeLinecap="round" />
+
+      {/* Head silhouette, cheek tufts and horns */}
+      <path d="M111 91 C103 64 119 37 148 30 C179 22 207 43 211 72 C224 88 218 119 198 132 C178 146 137 139 119 120Z"
+        fill={bodyGradient} stroke={colors.deep} strokeWidth="4" />
+      <path d="M119 54 L106 25 Q130 29 140 47 M187 45 L207 21 Q214 43 202 61"
+        fill={"url(#" + svgId + "-horn)"} stroke={colors.deep} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M111 106 Q91 112 101 128 Q114 131 124 119 M209 106 Q229 112 219 128 Q206 131 196 119"
+        fill={body} stroke={colors.deep} strokeWidth="3" strokeLinejoin="round" />
+
+      {/* Stage evolution: crest, horns and celestial crown */}
+      {stage >= 2 ? (
+        <path d="M139 37 L145 17 L158 34 L171 12 L179 38 L192 25 L193 49"
+          fill={body} stroke={colors.deep} strokeWidth="3" strokeLinejoin="round" />
+      ) : null}
+      {stage >= 5 ? (
+        <g>
+          <path d="M126 37 L137 12 L151 31 L164 7 L178 31 L193 13 L202 42"
+            fill="none" stroke="#fde68a" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="164" cy="9" r="5" fill="#fff7ad" stroke="#d97706" strokeWidth="2" />
+        </g>
+      ) : null}
+      {stage >= 6 ? (
+        <g fill="none" stroke="#f5d0fe" strokeWidth="2.5" opacity=".95">
+          <path d="M160 0v-10 M113 20l-8-8 M207 20l8-8" strokeLinecap="round" />
+          <circle cx="160" cy="0" r="31" strokeDasharray="2 7" />
+        </g>
+      ) : null}
+
+      {/* Face */}
+      <ellipse cx="139" cy="88" rx="13" ry="17" fill="#fff" />
+      <ellipse cx="181" cy="88" rx="13" ry="17" fill="#fff" />
+      <ellipse cx={happy ? 141 : 140} cy="91" rx="6" ry={happy ? 9 : 7} fill="#172554" />
+      <ellipse cx="181" cy="91" rx="6" ry={happy ? 9 : 7} fill="#172554" />
+      <circle cx="143" cy="84" r="3.2" fill="#fff" />
+      <circle cx="184" cy="84" r="3.2" fill="#fff" />
+      <ellipse cx="119" cy="111" rx="11" ry="6" fill="#fb7185" opacity=".48" />
+      <ellipse cx="201" cy="111" rx="11" ry="6" fill="#fb7185" opacity=".48" />
+      <ellipse cx="160" cy="112" rx="28" ry="19" fill={colors.light} opacity=".92" />
+      <ellipse cx="160" cy="105" rx="4" ry="3" fill={colors.deep} opacity=".7" />
+      <path d={happy ? "M146 116 Q160 132 174 116" : "M147 120 Q160 125 173 120"}
+        fill="none" stroke={colors.deep} strokeWidth="3.5" strokeLinecap="round" />
+
+      {/* Tiny chest flame */}
+      <path d="M160 150 C143 169 154 181 160 181 C176 178 178 163 165 151 C166 160 159 161 160 150Z"
+        fill="#fb923c" stroke="#c2410c" strokeWidth="2" />
+      <path d="M160 163 C154 171 158 176 161 176 C167 172 165 167 160 163Z" fill="#fef3c7" />
+
+      {/* Floating sparks */}
       <g fill={glow}>
-        <path d="M44 47 L47 56 L56 59 L47 62 L44 71 L41 62 L32 59 L41 56Z" />
-        <path d="M189 48 L191 55 L198 57 L191 60 L189 67 L186 60 L179 57 L186 55Z" />
-        {stage >= 4 ? <path d="M179 91 L182 99 L190 102 L182 105 L179 113 L176 105 L168 102 L176 99Z" /> : null}
+        <path d="M48 61 L53 73 L65 78 L53 83 L48 95 L43 83 L31 78 L43 73Z" opacity=".9" />
+        <path d="M270 62 L274 71 L283 75 L274 79 L270 88 L266 79 L257 75 L266 71Z" opacity=".9" />
+        {stage >= 3 ? <path d="M82 190 L85 197 L92 200 L85 203 L82 210 L79 203 L72 200 L79 197Z" /> : null}
+        {stage >= 4 ? <circle cx="238" cy="45" r="3" /> : null}
       </g>
-      <circle cx="78" cy="42" r="2.5" fill="#fff" opacity=".8" />
-      <circle cx="168" cy="42" r="2" fill="#fff" opacity=".8" />
+      <circle cx="91" cy="42" r="3" fill="#fff" opacity=".85" />
+      <circle cx="230" cy="144" r="2.5" fill="#fff" opacity=".8" />
     </svg>
   );
 }
