@@ -874,3 +874,72 @@ html[data-event-animations="false"] body::before { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .loot-chest-mythic { animation: none !important; }
 }
+
+
+/* Fagulha — mascote vivo com movimento em camadas, sem asset estático. */
+@keyframes dragon-body-breathe {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-2px) scale(1.018, 1.025); }
+}
+@keyframes dragon-head-curious {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(-2deg) translateY(-1px); }
+  70% { transform: rotate(1.5deg) translateY(0); }
+}
+@keyframes dragon-tail-sway {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(8deg); }
+}
+@keyframes dragon-flame-flicker {
+  0%, 100% { transform: translateY(0) scale(.94, 1); }
+  50% { transform: translateY(-3px) scale(1.08, 1.12); }
+}
+@keyframes dragon-wing-flap-left {
+  0%, 100% { transform: rotate(0deg) scaleY(1); }
+  50% { transform: rotate(-9deg) scaleY(.9); }
+}
+@keyframes dragon-wing-flap-right {
+  0%, 100% { transform: rotate(0deg) scaleY(1); }
+  50% { transform: rotate(9deg) scaleY(.9); }
+}
+@keyframes dragon-sparkle-pulse {
+  0%, 100% { opacity: .45; filter: drop-shadow(0 0 1px currentColor); }
+  50% { opacity: 1; filter: drop-shadow(0 0 7px currentColor); }
+}
+.dragon-float {
+  transform-origin: 50% 70%;
+  animation: dragon-companion-float 3.8s ease-in-out infinite, dragon-sparkle-pulse 4.8s ease-in-out infinite;
+}
+.dragon-body {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dragon-body-breathe 2.8s ease-in-out infinite;
+}
+.dragon-head {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: dragon-head-curious 5.6s ease-in-out infinite;
+}
+.dragon-tail {
+  transform-box: fill-box;
+  transform-origin: 8% 50%;
+  animation: dragon-tail-sway 2.6s ease-in-out infinite;
+}
+.dragon-heartflame {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: dragon-flame-flicker .85s ease-in-out infinite;
+}
+.dragon-wing {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation-duration: 1.9s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+.dragon-wing:nth-of-type(1) { animation-name: dragon-wing-flap-left; }
+.dragon-wing:nth-of-type(2) { animation-name: dragon-wing-flap-right; }
+@media (prefers-reduced-motion: reduce) {
+  .dragon-float, .dragon-body, .dragon-head, .dragon-tail,
+  .dragon-heartflame, .dragon-wing { animation: none !important; }
+}
