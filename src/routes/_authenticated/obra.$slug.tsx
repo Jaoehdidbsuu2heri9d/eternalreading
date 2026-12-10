@@ -55,10 +55,32 @@ function MangaPage() {
     },
   });
 
-  if (manga.isLoading) return <div className="mx-auto max-w-5xl p-8 text-muted-foreground">Carregando…</div>;
-  if (!m) return <div className="mx-auto max-w-5xl p-8">Obra não encontrada.</div>;
+  if (manga.isLoading) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-8" aria-label="Carregando obra">
+        <div className="grid gap-6 sm:grid-cols-[220px_minmax(0,1fr)]">
+          <div className="mx-auto aspect-[2/3] w-40 animate-pulse rounded-2xl bg-surface-2 sm:mx-0 sm:w-full" />
+          <div className="space-y-4 pt-6"><div className="h-4 w-32 animate-pulse rounded bg-surface-2" /><div className="h-10 w-3/4 animate-pulse rounded bg-surface-2" /><div className="h-4 w-1/2 animate-pulse rounded bg-surface-2" /><div className="h-12 w-48 animate-pulse rounded-xl bg-surface-2" /></div>
+        </div>
+      </div>
+    );
+  }
+  if (manga.isError) {
+    return (
+      <div role="alert" className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <p className="text-lg font-bold">Não foi possível carregar esta obra.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Confira sua conexão e tente novamente.</p>
+        <div className="mt-5 flex justify-center gap-2">
+          <Button variant="outline" onClick={() => manga.refetch()}>Tentar novamente</Button>
+          <Link to="/explorar"><Button>Voltar ao catálogo</Button></Link>
+        </div>
+      </div>
+    );
+  }
+  if (!m) return <div className="mx-auto max-w-5xl p-8 text-center">Obra não encontrada. <Link to="/explorar" className="font-semibold text-primary hover:underline">Voltar ao catálogo</Link></div>;
 
   const list = chapters.data ?? [];
+  const latest = list[0];
   const first = list[list.length - 1];
   const last = (history.data ?? []).find((h) => (h.manga as { slug?: string } | null)?.slug === slug);
   const lastNum = (last?.chapter as { number?: number } | null)?.number;
@@ -66,12 +88,14 @@ function MangaPage() {
 
   return (
     <div className="w-full min-w-0 overflow-x-clip">
-      <section className="relative isolate min-h-[250px] overflow-hidden sm:min-h-[340px]">
+      <section className="eternal-work-hero relative isolate min-h-[250px] overflow-hidden sm:min-h-[340px]">
         {m.banner_url || m.cover_url ? (
           <img
             src={m.banner_url ?? m.cover_url ?? ""}
             alt=""
             aria-hidden="true"
+            loading="eager"
+            decoding="async"
             className="absolute inset-0 h-full w-full scale-105 object-cover opacity-35 blur-[2px]"
           />
         ) : null}
@@ -87,10 +111,10 @@ function MangaPage() {
 
       <div className="mx-auto -mt-32 w-full min-w-0 max-w-6xl px-4 pb-10 sm:-mt-44">
         <section className="relative grid min-w-0 gap-6 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <div className="mx-auto w-36 max-w-[52vw] sm:mx-0 sm:w-full">
+          <div className="mx-auto w-40 max-w-[58vw] sm:mx-0 sm:w-full">
             <div className="overflow-hidden rounded-2xl border border-white/15 bg-card shadow-[0_24px_70px_-24px_rgba(0,0,0,.9)] ring-1 ring-black/20">
               {m.cover_url ? (
-                <img src={m.cover_url} alt={`Capa de ${m.title}`} className="aspect-[2/3] w-full object-cover" />
+                <img src={m.cover_url} alt={`Capa de ${m.title}`} width={520} height={780} fetchPriority="high" decoding="async" className="aspect-[2/3] w-full object-cover" />
               ) : (
                 <div className="flex aspect-[2/3] items-center justify-center bg-gradient-to-br from-violet-500/15 to-card">
                   <BookOpen className="h-12 w-12 text-muted-foreground/50" aria-hidden />
@@ -129,19 +153,27 @@ function MangaPage() {
             <div className="mt-4 flex flex-wrap gap-2">
               {m.genres?.map((g) => <Badge key={g.id} tone="muted">{g.name}</Badge>)}
             </div>
+            {latest && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                Capítulo mais recente: <span className="font-semibold text-foreground">#{formatNumber(latest.number)}</span>
+              </p>
+            )}
+            {history.isError && user && <p className="mt-3 text-xs text-amber-200/80">Seu histórico não pôde ser consultado; você ainda pode começar pela lista de capítulos.</p>}
             <div className="mt-6 flex flex-wrap gap-3">
               {readParam && (
                 <Link to="/ler/$obra/$capitulo" params={{ obra: slug, capitulo: readParam }}>
                   <Button className="min-h-11 rounded-xl px-5 shadow-[0_10px_30px_-12px_hsl(var(--primary)/.8)]">
-                    <BookOpen className="h-4 w-4" />{last ? "Continuar leitura" : "Começar a ler"}
+                    <BookOpen className="h-4 w-4" aria-hidden />{last ? "Continuar leitura" : "Começar a ler"}
                   </Button>
                 </Link>
               )}
-              <Button variant="outline" className="min-h-11 rounded-xl border-white/10 bg-white/[0.035] px-4" onClick={() => toggle.mutate()} disabled={toggle.isPending} aria-pressed={!!fav.data}>
-                <Heart className={fav.data ? "h-4 w-4 fill-primary text-primary" : "h-4 w-4"} />
-                {fav.data ? "Na sua lista" : "Adicionar aos favoritos"}
+              <Button variant="outline" className="min-h-11 rounded-xl border-white/10 bg-white/[0.035] px-4" onClick={() => toggle.mutate()} disabled={fav.isLoading || toggle.isPending} aria-pressed={!!fav.data}>
+                <Heart className={fav.data ? "h-4 w-4 fill-primary text-primary" : "h-4 w-4"} aria-hidden />
+                {fav.isLoading ? "Verificando…" : fav.data ? "Na sua lista" : "Adicionar aos favoritos"}
               </Button>
             </div>
+            {toggle.isError && <p role="alert" className="mt-3 text-xs text-destructive">Não foi possível atualizar seus favoritos. Tente novamente.</p>}
+            {fav.isError && <p role="status" className="mt-3 text-xs text-muted-foreground">Não foi possível verificar o estado dos favoritos agora.</p>}
           </div>
         </section>
 
@@ -163,9 +195,21 @@ function MangaPage() {
               <p className="mt-1 text-xs text-muted-foreground">{list.length} capítulos disponíveis</p>
             </div>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-card/55">
-            <ChapterList chapters={list} mangaSlug={slug} />
-          </div>
+          {chapters.isLoading ? (
+            <div className="space-y-2 rounded-2xl border border-white/[0.07] bg-card/55 p-4" aria-label="Carregando capítulos">
+              {Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-12 animate-pulse rounded-lg bg-surface-2" />)}
+            </div>
+          ) : chapters.isError ? (
+            <div role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/5 p-5 text-sm">
+              <p className="font-semibold">Não foi possível carregar os capítulos.</p>
+              <p className="mt-1 text-muted-foreground">Tente novamente sem sair da página da obra.</p>
+              <Button className="mt-3" size="sm" variant="outline" onClick={() => chapters.refetch()}>Recarregar capítulos</Button>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-card/55">
+              <ChapterList chapters={list} mangaSlug={slug} />
+            </div>
+          )}
         </section>
 
         <section className="mt-10 border-t border-white/[0.07] pt-8">

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Coins, Lock, X } from "lucide-react";
+import { Coins, Lock } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { Input, Select } from "@/components/common/EInput";
@@ -14,6 +14,7 @@ import { formatCoins, shopError, SOURCE_LABEL, useCoinHistory, useWallet } from 
 import { hasEffect, KIND_LABEL, RARITIES, RARITY_COLOR, RARITY_LABEL, type CosmeticRow } from "@/lib/cosmetics";
 import { formatDate } from "@/lib/format";
 import { PLAN_LABEL, type PlanTier } from "@/lib/types";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/loja")({
   head: () => ({
@@ -54,6 +55,8 @@ function ShopPage() {
         supabase.from("cosmetics").select("*").eq("active", true).eq("in_shop", true).order("coin_price"),
         supabase.from("user_cosmetics").select("cosmetic_id, equipped").eq("user_id", user!.id),
       ]);
+      if (all.error) throw all.error;
+      if (mine.error) throw mine.error;
       return {
         all: (all.data ?? []) as unknown as CosmeticRow[],
         owned: new Set((mine.data ?? []).map((m) => m.cosmetic_id)),
@@ -99,11 +102,11 @@ function ShopPage() {
     (price === "all" || (price === "low" ? (c.coin_price ?? 0) < 300 : price === "mid" ? (c.coin_price ?? 0) >= 300 && (c.coin_price ?? 0) <= 700 : (c.coin_price ?? 0) > 700)) &&
     (!q.trim() || c.name.toLowerCase().includes(q.trim().toLowerCase()) || c.description.toLowerCase().includes(q.trim().toLowerCase()))), [items.data, kind, rarity, price, theme, q]);
 
-  const ActionButtons = ({ c }: { c: CosmeticRow }) => {
-    const s = status(c);
-    if (s.owned) return <Button size="sm" variant={s.on ? "secondary" : "primary"} onClick={() => equip.mutate({ c, on: s.on })} disabled={equip.isPending}>{s.on ? "Desequipar" : "Equipar"}</Button>;
-    if (s.reason) return <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{s.reason}</p>;
-    return <Button size="sm" onClick={() => buy.mutate(c)} disabled={s.cantAfford || buy.isPending}>{s.cantAfford ? "Saldo insuficiente" : `Comprar • ${formatCoins(c.coin_price ?? 0)}`}</Button>;
+  const renderActionButtons = (c: CosmeticRow) => {
+    const itemStatus = status(c);
+    if (itemStatus.owned) return <Button size="sm" variant={itemStatus.on ? "secondary" : "primary"} onClick={() => equip.mutate({ c, on: itemStatus.on })} disabled={equip.isPending}>{itemStatus.on ? "Desequipar" : "Equipar"}</Button>;
+    if (itemStatus.reason) return <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{itemStatus.reason}</p>;
+    return <Button size="sm" onClick={() => buy.mutate(c)} disabled={itemStatus.cantAfford || buy.isPending}>{itemStatus.cantAfford ? "Saldo insuficiente" : `Comprar • ${formatCoins(c.coin_price ?? 0)}`}</Button>;
   };
 
   return (
@@ -142,7 +145,11 @@ function ShopPage() {
 
       {tab === "history" ? (
         <div className="surface-panel overflow-hidden rounded-2xl">
-          {(history.data ?? []).length === 0 ? <p className="p-4 text-sm text-muted-foreground">Nenhuma movimentação ainda.</p> : (
+          {history.isLoading ? <p className="p-4 text-sm text-muted-foreground">Carregando histórico…</p> : history.isError ? (
+            <div role="alert" className="p-5 text-sm text-destructive">
+              Não foi possível carregar seu histórico. <button type="button" className="font-semibold underline underline-offset-4" onClick={() => history.refetch()}>Tentar novamente</button>
+            </div>
+          ) : (history.data ?? []).length === 0 ? <p className="p-4 text-sm text-muted-foreground">Nenhuma movimentação ainda.</p> : (
             <ul className="divide-y divide-border">
               {history.data!.map((t) => (
                 <li key={t.id} className="flex items-center justify-between gap-3 p-3 text-sm">
@@ -161,6 +168,10 @@ function ShopPage() {
         </div>
       ) : (
         <>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground" aria-live="polite">{items.isLoading ? "Carregando catálogo…" : `${list.length} ${list.length === 1 ? "item disponível" : "itens disponíveis"}`}</p>
+            <Link to="/loja/molduras" className="text-xs font-semibold text-primary transition-colors hover:text-primary/80">Coleção de molduras <span aria-hidden="true">↗</span></Link>
+          </div>
           <div className="eternal-shop-toolbar mb-6 grid gap-3 rounded-2xl p-3 sm:grid-cols-2 lg:grid-cols-5">
             <Input placeholder="Pesquisar item…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar item" />
             <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filtrar por categoria">
@@ -179,7 +190,17 @@ function ShopPage() {
               {Array.from(new Set((items.data?.all ?? []).map((item) => item.frame_category).filter((v): v is string => !!v))).sort().map((v) => <option key={v} value={v}>{v.charAt(0).toUpperCase()+v.slice(1)}</option>)}
             </Select>
           </div>
-          {items.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : list.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum item à venda com esses filtros.</p> : (
+          {items.isLoading ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Carregando cosméticos">
+              {Array.from({ length: 6 }).map((_, index) => <div key={index} className="overflow-hidden rounded-2xl border border-border/70 bg-card"><div className="aspect-[16/10] animate-pulse bg-surface-2" /><div className="space-y-2 p-4"><div className="h-4 w-2/3 animate-pulse rounded bg-surface-2" /><div className="h-3 w-1/2 animate-pulse rounded bg-surface-2" /></div></div>)}
+            </div>
+          ) : items.isError ? (
+            <div role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/5 p-5 text-sm">
+              <p className="font-semibold text-foreground">Não foi possível carregar a loja.</p>
+              <p className="mt-1 text-muted-foreground">Confira sua conexão e tente novamente. Seus itens e saldo não foram alterados.</p>
+              <Button className="mt-3" variant="outline" size="sm" onClick={() => items.refetch()}>Tentar novamente</Button>
+            </div>
+          ) : list.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum item à venda com esses filtros.</p> : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((c) => {
                 const color = RARITY_COLOR[c.rarity];
@@ -187,7 +208,7 @@ function ShopPage() {
                 return (
                   <div key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                     style={{ ["--cosmetic-rarity" as string]: color }}>
-                    <button className="eternal-shop-card__visual block w-full" onClick={() => setSel(c)} aria-label={`Prévia de ${c.name}`}>
+                    <button type="button" className="eternal-shop-card__visual block w-full" onClick={() => setSel(c)} aria-label={`Prévia de ${c.name}`} aria-haspopup="dialog">
                       <CosmeticPreview kind={c.kind} preview={c.preview} animation={c.animation} mediaUrl={c.media_url} mediaPath={c.media_path} mediaType={c.media_type} effect={c.effect} slug={c.slug} frameCategory={c.frame_category} rarity={c.rarity} />
                     </button>
                     <div className="space-y-2 p-4">
@@ -201,7 +222,7 @@ function ShopPage() {
                       </p>
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1 text-sm font-semibold"><Coins className="h-4 w-4 text-primary" aria-hidden />{s.owned ? "Adquirido" : formatCoins(c.coin_price ?? 0)}</span>
-                        <ActionButtons c={c} />
+                        {renderActionButtons(c)}
                       </div>
                     </div>
                   </div>
@@ -212,29 +233,30 @@ function ShopPage() {
         </>
       )}
 
-      {sel && profile && (
-        <div role="dialog" aria-modal="true" aria-label={`Prévia de ${sel.name}`} className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4" onClick={() => setSel(null)}>
-          <div className="surface-panel w-full max-w-md overflow-hidden rounded-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4">
-              <p className="font-semibold">{sel.name}</p>
-              <button onClick={() => setSel(null)} aria-label="Fechar"><X className="h-5 w-5" /></button>
+      <Dialog open={!!sel && !!profile} onOpenChange={(open) => { if (!open) setSel(null); }}>
+        {sel && profile && (
+          <DialogContent className="surface-panel max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl">
+            <DialogHeader className="px-5 pt-5 pr-14 text-left">
+              <DialogTitle>{sel.name}</DialogTitle>
+              <DialogDescription>{KIND_LABEL[sel.kind]} · {RARITY_LABEL[sel.rarity]} · Prévia do cosmético no seu perfil.</DialogDescription>
+            </DialogHeader>
+            <div className="eternal-cosmetic-preview--active">
+              <CosmeticPreview kind={sel.kind} preview={sel.preview} animation={sel.animation} mediaUrl={sel.media_url} mediaPath={sel.media_path} mediaType={sel.media_type} effect={sel.effect} slug={sel.slug} frameCategory={sel.frame_category} rarity={sel.rarity} className="h-36" />
             </div>
-            <CosmeticPreview kind={sel.kind} preview={sel.preview} animation={sel.animation} mediaUrl={sel.media_url} mediaPath={sel.media_path} mediaType={sel.media_type} effect={sel.effect} slug={sel.slug} frameCategory={sel.frame_category} rarity={sel.rarity} className="h-36" />
-            <div className="flex items-center gap-4 p-6">
+            <div className="flex items-center gap-4 px-5 py-4">
               <UserAvatar userId={profile.id} username={profile.username} avatarPath={profile.avatar_path} avatarUrl={profile.avatar_url} size={64}
                 previewAura={sel.kind === "border" && hasEffect(sel.effect) ? { effect: sel.effect, color: sel.preview } : null} />
-              <div className="text-sm">
+              <div className="min-w-0 text-sm">
                 <p className="font-medium">{profile.display_name ?? profile.username}</p>
                 <p className="text-muted-foreground">{sel.description}</p>
               </div>
             </div>
-            <div className="flex justify-end gap-2 p-4 pt-0">
-              <Button variant="ghost" onClick={() => setSel(null)}>Fechar</Button>
-              <ActionButtons c={sel} />
+            <div className="flex flex-wrap justify-end gap-2 px-5 pb-5">
+              {renderActionButtons(sel)}
             </div>
-          </div>
-        </div>
-      )}
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }

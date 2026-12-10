@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Coins, Lock, Sparkles, X } from "lucide-react";
+import { CalendarDays, Coins, Crown, Flame, Lock, Sparkles, Zap } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { Input, Select } from "@/components/common/EInput";
@@ -14,6 +14,7 @@ import {
   ANIMATION_LABEL, EFFECT_LABEL, EXCLUSIVE_LABEL, hasEffect, RARITIES, RARITY_COLOR, RARITY_LABEL, type CosmeticRow,
 } from "@/lib/cosmetics";
 import { PLAN_LABEL, type PlanTier } from "@/lib/types";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/loja_/molduras")({
   head: () => ({
@@ -33,7 +34,11 @@ const PLAN_RANK: Record<PlanTier, number> = { free: 0, eternal: 1, eternal_sunsh
 const RARITY_RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5, secret: 6 };
 const isAnimated = (c: CosmeticRow) => hasEffect(c.effect) || c.animation !== "none" || c.media_type === "video" || /\.(gif|apng|webp)(?:$|[?#])/i.test(c.media_path ?? c.media_url ?? "");
 const HIGHLIGHTS = [
-  ["hot", "🔥 Em alta"], ["new", "✨ Lançamentos"], ["legend", "👑 Lendárias"], ["anim", "⚡ Animadas"], ["event", "🎃 Evento atual"],
+  { id: "hot", label: "Em alta", Icon: Flame },
+  { id: "new", label: "Lançamentos", Icon: Sparkles },
+  { id: "legend", label: "Lendárias", Icon: Crown },
+  { id: "anim", label: "Animadas", Icon: Zap },
+  { id: "event", label: "Evento atual", Icon: CalendarDays },
 ] as const;
 
 function FramesShop() {
@@ -65,6 +70,8 @@ function FramesShop() {
         supabase.from("achievements").select("id,name"),
         supabase.from("user_achievements").select("achievement_id").eq("user_id", user!.id),
       ]);
+      if (items.error) throw items.error;
+      if (mine.error) throw mine.error;
       return {
         all: (items.data ?? []) as unknown as CosmeticRow[],
         owned: new Set((mine.data ?? []).map((m) => m.cosmetic_id)),
@@ -154,12 +161,12 @@ function FramesShop() {
 
   const catName = (s?: string | null) => d?.cats.find((c) => c.slug === s)?.name ?? "—";
 
-  const Action = ({ c }: { c: CosmeticRow }) => {
-    const s = status(c);
-    if (s.on) return <Button size="sm" variant="secondary" onClick={() => equip.mutate({ c, on: true })} disabled={equip.isPending}>Desequipar</Button>;
-    if (s.state === "ADQUIRIDO") return <Button size="sm" onClick={() => equip.mutate({ c, on: false })} disabled={equip.isPending}>Equipar</Button>;
-    if (s.reason) return <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{s.reason}</p>;
-    return <Button size="sm" onClick={() => buy.mutate(c)} disabled={s.cantAfford || buy.isPending}>{s.cantAfford ? "Saldo insuficiente" : `Comprar • ${formatCoins(c.coin_price ?? 0)}`}</Button>;
+  const renderAction = (c: CosmeticRow) => {
+    const itemStatus = status(c);
+    if (itemStatus.on) return <Button size="sm" variant="secondary" onClick={() => equip.mutate({ c, on: true })} disabled={equip.isPending}>Desequipar</Button>;
+    if (itemStatus.state === "ADQUIRIDO") return <Button size="sm" onClick={() => equip.mutate({ c, on: false })} disabled={equip.isPending}>Equipar</Button>;
+    if (itemStatus.reason) return <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{itemStatus.reason}</p>;
+    return <Button size="sm" onClick={() => buy.mutate(c)} disabled={itemStatus.cantAfford || buy.isPending}>{itemStatus.cantAfford ? "Saldo insuficiente" : `Comprar • ${formatCoins(c.coin_price ?? 0)}`}</Button>;
   };
 
   const kindLabel = (c: CosmeticRow) => hasEffect(c.effect) ? EFFECT_LABEL[c.effect.style!] ?? "Animada" : c.media_type === "video" ? "Vídeo" : ANIMATION_LABEL[c.animation] ?? "Estática";
@@ -181,9 +188,11 @@ function FramesShop() {
       {msg && <p role="status" className={`mb-4 text-sm ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
 
       <div className="mb-4 flex flex-wrap gap-2">
-        {HIGHLIGHTS.map(([k, l]) => (
-          <button key={k} onClick={() => setHl(hl === k ? null : k)} aria-pressed={hl === k}
-            className={`eternal-shop-highlight rounded-full px-3 py-1.5 text-sm transition ${hl === k ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>{l}</button>
+        {HIGHLIGHTS.map(({ id, label, Icon }) => (
+          <button type="button" key={id} onClick={() => setHl(hl === id ? null : id)} aria-pressed={hl === id}
+            className={`eternal-shop-highlight inline-flex min-h-10 items-center gap-2 rounded-full px-3 py-1.5 text-sm transition ${hl === id ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>
+            <Icon className="h-4 w-4" aria-hidden />{label}
+          </button>
         ))}
       </div>
 
@@ -212,14 +221,35 @@ function FramesShop() {
         </Select>
       </div>
 
-      {data.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : list.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma moldura com esses filtros.</p> : (
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground" aria-live="polite">{data.isLoading ? "Carregando coleção…" : `${list.length} ${list.length === 1 ? "moldura encontrada" : "molduras encontradas"}`}</p>
+        {hl && <button type="button" onClick={() => setHl(null)} className="text-xs font-semibold text-primary hover:underline">Remover destaque selecionado</button>}
+      </div>
+
+      {data.isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Carregando molduras">
+          {Array.from({ length: 6 }).map((_, index) => <div key={index} className="overflow-hidden rounded-2xl border border-border/70 bg-card"><div className="h-44 animate-pulse bg-surface-2" /><div className="space-y-2 p-4"><div className="h-4 w-2/3 animate-pulse rounded bg-surface-2" /><div className="h-3 w-1/2 animate-pulse rounded bg-surface-2" /></div></div>)}
+        </div>
+      ) : data.isError ? (
+        <div role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/5 p-5 text-sm">
+          <p className="font-semibold text-foreground">Não foi possível carregar a coleção de molduras.</p>
+          <p className="mt-1 text-muted-foreground">Tente novamente. Nenhuma compra ou alteração de inventário foi realizada.</p>
+          <Button className="mt-3" variant="outline" size="sm" onClick={() => data.refetch()}>Tentar novamente</Button>
+        </div>
+      ) : list.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border/80 bg-card/35 px-6 py-10 text-center">
+          <p className="text-sm font-semibold">Nenhuma moldura encontrada.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Altere os filtros para ver outros itens da coleção.</p>
+          <Button type="button" className="mt-4" size="sm" variant="outline" onClick={() => { setQ(""); setCat("all"); setRarity("all"); setPrice("all"); setType("all"); setAvail("all"); setSort("recent"); setHl(null); }}>Limpar filtros</Button>
+        </div>
+      ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((c) => {
             const s = status(c); const color = RARITY_COLOR[c.rarity] ?? "#94a3b8";
             return (
               <article key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                 style={{ ["--cosmetic-rarity" as string]: color }}>
-                <button onClick={() => { setSel(c); setTryOn(false); }} aria-label={`Ver ${c.name}`}
+                <button type="button" onClick={() => { setSel(c); setTryOn(false); }} aria-label={`Ver ${c.name}`} aria-haspopup="dialog"
                   className="eternal-shop-card__visual relative flex h-44 w-full items-center justify-center bg-surface-2/40">
                   <UserAvatar username="Eternal" size={84} showFrame={false} previewFrame={{ ...c, media_path: null, media_url: null }} />
                   {c.featured && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 text-xs"><Sparkles className="h-3 w-3" aria-hidden />Destaque</span>}
@@ -232,7 +262,7 @@ function FramesShop() {
                   </div>
                   <p className="text-xs text-muted-foreground">{catName(c.frame_category)} • {kindLabel(c)}{c.in_shop && c.coin_price != null ? ` • ${formatCoins(c.coin_price)}` : ""}</p>
                   {c.exclusive_tag && <p className="text-xs font-medium text-primary">{EXCLUSIVE_LABEL[c.exclusive_tag]}</p>}
-                  <Action c={c} />
+                  {renderAction(c)}
                 </div>
               </article>
             );
@@ -240,19 +270,19 @@ function FramesShop() {
         </div>
       )}
 
-      {sel && (
-        <div role="dialog" aria-modal="true" aria-label={sel.name} className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4" onClick={() => setSel(null)}>
-          <div className="surface-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4">
-              <h2 className="font-semibold">{sel.name}</h2>
-              <button onClick={() => setSel(null)} aria-label="Fechar"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="flex h-56 items-center justify-center bg-surface-2/40">
+      <Dialog open={!!sel} onOpenChange={(open) => { if (!open) { setSel(null); setTryOn(false); } }}>
+        {sel && (
+          <DialogContent className="surface-panel max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl">
+            <DialogHeader className="px-5 pt-5 pr-14 text-left">
+              <DialogTitle>{sel.name}</DialogTitle>
+              <DialogDescription>{catName(sel.frame_category)} · {RARITY_LABEL[sel.rarity]} · Prévia da moldura na sua identidade.</DialogDescription>
+            </DialogHeader>
+            <div className="eternal-cosmetic-preview--active flex h-56 items-center justify-center bg-surface-2/40">
               {tryOn && me
                 ? <UserAvatar userId={me.id} username={me.username} avatarPath={me.avatar_path} avatarUrl={me.avatar_url} size={128} previewFrame={sel} />
                 : <UserAvatar username="Eternal" size={128} showFrame={false} previewFrame={sel} />}
             </div>
-            <div className="space-y-2 p-5 text-sm">
+            <div className="space-y-2 px-5 py-4 text-sm">
               <p className="text-muted-foreground">{sel.description}</p>
               <dl className="grid grid-cols-2 gap-2">
                 <dt className="text-muted-foreground">Raridade</dt><dd style={{ color: RARITY_COLOR[sel.rarity] }}>{RARITY_LABEL[sel.rarity]}</dd>
@@ -265,13 +295,13 @@ function FramesShop() {
                 {sel.ends_at && <><dt className="text-muted-foreground">Evento até</dt><dd>{new Date(sel.ends_at).toLocaleDateString("pt-BR")}</dd></>}
               </dl>
             </div>
-            <div className="flex flex-wrap justify-end gap-2 p-4 pt-0">
-              <Button variant="ghost" onClick={() => setTryOn((v) => !v)}>{tryOn ? "Ver no avatar demo" : "Testar no meu perfil"}</Button>
-              <Action c={sel} />
+            <div className="flex flex-wrap justify-end gap-2 px-5 pb-5">
+              <Button type="button" variant="ghost" onClick={() => setTryOn((v) => !v)}>{tryOn ? "Ver avatar de demonstração" : "Testar no meu perfil"}</Button>
+              {renderAction(sel)}
             </div>
-          </div>
-        </div>
-      )}
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }

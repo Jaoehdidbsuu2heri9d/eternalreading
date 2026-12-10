@@ -1,9 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, BookOpen } from "lucide-react";
+import { ArrowUpRight, BookOpen, Eye } from "lucide-react";
 
-import { Badge } from "@/components/common/EBadge";
-import { STATUS_LABEL, type Manga } from "@/lib/types";
-import { formatChapterNumber } from "@/lib/format";
+import { STATUS_LABEL, TYPE_LABEL, type Manga } from "@/lib/types";
+import { formatChapterNumber, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface MangaCardProps {
@@ -23,7 +22,7 @@ export function MangaCard({ manga, latestChapter, className }: MangaCardProps) {
       to="/obra/$slug"
       params={{ slug: manga.slug }}
       className={cn(
-        "group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[1.15rem] border border-border/80 bg-card/95",
+        "eternal-manga-card group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[1.15rem] border border-border/80 bg-card/95",
         "shadow-[0_8px_24px_-18px_rgba(0,0,0,0.7)] transition-[transform,border-color,box-shadow] duration-300 ease-out",
         "hover:-translate-y-1 hover:border-primary/55 hover:shadow-[0_18px_38px_-20px_hsl(var(--primary)/0.42)]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -35,7 +34,10 @@ export function MangaCard({ manga, latestChapter, className }: MangaCardProps) {
           <img
             src={manga.cover_url}
             alt={`Capa de ${manga.title}`}
+            width={360}
+            height={540}
             loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.075]"
           />
         ) : (
@@ -48,9 +50,12 @@ export function MangaCard({ manga, latestChapter, className }: MangaCardProps) {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/45 to-transparent" />
         <div className="pointer-events-none absolute -inset-x-8 bottom-[-35%] h-1/2 rounded-full bg-primary/20 opacity-0 blur-3xl transition-opacity duration-500 group-hover:opacity-100" />
 
-        <div className="absolute left-2.5 top-2.5 z-10 flex max-w-[calc(100%-1.25rem)] items-center gap-1.5">
-          <span className="rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white shadow-lg backdrop-blur-md">
+        <div className="absolute inset-x-2.5 top-2.5 z-10 flex min-w-0 items-center justify-between gap-1.5">
+          <span className="max-w-[65%] truncate rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white shadow-lg backdrop-blur-md">
             {STATUS_LABEL[manga.status]}
+          </span>
+          <span className="shrink-0 rounded-full border border-white/10 bg-black/45 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-white/90 backdrop-blur-md">
+            {TYPE_LABEL[manga.type]}
           </span>
         </div>
 
@@ -79,15 +84,13 @@ export function MangaCard({ manga, latestChapter, className }: MangaCardProps) {
           {manga.title}
         </h3>
         <p className="line-clamp-1 text-[11px] font-medium text-muted-foreground">
-          {manga.genres?.slice(0, 2).map((g) => g.name).join(" · ") || manga.type}
+          {manga.genres?.slice(0, 2).map((g) => g.name).join(" · ") || TYPE_LABEL[manga.type]}
         </p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-1.5 text-[10px] text-muted-foreground/85">
-          <span className="truncate">{manga.scan?.name ?? "Eternal"}</span>
-          {latestChapter != null ? (
-            <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 font-semibold tabular-nums">
-              {formatChapterNumber(latestChapter)}
-            </span>
-          ) : null}
+          <span className="min-w-0 truncate">{manga.scan?.name ?? "Eternal"}</span>
+          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums" title={`${formatNumber(manga.views)} leituras`}>
+            <Eye className="h-3 w-3" aria-hidden />{formatNumber(manga.views)}
+          </span>
         </div>
       </div>
     </Link>

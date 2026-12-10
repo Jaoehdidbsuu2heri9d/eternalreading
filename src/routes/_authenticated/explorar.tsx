@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { Compass, Search, SlidersHorizontal } from "lucide-react";
 
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/explorar")({
 function ExplorePage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/explorar" });
+  const [query, setQuery] = useState(search.q ?? "");
 
   const genres = useQuery({ queryKey: ["genres"], queryFn: fetchGenres });
   const scans = useQuery({ queryKey: ["scans"], queryFn: fetchScans });
@@ -53,9 +55,24 @@ function ExplorePage() {
     navigate({ search: (prev) => ({ ...prev, ...patch }) });
   }
 
+  useEffect(() => {
+    setQuery(search.q ?? "");
+  }, [search.q]);
+
+  useEffect(() => {
+    const nextQuery = query.trim();
+    if (nextQuery === (search.q ?? "")) return;
+    const timeout = window.setTimeout(() => {
+      navigate({ search: (prev) => ({ ...prev, q: nextQuery || undefined }) });
+    }, 280);
+    return () => window.clearTimeout(timeout);
+  }, [query, search.q, navigate]);
+
+  const hasFilters = Boolean(search.q || search.genero || search.status || search.tipo || search.scan || search.ordem);
+
   return (
     <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 sm:py-9">
-      <header className="relative mb-7 overflow-hidden rounded-[1.75rem] border border-white/[0.07] bg-gradient-to-br from-violet-500/[0.13] via-card/85 to-fuchsia-500/[0.055] px-5 py-7 sm:mb-9 sm:px-8 sm:py-9">
+      <header className="eternal-catalog-hero relative mb-7 overflow-hidden rounded-[1.75rem] border border-white/[0.07] bg-gradient-to-br from-violet-500/[0.13] via-card/85 to-fuchsia-500/[0.055] px-5 py-7 sm:mb-9 sm:px-8 sm:py-9">
         <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full bg-violet-500/15 blur-[80px]" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
@@ -83,10 +100,10 @@ function ExplorePage() {
           </label>
           <Input
             id="busca"
-            defaultValue={search.q ?? ""}
+            value={query}
             placeholder="Buscar por título, personagem ou obra..."
             className="h-11 rounded-xl border-white/[0.08] bg-black/15 pl-3"
-            onChange={(e) => update({ q: e.target.value || undefined })}
+            onChange={(e) => setQuery(e.target.value)}
           />
         </div>
         <Select
@@ -150,17 +167,39 @@ function ExplorePage() {
         </div>
       </section>
 
+      {genres.isError || scans.isError ? (
+        <p role="status" className="mb-4 rounded-xl border border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-100/80">
+          Alguns filtros auxiliares não puderam ser carregados. A busca e o catálogo continuam disponíveis.
+        </p>
+      ) : null}
+
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-violet-300/75">Catálogo</p>
           <h2 className="mt-1 text-lg font-bold sm:text-xl">Histórias para descobrir</h2>
         </div>
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {catalog.isLoading ? "Buscando obras…" : (catalog.data ?? []).length + " obras encontradas"}
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {catalog.isLoading ? "Buscando obras…" : `${(catalog.data ?? []).length} ${(catalog.data ?? []).length === 1 ? "obra encontrada" : "obras encontradas"}`}
+          </p>
+          {hasFilters && (
+            <button type="button" onClick={() => { setQuery(""); navigate({ search: () => ({}) }); }}
+              className="min-h-9 rounded-lg px-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10">
+              Limpar filtros
+            </button>
+          )}
+        </div>
       </div>
 
-      {catalog.isLoading ? <MangaGridSkeleton /> : <MangaGrid items={catalog.data ?? []} />}
+      {catalog.isLoading ? <MangaGridSkeleton /> : catalog.isError ? (
+        <div role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/5 px-6 py-10 text-center">
+          <p className="text-sm font-semibold">Não foi possível carregar as obras.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Confira sua conexão e tente novamente.</p>
+          <button type="button" onClick={() => catalog.refetch()} className="mt-4 min-h-10 rounded-xl border border-border px-4 text-sm font-semibold transition-colors hover:bg-surface-2">
+            Tentar novamente
+          </button>
+        </div>
+      ) : <MangaGrid items={catalog.data ?? []} />}
     </div>
   );
 }

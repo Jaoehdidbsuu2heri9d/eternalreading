@@ -570,6 +570,7 @@ body {
   opacity: .42;
   pointer-events: none;
   animation: eternal-shop-border-rotate 13s linear infinite;
+  animation-play-state: paused;
 }
 
 .eternal-shop-card[data-rarity="rare"]::before,
@@ -595,6 +596,43 @@ body {
 .eternal-shop-card:focus-within::before {
   opacity: .95;
   animation-duration: 4.2s;
+  animation-play-state: running;
+}
+
+/* Pré-visualizações animadas só se movimentam quando recebem foco ou são abertas.
+   Isso evita dezenas de animações simultâneas enquanto o catálogo está parado. */
+.eternal-shop-card .frame-artwork,
+.eternal-shop-card .frame-artwork *,
+.eternal-shop-card .cos-anim-spin,
+.eternal-shop-card .cos-anim-pulse,
+.eternal-shop-card .cos-anim-glow,
+.eternal-shop-card .cos-anim-drift,
+.eternal-shop-card .cos-shimmer {
+  animation-play-state: paused;
+}
+
+.eternal-shop-card:hover .frame-artwork,
+.eternal-shop-card:hover .frame-artwork *,
+.eternal-shop-card:hover .cos-anim-spin,
+.eternal-shop-card:hover .cos-anim-pulse,
+.eternal-shop-card:hover .cos-anim-glow,
+.eternal-shop-card:hover .cos-anim-drift,
+.eternal-shop-card:hover .cos-shimmer,
+.eternal-shop-card:focus-within .frame-artwork,
+.eternal-shop-card:focus-within .frame-artwork *,
+.eternal-shop-card:focus-within .cos-anim-spin,
+.eternal-shop-card:focus-within .cos-anim-pulse,
+.eternal-shop-card:focus-within .cos-anim-glow,
+.eternal-shop-card:focus-within .cos-anim-drift,
+.eternal-shop-card:focus-within .cos-shimmer,
+.eternal-cosmetic-preview--active .frame-artwork,
+.eternal-cosmetic-preview--active .frame-artwork *,
+.eternal-cosmetic-preview--active .cos-anim-spin,
+.eternal-cosmetic-preview--active .cos-anim-pulse,
+.eternal-cosmetic-preview--active .cos-anim-glow,
+.eternal-cosmetic-preview--active .cos-anim-drift,
+.eternal-cosmetic-preview--active .cos-shimmer {
+  animation-play-state: running;
 }
 
 .eternal-shop-card__visual {
@@ -659,4 +697,48 @@ body {
     transition: none !important;
   }
   .eternal-shop-card:hover { transform: none; }
+}
+
+
+/* ===== Eternal Library: acabamento das páginas de obras ===== */
+.eternal-catalog-hero {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 86% 8%, oklch(0.58 0.22 300 / 18%), transparent 32%),
+    radial-gradient(ellipse at 8% 100%, oklch(0.48 0.18 265 / 14%), transparent 40%),
+    linear-gradient(135deg, oklch(0.2 0.06 292 / 94%), oklch(0.15 0.025 285 / 96%) 58%, oklch(0.18 0.045 270 / 96%));
+  box-shadow: 0 24px 65px -44px oklch(0.62 0.22 298 / 65%), inset 0 1px 0 oklch(1 0 0 / 6%);
+}
+
+.eternal-work-hero {
+  background:
+    radial-gradient(ellipse at 76% 12%, oklch(0.4 0.15 295 / 18%), transparent 34%),
+    linear-gradient(180deg, oklch(0.14 0.025 286 / 45%), transparent 72%);
+}
+
+.eternal-manga-card {
+  box-shadow: 0 12px 34px -26px oklch(0 0 0 / 95%), inset 0 1px 0 oklch(1 0 0 / 3%);
+}
+
+.eternal-manga-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .eternal-manga-card:hover {
+    box-shadow: 0 22px 44px -26px oklch(0.55 0.2 295 / 38%), inset 0 1px 0 oklch(1 0 0 / 5%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eternal-manga-card,
+  .eternal-manga-card *,
+  .eternal-work-hero *,
+  .eternal-catalog-hero * {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
