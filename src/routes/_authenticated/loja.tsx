@@ -13,6 +13,7 @@ import { useProfile, useSession } from "@/hooks/useAuth";
 import { formatCoins, shopError, SOURCE_LABEL, useCoinHistory, useWallet } from "@/lib/coins";
 import { hasEffect, KIND_LABEL, RARITIES, RARITY_COLOR, RARITY_LABEL, type CosmeticRow } from "@/lib/cosmetics";
 import { formatDate } from "@/lib/format";
+import { LootCratesShop } from "@/components/loot/LootCratesShop";
 import { PLAN_LABEL, type PlanTier } from "@/lib/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -38,7 +39,7 @@ function ShopPage() {
   const qc = useQueryClient();
   const wallet = useWallet(user?.id);
   const history = useCoinHistory(user?.id);
-  const [tab, setTab] = useState<"shop" | "history">("shop");
+  const [tab, setTab] = useState<"shop" | "history" | "crates">("shop");
   const [kind, setKind] = useState("all");
   const [rarity, setRarity] = useState("all");
   const [price, setPrice] = useState("all");
@@ -137,7 +138,7 @@ function ShopPage() {
       {msg && <p role="status" className={`mb-4 text-sm ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
 
       <div role="tablist" className="mb-4 flex gap-2">
-        {([["shop", "Loja"], ["history", "Histórico de Coins"]] as const).map(([k, l]) => (
+        {([["shop", "Loja"], ["crates", "Baús & Drops"], ["history", "Histórico de Coins"]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={`rounded-full px-4 py-2 text-sm font-medium transition ${tab === k ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>{l}</button>
         ))}
@@ -167,6 +168,8 @@ function ShopPage() {
             </ul>
           )}
         </div>
+      ) : tab === "crates" ? (
+        <LootCratesShop />
       ) : (
         <>
           <div className="mb-3 flex items-center justify-between gap-3">

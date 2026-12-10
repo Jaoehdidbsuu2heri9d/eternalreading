@@ -863,3 +863,14 @@ html[data-event-animations="false"] body::before { animation: none !important; }
   .event-announcement__tagline { font-size: 9px; }
   .event-announcement__ornament { right: 10px; font-size: 18px; }
 }
+
+
+/* Eternal Relic Vault — distinct, reduced-motion-aware Mythic chest animation. */
+@keyframes loot-chest-mythic {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg) scale(1); filter: drop-shadow(0 0 8px rgba(240, 171, 252, .35)); }
+  50% { transform: translate3d(0, -7px, 0) rotate(2deg) scale(1.1); filter: drop-shadow(0 0 22px rgba(240, 171, 252, .8)); }
+}
+.loot-chest-mythic { animation: loot-chest-mythic 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .loot-chest-mythic { animation: none !important; }
+}

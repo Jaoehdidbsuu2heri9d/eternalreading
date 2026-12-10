@@ -28,6 +28,7 @@ function ReaderPage() {
   const { user } = useSession();
   const queryClient = useQueryClient();
   const [readingProgress, setReadingProgress] = useState(0);
+  const [lootDrop, setLootDrop] = useState<{ name: string; rarity: string } | null>(null);
   const manga = useQuery({ queryKey: ["manga", obra], queryFn: () => fetchMangaBySlug(obra) });
   const chapters = useQuery({
     queryKey: ["chapters", manga.data?.id],
@@ -50,6 +51,7 @@ function ReaderPage() {
   const xpGiven = useRef(false);
   useEffect(() => {
     xpGiven.current = false;
+    setLootDrop(null);
     window.scrollTo(0, 0);
   }, [chapter?.id]);
   useEffect(() => {
@@ -66,11 +68,27 @@ function ReaderPage() {
     const confirmRead = async () => {
       if (!opened || !reachedEnd || xpGiven.current || disposed || inFlight) return;
       inFlight = true;
-      const { data, error } = await supabase.rpc("record_chapter_read", { p_chapter: chapterId });
+      const readRpc = supabase.rpc as unknown as (
+        name: string,
+        args: { p_chapter: string },
+      ) => Promise<{
+        data: { valid: boolean; loot_drop: { name: string; rarity: string } | null } | null;
+        error: { message: string; code?: string } | null;
+      }>;
+      let { data, error } = await readRpc("record_chapter_read_with_rewards", { p_chapter: chapterId });
+      // Until migration 0043 reaches Lovable Cloud, keep the current boolean RPC working.
+      const newRpcUnavailable = error?.code === "PGRST202"
+        || (!!error && /record_chapter_read_with_rewards|function.*not found|schema cache/i.test(error.message));
+      if (newRpcUnavailable) {
+        const legacy = await supabase.rpc("record_chapter_read", { p_chapter: chapterId });
+        error = legacy.error;
+        data = legacy.data ? { valid: true, loot_drop: null } : null;
+      }
       inFlight = false;
       if (disposed) return;
-      if (data && !error) {
+      if (data?.valid && !error) {
         xpGiven.current = true;
+        if (data.loot_drop) setLootDrop(data.loot_drop);
         void queryClient.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
         void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
         void queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] });
@@ -148,6 +166,19 @@ function ReaderPage() {
           <div className="h-full bg-gradient-to-r from-violet-500 via-fuchsia-400 to-violet-300 transition-[width] duration-150" style={{ width: `${readingProgress}%` }} />
         </div>
       </header>
+      {lootDrop && (
+        <div role="status" className="fixed bottom-5 right-4 z-40 w-[min(22rem,calc(100%-2rem))] rounded-2xl border border-amber-300/25 bg-[#17121f]/95 p-4 shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-300/10 text-amber-200">🎁</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-white">Você encontrou um baú!</p>
+              <p className="text-sm text-white/60">{lootDrop.name}</p>
+            </div>
+            <button type="button" aria-label="Fechar aviso" onClick={() => setLootDrop(null)} className="rounded-lg px-2 py-1 text-white/50 hover:bg-white/10">×</button>
+          </div>
+          <Link to="/loja" className="mt-3 inline-flex text-sm font-semibold text-amber-200 hover:underline">Ver meus baús e abrir →</Link>
+        </div>
+      )}
       <main className="mx-auto max-w-3xl">
         {chapters.isSuccess && !chapter && <p className="p-8 text-center">Capítulo não encontrado.</p>}
         <div className="flex flex-col">

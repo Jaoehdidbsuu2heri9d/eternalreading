@@ -23,6 +23,7 @@ import { AdminCoins } from "@/components/admin/AdminCoins";
 import { AdminAchievements } from "@/components/admin/AdminAchievements";
 import { AdminSupporters } from "@/components/admin/AdminSupporters";
 import { AdminEventThemes } from "@/components/admin/AdminEventThemes";
+import { AdminLootCrates } from "@/components/admin/AdminLootCrates";
 import { useSession } from "@/hooks/useAuth";
 import { useRoles } from "@/hooks/useRoles";
 
@@ -216,6 +217,7 @@ function AdminPage() {
 {is("personalizacao","molduras") && <AdminCosmetics framesOnly />}
       {is("personalizacao","cosmeticos") && <AdminCosmetics />}
       {is("gamificacao","coins") && <AdminCoins />}
+      {is("gamificacao","baus") && <AdminLootCrates />}
       {is("gamificacao","conquistas") && <AdminAchievements />}
       {is("apoiadores","reconhecimentos") && <AdminSupporters />}
       {is("apoiadores","contribuicoes") && <AdminDonorContributions />}

@@ -302,6 +302,13 @@
       "when": 1796928094936,
       "tag": "0042_update_manga_read_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796931000000,
+      "tag": "0043_loot_crates",
+      "breakpoints": true
     }
   ]
 }
