@@ -204,9 +204,16 @@ export function FactionWarBoard() {
     queryKey: ["faction-my-season-rank", user?.id],
     enabled: !!user && isCurrentSeason,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("faction_my_season_rank");
+      // This migration-defined RPC is not yet present in the generated client types.
+      const rankClient = supabase as unknown as {
+        rpc(name: "faction_my_season_rank"): PromiseLike<{
+          data: MyFactionRank[] | null;
+          error: Error | null;
+        }>;
+      };
+      const { data, error } = await rankClient.rpc("faction_my_season_rank");
       if (error) throw error;
-      return ((data ?? [])[0] ?? null) as MyFactionRank | null;
+      return data?.[0] ?? null;
     },
     staleTime: 15_000,
     refetchInterval: 30_000,
