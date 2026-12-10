@@ -1,4 +1,6 @@
 # Tasks
+- [x] Reconcile the missing 0021/0022 history rows without rerunning migration SQL or changing application data.
+- [x] Verify 0043–0045 hashes, authenticated preview, current logs and main-branch sync evidence; report without publishing (GitHub provider status unavailable; existing dashboard permission warning documented).
 - [x] Audit current frontend, backend, schema, RPCs, RLS, generated types and migration state.
 - [x] Verify and fix the existing loot crates and drops flow, including migration 0043.
 - [x] Verify and fix global event/theme creation, scheduling and reader-facing application.
