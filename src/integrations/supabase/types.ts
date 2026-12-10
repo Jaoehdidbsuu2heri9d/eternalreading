@@ -2729,17 +2729,6 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
-      faction_my_season_rank: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          chapters_read: number
-          contribution_points: number
-          faction_member_count: number
-          faction_rank: number
-          faction_slug: string
-          season_id: string
-        }[]
-      }
       faction_mission_dashboard: {
         Args: Record<PropertyKey, never>
         Returns: {
