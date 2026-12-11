@@ -1,4 +1,7 @@
 # Tasks
+- [ ] Activate existing Asaas subscriptions for real payments after production credentials, account readiness and webhook verification; never create a test charge.
+- [ ] Complete GitHub verification and diagnose the manual recognition indicator 403 (GitHub access authorization pending).
+- [ ] Prepare the first advertising campaign and growth recommendations without starting spend (brief and audience decisions pending).
 - [x] Reconcile the missing 0021/0022 history rows without rerunning migration SQL or changing application data.
 - [x] Verify 0043–0045 hashes, authenticated preview, current logs and main-branch sync evidence; report without publishing (GitHub provider status unavailable; existing dashboard permission warning documented).
 - [x] Audit current frontend, backend, schema, RPCs, RLS, generated types and migration state.
