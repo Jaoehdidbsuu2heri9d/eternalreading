@@ -330,6 +330,13 @@
       "when": 1797097017489,
       "tag": "0046_production_subscription_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797097017490,
+      "tag": "0047_reading_leaderboard_validated_reads",
+      "breakpoints": true
     }
   ]
 }

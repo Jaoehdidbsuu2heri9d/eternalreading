@@ -496,7 +496,7 @@ function RankingPage() {
       <section className="mt-10 rounded-2xl border border-border bg-card/60 p-4 sm:p-5">
         <h2 className="font-semibold">Como a classificação funciona</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          O ranking geral considera capítulos distintos registrados no histórico de leitura. Quando dois leitores têm a mesma quantidade, o XP é usado como desempate. A lista mostra até 100 posições, e os filtros Top 10 e Top 50 apenas limitam a visualização.
+          O ranking geral considera capítulos distintos com leitura validada pelo servidor. Releituras do mesmo capítulo não aumentam a contagem. Quando dois leitores têm a mesma quantidade, o XP é usado como desempate. A lista mostra até 100 posições, e os filtros Top 10 e Top 50 apenas limitam a visualização.
         </p>
       </section>
     </main>

@@ -93,6 +93,7 @@ function ReaderPage() {
         void queryClient.invalidateQueries({ queryKey: ["manga"] });
         void queryClient.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
         void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
+        void queryClient.invalidateQueries({ queryKey: ["reading-leaderboard"] });
         void queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] });
         void queryClient.invalidateQueries({ queryKey: ["faction-my-season-rank"] });
         void queryClient.invalidateQueries({ queryKey: ["faction-season-scores"] });
