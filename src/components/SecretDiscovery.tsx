@@ -19,6 +19,7 @@ export function SecretDiscovery({ kind }: { kind: Secret }) {
         setDiscovered(true);
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["achievements"] }),
+          qc.invalidateQueries({ queryKey: ["achievement-reward-totals"] }),
           qc.invalidateQueries({ queryKey: ["notifications"] }),
           qc.invalidateQueries({ queryKey: ["profile-achievements"] }),
         ]);

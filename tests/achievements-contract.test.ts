@@ -44,7 +44,7 @@ test("testa catálogo ampliado e segredos autenticados", () => {
 test("conquistas aparecem no menu mobile e dados não vazam em segredo", () => {
   expect(nav).toContain('{ to: "/conquistas", label: "Conquistas"');
   expect(nav).toContain('xl:hidden');
-  expect(page).toContain('a.is_secret && !done');
+  expect(file("src/components/AchievementCard.tsx")).toContain('a.is_secret && !done');
   expect(page).toContain("Filtrar por raridade");
   expect(page).toContain("Progresso geral");
 });
@@ -57,4 +57,20 @@ test("painel, estatísticas, títulos, notificações e animação têm suporte"
   expect(profileDetails).toContain("Animações de conquistas");
   expect(toast).toContain("user_achievements");
   expect(toast).toContain("motion-safe:animate-in");
+});
+
+test("relics share the actual icons and rarity across collection, profile and server-confirmed toast", () => {
+  const art = file("src/components/AchievementEmblem.tsx");
+  const card = file("src/components/AchievementCard.tsx");
+  const profile = file("src/routes/_authenticated/perfil.$username.tsx");
+  expect(art).toContain("achievementTier(rarity, hidden)");
+  expect(art).toContain("hidden ? Lock");
+  expect(card).toContain("<AchievementEmblem");
+  expect(profile).toContain("<AchievementEmblem");
+  expect(toast).toContain("<AchievementEmblem");
+  expect(toast).toContain("active && item?.unlocked_at");
+  expect(page).toContain(".map(displayAchievement)");
+  expect(page).toContain("my_achievements");
+  expect(page).toContain("my_achievement_reward_totals");
+  expect(file("src/styles.css")).toContain('html[data-performance="light"] .achievement-reveal');
 });

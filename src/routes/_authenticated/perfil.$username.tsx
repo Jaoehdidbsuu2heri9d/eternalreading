@@ -5,6 +5,8 @@ import { ArrowUpRight, BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart,
 
 import { Badge } from "@/components/common/EBadge";
 import { AccountRankEmblem } from "@/components/AccountRankEmblem";
+import { AchievementEmblem, AchievementRarity } from "@/components/AchievementEmblem";
+import { achievementTier } from "@/lib/achievement-art";
 import { MangaGrid } from "@/components/MangaGrid";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ProfileEditDialog } from "@/components/ProfileEditDialog";
@@ -197,7 +199,7 @@ function ProfilePage() {
     },
     onSuccess: async () => {
       setSelection(null);
-      await qc.invalidateQueries({ queryKey: ["profile-achievements", p?.id] });
+      await Promise.all([qc.invalidateQueries({ queryKey: ["profile-achievements", p?.id] }), qc.invalidateQueries({ queryKey: ["achievements", user?.id] })]);
     },
   });
 
@@ -510,48 +512,38 @@ function ProfilePage() {
           <h2 className="text-xl font-semibold">Conquistas em destaque</h2>
           {isMe && <Link to="/conquistas" className="text-sm text-primary hover:underline">Ver todas</Link>}
         </div>
-        {(trophyQ.data ?? []).filter((a) => a.featured).length === 0 ? (
+        {trophyQ.isError ? <p role="alert" className="rounded-xl border border-border p-3 text-sm text-muted-foreground">Não foi possível carregar a vitrine. <button type="button" onClick={() => void trophyQ.refetch()} className="font-semibold text-primary underline">Tentar novamente</button></p> : trophyQ.isPending ? <p role="status" className="text-sm text-muted-foreground">Carregando troféus...</p> : (trophyQ.data ?? []).filter((a) => a.featured).length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/40 px-4 py-6 text-center sm:px-6">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Trophy className="h-6 w-6" aria-hidden /></span>
             <p className="mt-3 font-semibold">Sua vitrine ainda está vazia</p>
-            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Escolha suas conquistas favoritas para mostrar aos outros leitores o que você já alcançou na Eternal.</p>
+            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">{isMe ? "Escolha suas conquistas favoritas para mostrar aos outros leitores o que você já alcançou na Eternal." : "Este leitor ainda não selecionou conquistas para sua vitrine."}</p>
             {isMe ? <p className="mt-3 text-xs font-semibold text-primary">Use a seleção abaixo para destacar até cinco conquistas.</p> : null}
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {(trophyQ.data ?? []).filter((a) => a.featured).slice(0, 5).map((a) => (
-              <article key={a.id} className="group relative min-w-0 overflow-hidden rounded-2xl border border-amber-300/15 bg-gradient-to-br from-amber-400/10 via-card to-violet-500/5 p-4 transition hover:border-amber-300/35">
-                <div aria-hidden className="pointer-events-none absolute -right-5 -top-5 h-24 w-24 rounded-full bg-amber-400/10 blur-2xl" />
-                <div className="relative flex items-start gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300/20 bg-amber-400/10 text-amber-300">
-                    <Trophy className="h-5 w-5" aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold leading-snug">{a.name}</h3>
-                      <span className="rounded-full border border-amber-300/20 bg-amber-300/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-200">{a.rarity}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">Conquistada em {formatDate(a.unlocked_at)}</p>
-                    {a.owners_pct != null ? <p className="mt-2 text-[10px] font-medium text-amber-200/80">{a.owners_pct.toLocaleString("pt-BR")}% dos leitores conquistaram esta conquista</p> : null}
-                  </div>
+              <article key={a.id} className="achievement-showcase-card min-w-0 overflow-hidden rounded-2xl border bg-card/80 p-4" style={{ borderColor: achievementTier(a.rarity).color + "44", backgroundImage: "linear-gradient(135deg," + achievementTier(a.rarity).color + "12,transparent 65%)" }}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <AchievementEmblem rarity={a.rarity} icon={a.icon} size="md" hidden={a.rarity === "secreto" && a.icon === "lock"}/>
+                  <div className="min-w-0 flex-1"><AchievementRarity rarity={a.rarity}/><h3 className="mt-2 break-words font-black leading-snug">{a.name}</h3><p className="mt-1 text-xs text-muted-foreground">Conquistada em {formatDate(a.unlocked_at)}</p>{a.rarity !== "secreto" && a.owners_pct != null && <p className="mt-2 text-[10px] font-medium text-muted-foreground">{a.owners_pct.toLocaleString("pt-BR")}% dos leitores</p>}</div>
                 </div>
               </article>
             ))}
           </div>
         )}
-        {isMe && (
-          <div className="surface-panel mt-4 rounded-xl p-4">
-            <h3 className="font-semibold">Escolher destaques (até 5)</h3>
+        {isMe && trophyQ.isSuccess && (trophyQ.data ?? []).length > 0 && (
+          <details className="surface-panel mt-4 rounded-xl p-4">
+            <summary className="cursor-pointer font-semibold">Escolher destaques (até 5) · {selected.length}/5</summary>
             <p className="mt-1 text-xs text-muted-foreground">Selecione conquistas já desbloqueadas para aparecerem no seu perfil.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {(trophyQ.data ?? []).map((a) => {
                 const checked = selected.includes(a.id);
                 return (
-                  <label key={a.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <label key={a.id} className={`flex min-h-14 min-w-0 cursor-pointer items-center gap-2 rounded-xl border p-2 text-sm ${checked ? "border-primary/50 bg-primary/10" : "border-border bg-background/20"}`}>
                     <input type="checkbox" checked={checked}
-                      disabled={!checked && selected.length >= 5}
+                      disabled={saveFeatured.isPending || (!checked && selected.length >= 5)}
                       onChange={(e) => setSelection(e.target.checked ? [...selected, a.id] : selected.filter((id) => id !== a.id))} />
-                    <span>{a.name}</span>
+                    <AchievementEmblem rarity={a.rarity} icon={a.icon} size="xs"/><span className="min-w-0 break-words">{a.name}</span>
                   </label>
                 );
               })}
@@ -563,7 +555,7 @@ function ProfilePage() {
               onClick={() => saveFeatured.mutate()}>
               {saveFeatured.isPending ? "Salvando…" : "Salvar destaques"}
             </button>
-          </div>
+          </details>
         )}
         <h3 className="mb-3 mt-6 text-lg font-semibold">Conquistas recentes</h3>
         {(trophyQ.data ?? []).length === 0 ? (
@@ -571,8 +563,8 @@ function ProfilePage() {
         ) : (
           <div className="flex flex-wrap gap-2">
             {(trophyQ.data ?? []).slice(0, 5).map((a) => (
-              <span key={a.id} title={formatDate(a.unlocked_at)} className="surface-panel inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm">
-                <Trophy className="h-4 w-4 text-primary" aria-hidden />{a.name}
+              <span key={a.id} title={formatDate(a.unlocked_at)} className="surface-panel inline-flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-border px-2 py-1.5 text-sm">
+                <AchievementEmblem rarity={a.rarity} icon={a.icon} size="xs"/><span className="break-words">{a.name}</span>
               </span>
             ))}
           </div>

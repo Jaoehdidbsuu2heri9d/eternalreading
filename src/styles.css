@@ -989,3 +989,30 @@ html .cos-paused, html .cos-paused * { animation-play-state: paused !important; 
 @media (prefers-reduced-motion: reduce) {
   html[data-performance] .dragon-float { animation: none !important; }
 }
+
+/* Eternal achievement relics: no image downloads or perpetual animation loops. */
+.achievement-relic-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--achievement-dark) 55%, var(--card)), var(--card) 65%);
+  border-color: color-mix(in srgb, var(--achievement-tone) 30%, var(--border));
+}
+.achievement-relic-card[data-unlocked="true"] {
+  border-color: color-mix(in srgb, var(--achievement-tone) 55%, var(--border));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--achievement-tone) 20%, transparent);
+}
+.achievement-emblem { transition: transform .2s ease; }
+.achievement-detail { border-color: color-mix(in srgb, var(--achievement-tone) 45%, var(--border)); }
+@keyframes achievement-relic-reveal {
+  0% { opacity: .2; transform: scale(.78) rotate(-7deg); }
+  65% { opacity: 1; transform: scale(1.07); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-performance="light"]):not([data-page-hidden="true"]) .achievement-reveal { animation: achievement-relic-reveal .55s ease-out both; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-performance="light"]) .achievement-relic-card:hover .achievement-emblem { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .achievement-emblem, .achievement-reveal, .achievement-unlock-toast { animation: none !important; transition: none !important; transform: none !important; opacity: 1; }
+}
+html[data-performance="light"] .achievement-reveal, html[data-page-hidden="true"] .achievement-reveal { animation: none !important; }

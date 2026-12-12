@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { BookOpen, Check, Coins, Crown, Filter, Flame, Gem, Heart, Lock, Search, Sparkles, Trophy } from "lucide-react";
-
-import { PageHeader } from "@/components/PageHeader";
+import { useMemo, useState, type CSSProperties } from "react";
+import { Award, Coins, Crown, Lock, Search, Sparkles, Trophy, X } from "lucide-react";
 import { SecretDiscovery } from "@/components/SecretDiscovery";
+import { AchievementEmblem, AchievementRarity } from "@/components/AchievementEmblem";
+import { AchievementCard, RewardChips } from "@/components/AchievementCard";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ACHIEVEMENT_TIERS, achievementTier, achievementProgress, displayAchievement } from "@/lib/achievement-art";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/useAuth";
+import { formatDate } from "@/lib/format";
 
 export type Achievement = {
   id: string;
@@ -45,26 +48,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   secreta: "Secretas",
 };
 
-const RARITY_LABELS: Record<string, string> = {
-  comum: "⚪ Comum",
-  incomum: "🟢 Incomum",
-  raro: "🔵 Rara",
-  epico: "🟣 Épica",
-  lendario: "🟠 Lendária",
-  mitico: "🔴 Mítica",
-  secreto: "🌟 Secreta",
-};
-
-const RARITY_STYLES: Record<string, string> = {
-  comum: "border-slate-500/40",
-  incomum: "border-emerald-500/40",
-  raro: "border-sky-500/50",
-  epico: "border-violet-500/60",
-  lendario: "border-amber-500/60 shadow-amber-900/20",
-  mitico: "border-rose-500/60 shadow-rose-900/20",
-  secreto: "border-primary/40",
-};
-
 export const Route = createFileRoute("/_authenticated/conquistas")({
   head: () => ({
     meta: [
@@ -75,16 +58,20 @@ export const Route = createFileRoute("/_authenticated/conquistas")({
   component: AchievementsPage,
 });
 
+
+const fmt = (value: number) => value.toLocaleString("pt-BR");
+
 export function AchievementsPage({ previewData }: { previewData?: Achievement[] }) {
   const { user } = useSession();
   const [category, setCategory] = useState("todas");
   const [rarity, setRarity] = useState("todas");
   const [status, setStatus] = useState("todas");
   const [search, setSearch] = useState("");
-
+  const [sort, setSort] = useState("original");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const query = useQuery({
     queryKey: ["achievements", user?.id],
-    enabled: !!user,
+    enabled: !!user && !previewData,
     staleTime: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("my_achievements");
@@ -103,149 +90,101 @@ export function AchievementsPage({ previewData }: { previewData?: Achievement[] 
       return data?.[0];
     },
   });
-  const achievements = previewData ?? query.data ?? [];
-  const unlocked = achievements.filter((a) => !!a.unlocked_at);
+
+  const achievements = useMemo(() => (previewData ?? query.data ?? []).map(displayAchievement), [previewData, query.data]);
+  const unlocked = achievements.filter(a => !!a.unlocked_at);
   const totalXp = earned.data?.total_xp ?? unlocked.reduce((sum, a) => sum + a.xp_reward, 0);
   const totalCoins = earned.data?.total_coins ?? unlocked.reduce((sum, a) => sum + a.coin_reward, 0);
-  const secretsFound = unlocked.filter((a) => a.is_secret).length;
+  const secretsFound = unlocked.filter(a => a.is_secret).length;
   const overallPct = achievements.length ? Math.round(unlocked.length / achievements.length * 100) : 0;
   const rarest = [...unlocked].sort((a, b) => a.owners_pct - b.owners_pct)[0];
-
+  const selected = achievements.find(a => a.id === selectedId);
+  const ready = !!previewData || query.isSuccess;
   const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return achievements.filter((a) => {
-      const okCategory = category === "todas" || a.category === category;
-      const okRarity = rarity === "todas" || a.rarity === rarity;
-      const okStatus =
-        status === "todas" ||
-        (status === "desbloqueadas" && !!a.unlocked_at) ||
-        (status === "pendentes" && !a.unlocked_at);
-      const okSearch = !term || a.name.toLowerCase().includes(term) || a.description.toLowerCase().includes(term);
-      return okCategory && okRarity && okStatus && okSearch;
-    });
-  }, [achievements, category, rarity, status, search]);
-
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      <div className="flex flex-wrap items-center justify-between gap-2"><PageHeader title="Conquistas" subtitle={`${unlocked.length} de ${achievements.length} desbloqueadas`} /><SecretDiscovery kind="hidden_element" /></div>
-
-      <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Resumo das conquistas">
-        {[
-          ["Conquistas", `${achievements.length}`],
-          ["Desbloqueadas", `${unlocked.length}`],
-          ["Conclusão", `${overallPct}%`],
-          ["XP conquistado", `+${totalXp} XP`],
-          ["Eternal Coins", `+${totalCoins}`],
-          ["Secretas encontradas", `${secretsFound}`],
-        ].map(([label, value]) => (
-          <div key={label} className="surface-panel rounded-2xl p-4">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-            <p className="mt-1 text-2xl font-bold">{value}</p>
-          </div>
-        ))}
-      </section>
-
-      <div className="surface-panel mb-6 rounded-2xl p-4">
-        <div className="mb-2 flex justify-between text-sm"><span>Progresso geral</span><strong>{overallPct}%</strong></div>
-        <div className="h-3 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallPct} aria-label="Conquistas concluídas"><div className="gradient-eternal h-full transition-all" style={{ width: `${overallPct}%` }} /></div>
-        {rarest && <p className="mt-3 text-xs text-muted-foreground">🏅 Sua conquista mais rara: <strong className="text-foreground">{rarest.name}</strong> · {rarest.owners_pct}% dos leitores</p>}
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    const list = achievements.filter(a =>
+      (category === "todas" || a.category === category) &&
+      (rarity === "todas" || a.rarity === rarity) &&
+      (status === "todas" || (status === "desbloqueadas" ? !!a.unlocked_at : !a.unlocked_at)) &&
+      (!term || a.name.toLocaleLowerCase("pt-BR").includes(term) || a.description.toLocaleLowerCase("pt-BR").includes(term))
+    );
+    if (sort === "rarity") list.sort((a,b) => achievementTier(b.rarity).rank - achievementTier(a.rarity).rank);
+    if (sort === "near") list.sort((a,b) => Number(!!a.unlocked_at) - Number(!!b.unlocked_at) || achievementProgress(b.goal,b.progress,!!b.unlocked_at) - achievementProgress(a.goal,a.progress,!!a.unlocked_at));
+    if (sort === "recent") list.sort((a,b) => (b.unlocked_at ? Date.parse(b.unlocked_at) : 0) - (a.unlocked_at ? Date.parse(a.unlocked_at) : 0));
+    return list;
+  }, [achievements, category, rarity, status, search, sort]);
+  function clearFilters() { setCategory("todas"); setRarity("todas"); setStatus("todas"); setSearch(""); setSort("original"); }
+  const changed = category !== "todas" || rarity !== "todas" || status !== "todas" || !!search || sort !== "original";
+  return <div className="mx-auto w-full min-w-0 max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
+    <header className="relative mb-5 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-gradient-to-br from-card via-card to-primary/15 p-4 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1"><p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.2em] text-primary"><Award className="h-4 w-4" aria-hidden/> Eternal · Salão de troféus</p><h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Conquistas</h1><p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">Cada relíquia conta uma parte da sua história. Complete desafios, descubra segredos e eternize suas vitórias.</p></div>
+        <SecretDiscovery kind="hidden_element"/>
       </div>
-      <section className="surface-panel mb-6 rounded-2xl p-4">
-        <div className="flex flex-col gap-3 lg:flex-row">
-          <label className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar conquista..."
-              className="w-full rounded-xl border border-border bg-input py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-            />
-          </label>
-          <label className="flex items-center gap-2 rounded-xl border border-border bg-input px-3">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className="min-w-0 max-w-full bg-transparent py-2.5 text-sm outline-none">
-              {Object.entries(CATEGORY_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </label>
-          <select aria-label="Filtrar por raridade" value={rarity} onChange={(e) => setRarity(e.target.value)} className="min-w-0 max-w-full rounded-xl border border-border bg-input px-3 py-2.5 text-sm outline-none">
-            <option value="todas">Todas as raridades</option>
-            {Object.entries(RARITY_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-          <select aria-label="Filtrar por desbloqueio" value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-xl border border-border bg-input px-3 py-2.5 text-sm outline-none">
-            <option value="todas">Todos os status</option>
-            <option value="desbloqueadas">Desbloqueadas</option>
-            <option value="pendentes">Pendentes</option>
-          </select>
+      <div className="mt-5 grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-end gap-2"><strong className="text-4xl font-black tabular-nums sm:text-5xl">{ready ? fmt(unlocked.length) : "—"}</strong><span className="pb-1 text-sm text-muted-foreground">{ready ? "de " + fmt(achievements.length) + " desbloqueadas" : "Carregando coleção"}</span></div>
+          <div className="mb-2 mt-4 flex justify-between gap-2 text-xs font-semibold"><span>Progresso geral</span><span className="text-primary">{ready ? overallPct + "%" : "—"}</span></div>
+          <div role="progressbar" aria-label="Conquistas concluídas" aria-valuemin={0} aria-valuemax={100} {...(ready ? { aria-valuenow: overallPct } : {})} className="h-2.5 overflow-hidden rounded-full bg-background/80"><div className="gradient-eternal h-full rounded-full" style={{ width: overallPct + "%" }}/></div>
         </div>
+        {rarest ? <button type="button" onClick={() => setSelectedId(rarest.id)} className="flex min-w-0 max-w-full items-center gap-3 rounded-2xl border border-border/80 bg-background/35 p-3 text-left hover:border-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:max-w-[300px]">
+          <AchievementEmblem rarity={rarest.rarity} icon={rarest.icon} size="lg"/><span className="min-w-0"><span className="text-[10px] font-bold uppercase tracking-wider text-primary">Sua conquista mais rara</span><strong className="mt-1 block break-words text-sm">{rarest.name}</strong><span className="mt-1 block text-xs text-muted-foreground">{fmt(rarest.owners_pct)}% dos leitores</span></span>
+        </button> : <div className="hidden sm:block"><AchievementEmblem rarity="lendario" icon="trophy" locked size="hero"/></div>}
+      </div>
+      <section aria-label="Resumo das conquistas" className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          { label: "XP conquistado", value: "+" + fmt(totalXp), icon: Sparkles, tone: "#c4b5fd" },
+          { label: "Eternal Coins", value: "+" + fmt(totalCoins), icon: Coins, tone: "#fde68a" },
+          { label: "Secretas encontradas", value: fmt(secretsFound), icon: Lock, tone: "#c4b5fd" },
+          { label: "Em destaque", value: fmt(unlocked.filter(a => a.featured).length) + "/5", icon: StarIcon, tone: "#fde68a" },
+        ].map(({ label, value, icon: Icon, tone }) => <div key={label} className="min-w-0 rounded-xl border border-border/60 bg-background/35 p-3"><Icon className="h-4 w-4" style={{ color: tone }} aria-hidden/><p className="mt-2 break-words text-xl font-black tabular-nums">{ready ? value : "—"}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{label}</p></div>)}
       </section>
-
-      {query.isLoading && !previewData ? (
-        <div className="grid gap-4 sm:grid-cols-2">{[1, 2, 3, 4].map((i) => <div key={i} className="surface-panel h-44 animate-pulse rounded-2xl" />)}</div>
-      ) : query.isError && !previewData ? (
-        <div className="surface-panel rounded-2xl p-6 text-sm text-destructive">Não foi possível carregar as conquistas. <button type="button" className="underline" onClick={() => query.refetch()}>Tentar novamente</button></div>
-      ) : filtered.length === 0 ? (
-        <div className="surface-panel rounded-2xl p-10 text-center">
-          <Trophy className="mx-auto h-10 w-10 text-muted-foreground" />
-          <p className="mt-3 font-semibold">Nenhuma conquista encontrada</p>
+    </header>
+    <section aria-label="Coleção por raridade" className="mb-5 rounded-2xl border border-border bg-card/70 p-3 sm:p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-bold">Coleção por raridade</h2>{rarity !== "todas" && <button type="button" onClick={() => setRarity("todas")} className="min-h-11 px-2 text-xs font-semibold text-primary">Ver todas</button>}</div>
+      <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+        {Object.entries(ACHIEVEMENT_TIERS).map(([key, tier]) => {
+          const total = achievements.filter(a => a.rarity === key).length, count = unlocked.filter(a => a.rarity === key).length;
+          return <button key={key} type="button" aria-pressed={rarity === key} onClick={() => setRarity(rarity === key ? "todas" : key)} className="flex min-w-0 flex-col items-center gap-1 rounded-xl border border-border/60 bg-background/30 p-1.5 text-center hover:bg-secondary aria-pressed:ring-2 aria-pressed:ring-primary/60 sm:p-2">
+            <AchievementEmblem rarity={key} icon={key === "secreto" ? "lock" : key === "mitico" ? "crown" : "gem"} size="sm" locked={count === 0} hidden={key === "secreto"}/>
+            <span className="text-[10px] font-bold" style={{ color: tier.color }}>{tier.label}</span><span className="text-[10px] tabular-nums text-muted-foreground">{ready ? count + "/" + total : "—"}</span>
+          </button>;
+        })}
+      </div>
+    </section>
+    <section aria-label="Filtrar conquistas" className="mb-5 rounded-2xl border border-border bg-card/70 p-3 sm:p-4">
+      <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <label className="relative min-w-0 sm:col-span-2 xl:col-span-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><input aria-label="Buscar conquista" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar conquista..." className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-input pl-9 pr-3 text-base outline-none focus:ring-2 focus:ring-ring sm:text-sm"/></label>
+        <select aria-label="Filtrar por categoria" value={category} onChange={e => setCategory(e.target.value)} className="min-h-11 min-w-0 w-full rounded-xl border border-border bg-input px-3 text-sm">{Object.entries(CATEGORY_LABELS).map(([key,label]) => <option key={key} value={key}>{key === "todas" ? "Todas as categorias" : label}</option>)}</select>
+        <select aria-label="Filtrar por raridade" value={rarity} onChange={e => setRarity(e.target.value)} className="min-h-11 min-w-0 w-full rounded-xl border border-border bg-input px-3 text-sm"><option value="todas">Todas as raridades</option>{Object.entries(ACHIEVEMENT_TIERS).map(([key,tier]) => <option key={key} value={key}>{tier.label}</option>)}</select>
+        <select aria-label="Ordenar conquistas" value={sort} onChange={e => setSort(e.target.value)} className="min-h-11 min-w-0 w-full rounded-xl border border-border bg-input px-3 text-sm"><option value="original">Ordem do catálogo</option><option value="near">Próximas de desbloquear</option><option value="rarity">Maior raridade</option><option value="recent">Desbloqueadas recentemente</option></select>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="grid min-w-0 flex-1 basis-56 grid-cols-3 gap-1 rounded-xl bg-background/50 p-1" role="group" aria-label="Filtrar por desbloqueio">
+          {[["todas","Todas"],["desbloqueadas","Conquistadas"],["pendentes","Pendentes"]].map(([key,label]) => <button key={key} type="button" aria-pressed={status === key} onClick={() => setStatus(key!)} className={`min-h-11 min-w-0 rounded-lg px-1 text-[11px] font-semibold sm:text-sm ${status === key ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary"}`}>{label}</button>)}
         </div>
-      ) : (
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-          {filtered.map((a) => {
-            const done = !!a.unlocked_at;
-            const pct = a.goal > 0 ? Math.min(100, (a.progress / a.goal) * 100) : done ? 100 : 0;
-            const hidden = a.is_secret && !done;
-
-            return (
-              <article key={a.id} className={`surface-panel min-w-0 rounded-2xl border p-4 transition ${RARITY_STYLES[a.rarity] ?? "border-border"} ${done ? "glow-ring" : "opacity-90"}`}>
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${done ? "gradient-eternal text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>
-                    {hidden ? <Lock className="h-5 w-5" /> : a.category === "leitura" ? <BookOpen className="h-5 w-5" /> : a.category === "sequencia" ? <Flame className="h-5 w-5" /> : a.category === "favoritos" ? <Heart className="h-5 w-5" /> : a.category === "coins" ? <Coins className="h-5 w-5" /> : a.rarity === "lendario" || a.rarity === "mitico" ? <Crown className="h-5 w-5" /> : done ? <Trophy className="h-5 w-5" /> : <Gem className="h-5 w-5" />}
-                  </span>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-semibold">{a.name}</h2>
-                      <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-                        {RARITY_LABELS[a.rarity] ?? a.rarity}
-                      </span>
-                      {a.featured && <Check className="h-4 w-4 text-primary" aria-label="Em destaque no perfil" />}
-                    </div>
-
-                    <p className="mt-1 text-sm text-muted-foreground">{a.description}</p>
-
-                    {hidden && a.hint && <p className="mt-2 text-xs text-muted-foreground">💡 {a.hint}</p>}
-
-                    {!hidden && (
-                      <>
-                        <div role="progressbar" aria-label={`Progresso de ${a.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
-                          <div className="gradient-eternal h-full transition-all" style={{ width: `${pct}%` }} />
-                        </div>
-                        <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-                          <span>{done ? "✓ Desbloqueada" : `${Math.min(a.progress, a.goal)} / ${a.goal} · ${Math.round(pct)}%`}</span>
-                          <span>{a.owners_pct > 0 ? `${a.owners_pct}% dos leitores` : "Raridade em descoberta"}</span>
-                        </div>
-
-                        {!done && a.goal > a.progress && <p className="mt-1 text-xs text-muted-foreground">Faltam {a.goal - a.progress} para desbloquear.</p>}
-                        {(a.xp_reward > 0 || a.coin_reward > 0 || a.title_reward || a.cosmetic_name || a.extra_reward) && (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {a.xp_reward > 0 && <span className="rounded-lg bg-primary/10 px-2 py-1 text-xs text-primary">+{a.xp_reward} XP</span>}
-                            {a.coin_reward > 0 && <span className="rounded-lg bg-primary/10 px-2 py-1 text-xs text-primary">+{a.coin_reward} Coins</span>}
-                            {a.title_reward && <span className="rounded-lg bg-surface-2 px-2 py-1 text-xs">Título: {a.title_reward}</span>}
-                            {a.cosmetic_name && <span className="rounded-lg bg-surface-2 px-2 py-1 text-xs">🎨 {a.cosmetic_name}</span>}
-                            {a.extra_reward && <span className="rounded-lg bg-surface-2 px-2 py-1 text-xs">🎁 {a.extra_reward}</span>}
-                          </div>
-                        )}
-                      </>
-                    )}
-
-                    {done && a.unlock_text && <p className="mt-3 text-xs italic text-muted-foreground">{a.unlock_text}</p>}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+        {changed && <button type="button" onClick={clearFilters} className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-xs text-primary"><X className="h-4 w-4"/> Limpar filtros</button>}
+      </div>
+    </section>
+    {!previewData && query.isError && !query.data ? <div role="alert" className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">Não foi possível carregar as conquistas. <button type="button" onClick={() => void query.refetch()} className="font-semibold text-primary underline">Tentar novamente</button></div>
+      : !ready && !query.data ? <div role="status" aria-label="Carregando conquistas" className="grid gap-3 sm:grid-cols-2">{[1,2,3,4].map(i => <div key={i} className="h-56 animate-pulse rounded-2xl bg-card"/>)}</div>
+      : <>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black">Suas relíquias</h2><span role="status" className="text-xs text-muted-foreground">{fmt(filtered.length)} de {fmt(achievements.length)} conquistas</span></div>
+        {filtered.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center"><Trophy className="mx-auto h-10 w-10 text-muted-foreground"/><p className="mt-3 font-semibold">Nenhuma conquista encontrada</p><button type="button" onClick={clearFilters} className="mt-3 min-h-11 px-3 text-sm text-primary">Limpar filtros</button></div> : <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4">
+          {filtered.map(a => <AchievementCard key={a.id} achievement={a} categoryLabel={CATEGORY_LABELS[a.category] ?? a.category} onInspect={() => setSelectedId(a.id)}/>)}
+        </div>}
+      </>}
+    <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelectedId(null); }}>
+      {selected && <DialogContent className="achievement-detail max-h-[85dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-2xl p-5" style={{ "--achievement-tone": achievementTier(selected.rarity).color } as CSSProperties}>
+        <div className="flex flex-col items-center gap-3 pt-2 text-center"><AchievementEmblem rarity={selected.rarity} icon={selected.icon} locked={!selected.unlocked_at} hidden={selected.is_secret && !selected.unlocked_at} size="hero" celebrate={!!selected.unlocked_at}/><AchievementRarity rarity={selected.rarity}/><DialogTitle className="break-words text-xl font-black">{selected.name}</DialogTitle><DialogDescription className="break-words">{selected.description}</DialogDescription></div>
+        {selected.is_secret && !selected.unlocked_at ? <div className="rounded-xl border border-border bg-card p-3 text-sm"><p className="font-semibold">Identidade e prêmios ocultos</p>{selected.hint && <p className="mt-1 text-muted-foreground">{selected.hint}</p>}</div> : <div className="space-y-3">
+          <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">{selected.unlocked_at ? "Data da conquista" : "Progresso"}</p><p className="mt-1 font-bold">{selected.unlocked_at ? formatDate(selected.unlocked_at) : achievementProgress(selected.goal, selected.progress, false) + "%"}</p>{selected.unlocked_at && selected.unlock_text && <p className="mt-2 text-sm italic text-muted-foreground">{selected.unlock_text}</p>}</div>
+          <div><p className="mb-2 text-sm font-semibold">{selected.unlocked_at ? "Recompensas da conquista" : "Recompensas ao desbloquear"}</p><RewardChips achievement={selected}/></div>
+          <p className="text-xs text-muted-foreground">{fmt(selected.owners_pct)}% dos leitores desbloquearam.</p>
+        </div>}
+        <button type="button" onClick={() => setSelectedId(null)} className="min-h-11 rounded-xl border border-border bg-card text-sm font-semibold hover:bg-secondary">Voltar à coleção</button>
+      </DialogContent>}
+    </Dialog>
+  </div>;
 }
+const StarIcon = Crown;
