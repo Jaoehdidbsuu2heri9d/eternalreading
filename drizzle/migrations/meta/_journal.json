@@ -344,6 +344,13 @@
       "when": 1797097017491,
       "tag": "0048_eternal_library",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797097017492,
+      "tag": "0049_eternal_radar",
+      "breakpoints": true
     }
   ]
 }

@@ -2047,6 +2047,16 @@ export type Database = {
         }
         Relationships: []
       }
+      radar_watch_preferences: {
+        Row: { user_id: string; manga_id: string; enabled: boolean; updated_at: string }
+        ComputedFields: never
+        Insert: { user_id: string; manga_id: string; enabled?: boolean; updated_at?: string }
+        Update: { user_id?: string; manga_id?: string; enabled?: boolean; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "radar_watch_preferences_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "radar_watch_preferences_manga_id_fkey"; columns: ["manga_id"]; isOneToOne: false; referencedRelation: "manga"; referencedColumns: ["id"] },
+        ]
+      }
       reading_history: {
         Row: {
           chapter_id: string
@@ -3242,6 +3252,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      radar_snapshot: {
+        Args: { p_month: string; p_day?: string; p_followed?: boolean; p_unread?: boolean; p_offset?: number }
+        Returns: Json
+      }
+      radar_sync_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       reading_leaderboard: {
         Args: { p_limit?: number }

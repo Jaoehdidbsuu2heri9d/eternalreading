@@ -6,6 +6,7 @@ import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
 import { ChapterList } from "@/components/ChapterList";
 import { LibraryWorkEditor } from "@/components/LibraryWorkEditor";
+import { RadarWatchButton } from "@/components/RadarWatchButton";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapters, fetchCompletedChapterIds, fetchHistory, fetchMangaBySlug, isFavorite, toggleFavorite } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
@@ -60,6 +61,7 @@ function MangaPage() {
       qc.invalidateQueries({ queryKey: ["fav"] });
       qc.invalidateQueries({ queryKey: ["favorites"] });
       qc.invalidateQueries({ queryKey: ["library", user?.id] });
+      qc.invalidateQueries({ queryKey: ["radar", user?.id] });
     },
   });
 
@@ -185,6 +187,7 @@ function MangaPage() {
                 {fav.isLoading ? "Verificando…" : fav.data ? "Nos favoritos" : "Adicionar aos favoritos"}
               </Button>
               {user && <LibraryWorkEditor manga={m} userId={user.id} />}
+              {user && <RadarWatchButton userId={user.id} mangaId={m.id} favorite={!!fav.data} favoriteLoading={fav.isPending || fav.isError || toggle.isPending} />}
             </div>
             {toggle.isError && <p role="alert" className="mt-3 text-xs text-destructive">Não foi possível atualizar seus favoritos. Tente novamente.</p>}
             {fav.isError && <p role="status" className="mt-3 text-xs text-muted-foreground">Não foi possível verificar o estado dos favoritos agora.</p>}

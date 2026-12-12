@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen, ChevronLeft, ChevronRight, Clock3, Compass, CreditCard, Crown, Package,
-  Flame, LibraryBig, Home, MessageSquare, Sparkles, Swords, Trophy,
+  Flame, LibraryBig, Home, MessageSquare, Radar, Swords, Trophy,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
@@ -13,7 +13,7 @@ const groups = [
     items: [
       { to: "/inicio", label: "Início", Icon: Home },
       { to: "/explorar", label: "Explorar obras", Icon: Compass },
-      { to: "/atualizacoes", label: "Atualizações", Icon: Sparkles },
+      { to: "/atualizacoes", label: "Eternal Radar", Icon: Radar },
       { to: "/favoritos", label: "Minha biblioteca", Icon: LibraryBig },
       { to: "/historico", label: "Histórico", Icon: Clock3 },
     ],

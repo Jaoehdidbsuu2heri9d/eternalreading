@@ -50,7 +50,7 @@ function ChaptersAdmin() {
   const [toDelete, setToDelete] = useState<AdminChapter | null>(null);
 
   const refresh = () => {
-    for (const k of ["admin-chapters", "admin-works", "chapters", "pages", "updates", "admin-logs"]) qc.invalidateQueries({ queryKey: [k] });
+    for (const k of ["admin-chapters", "admin-works", "chapters", "pages", "updates", "radar", "admin-logs"]) qc.invalidateQueries({ queryKey: [k] });
   };
   const scanName = (sid: string | null) => scans.data?.find((s) => s.id === sid)?.name ?? "—";
   const w = work.data;

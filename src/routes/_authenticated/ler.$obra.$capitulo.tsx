@@ -254,6 +254,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["profile-public-stats", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["chapter-reads", user.id, manga.id] });
+          void queryClient.invalidateQueries({ queryKey: ["radar", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["library", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
           if (!disposed) {
