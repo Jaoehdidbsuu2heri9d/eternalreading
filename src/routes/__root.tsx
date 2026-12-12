@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteLegalFooter } from "@/components/SiteLegalFooter";
 import { GlobalEventTheme } from "@/components/GlobalEventTheme";
+import { PwaProvider } from "@/components/PwaProvider";
 
 function NotFoundComponent() {
   return (
@@ -81,6 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#100e17" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "Eternal" },
       { title: "Eternal — Leitura e comunidade de manhwas" },
       { name: "description", content: "Comunidade fechada para ler manhwas de scans parceiras." },
             { property: "og:title", content: "Eternal" },
@@ -94,6 +99,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/pwa/apple-touch-icon.png", sizes: "180x180" },
     ],
   }),
   shellComponent: RootShell,
@@ -118,5 +125,5 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  return <QueryClientProvider client={queryClient}><GlobalEventTheme><Outlet /><SiteLegalFooter /></GlobalEventTheme></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><GlobalEventTheme><PwaProvider><Outlet /><SiteLegalFooter /></PwaProvider></GlobalEventTheme></QueryClientProvider>;
 }

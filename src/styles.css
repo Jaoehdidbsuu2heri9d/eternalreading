@@ -943,3 +943,8 @@ html[data-event-animations="false"] body::before { animation: none !important; }
   .dragon-float, .dragon-body, .dragon-head, .dragon-tail,
   .dragon-heartflame, .dragon-wing { animation: none !important; }
 }
+
+/* The installed app may extend into the device status bar. Keep controls reachable. */
+@media (display-mode: standalone) {
+  .eternal-app-topbar { padding-top: env(safe-area-inset-top, 0px); }
+}

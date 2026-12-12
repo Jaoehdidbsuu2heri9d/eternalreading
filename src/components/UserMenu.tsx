@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Crown, HeartHandshake, LogOut, Palette, Settings, Shield, User } from "lucide-react";
+import { Camera, Crown, Download, HeartHandshake, LogOut, Palette, Settings, Shield, User } from "lucide-react";
 import { Coins, CreditCard } from "lucide-react";
 
 import {
@@ -124,6 +124,9 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/apoiar" }))}>
               <HeartHandshake className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Minhas contribuições</span>
             </button>
+            <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/instalar" }))}>
+              <Download className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Aplicativo Eternal</span>
+            </button>
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/configuracoes" }))}>
               <Settings className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Configurações</span>
             </button>
@@ -182,6 +185,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/assinatura" })}><CreditCard className="h-4 w-4" />Minha assinatura</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/hall-da-fama" })}><Crown className="h-4 w-4 text-amber-300" />Hall da Fama</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/apoiar" })}><HeartHandshake className="h-4 w-4" />Minhas contribuições</DropdownMenuItem>
+          <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/instalar" })}><Download className="h-4 w-4" />Aplicativo Eternal</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/configuracoes" })}><Settings className="h-4 w-4" />Configurações</DropdownMenuItem>
         </DropdownMenuGroup>
         {isAdmin && (

@@ -6,6 +6,7 @@ import { MangaCard } from "@/components/MangaCard";
 import { MangaGrid, MangaGridSkeleton } from "@/components/MangaGrid";
 import { SectionTitle } from "@/components/PageHeader";
 import { DragonSequenceWidget } from "@/components/DragonSequenceWidget";
+import { InstallAppCard } from "@/components/InstallAppCard";
 import { fetchCatalog, fetchFavorites, fetchHistory, fetchLatestUpdates } from "@/lib/api";
 import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
 import { useProfile, useSession } from "@/hooks/useAuth";
@@ -92,6 +93,8 @@ function HomePage() {
       <QuickLink icon={<BookOpen className="h-5 w-5" />} label="Histórico" detail="Retomar leitura" to="/historico" />
       <QuickLink icon={<WandSparkles className="h-5 w-5" />} label="Me surpreenda" detail="Novas descobertas" to="/me-surpreenda" />
     </div>
+
+    <InstallAppCard />
 
     {(library.isPending || (catalog.isPending && !catalog.data)) ? <section className="mb-8"><SectionTitle>Continue sua jornada</SectionTitle><div role="status" aria-label="Carregando leituras" className="grid gap-2 sm:grid-cols-2">{[0, 1].map((i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-card" />)}</div></section>
       : resumes.length ? <section className="mb-8">

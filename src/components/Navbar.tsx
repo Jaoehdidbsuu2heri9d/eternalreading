@@ -21,7 +21,7 @@ export function Navbar({ profile }: { profile?: Profile | null }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full min-w-0 border-b border-border bg-background/80 backdrop-blur-xl">
+    <header className="eternal-app-topbar sticky top-0 z-40 w-full min-w-0 border-b border-border bg-background/80 backdrop-blur-xl">
       <div className="flex h-14 w-full min-w-0 items-center gap-2 px-3 sm:h-[68px] sm:gap-4 sm:px-6">
         <Logo to="/inicio" className="shrink-0 xl:hidden" />
 

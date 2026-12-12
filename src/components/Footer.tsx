@@ -46,6 +46,7 @@ export function Footer() {
             <li><Link to="/personalizar" className="hover:text-foreground">Personalizar</Link></li>
             <li><Link to="/planos" className="hover:text-foreground">Planos Eternal</Link></li>
             <li><Link to="/assinatura" className="hover:text-foreground">Minha assinatura</Link></li>
+            <li><Link to="/instalar" className="hover:text-foreground">Instalar aplicativo</Link></li>
             <li><Link to="/configuracoes" className="hover:text-foreground">Configurações</Link></li>
           </ul>
           <p className="text-sm text-muted-foreground">
