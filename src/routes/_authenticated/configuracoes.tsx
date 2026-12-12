@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { ProfileDetailsForm } from "@/components/ProfileDetailsForm";
+import { PerformanceSettings } from "@/components/PerformanceSettings";
 import { AvatarUploader } from "@/components/AvatarUploader";
 import { PageHeader } from "@/components/PageHeader";
 import { SecretDiscovery } from "@/components/SecretDiscovery";
@@ -37,6 +38,7 @@ function SettingsPage() {
       {profile && user && (
         <ProfileDetailsForm key={profile.id} profile={profile} userId={user.id} showAnimations />
       )}
+      <PerformanceSettings />
       <p className="mt-4 text-xs text-muted-foreground">E-mail da conta: {user?.email} <SecretDiscovery kind="easter_egg" /></p>
     </div>
   );

@@ -1,4 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/common/EButton";
+import { usePerformance } from "@/components/PerformanceProvider";
 import { CheckCircle2, Play } from "lucide-react";
 
 import type { Chapter } from "@/lib/types";
@@ -17,13 +20,24 @@ export function ChapterList({
   currentChapterId?: string;
   completedIds?: ReadonlySet<string>;
 }) {
+  const { mode } = usePerformance();
+  const [limit, setLimit] = useState(40);
+  const [search, setSearch] = useState("");
+  const filtered = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("pt-BR").replace(",", ".");
+    return term ? chapters.filter((chapter) => String(chapter.number).includes(term) || (chapter.title ?? "").toLocaleLowerCase("pt-BR").includes(term)) : chapters;
+  }, [chapters, search]);
+  const visible = mode === "full" ? filtered : filtered.slice(0, limit);
   if (chapters.length === 0) {
     return <p className="text-sm text-muted-foreground">Nenhum capítulo publicado ainda.</p>;
   }
 
   return (
+    <div className="space-y-3">
+      {chapters.length > 40 && <label className="block space-y-1 p-3 text-sm"><span className="font-medium">Buscar capítulo</span><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setLimit(40); }} placeholder="Número ou título" className="min-h-11 w-full rounded-xl border border-border bg-input px-3 text-base" /></label>}
+      {!visible.length && <p className="p-4 text-sm text-muted-foreground">Nenhum capítulo corresponde à busca.</p>}
     <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-      {chapters.map((chapter) => (
+      {visible.map((chapter) => (
         <li key={chapter.id}>
           <Link
             to="/ler/$obra/$capitulo"
@@ -45,5 +59,7 @@ export function ChapterList({
         </li>
       ))}
     </ul>
+      {visible.length < filtered.length && <div className="space-y-2 p-3 text-center"><p className="text-xs text-muted-foreground">Mostrando {visible.length} de {filtered.length} capítulos</p><Button type="button" variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={() => setLimit((count) => count + 40)}>Mostrar mais capítulos</Button></div>}
+    </div>
   );
 }

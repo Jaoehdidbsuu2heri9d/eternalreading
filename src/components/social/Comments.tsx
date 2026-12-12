@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePerformance } from "@/components/PerformanceProvider";
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { Flag, Heart, MessageCircle, Pencil, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
@@ -81,7 +83,7 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
           <div className="mt-2"><Composer initial={c.body} initialSpoiler={c.is_spoiler} placeholder="Editar comentário" submitLabel="Salvar"
             onCancel={() => setEditing(false)} onSubmit={async (b, s) => { await editComment(c.id, b, s); setEditing(false); onChange(); }} /></div>
         ) : (
-          <p className="mt-1 text-sm"><SpoilerText text={c.body} whole={c.is_spoiler} /></p>
+          <p className="mt-1 break-words text-sm"><SpoilerText text={c.body} whole={c.is_spoiler} /></p>
         )}
         <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
           <button type="button" aria-pressed={liked} onClick={() => act(() => setLike(c.id, me, !liked))} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-secondary">
@@ -109,7 +111,27 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
 }
 
 /** Comentários de uma obra (chapterId = null) ou de um capítulo, com carregamento progressivo. */
-export function Comments({ mangaId, chapterId, me }: { mangaId: string; chapterId: string | null; me?: string }) {
+type CommentProps = { mangaId: string; chapterId: string | null; me?: string };
+
+export function Comments(props: CommentProps) {
+  return <DeferredComments key={props.mangaId + ":" + (props.chapterId ?? "work") + ":" + (props.me ?? "")} {...props} />;
+}
+
+function DeferredComments(props: CommentProps) {
+  const { mode, ready } = usePerformance();
+  const { ref, near } = useNearViewport<HTMLDivElement>("450px 0px");
+  const [requested, setRequested] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const load = ready && (mode === "full" || near || requested);
+  useEffect(() => { if (load) setLoaded(true); }, [load]);
+  if (!props.me) return null;
+  return <div ref={ref}>{loaded || load ? <LoadedComments {...props} /> : <section className="mt-10 rounded-2xl border border-border bg-card p-4" aria-label="Comentários">
+    <h2 className="text-xl font-semibold">Comentários</h2>
+    <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => setRequested(true)}>Carregar comentários</Button>
+  </section>}</div>;
+}
+
+function LoadedComments({ mangaId, chapterId, me }: CommentProps) {
   const qc = useQueryClient();
   const { isAdmin } = useRoles(me);
   const banned = useQuery({ queryKey: ["comment-ban", me], enabled: !!me, queryFn: () => amIBanned(me!) });

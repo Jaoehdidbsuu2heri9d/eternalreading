@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, CloudOff, Expand, List, Loader2, Maximize, Minimize, RefreshCw, Settings2, WifiOff } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapterPages, fetchChapters, fetchMangaBySlug, fetchReadingCheckpoint, saveProgress } from "@/lib/api";
 import { ReaderImage } from "@/components/ReaderImage";
+import { usePerformance } from "@/components/PerformanceProvider";
 import { atChapterEnd, chooseResume, clamp, locatePage, percentFromPosition, readLocalCheckpoint, writeLocalCheckpoint, type CloudCheckpoint, type ReadingCheckpoint } from "@/lib/reader-progress";
 import type { Chapter, Manga } from "@/lib/types";
 import { formatChapterNumber } from "@/lib/format";
@@ -49,13 +50,14 @@ function ReaderPage() {
     retry: 1, networkMode: "always", refetchOnWindowFocus: false,
   });
 
-  async function refreshPage(pageId: string) {
-    const result = await pages.refetch();
+  const refetchPages = pages.refetch;
+  const refreshPage = useCallback(async (pageId: string) => {
+    const result = await refetchPages({ cancelRefetch: false });
     if (result.error) throw result.error;
     const page = result.data?.find((item) => item.id === pageId);
     if (!page) throw new Error("Página indisponível.");
     return page.image_url;
-  }
+  }, [refetchPages]);
 
   const error = (manga.isError && !manga.data) || (chapters.isError && !chapters.data) || (pages.isError && !pages.data);
   const missing = (manga.isSuccess && !manga.data) || (chapters.isSuccess && !chapter);
@@ -86,6 +88,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { mode, ready: performanceReady } = usePerformance();
   const contentRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const controls = useRef<{ retry: () => void; flush: () => void; finish: () => void } | null>(null);
@@ -183,6 +186,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       void saveProgress(user.id, manga.id, chapterId, point.progress, new Date(point.savedAt).toISOString())
         .then(() => {
           void queryClient.invalidateQueries({ queryKey: ["history", user.id] });
+          void queryClient.invalidateQueries({ queryKey: ["work-reading-history", user.id, manga.id] });
           void queryClient.invalidateQueries({ queryKey: ["library", user.id], refetchType: "none" });
           void queryClient.invalidateQueries({ queryKey: ["reader-checkpoint", user.id, manga.id], refetchType: "none" });
           if (!disposed && !pending) setSync("saved");
@@ -421,7 +425,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       <main className={`mx-auto w-full min-w-0 ${width === "compact" ? "max-w-xl" : width === "wide" ? "max-w-5xl" : "max-w-3xl"}`}>
         {!focusMode && (resume.index > 0 || resume.offset > 0) && <p className="border-b border-border bg-card p-2 text-center text-xs text-muted-foreground">Retomando sua leitura salva.</p>}
         <div ref={contentRef} className="flex flex-col" aria-label="Páginas do capítulo">
-          {pages.map((page, index) => <ReaderImage key={page.id} page={page} eager={index === 0 || Math.abs(index - activePage) <= 2} refreshPage={refreshPage} />)}
+          {pages.map((page, index) => <ReaderImage key={page.id} page={page} compactMemory={!performanceReady || mode !== "full"} eager={Math.abs(index - activePage) <= (mode === "light" ? 1 : 2)} refreshPage={refreshPage} />)}
         </div>
         <div className="space-y-4 border-t border-white/10 bg-card p-4 pb-6 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">

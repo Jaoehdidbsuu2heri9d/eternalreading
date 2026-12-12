@@ -16,6 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteLegalFooter } from "@/components/SiteLegalFooter";
 import { GlobalEventTheme } from "@/components/GlobalEventTheme";
 import { PwaProvider } from "@/components/PwaProvider";
+import { PerformanceProvider } from "@/components/PerformanceProvider";
 
 function NotFoundComponent() {
   return (
@@ -125,5 +126,5 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  return <QueryClientProvider client={queryClient}><GlobalEventTheme><PwaProvider><Outlet /><SiteLegalFooter /></PwaProvider></GlobalEventTheme></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><PerformanceProvider><GlobalEventTheme><PwaProvider><Outlet /><SiteLegalFooter /></PwaProvider></GlobalEventTheme></PerformanceProvider></QueryClientProvider>;
 }

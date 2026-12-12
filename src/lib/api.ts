@@ -289,6 +289,15 @@ export async function fetchHistory(userId: string) {
   });
 }
 
+/** Consult only this work's saved chapter, without signing all history covers. */
+export async function fetchWorkReadingHistory(userId: string, mangaId: string) {
+  const { data, error } = await supabase.from("reading_history")
+    .select("read_at, progress, chapter:chapters(id, number)")
+    .eq("user_id", userId).eq("manga_id", mangaId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 /** Posição privada do leitor, sem baixar capas ou histórico completo. */
 export async function fetchReadingCheckpoint(userId: string, mangaId: string, chapterId: string) {
   const { data, error } = await supabase.from("reading_history")

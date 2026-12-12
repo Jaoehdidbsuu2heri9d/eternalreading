@@ -8,7 +8,7 @@ import { ChapterList } from "@/components/ChapterList";
 import { LibraryWorkEditor } from "@/components/LibraryWorkEditor";
 import { RadarWatchButton } from "@/components/RadarWatchButton";
 import { Comments } from "@/components/social/Comments";
-import { fetchChapters, fetchCompletedChapterIds, fetchHistory, fetchMangaBySlug, isFavorite, toggleFavorite } from "@/lib/api";
+import { fetchChapters, fetchCompletedChapterIds, fetchWorkReadingHistory, fetchMangaBySlug, isFavorite, toggleFavorite } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 import { STATUS_LABEL, TYPE_LABEL } from "@/lib/types";
 import { useSession } from "@/hooks/useAuth";
@@ -44,9 +44,9 @@ function MangaPage() {
     queryFn: () => isFavorite(user!.id, m!.id),
   });
   const history = useQuery({
-    queryKey: ["history", user?.id],
-    enabled: !!user,
-    queryFn: () => fetchHistory(user!.id),
+    queryKey: ["work-reading-history", user?.id, m?.id],
+    enabled: !!user && !!m,
+    queryFn: () => fetchWorkReadingHistory(user!.id, m!.id),
   });
 
   const completed = useQuery({
@@ -75,7 +75,7 @@ function MangaPage() {
       </div>
     );
   }
-  if (manga.isError) {
+  if (manga.isError && !m) {
     return (
       <div role="alert" className="mx-auto max-w-3xl px-4 py-16 text-center">
         <p className="text-lg font-bold">Não foi possível carregar esta obra.</p>
@@ -92,8 +92,7 @@ function MangaPage() {
   const list = chapters.data ?? [];
   const latest = list[0];
   const first = list[list.length - 1];
-  const last = (history.data ?? []).find((h) => (h.manga as { slug?: string } | null)?.slug === slug);
-  const lastNum = (last?.chapter as { number?: number } | null)?.number;
+  const lastNum = history.data?.chapter?.number;
   const completedIds = new Set(completed.data ?? []);
   const currentChapter = list.find((item) => item.number === Number(lastNum));
   const nextUnread = currentChapter && completedIds.has(currentChapter.id)
@@ -105,18 +104,15 @@ function MangaPage() {
     <div className="w-full min-w-0 overflow-x-clip">
       <section className="eternal-work-hero relative isolate min-h-[250px] overflow-hidden sm:min-h-[340px]">
         {m.banner_url || m.cover_url ? (
-          <img
-            src={m.banner_url ?? m.cover_url ?? ""}
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 hidden h-full w-full scale-105 object-cover opacity-35 blur-[2px] sm:block"
-          />
+          <picture className="absolute inset-0 hidden h-full w-full sm:block" aria-hidden="true">
+            <source media="(min-width: 640px)" srcSet={m.banner_url ?? m.cover_url ?? ""} />
+            <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" loading="lazy" decoding="async"
+              className="h-full w-full scale-105 object-cover opacity-35 blur-[2px]" />
+          </picture>
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/35" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/15" />
-        <div className="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-violet-500/15 blur-[100px]" />
+        <div className="eternal-decorative-glow pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-violet-500/15 blur-[100px]" />
         <div className="relative mx-auto flex min-h-[250px] max-w-6xl items-start px-4 pb-24 pt-6 sm:min-h-[340px] sm:pt-8">
           <Link to="/explorar" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 text-xs font-semibold text-white/75 backdrop-blur-xl transition hover:border-violet-300/30 hover:bg-black/35 hover:text-white">
             <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar ao catálogo
@@ -182,7 +178,7 @@ function MangaPage() {
                   </Button>
                 </Link>
               )}
-              <Button variant="outline" className="min-h-11 rounded-xl border-white/10 bg-white/[0.035] px-4" onClick={() => toggle.mutate()} disabled={fav.isLoading || toggle.isPending} aria-pressed={!!fav.data}>
+              <Button variant="outline" className="min-h-11 rounded-xl border-white/10 bg-white/[0.035] px-4" onClick={() => toggle.mutate()} disabled={!user || fav.isPending || fav.isError || toggle.isPending} aria-pressed={!!fav.data}>
                 <Heart className={fav.data ? "h-4 w-4 fill-primary text-primary" : "h-4 w-4"} aria-hidden />
                 {fav.isLoading ? "Verificando…" : fav.data ? "Nos favoritos" : "Adicionar aos favoritos"}
               </Button>
@@ -224,7 +220,7 @@ function MangaPage() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-card/55">
-              <ChapterList chapters={list} mangaSlug={slug} completedIds={completedIds} {...(currentChapter ? { currentChapterId: currentChapter.id } : {})} />
+              <ChapterList key={m.id} chapters={list} mangaSlug={slug} completedIds={completedIds} {...(currentChapter ? { currentChapterId: currentChapter.id } : {})} />
             </div>
           )}
         </section>
