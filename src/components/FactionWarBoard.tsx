@@ -303,7 +303,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
               </>
             ) : (
               <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Escolha seu estandarte para começar a construir sua posição pessoal nesta temporada.
+                {membershipSlug ? "Conclua leituras válidas para construir sua posição nesta temporada." : "Escolha seu estandarte para começar a construir sua posição pessoal nesta temporada."}
               </p>
             )}
           </article>
@@ -312,16 +312,16 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[.16em] text-primary">Patente coletiva</p>
-                <h3 className="mt-1 text-xl font-black">{myFactionSlug ? factionTier.label : "Aguardando estandarte"}</h3>
+                <h3 className="mt-1 text-xl font-black">{myFactionSlug ? (scoresQuery.isSuccess ? factionTier.label : "Consultando patente") : "Aguardando estandarte"}</h3>
               </div>
               <span className="rounded-xl bg-primary/10 p-3 text-primary"><Crown className="h-5 w-5" aria-hidden /></span>
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
               {myFactionSlug
-                ? myFactionScore.toLocaleString("pt-BR") + " pontos somados pela sua facção nesta temporada."
+                ? (scoresQuery.isSuccess ? myFactionScore.toLocaleString("pt-BR") + " pontos somados pela sua facção nesta temporada." : "O placar coletivo ainda não está disponível.")
                 : "Entre em uma das quatro ordens para acompanhar a evolução coletiva."}
             </p>
-            {myFactionSlug ? (
+            {myFactionSlug && scoresQuery.isSuccess ? (
               <>
                 <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary">
                   <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400 transition-[width] duration-500" style={{ width: tierProgress + "%" }} />
@@ -424,8 +424,8 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">{missionRows.filter(item => item.completed).length} de {missionRows.length} missões concluídas</p>
                 {[...missionRows].sort((a, b) => Number(a.completed) - Number(b.completed) || Number(b.cadence === "daily") - Number(a.cadence === "daily")).map((mission) => {
-                  const completed = mission.completed;
-                  const progress = Math.min(mission.target_count, mission.current_progress);
+                  const completed = mission.completed && !!myFactionSlug;
+                  const progress = Math.max(0, Math.min(mission.target_count, mission.current_progress));
                   const pct = mission.target_count > 0 ? Math.max(0, Math.min(100, Math.round(progress / mission.target_count * 100))) : 0;
                   const isDaily = mission.cadence === "daily";
                   return (
@@ -455,10 +455,10 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
                 })}
               </div>
             )}
-            {myFactionSlug ? (
+            {myFactionSlug && missionsQuery.isSuccess && missionRows.length > 0 && isCurrentSeason ? (
               <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sua contribuição na temporada</p>
-                <p className="mt-1 text-2xl font-black tabular-nums">{(missionRows[0]?.my_season_points ?? 0).toLocaleString("pt-BR")} <span className="text-sm font-semibold text-muted-foreground">pts</span></p>
+                <p className="mt-1 text-2xl font-black tabular-nums">{missionRows[0]!.my_season_points.toLocaleString("pt-BR")} <span className="text-sm font-semibold text-muted-foreground">pts</span></p>
                 <p className="mt-1 text-xs text-muted-foreground">Os pontos pessoais alimentam o placar coletivo da sua ordem.</p>
               </div>
             ) : null}

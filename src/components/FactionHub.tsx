@@ -87,7 +87,7 @@ export function FactionHub(props: Props) {
             <div className="mt-3 flex flex-wrap gap-1.5">{(faction.virtues ?? []).map(virtue => <span key={virtue} className="rounded-full border px-2 py-1 text-[10px]" style={{ borderColor: faction.accent_color + "55", color: faction.accent_color }}>{virtue}</span>)}</div>
             <div className="mt-4 grid grid-cols-2 gap-2"><Stat label="Membros" value={statsAvailable ? number(faction.memberCount) : "—"} /><Stat label="Pontos totais" value={statsAvailable ? number(faction.points) : "—"} /></div>
             <details className="mt-4 rounded-xl border border-border/70 bg-background/30 p-3"><summary className="cursor-pointer text-sm font-semibold">Crônica de origem</summary><Lore faction={faction} /></details>
-            <div className="mt-3 grid gap-2">{canJoin && <Button type="button" className="min-h-11 w-full" disabled={joining} onClick={() => openJoin(faction.slug)}><Shield className="h-4 w-4" /> Entrar em {faction.short_name}</Button>}<Button type="button" variant="outline" className="min-h-11 w-full" aria-pressed={active} onClick={() => onSelect(faction.slug)}>{active ? "Membros selecionados" : "Ver membros"}</Button></div>
+            <div className="mt-3 grid gap-2">{canJoin && <Button type="button" className="min-h-11 w-full" disabled={joining} onClick={() => openJoin(faction.slug)}><Shield className="h-4 w-4" /> Entrar em {faction.short_name}</Button>}<Button type="button" variant="outline" className="min-h-11 w-full" aria-expanded={active} onClick={() => onSelect(faction.slug)}>{active ? "Ocultar membros" : "Ver membros"}</Button></div>
             {active && <div className="mt-3"><Roster faction={faction} roster={roster} state={rosterState} retry={retryRoster} /></div>}
           </article>;
         })}</div>
@@ -100,7 +100,7 @@ export function FactionHub(props: Props) {
     </>}
     <Dialog open={!!confirmFaction} onOpenChange={open => { if (!open && !joining) { setConfirmSlug(null); resetJoinError(); } }}>
       <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl p-5">
-        <DialogTitle>Confirmar sua ordem</DialogTitle><DialogDescription>Esta escolha é gratuita e permanece vinculada à conta nesta fase. Confira a facção antes de confirmar.</DialogDescription>
+        <DialogTitle>Confirmar sua ordem</DialogTitle><DialogDescription>A entrada é gratuita. Não é possível trocar de facção nesta fase. Confira a ordem antes de confirmar.</DialogDescription>
         {confirmFaction && <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"><FactionEmblem faction={confirmFaction} className="h-12 w-12" /><div className="min-w-0"><p className="break-words font-black">{confirmFaction.name}</p><p className="text-xs text-muted-foreground">{confirmFaction.motto}</p></div></div>}
         {joinError && <p role="alert" className="text-sm text-destructive">{joinError}</p>}
         <div className="grid gap-2 sm:grid-cols-2"><Button type="button" variant="outline" disabled={joining} onClick={() => { setConfirmSlug(null); resetJoinError(); }}>Cancelar</Button><Button type="button" disabled={joining || !canJoin} onClick={() => void confirmJoin()}>{joining ? "Confirmando..." : "Confirmar entrada"}</Button></div>

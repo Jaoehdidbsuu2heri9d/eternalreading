@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
@@ -7,6 +7,9 @@ import { DesktopSidebar } from "../src/components/DesktopSidebar";
 import { PerformanceProvider } from "../src/components/PerformanceProvider";
 import { AdminControlCenter } from "../src/components/admin/AdminControlCenter";
 import { MobileNav } from "../src/components/MobileNav";
+import { FactionHub, type FactionTab, type MembershipState } from "../src/components/FactionHub";
+import { FactionHomeCard } from "../src/components/FactionHomeCard";
+import type { FactionWithStats, FactionMembership } from "../src/lib/faction-api";
 import { AchievementsPage, type Achievement } from "../src/routes/_authenticated/conquistas";
 import { HallDaFamaPage, type Supporter, type SupporterLevel } from "../src/routes/_authenticated/hall-da-fama";
 import "../src/styles.css";
@@ -39,6 +42,49 @@ const hallPeople: Supporter[] = [
   {rank_position:3,user_id:"33333333-3333-4333-8333-333333333333",username:"luana",display_name:"Luana",avatar_url:null,avatar_path:null,level_slug:"guardiao",level_name:"Guardião",level_color:"#72B6D2",level_icon:"shield",donation_count:1,recognition_source:"payment"},
 ];
 
+// Test-only fixtures. The actual application never receives these records.
+const fixtureFactions: FactionWithStats[] = [
+  ["ordem-da-chama", "Ordem da Chama", "Chama", "flame", "#f87171"],
+  ["ordem-lunar", "Ordem Lunar", "Lunar", "moon", "#c4b5fd"],
+  ["guardioes-do-portal", "Guardiões do Portal", "Portal", "portal", "#6ee7b7"],
+  ["corvos-eternos", "Corvos Eternos", "Corvos", "raven", "#93c5fd"],
+].map(([slug, name, short_name, emblem, accent_color], index) => ({
+  slug: slug!, name: name!, short_name: short_name!, emblem: emblem!, accent_color: accent_color!,
+  founder: "Fundador de teste", founder_title: "Fundador", motto: "Uma ordem de leitores.",
+  description: "Descrição de teste.", lore: "Crônica completa de teste.", virtues: ["Leitura", "União"],
+  gradient_class: "", sort_order: index + 1, active: true, memberCount: index + 1, points: 100 + index,
+}));
+const params = new URLSearchParams(window.location.search);
+const initialMembership: FactionMembership | null = params.get("member") === "yes"
+  ? { user_id: "fixture-reader", faction_slug: "ordem-lunar", joined_at: "2026-12-12T00:00:00Z", contribution_points: 120 }
+  : null;
+const fixtureClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+fixtureClient.setQueryData(["eternal-my-faction", "fixture-reader"], initialMembership);
+fixtureClient.setQueryData(["eternal-factions-v2"], fixtureFactions);
+
+function FactionPreview() {
+  const [membership, setMembership] = useState<FactionMembership | null>(initialMembership);
+  const [tab, setTab] = useState<FactionTab>(initialMembership ? "base" : "orders");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [joinCount, setJoinCount] = useState(0);
+  const [message, setMessage] = useState<string | null>(null);
+  const state: MembershipState = params.get("membership") === "error" ? "error" : "ready";
+  return <><output data-testid="join-count" className="sr-only">{joinCount}</output>
+    <FactionHub factions={fixtureFactions} membership={membership} membershipState={state}
+      loading={false} loadError={false} statsAvailable tab={tab} onTab={setTab} selectedSlug={selected}
+      onSelect={slug => setSelected(previous => previous === slug ? null : slug)}
+      roster={[]} rosterState="ready" retryRoster={() => {}} retry={() => {}}
+      joining={false} joinError={null} resetJoinError={() => {}} joinedMessage={message}
+      onJoin={async slug => {
+        setJoinCount(count => count + 1);
+        const next = { user_id: "fixture-reader", faction_slug: slug, joined_at: "2026-12-12T00:00:00Z", contribution_points: 0 };
+        setMembership(next); fixtureClient.setQueryData(["eternal-my-faction", "fixture-reader"], next);
+        setMessage("Bem-vindo à sua ordem!"); setTab("base");
+      }}
+      warContent={<section aria-label="Área de teste da guerra"><h2>{tab === "missions" ? "Quadro de missões" : tab === "season" ? "Placar da guerra" : "Recompensas de temporada"}</h2></section>} />
+    </>;
+}
+
 const rootRoute = createRootRoute({ component: () => (
   <PerformanceProvider><div className="eternal-app-shell flex min-h-screen w-full min-w-0 overflow-x-clip"><DesktopSidebar username="tester" /><div className="min-w-0 flex-1"><Navbar profile={null} /><main className="min-h-screen min-w-0 pb-24 xl:pb-0"><Outlet /></main></div><MobileNav username="tester" /></div></PerformanceProvider>
 )});
@@ -60,20 +106,20 @@ const pages = [adminPreviewRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/conquistas", component: () => <AchievementsPage previewData={preview} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/hall-da-fama", component: () => <HallDaFamaPage previewData={hallPeople} previewLevels={hallLevels} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/apoiar", component: () => <h1>Minhas contribuições</h1> }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/inicio", component: () => <h1>Início</h1> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/inicio", component: () => <><h1>Início</h1><FactionHomeCard userId="fixture-reader" /></> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/explorar", component: () => <h1>Explorar</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/favoritos", component: () => <h1>Favoritos</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/atualizacoes", component: () => <h1>Atualizações</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/ranking", component: () => <h1>Ranking</h1> }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/faccoes", component: () => <h1>Facções</h1> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/faccoes", component: FactionPreview }),
   createRoute({ getParentRoute: () => rootRoute, path: "/historico", component: () => <h1>Histórico</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/atividade", component: () => <h1>Atividade</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/scans", component: () => <h1>Scans</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/perfil/$username", component: () => <h1>Perfil</h1> }),
 ];
 const page = new URLSearchParams(window.location.search).get("page");
-window.history.replaceState({}, "", page === "hall" ? "/hall-da-fama" : page === "admin" ? "/admin" : "/conquistas");
+window.history.replaceState({}, "", page === "hall" ? "/hall-da-fama" : page === "admin" ? "/admin" : page === "factions" ? "/faccoes" : page === "home" ? "/inicio" : "/conquistas");
 const router = createRouter({ routeTree: rootRoute.addChildren(pages), context: {} });
 createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>,
+  <QueryClientProvider client={fixtureClient}><RouterProvider router={router} /></QueryClientProvider>,
 );
