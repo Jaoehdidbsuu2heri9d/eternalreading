@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import { Navbar } from "../src/components/Navbar";
+import { DesktopSidebar } from "../src/components/DesktopSidebar";
+import { PerformanceProvider } from "../src/components/PerformanceProvider";
 import { AdminControlCenter } from "../src/components/admin/AdminControlCenter";
 import { MobileNav } from "../src/components/MobileNav";
 import { AchievementsPage, type Achievement } from "../src/routes/_authenticated/conquistas";
@@ -38,7 +40,7 @@ const hallPeople: Supporter[] = [
 ];
 
 const rootRoute = createRootRoute({ component: () => (
-  <><Navbar profile={null} /><main className="min-h-screen pb-24 md:pb-0"><Outlet /></main><MobileNav username="tester" /></>
+  <PerformanceProvider><div className="eternal-app-shell flex min-h-screen w-full min-w-0 overflow-x-clip"><DesktopSidebar username="tester" /><div className="min-w-0 flex-1"><Navbar profile={null} /><main className="min-h-screen min-w-0 pb-24 xl:pb-0"><Outlet /></main></div><MobileNav username="tester" /></div></PerformanceProvider>
 )});
 const adminPreviewRoute = createRoute({
   getParentRoute: () => rootRoute,

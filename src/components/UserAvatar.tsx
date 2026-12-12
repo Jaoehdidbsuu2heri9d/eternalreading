@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { usePerformance } from "@/components/PerformanceProvider";
+import { BannerVideo } from "@/components/cosmetics/BannerVideo";
 
 import { useSignedUrl, useEquipped } from "@/lib/media";
 import { cn } from "@/lib/utils";
@@ -38,14 +39,7 @@ export function UserAvatar({
 }) {
   const signed = useSignedUrl("avatars", avatarPath);
   const { ref: avatarRef, pausedClass } = useVisibleAnim<HTMLSpanElement>();
-  const [reducedMotion, setReducedMotion] = useState(false);
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReducedMotion(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
+  const { reducedMotion, mode } = usePerformance();
   const { data: equipped } = useEquipped(showFrame || previewFrame ? userId : undefined);
   const frameItem: FrameLike | undefined = previewFrame ?? (showFrame ? equipped?.["frame"] : undefined);
   const src = previewSrc ?? signed ?? avatarUrl ?? null;
@@ -57,21 +51,21 @@ export function UserAvatar({
       {aura && <AuraEffect effect={aura.effect} color={aura.color} avatarSize={size} />}
       <span className={cn("relative inline-flex h-full w-full items-center justify-center overflow-hidden rounded-full", !src && "gradient-eternal", className)}>
         {src ? (
-          <img src={src} alt={`Foto de ${username}`} loading="lazy" className="h-full w-full object-cover" />
+          <img src={src} alt={`Foto de ${username}`} loading="lazy" decoding="async" width={size} height={size} className="h-full w-full object-cover" />
         ) : (
           <span className="font-semibold text-primary-foreground" style={{ fontSize: size * 0.4 }}>
             {username.charAt(0).toUpperCase()}
           </span>
         )}
       </span>
-      {frameItem && <FrameLayer frame={frameItem} size={size} reducedMotion={reducedMotion} visible={!pausedClass} />}
+      {frameItem && <FrameLayer frame={frameItem} size={size} reducedMotion={reducedMotion || mode === "light"} />}
       {badge && <span className="absolute -bottom-1 -right-1 z-10">{badge}</span>}
     </span>
   );
 }
 
 /** Camada da moldura: arte enviada (imagem/vídeo leve), efeito desenhado, ou anel colorido. */
-function FrameLayer({ frame, size, reducedMotion, visible }: { frame: FrameLike; size: number; reducedMotion: boolean; visible: boolean }) {
+function FrameLayer({ frame, size, reducedMotion }: { frame: FrameLike; size: number; reducedMotion: boolean }) {
   const media = useCosmeticMedia(frame.media_path, frame.media_url);
   const ring = Math.max(2, Math.round(size / 20));
   if (media) {
@@ -83,7 +77,7 @@ function FrameLayer({ frame, size, reducedMotion, visible }: { frame: FrameLike;
       return <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ inset: -ring, boxShadow: `0 0 0 ${ring}px ${frame.preview}, 0 0 ${ring * 3}px ${frame.preview}` }} />;
     }
     return frame.media_type === "video"
-      ? <video aria-hidden src={media} autoPlay={!reducedMotion && visible} muted loop playsInline preload="metadata" className="pointer-events-none absolute object-contain" style={st} />
+      ? <BannerVideo src={media} className="pointer-events-none absolute object-contain" style={st} />
       : <img aria-hidden src={media} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute object-contain" style={st} />;
   }
   if (hasEffect(frame.effect)) {

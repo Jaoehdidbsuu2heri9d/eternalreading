@@ -1,5 +1,6 @@
 import { AuraEffect } from "@/components/cosmetics/AuraEffect";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
+import { usePerformance } from "@/components/PerformanceProvider";
 import { animClass, hasEffect, useVisibleAnim, type CosmeticEffect } from "@/lib/cosmetics";
 import { useSignedUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,8 @@ export function CosmeticPreview({
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const anim = animClass(animation);
   const resolvedMedia = useCosmeticMedia(mediaPath, mediaUrl);
-  const frameMedia = kind === "frame" ? resolvedMedia : null;
+  const { mode, reducedMotion } = usePerformance();
+  const frameMedia = kind === "frame" && !(mediaType === "video" && (mode === "light" || reducedMotion)) ? resolvedMedia : null;
 
   if (kind === "banner" || kind === "background") {
     return <CosmeticSurface preview={preview} animation={animation} mediaUrl={mediaUrl} mediaPath={mediaPath} mediaType={mediaType} className={cn("h-24 w-full", className)} />;
@@ -64,7 +66,7 @@ export function CosmeticPreview({
     inner = (
       <span className="relative inline-flex h-16 w-16 items-center justify-center rounded-full">
         <span className="gradient-eternal relative h-14 w-14 rounded-full border-2 border-background" />
-        {frameMedia ? (mediaType === "video" ? <video aria-hidden src={frameMedia} autoPlay muted loop playsInline preload="metadata" className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" /> : <img aria-hidden src={frameMedia} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" />) : hasEffect(effect) ? <><AuraEffect effect={effect} color={preview} avatarSize={56} /><FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} /></> : <FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} />}
+        {frameMedia ? (mediaType === "video" ? <BannerVideo src={frameMedia} className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" /> : <img aria-hidden src={frameMedia} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" />) : hasEffect(effect) ? <><AuraEffect effect={effect} color={preview} avatarSize={56} /><FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} /></> : <FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} />}
       </span>
     );
   } else if (kind === "border") {

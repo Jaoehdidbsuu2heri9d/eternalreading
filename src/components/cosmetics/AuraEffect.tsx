@@ -144,7 +144,7 @@ export function AuraEffect({ effect, color, avatarSize }: { effect: CosmeticEffe
   }
 
   return (
-    <span ref={ref} aria-hidden className={cn("pointer-events-none absolute", pausedClass)}
+    <span ref={ref} aria-hidden className={cn("eternal-aura pointer-events-none absolute", pausedClass)}
       style={{ width: outer, height: outer, left: (avatarSize - outer) / 2, top: (avatarSize - outer) / 2 }}>
       {body}
     </span>

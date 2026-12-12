@@ -42,3 +42,16 @@ test("opening a work no longer signs the entire history; comments load near view
   expect(chapters).toContain("filtered.slice(0, limit)");
   expect(chapters).toContain("Mostrar mais capítulos");
 });
+
+test("decorative video lifecycle and shared observer avoid permanent work offscreen", () => {
+  const video = readFileSync("src/components/cosmetics/BannerVideo.tsx", "utf8");
+  const observers = readFileSync("src/hooks/use-near-viewport.ts", "utf8");
+  const avatar = readFileSync("src/components/UserAvatar.tsx", "utf8");
+  const preview = readFileSync("src/components/cosmetics/CosmeticPreview.tsx", "utf8");
+  expect(video).toContain("near && !hidden && !reducedMotion");
+  expect(video).toContain('video.removeAttribute("src"); video.load()');
+  expect(observers).toContain("pools.get(margin)");
+  expect(observers).toContain("pool.observer.disconnect()");
+  expect(avatar).toContain("<BannerVideo");
+  expect(preview).toContain("<BannerVideo");
+});

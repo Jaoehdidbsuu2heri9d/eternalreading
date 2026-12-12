@@ -1,32 +1,29 @@
-import { useEffect, useRef } from "react";
-
+import { useEffect, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import { useNearViewport } from "@/hooks/use-near-viewport";
+import { usePerformance } from "@/components/PerformanceProvider";
 
-/**
- * Vídeo curto em loop, sem áudio. Só baixa/toca quando aparece na tela
- * e não toca sozinho para quem pediu menos movimento.
- */
-export function BannerVideo({ src, className, poster }: { src: string; className?: string; poster?: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
+/** Decorative videos never autoplay outside the viewport or in a background tab.
+ * On constrained devices, remove the video source to release the decoder. */
+export function BannerVideo({ src, className, poster, style }: { src: string; className?: string; poster?: string; style?: CSSProperties }) {
+  const { ref, near } = useNearViewport<HTMLVideoElement>("50px");
+  const { mode, ready, hidden, reducedMotion } = usePerformance();
+  const allowed = ready && near && !hidden && !reducedMotion && mode !== "light";
   useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
-    v.pause();
-    v.removeAttribute("src");
-    v.load();
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => {
-      if (e?.isIntersecting) {
-        if (!v.src) v.src = src;
-        v.play().catch(() => undefined);
-      } else v.pause();
-    }, { rootMargin: "50px" });
-    io.observe(v);
-    return () => { io.disconnect(); v.pause(); };
-  }, [src]);
-  return (
-    <video ref={ref} muted loop playsInline preload="none" poster={poster} aria-hidden
-      className={cn("h-full w-full object-cover", className)} />
-  );
+    const video = ref.current;
+    if (!video) return;
+    if (allowed) {
+      if (video.getAttribute("src") !== src) video.setAttribute("src", src);
+      void video.play().catch(() => undefined);
+    } else {
+      video.pause();
+      if ((mode !== "full" || reducedMotion) && video.hasAttribute("src")) { video.removeAttribute("src"); video.load(); }
+    }
+  }, [src, allowed, mode, reducedMotion]);
+  useEffect(() => {
+    const video = ref.current;
+    return () => { if (video) { video.pause(); video.removeAttribute("src"); video.load(); } };
+  }, []);
+  return <video ref={ref} muted loop playsInline preload="none" poster={poster} aria-hidden style={style}
+    className={cn("h-full w-full object-cover", className)} />;
 }

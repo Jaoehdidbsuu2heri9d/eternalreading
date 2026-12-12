@@ -2,7 +2,8 @@
  * Cosméticos: rótulos, raridades e hook que pausa animações fora da tela.
  * Toda concessão/equipamento é validada no banco (equip_cosmetic / admin_grant_cosmetic).
  */
-import { useEffect, useRef, useState } from "react";
+import { useNearViewport } from "@/hooks/use-near-viewport";
+import { usePerformance } from "@/components/PerformanceProvider";
 
 export const KIND_LABEL: Record<string, string> = {
   border: "Bordas", frame: "Molduras", background: "Fundos", banner: "Banners",
@@ -32,17 +33,10 @@ export const animClass = (a: string | null | undefined) =>
   a && a !== "none" && a !== "shimmer" ? `cos-anim-${a}` : "";
 
 /** Pausa animações quando o elemento sai da tela (desempenho no celular). */
-export function useVisibleAnim<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((entries) => setVisible(!!entries[0]?.isIntersecting), { rootMargin: "100px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return { ref, pausedClass: visible ? "" : "cos-paused" };
+export function useVisibleAnim<T extends Element>() {
+  const { ref, near } = useNearViewport<T>("100px", true);
+  const { hidden, reducedMotion } = usePerformance();
+  return { ref, pausedClass: near && !hidden && !reducedMotion ? "" : "cos-paused" };
 }
 
 export interface CosmeticRow {

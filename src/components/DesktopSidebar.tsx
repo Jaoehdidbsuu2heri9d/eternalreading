@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen, ChevronLeft, ChevronRight, Clock3, Compass, CreditCard, Crown, Package,
-  Flame, LibraryBig, Home, MessageSquare, Radar, Sparkles, Swords, Trophy,
+  Flame, LibraryBig, Home, MessageSquare, Radar, Sparkles, Swords, Trophy, HeartHandshake,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
@@ -26,6 +26,8 @@ const groups = [
       { to: "/faccoes", label: "Facções", Icon: Swords },
       { to: "/conquistas", label: "Conquistas", Icon: Crown },
       { to: "/sequencia", label: "Sequência", Icon: Flame },
+      { to: "/hall-da-fama", label: "Hall da Fama", Icon: Crown },
+      { to: "/apoiar", label: "Apoiar Eternal", Icon: HeartHandshake },
     ],
   },
   {
@@ -74,6 +76,7 @@ export function DesktopSidebar({ username }: { username?: string }) {
                   key={to}
                   to={to}
                   title={collapsed ? label : undefined}
+                  aria-label={label}
                   activeOptions={{ exact: to === "/inicio" }}
                   className={`group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-white/55 transition-all duration-200 hover:bg-white/[0.055] hover:text-white ${collapsed ? "justify-center px-0" : ""}`}
                   activeProps={{ className: "bg-violet-500/[0.14] text-violet-100 shadow-[inset_2px_0_0_#a78bfa]" }}

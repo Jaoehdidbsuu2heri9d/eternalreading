@@ -31,7 +31,7 @@ export function MobileNav({ username }: { username?: string }) {
   const { data: theme } = useGlobalEventTheme();
   const brandName = theme?.brand_name?.trim() || "Eternal";
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 w-full border-t border-border bg-background/98 shadow-[0_-8px_28px_rgba(0,0,0,0.3)] backdrop-blur-xl xl:hidden" aria-label="Navegação inferior">
+    <nav className="eternal-mobile-nav fixed inset-x-0 bottom-0 z-50 w-full border-t border-border bg-background/98 shadow-[0_-8px_28px_rgba(0,0,0,0.3)] backdrop-blur-xl xl:hidden" aria-label="Navegação inferior">
       {more && (
         <div id="mobile-more" className="absolute inset-x-0 bottom-full max-h-[70dvh] overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#15121e]/[0.98] p-4 shadow-[0_-20px_60px_rgba(0,0,0,0.5)]" aria-label="Mais páginas">
           <div className="mx-auto mb-3 flex max-w-lg items-center justify-between">

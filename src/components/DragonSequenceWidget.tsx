@@ -1,4 +1,5 @@
 import { useId, useMemo } from "react";
+import { useVisibleAnim } from "@/lib/cosmetics";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -428,6 +429,7 @@ function DragonMini({ stage, unlocked }: { stage: number; unlocked: boolean }) {
 
 function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: boolean; factionColor?: string | undefined }) {
   const svgId = useId().replace(/:/g, "");
+  const { ref, pausedClass } = useVisibleAnim<SVGSVGElement>();
   const palette = [
     { body: "#a78bfa", light: "#ddd6fe", deep: "#6d28d9", wing: "#c4b5fd", glow: "#a78bfa" },
     { body: "#6ee7b7", light: "#d1fae5", deep: "#047857", wing: "#a7f3d0", glow: "#34d399" },
@@ -450,7 +452,8 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
       viewBox="0 0 320 280"
       role="img"
       aria-label={"Fagulha, mascote da sequência, estágio " + (stage + 1)}
-      className="dragon-float h-auto w-full overflow-visible"
+      ref={ref}
+      className={"dragon-float h-auto w-full overflow-visible " + pausedClass}
     >
       <defs>
         <linearGradient id={svgId + "-body"} x1="0" y1="0" x2="1" y2="1">

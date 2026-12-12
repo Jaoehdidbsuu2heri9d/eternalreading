@@ -948,3 +948,44 @@ html[data-event-animations="false"] body::before { animation: none !important; }
 @media (display-mode: standalone) {
   .eternal-app-topbar { padding-top: env(safe-area-inset-top, 0px); }
 }
+
+/* Eternal Mobile Performance: lower compositing costs without hiding content. */
+@media (max-width: 767px) {
+  html { scrollbar-gutter: auto; }
+  body { background-attachment: scroll; }
+  .eternal-app-shell .eternal-app-topbar, .eternal-mobile-nav {
+    background-color: var(--background);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .eternal-work-hero .eternal-decorative-glow { display: none; }
+  .eternal-manga-card [class*="backdrop-blur"] { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .eternal-manga-card { transform: none; }
+}
+html[data-performance="balanced"] .event-atmosphere__particle,
+html[data-performance="light"] .event-atmosphere__particle { text-shadow: none; will-change: auto; }
+html[data-performance="balanced"] .eternal-aura svg,
+html[data-performance="light"] .eternal-aura svg { filter: none !important; }
+html[data-performance="balanced"] .dragon-float,
+html[data-performance="light"] .dragon-float { animation: dragon-companion-float 4.8s ease-in-out infinite; }
+html[data-performance="light"] .eternal-aura .aura-hue,
+html[data-performance="light"] .eternal-aura .aura-flicker { animation: none !important; }
+html[data-performance="light"] .event-announcement__ornament,
+html[data-performance="light"] .dragon-float,
+html[data-performance="light"] .dragon-body,
+html[data-performance="light"] .dragon-head,
+html[data-performance="light"] .dragon-tail,
+html[data-performance="light"] .dragon-wing,
+html[data-performance="light"] .dragon-heartflame { animation: none !important; }
+html[data-performance="light"][data-event-decoration="aurora"] body::before { animation: none !important; }
+html[data-page-hidden="true"] .event-atmosphere__particle,
+html[data-page-hidden="true"] .event-announcement__ornament,
+html[data-page-hidden="true"] .dragon-float,
+html[data-page-hidden="true"] .dragon-float *,
+html[data-page-hidden="true"] .eternal-aura,
+html[data-page-hidden="true"] .eternal-aura *,
+html[data-page-hidden="true"][data-event-decoration="aurora"] body::before,
+html .cos-paused, html .cos-paused * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-performance] .dragon-float { animation: none !important; }
+}

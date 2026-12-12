@@ -1,5 +1,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
+import { usePerformance } from "@/components/PerformanceProvider";
+import { eventParticleCount } from "@/lib/performance";
 import { useGlobalEventTheme, type PublicEventTheme } from "@/hooks/useGlobalEventTheme";
 
 const DEFAULT_EVENT_GLYPHS = ["✧", "✦", "✧"];
@@ -18,7 +20,8 @@ const PARTICLES = Array.from({ length: 24 }, (_, index) => ({
 
 function EventAtmosphere({ theme }: { theme: PublicEventTheme }) {
   const glyphs: string[] = EVENT_GLYPHS[theme.decoration] ?? DEFAULT_EVENT_GLYPHS;
-  const count = Math.max(0, Math.min(24, theme.effects_intensity * 8));
+  const { mode, ready, reducedMotion } = usePerformance();
+  const count = ready ? eventParticleCount(theme.effects_intensity, mode, reducedMotion) : 0;
   if (!theme.animations_enabled || count === 0 || theme.decoration === "none") return null;
   return (
     <div className="event-atmosphere" aria-hidden="true">
@@ -39,7 +42,7 @@ function EventAnnouncement({ theme }: { theme: PublicEventTheme }) {
     <section aria-label={"Evento " + theme.name}
       className={"event-announcement " + (bannerUrl ? "event-announcement--banner" : "")}
       style={{ background: "linear-gradient(100deg, " + theme.secondary_color + ", " + theme.primary_color + ")", borderColor: theme.accent_color + "55" }}>
-      {bannerUrl ? <img src={bannerUrl} alt="" aria-hidden="true" className="event-announcement__image" loading="eager" referrerPolicy="no-referrer" /> : null}
+      {bannerUrl ? <img src={bannerUrl} alt="" aria-hidden="true" className="event-announcement__image" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : null}
       <div className="event-announcement__veil" />
       <div className="event-announcement__content">
         <span className="event-announcement__brand" style={{ color: theme.accent_color }}>{brandName}</span>
