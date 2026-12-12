@@ -94,16 +94,16 @@ function HomePage() {
 
       {history.data && history.data.length > 0 ? (
         <section className="mb-10">
-          <SectionTitle action={<Link to="/me" className="text-sm text-primary hover:underline">Ver histórico</Link>}>Continue lendo</SectionTitle>
+          <SectionTitle action={<Link to="/historico" className="text-sm text-primary hover:underline">Ver histórico</Link>}>Continue lendo</SectionTitle>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {history.data.slice(0, 4).map((h) => {
               const manga = h.manga as { slug: string; title: string; cover_url: string | null } | null;
               const chapter = h.chapter as { number: number } | null;
               if (!manga) return null;
               return (
-                <Link key={manga.slug} to="/obra/$slug" params={{ slug: manga.slug }} className="group flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/40 hover:bg-surface">
+                <Link key={manga.slug} {...(chapter && h.progress < 100 ? { to: "/ler/$obra/$capitulo" as const, params: { obra: manga.slug, capitulo: String(Number(chapter.number)) } } : { to: "/obra/$slug" as const, params: { slug: manga.slug } })} className="group flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/40 hover:bg-surface">
                   {manga.cover_url ? <img src={manga.cover_url} alt="" loading="lazy" className="h-16 w-11 rounded-md object-cover" /> : <div className="grid h-16 w-11 place-items-center rounded-md bg-surface-2"><BookOpen className="h-4 w-4 text-muted-foreground" /></div>}
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold group-hover:text-primary">{manga.title}</p><p className="mt-1 text-xs text-muted-foreground">Cap. {chapter ? formatChapterNumber(Number(chapter.number)) : "—"}</p></div>
+                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold group-hover:text-primary">{manga.title}</p><p className="mt-1 text-xs text-muted-foreground">Cap. {chapter ? formatChapterNumber(Number(chapter.number)) : "—"} · {Math.min(100, Math.max(0, h.progress))}%</p><div className="mt-2 h-1 overflow-hidden rounded-full bg-secondary"><div className="gradient-eternal h-full" style={{ width: Math.min(100, Math.max(0, h.progress)) + "%" }} /></div></div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </Link>
               );

@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
-import { Button } from "@/components/common/EButton";
 import { PageHeader } from "@/components/PageHeader";
 import { fetchHistory } from "@/lib/api";
 import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
@@ -60,9 +59,7 @@ function HistoryPage() {
                     <div className="gradient-eternal h-full" style={{ width: `${Math.min(100, h.progress)}%` }} />
                   </div>
                 </div>
-                <Link to="/ler/$obra/$capitulo" params={{ obra: manga.slug, capitulo: chapterParam }}>
-                  <Button size="sm">Continuar</Button>
-                </Link>
+                <Link {...(chapter && h.progress < 100 ? { to: "/ler/$obra/$capitulo" as const, params: { obra: manga.slug, capitulo: chapterParam } } : { to: "/obra/$slug" as const, params: { slug: manga.slug } })} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground">{h.progress >= 100 ? "Ver obra" : "Continuar"}</Link>
               </li>
             );
           })}

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Play } from "lucide-react";
+import { CheckCircle2, Play } from "lucide-react";
 
 import type { Chapter } from "@/lib/types";
 import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
@@ -10,10 +10,12 @@ export function ChapterList({
   chapters,
   mangaSlug,
   currentChapterId,
+  completedIds,
 }: {
   chapters: Chapter[];
   mangaSlug: string;
   currentChapterId?: string;
+  completedIds?: ReadonlySet<string>;
 }) {
   if (chapters.length === 0) {
     return <p className="text-sm text-muted-foreground">Nenhum capítulo publicado ainda.</p>;
@@ -36,9 +38,9 @@ export function ChapterList({
                 Capítulo {formatChapterNumber(chapter.number)}
                 {chapter.title ? <span className="text-muted-foreground"> — {chapter.title}</span> : null}
               </p>
-              <p className="text-xs text-muted-foreground">{formatRelativeDate(chapter.published_at)}</p>
+              <p className="flex flex-wrap gap-2 text-xs text-muted-foreground">{formatRelativeDate(chapter.published_at)}{completedIds?.has(chapter.id) ? <span className="font-medium text-emerald-400">Lido</span> : currentChapterId === chapter.id ? <span className="text-primary">Em leitura</span> : null}</p>
             </div>
-            <Play className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+            {completedIds?.has(chapter.id) ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" aria-label="Leitura validada" /> : <Play className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
           </Link>
         </li>
       ))}

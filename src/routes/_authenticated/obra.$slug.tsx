@@ -6,7 +6,7 @@ import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
 import { ChapterList } from "@/components/ChapterList";
 import { Comments } from "@/components/social/Comments";
-import { fetchChapters, fetchHistory, fetchMangaBySlug, isFavorite, toggleFavorite } from "@/lib/api";
+import { fetchChapters, fetchCompletedChapterIds, fetchHistory, fetchMangaBySlug, isFavorite, toggleFavorite } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 import { STATUS_LABEL, TYPE_LABEL } from "@/lib/types";
 import { useSession } from "@/hooks/useAuth";
@@ -47,6 +47,12 @@ function MangaPage() {
     queryFn: () => fetchHistory(user!.id),
   });
 
+  const completed = useQuery({
+    queryKey: ["chapter-reads", user?.id, m?.id],
+    enabled: !!user && !!m,
+    queryFn: () => fetchCompletedChapterIds(user!.id, m!.id),
+  });
+
   const toggle = useMutation({
     mutationFn: () => toggleFavorite(user!.id, m!.id, !!fav.data),
     onSuccess: () => {
@@ -84,7 +90,12 @@ function MangaPage() {
   const first = list[list.length - 1];
   const last = (history.data ?? []).find((h) => (h.manga as { slug?: string } | null)?.slug === slug);
   const lastNum = (last?.chapter as { number?: number } | null)?.number;
-  const readParam = lastNum != null ? String(Number(lastNum)) : first ? String(first.number) : null;
+  const completedIds = new Set(completed.data ?? []);
+  const currentChapter = list.find((item) => item.number === Number(lastNum));
+  const nextUnread = currentChapter && completedIds.has(currentChapter.id)
+    ? [...list].reverse().find((item) => item.number > currentChapter.number && !completedIds.has(item.id))
+    : undefined;
+  const readParam = nextUnread ? String(nextUnread.number) : currentChapter ? String(currentChapter.number) : first ? String(first.number) : null;
 
   return (
     <div className="w-full min-w-0 overflow-x-clip">
@@ -163,7 +174,7 @@ function MangaPage() {
               {readParam && (
                 <Link to="/ler/$obra/$capitulo" params={{ obra: slug, capitulo: readParam }}>
                   <Button className="min-h-11 rounded-xl px-5 shadow-[0_10px_30px_-12px_hsl(var(--primary)/.8)]">
-                    <BookOpen className="h-4 w-4" aria-hidden />{last ? "Continuar leitura" : "Começar a ler"}
+                    <BookOpen className="h-4 w-4" aria-hidden />{nextUnread ? "Próximo capítulo" : currentChapter ? "Continuar leitura" : "Começar a ler"}
                   </Button>
                 </Link>
               )}
@@ -192,7 +203,7 @@ function MangaPage() {
             <div>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300/75">Sua próxima página</p>
               <h2 className="text-xl font-bold sm:text-2xl">Capítulos</h2>
-              <p className="mt-1 text-xs text-muted-foreground">{list.length} capítulos disponíveis</p>
+              <p className="mt-1 text-xs text-muted-foreground">{list.length} capítulos disponíveis{completed.isSuccess && completedIds.size > 0 ? " · " + list.filter((item) => completedIds.has(item.id)).length + " lidos" : ""}</p>
             </div>
           </div>
           {chapters.isLoading ? (
@@ -207,7 +218,7 @@ function MangaPage() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-card/55">
-              <ChapterList chapters={list} mangaSlug={slug} />
+              <ChapterList chapters={list} mangaSlug={slug} completedIds={completedIds} {...(currentChapter ? { currentChapterId: currentChapter.id } : {})} />
             </div>
           )}
         </section>

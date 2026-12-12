@@ -1,0 +1,58 @@
+import { useState } from "react";
+import { AlertTriangle, ImageIcon, Loader2, RefreshCw } from "lucide-react";
+import { Button } from "@/components/common/EButton";
+
+type Page = { id: string; page_number: number; image_url: string };
+
+/** Preserve a visible placeholder before lazy images load; retry via the authenticated signer. */
+export function ReaderImage({ page, eager, refreshPage }: {
+  page: Page;
+  eager: boolean;
+  refreshPage: (pageId: string) => Promise<string>;
+}) {
+  const [src, setSrc] = useState(page.image_url);
+  const [attempt, setAttempt] = useState(0);
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
+  const [retrying, setRetrying] = useState(false);
+  const [ratio, setRatio] = useState("2 / 3");
+
+  async function retry() {
+    setRetrying(true);
+    try {
+      setSrc(await refreshPage(page.id));
+      setStatus("loading");
+      setAttempt((value) => value + 1);
+    } catch { setStatus("error"); }
+    finally { setRetrying(false); }
+  }
+
+  return (
+    <div data-reader-page={page.id} data-reader-loaded={status === "loaded" ? "true" : "false"}
+      className="relative w-full min-w-0 bg-[#131218]"
+      style={status !== "loaded" ? { aspectRatio: ratio } : undefined}>
+      <img key={attempt} src={src} alt={`Página ${page.page_number}`}
+        loading={eager ? "eager" : "lazy"} decoding="async"
+        className={status === "loaded" ? "block h-auto w-full" : "absolute inset-0 h-full w-full object-contain opacity-0"}
+        onLoad={(event) => {
+          const { naturalWidth, naturalHeight } = event.currentTarget;
+          if (naturalWidth && naturalHeight) setRatio(naturalWidth + " / " + naturalHeight);
+          setStatus("loaded");
+        }}
+        onError={() => setStatus("error")} />
+      {status === "loading" && <div className="pointer-events-none absolute inset-0 grid place-items-center">
+        <span className="flex items-center gap-2 text-xs text-zinc-500"><ImageIcon className="h-4 w-4" aria-hidden /> Página {page.page_number}</span>
+      </div>}
+      {status === "error" && <div className="absolute inset-0 grid place-items-center p-4">
+        <div role="alert" className="w-full max-w-xs rounded-2xl border border-white/10 bg-[#1b1823] p-5 text-center">
+          <AlertTriangle className="mx-auto h-6 w-6 text-amber-300" aria-hidden />
+          <p className="mt-2 font-semibold text-white">Página {page.page_number} não carregou</p>
+          <p className="mt-1 text-xs text-zinc-400">Confira sua conexão e tente novamente.</p>
+          <Button type="button" size="sm" variant="secondary" className="mt-4" onClick={() => void retry()} disabled={retrying}>
+            {retrying ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <RefreshCw className="h-4 w-4" aria-hidden />}
+            {retrying ? "Recarregando..." : "Recarregar página"}
+          </Button>
+        </div>
+      </div>}
+    </div>
+  );
+}

@@ -1,11 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, CloudOff, Expand, List, Loader2, Maximize, Minimize, RefreshCw, Settings2, WifiOff } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { Comments } from "@/components/social/Comments";
-import { fetchChapterPages, fetchChapters, fetchMangaBySlug, saveProgress } from "@/lib/api";
+import { fetchChapterPages, fetchChapters, fetchMangaBySlug, fetchReadingCheckpoint, saveProgress } from "@/lib/api";
+import { ReaderImage } from "@/components/ReaderImage";
+import { atChapterEnd, chooseResume, clamp, locatePage, percentFromPosition, readLocalCheckpoint, writeLocalCheckpoint, type CloudCheckpoint, type ReadingCheckpoint } from "@/lib/reader-progress";
+import type { Chapter, Manga } from "@/lib/types";
 import { formatChapterNumber } from "@/lib/format";
 import { useSession } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,175 +25,410 @@ export const Route = createFileRoute("/_authenticated/ler/$obra/$capitulo")({
   component: ReaderPage,
 });
 
-/** Leitor vertical com carregamento sob demanda e progresso salvo. */
+type Page = Awaited<ReturnType<typeof fetchChapterPages>>[number];
+
 function ReaderPage() {
   const { obra, capitulo } = Route.useParams();
-  const { user } = useSession();
-  const queryClient = useQueryClient();
-  const [readingProgress, setReadingProgress] = useState(0);
-  const [lootDrop, setLootDrop] = useState<{ name: string; rarity: string } | null>(null);
+  const { user, loading } = useSession();
   const manga = useQuery({ queryKey: ["manga", obra], queryFn: () => fetchMangaBySlug(obra) });
   const chapters = useQuery({
-    queryKey: ["chapters", manga.data?.id],
-    enabled: !!manga.data,
+    queryKey: ["chapters", manga.data?.id], enabled: !!manga.data,
     queryFn: () => fetchChapters(manga.data!.id),
   });
   const list = [...(chapters.data ?? [])].sort((a, b) => a.number - b.number);
-  const idx = list.findIndex((c) => c.number === Number(capitulo));
-  const chapter = idx >= 0 ? list[idx] : undefined;
-  const prev = idx > 0 ? list[idx - 1] : undefined;
-  const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : undefined;
-
+  const chapter = list.find((item) => item.number === Number(capitulo));
   const pages = useQuery({
-    queryKey: ["pages", chapter?.id],
-    enabled: !!chapter,
-    queryFn: () => fetchChapterPages(chapter!.id),
+    queryKey: ["pages", chapter?.id], enabled: !!chapter,
+    queryFn: () => fetchChapterPages(chapter!.id), staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+  const checkpoint = useQuery({
+    queryKey: ["reader-checkpoint", user?.id, manga.data?.id, chapter?.id],
+    enabled: !!user && !!manga.data && !!chapter,
+    queryFn: () => fetchReadingCheckpoint(user!.id, manga.data!.id, chapter!.id),
+    retry: 1, networkMode: "always", refetchOnWindowFocus: false,
   });
 
-  // Cada leitura é verificada no servidor e só pode premiar o capítulo uma vez.
+  async function refreshPage(pageId: string) {
+    const result = await pages.refetch();
+    if (result.error) throw result.error;
+    const page = result.data?.find((item) => item.id === pageId);
+    if (!page) throw new Error("Página indisponível.");
+    return page.image_url;
+  }
+
+  const error = (manga.isError && !manga.data) || (chapters.isError && !chapters.data) || (pages.isError && !pages.data);
+  const missing = (manga.isSuccess && !manga.data) || (chapters.isSuccess && !chapter);
+  if (error || missing || (pages.isSuccess && !pages.data.length)) {
+    return <main className="mx-auto max-w-lg px-5 py-16 text-center">
+      <p role="alert" className="text-lg font-bold">{error ? "Não foi possível carregar o capítulo." : missing ? "Capítulo não encontrado." : "Este capítulo ainda não tem páginas."}</p>
+      <p className="mt-2 text-sm text-muted-foreground">Você pode voltar à obra ou tentar novamente.</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Link to="/obra/$slug" params={{ slug: obra }} className="inline-flex min-h-11 items-center rounded-xl border border-border px-4">Voltar à obra</Link>
+        {error && <Button onClick={() => { if (manga.isError) void manga.refetch(); else if (chapters.isError) void chapters.refetch(); else void pages.refetch(); }}>Tentar novamente</Button>}
+      </div>
+    </main>;
+  }
+  if (loading || !user || !manga.data || !chapter || !pages.data || checkpoint.isPending) {
+    return <main role="status" className="grid min-h-[65dvh] place-items-center text-sm text-muted-foreground"><span className="flex items-center gap-2"><Loader2 className="h-5 w-5 animate-spin" aria-hidden /> Preparando leitura...</span></main>;
+  }
+
+  return <ChapterReader key={user.id + ":" + chapter.id} user={{ id: user.id }} manga={manga.data} chapter={chapter}
+    chapters={list} pages={pages.data} cloudCheckpoint={checkpoint.data ?? null} checkpointUnavailable={checkpoint.isError}
+    refreshPage={refreshPage} />;
+}
+
+/** One session per user/chapter. Query refetches do not reset reading sessions. */
+function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint, checkpointUnavailable, refreshPage }: {
+  user: { id: string }; manga: Manga; chapter: Chapter; chapters: Chapter[]; pages: Page[];
+  cloudCheckpoint: CloudCheckpoint | null; checkpointUnavailable: boolean;
+  refreshPage: (id: string) => Promise<string>;
+}) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const contentRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const controls = useRef<{ retry: () => void; flush: () => void; finish: () => void } | null>(null);
+  const [resume] = useState(() => chooseResume(pages.map((page) => page.id), readLocalCheckpoint(user.id, chapter.id), cloudCheckpoint));
+  const [readingProgress, setReadingProgress] = useState(() => percentFromPosition(resume, pages.length));
+  const [activePage, setActivePage] = useState(resume.index);
+  const [lootDrop, setLootDrop] = useState<{ name: string; rarity: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<"idle" | "checking" | "confirmed" | "retry">("idle");
+  const [newRead, setNewRead] = useState(false);
+  const [canFinish, setCanFinish] = useState(false);
+  const [sync, setSync] = useState<"idle" | "saving" | "saved" | "local" | "error">(checkpointUnavailable ? "local" : "idle");
+  const [focusMode, setFocusMode] = useState(false);
+  const [fullScreen, setFullScreen] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [width, setWidth] = useState<"compact" | "normal" | "wide">(() => {
+    try {
+      const saved = window.localStorage.getItem("eternal-reader-width");
+      return saved === "compact" || saved === "wide" ? saved : "normal";
+    } catch { return "normal"; }
+  });
   const xpGiven = useRef(false);
+  const idx = chapters.findIndex((item) => item.id === chapter.id);
+  const prev = chapters[idx - 1];
+  const next = chapters[idx + 1];
+
   useEffect(() => {
-    xpGiven.current = false;
-    setLootDrop(null);
-    window.scrollTo(0, 0);
-  }, [chapter?.id]);
+    const listener = () => setFullScreen(document.fullscreenElement === document.documentElement);
+    document.addEventListener("fullscreenchange", listener);
+    return () => {
+      document.removeEventListener("fullscreenchange", listener);
+      if (document.fullscreenElement === document.documentElement) void document.exitFullscreen().catch(() => undefined);
+    };
+  }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+      else setFocusMode((value) => !value);
+    } catch { setFocusMode((value) => !value); }
+  }
+
+  function changeWidth(value: typeof width) {
+    setWidth(value);
+    try { window.localStorage.setItem("eternal-reader-width", value); } catch { /* preference is optional */ }
+  }
+
   useEffect(() => {
-    if (!user || !manga.data || !chapter || !pages.isSuccess || pages.data.length === 0) return;
-    let last = 0;
+    const content = contentRef.current;
+    if (!content) return;
+    const elements = Array.from(content.querySelectorAll<HTMLElement>("[data-reader-page]"));
+    if (!elements.length) return;
+    const chapterId = chapter.id;
+    let disposed = false;
     let opened = false;
+    let opening: Promise<boolean> | null = null;
     let reachedEnd = false;
     let inFlight = false;
-    let disposed = false;
     let attempts = 0;
     let retryHandle: number | undefined;
-    const chapterId = chapter.id;
+    let frame = 0;
+    let interacted = false;
+    let restoring = resume.index > 0 || resume.offset > 0;
+    let pending: ReadingCheckpoint | null = null;
+    let savedLocally = false;
+    let lastPoint: ReadingCheckpoint | null = null;
+    let lastWrite = 0;
+    let saving = false;
+
+    const viewTop = () => Math.max(0, headerRef.current?.getBoundingClientRect().bottom ?? 0);
+    const restore = () => {
+      if (!restoring || interacted || disposed) return;
+      const target = elements[resume.index];
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      window.scrollTo({ top: Math.max(0, window.scrollY + rect.top + rect.height * resume.offset - viewTop()), behavior: "auto" });
+    };
+    if (restoring) restore(); else window.scrollTo({ top: 0, behavior: "auto" });
+
+    const remember = (point: ReadingCheckpoint) => {
+      lastPoint = point;
+      pending = point;
+      savedLocally = writeLocalCheckpoint(user.id, chapterId, point);
+      if (!disposed && !navigator.onLine) setSync(savedLocally ? "local" : "error");
+    };
+
+    const flush = (force = false) => {
+      if (!pending || (!force && saving)) return;
+      if (!navigator.onLine) { if (!disposed) setSync(savedLocally ? "local" : "error"); return; }
+      const point = pending;
+      pending = null;
+      saving = true;
+      lastWrite = Date.now();
+      if (!disposed) setSync("saving");
+      void saveProgress(user.id, manga.id, chapterId, point.progress, new Date(point.savedAt).toISOString())
+        .then(() => {
+          void queryClient.invalidateQueries({ queryKey: ["history", user.id] });
+          void queryClient.invalidateQueries({ queryKey: ["reader-checkpoint", user.id, manga.id] });
+          if (!disposed && !pending) setSync("saved");
+        })
+        .catch((error: unknown) => {
+          console.warn("Falha ao sincronizar progresso:", error);
+          if (!pending || pending.savedAt < point.savedAt) pending = point;
+          if (!disposed) setSync(savedLocally ? "local" : "error");
+        }).finally(() => { saving = false; });
+    };
+
+    const openSession = (): Promise<boolean> => {
+      if (opened) return Promise.resolve(true);
+      if (opening) return opening;
+      opening = supabase.rpc("record_chapter_open", { p_chapter: chapterId }).then(({ data, error }) => {
+        opened = !!data && !error;
+        if (error) console.warn("Falha ao iniciar leitura:", error);
+        return opened;
+      }, (error: unknown) => {
+        console.warn("Falha ao iniciar leitura:", error);
+        return false;
+      }).finally(() => { opening = null; });
+      return opening;
+    };
+
+    const retryLater = () => {
+      if (disposed || xpGiven.current) return;
+      if (navigator.onLine && ++attempts < 6) {
+        window.clearTimeout(retryHandle);
+        retryHandle = window.setTimeout(() => { void confirmRead(); }, 2500);
+      } else setConfirmation("retry");
+    };
 
     const confirmRead = async () => {
-      if (!opened || !reachedEnd || xpGiven.current || disposed || inFlight) return;
+      if (!reachedEnd || xpGiven.current || disposed || inFlight) return;
+      if (!navigator.onLine) { setConfirmation("retry"); return; }
       inFlight = true;
+      setConfirmation("checking");
+      if (!(await openSession()) || disposed) { inFlight = false; retryLater(); return; }
       const readRpc = supabase.rpc.bind(supabase) as unknown as (
-        name: string,
-        args: { p_chapter: string },
+        name: string, args: { p_chapter: string },
       ) => Promise<{
-        data: { valid: boolean; loot_drop: { name: string; rarity: string } | null } | null;
+        data: { valid: boolean; chapter_added?: boolean; loot_drop: { name: string; rarity: string } | null } | null;
         error: { message: string; code?: string } | null;
       }>;
-      let { data, error } = await readRpc("record_chapter_read_with_rewards", { p_chapter: chapterId });
-      // Until migration 0043 reaches Lovable Cloud, keep the current boolean RPC working.
-      const newRpcUnavailable = error?.code === "PGRST202"
-        || (!!error && /record_chapter_read_with_rewards|function.*not found|schema cache/i.test(error.message));
-      if (newRpcUnavailable) {
-        const legacy = await supabase.rpc("record_chapter_read", { p_chapter: chapterId });
-        error = legacy.error;
-        data = legacy.data ? { valid: true, loot_drop: null } : null;
-      }
-      inFlight = false;
-      if (disposed) return;
-      if (data?.valid && !error) {
-        xpGiven.current = true;
-        if (data.loot_drop) setLootDrop(data.loot_drop);
-        void queryClient.invalidateQueries({ queryKey: ["catalog"] });
-        void queryClient.invalidateQueries({ queryKey: ["manga"] });
-        void queryClient.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
-        void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
-        void queryClient.invalidateQueries({ queryKey: ["reading-leaderboard"] });
-        void queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] });
-        void queryClient.invalidateQueries({ queryKey: ["faction-my-season-rank"] });
-        void queryClient.invalidateQueries({ queryKey: ["faction-season-scores"] });
-        void queryClient.invalidateQueries({ queryKey: ["faction-season-members-counts"] });
-      } else if (!error && ++attempts < 5) {
-        // Leitura muito rápida: aguarda o tempo mínimo aferido pelo banco.
-        retryHandle = window.setTimeout(() => { void confirmRead(); }, 2500);
-      } else {
-        xpGiven.current = true;
-        if (error) console.error("Falha ao registrar leitura:", error);
-      }
+      try {
+        let { data, error } = await readRpc("record_chapter_read_with_rewards", { p_chapter: chapterId });
+        const newRpcUnavailable = error?.code === "PGRST202"
+          || (!!error && /could not find the function|function.*not found|schema cache/i.test(error.message));
+        if (newRpcUnavailable) {
+          const legacy = await supabase.rpc("record_chapter_read", { p_chapter: chapterId });
+          error = legacy.error;
+          data = legacy.data ? { valid: true, loot_drop: null } : null;
+        }
+        if (data?.valid && !error) {
+          xpGiven.current = true;
+          void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+          void queryClient.invalidateQueries({ queryKey: ["manga"] });
+          void queryClient.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
+          void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
+          void queryClient.invalidateQueries({ queryKey: ["reading-leaderboard"] });
+          void queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] });
+          void queryClient.invalidateQueries({ queryKey: ["faction-my-season-rank"] });
+          void queryClient.invalidateQueries({ queryKey: ["faction-season-scores"] });
+          void queryClient.invalidateQueries({ queryKey: ["faction-season-members-counts"] });
+          void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+          void queryClient.invalidateQueries({ queryKey: ["profile-public-stats", user.id] });
+          void queryClient.invalidateQueries({ queryKey: ["chapter-reads", user.id, manga.id] });
+          void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
+          if (!disposed) {
+            setConfirmation("confirmed");
+            setNewRead(data.chapter_added === true);
+            setReadingProgress(100);
+            if (data.loot_drop) setLootDrop(data.loot_drop);
+            const lastPage = elements[elements.length - 1]!;
+            remember({ pageId: lastPage.dataset.readerPage!, offset: 1, progress: 100, savedAt: Date.now() });
+            flush(true);
+          }
+        } else if (!disposed) {
+          if (error) console.warn("Falha ao registrar leitura:", error);
+          retryLater();
+        }
+      } catch (error) {
+        console.warn("Falha ao registrar leitura:", error);
+        retryLater();
+      } finally { inFlight = false; }
     };
-    void supabase.rpc("record_chapter_open", { p_chapter: chapterId }).then(({ data, error }) => {
+
+    const measure = () => {
+      frame = 0;
       if (disposed) return;
-      opened = !!data && !error;
-      if (error) console.error("Falha ao iniciar leitura:", error);
-      if (opened && reachedEnd) void confirmRead();
-    });
-    const onScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = max > 0 ? Math.round((window.scrollY / max) * 100) : 100;
-      setReadingProgress(pct);
-      const now = Date.now();
-      if (now - last > 3000 || pct >= 98) {
-        last = now;
-        saveProgress(user.id, manga.data!.id, chapterId, pct).catch(() => {});
+      if (restoring && !interacted) restore();
+      const top = viewTop();
+      const index = locatePage(elements.length, (i) => elements[i]!.getBoundingClientRect().bottom, top);
+      const element = elements[index]!;
+      const rect = element.getBoundingClientRect();
+      const offset = clamp((top - rect.top) / Math.max(1, rect.height), 0, 1);
+      const lastPage = elements[elements.length - 1]!;
+      const atEnd = atChapterEnd(lastPage.dataset.readerLoaded === "true", lastPage.getBoundingClientRect().bottom, window.innerHeight);
+      setCanFinish(atEnd);
+      setActivePage(index);
+      if (!interacted || xpGiven.current) return;
+      const percent = atEnd ? 99 : percentFromPosition({ index, offset }, elements.length);
+      setReadingProgress(percent);
+      const point = { pageId: element.dataset.readerPage!, offset, progress: percent, savedAt: Date.now() };
+      if (!lastPoint || point.pageId !== lastPoint.pageId || point.progress !== lastPoint.progress || Math.abs(point.offset - lastPoint.offset) >= 0.02) {
+        remember(point);
       }
-      if (pct >= 95) {
+      if (pending && Date.now() - lastWrite >= 3000) flush();
+      if (atEnd && !reachedEnd) {
         reachedEnd = true;
         void confirmRead();
       }
     };
-    saveProgress(user.id, manga.data.id, chapterId, 0).catch(() => {});
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      disposed = true;
-      if (retryHandle !== undefined) window.clearTimeout(retryHandle);
-      window.removeEventListener("scroll", onScroll);
+    const schedule = () => { if (!frame && !disposed) frame = window.requestAnimationFrame(measure); };
+    const engage = () => { interacted = true; restoring = false; schedule(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,button,[contenteditable=true]")) return;
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) engage();
     };
-  }, [user, manga.data, chapter, pages.isSuccess, pages.data, queryClient]);
+    const onOnline = () => { attempts = 0; flush(); if (reachedEnd) void confirmRead(); };
+    const onOffline = () => { if (pending) setSync(savedLocally ? "local" : "error"); };
+    const onVisibility = () => { if (document.visibilityState === "hidden") flush(true); };
+    const onPageHide = () => flush(true);
+    controls.current = {
+      retry: () => { if (inFlight || xpGiven.current || !reachedEnd) return; attempts = 0; window.clearTimeout(retryHandle); opened = false; void confirmRead(); },
+      flush: () => flush(true),
+      finish: () => {
+        const last = elements[elements.length - 1]!;
+        if (!atChapterEnd(last.dataset.readerLoaded === "true", last.getBoundingClientRect().bottom, window.innerHeight)) return;
+        interacted = true; restoring = false; reachedEnd = true; attempts = 0;
+        void confirmRead();
+      },
+    };
+    void openSession();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(content);
+    // Each page can change size independently as the protected image arrives.
+    elements.forEach((element) => observer.observe(element));
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("wheel", engage, { passive: true });
+    window.addEventListener("touchmove", engage, { passive: true });
+    const onPointer = (event: PointerEvent) => { if (event.clientX >= document.documentElement.clientWidth) engage(); };
+    window.addEventListener("pointerdown", onPointer, { passive: true });
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("pagehide", onPageHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    const timer = window.setInterval(() => { if (pending && Date.now() - lastWrite >= 3000) flush(); }, 3000);
+    schedule();
+    return () => {
+      // Local checkpoint is already written. Enqueue the last unsynced position before the next chapter.
+      disposed = true;
+      flush(true);
+      controls.current = null;
+      observer.disconnect();
+      window.clearInterval(timer);
+      window.clearTimeout(retryHandle);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("wheel", engage);
+      window.removeEventListener("touchmove", engage);
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [user.id, manga.id, chapter.id, resume, queryClient, pages.length]);
 
   const nav = (
-    <div className="flex items-center justify-between gap-2">
-      {prev ? (
-        <Link to="/ler/$obra/$capitulo" params={{ obra, capitulo: String(prev.number) }}>
-          <Button variant="secondary" size="sm"><ChevronLeft className="h-4 w-4" />Anterior</Button>
-        </Link>
-      ) : <span />}
-      {next ? (
-        <Link to="/ler/$obra/$capitulo" params={{ obra, capitulo: String(next.number) }}>
-          <Button size="sm">Próximo<ChevronRight className="h-4 w-4" /></Button>
-        </Link>
-      ) : (
-        <Link to="/obra/$slug" params={{ slug: obra }}><Button variant="secondary" size="sm">Voltar à obra</Button></Link>
-      )}
+    <div className="grid grid-cols-2 gap-2">
+      {prev ? <Link to="/ler/$obra/$capitulo" params={{ obra: manga.slug, capitulo: String(prev.number) }} onClick={() => controls.current?.flush()}
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 text-sm font-semibold"><ChevronLeft className="h-4 w-4" aria-hidden /> Anterior</Link> : <span />}
+      {next ? <Link to="/ler/$obra/$capitulo" params={{ obra: manga.slug, capitulo: String(next.number) }} onClick={() => controls.current?.flush()}
+        className="gradient-eternal inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold text-primary-foreground">Próximo <ChevronRight className="h-4 w-4" aria-hidden /></Link>
+        : <Link to="/obra/$slug" params={{ slug: manga.slug }} onClick={() => controls.current?.flush()} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border bg-secondary px-3 text-sm font-semibold">Voltar à obra</Link>}
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <Link to="/obra/$slug" params={{ slug: obra }} aria-label="Voltar à obra" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.035] transition hover:bg-white/[0.08]">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{manga.data?.title ?? "…"}</p>
-            <p className="text-xs text-muted-foreground">Capítulo {formatChapterNumber(capitulo)}</p>
+    <div className="min-h-screen bg-[#08080b] text-foreground">
+      {!focusMode ? (
+        <header ref={headerRef} className="sticky top-0 z-30 border-b border-white/10 bg-background/95 pt-[env(safe-area-inset-top)]">
+          <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2.5 sm:gap-3">
+            <Link to="/obra/$slug" params={{ slug: manga.slug }} onClick={() => controls.current?.flush()} aria-label="Voltar à obra" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border hover:bg-secondary"><ArrowLeft className="h-5 w-5" /></Link>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold">{manga.title}</p>
+              <p className="text-xs text-muted-foreground">Cap. {formatChapterNumber(chapter.number)} · {readingProgress}%</p>
+            </div>
+            <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Modo imersivo" title="Modo imersivo" onClick={() => { setSettings(false); setFocusMode(true); }}><Expand className="h-5 w-5" /></Button>
+            <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-expanded={settings} aria-label="Configurações do leitor" onClick={() => setSettings((value) => !value)}><Settings2 className="h-5 w-5" /></Button>
           </div>
-          <span className="shrink-0 text-xs font-semibold tabular-nums text-violet-200">{readingProgress}%</span>
-        </div>
-        <div className="h-[2px] w-full bg-white/[0.06]" role="progressbar" aria-label="Progresso da leitura" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readingProgress}>
-          <div className="h-full bg-gradient-to-r from-violet-500 via-fuchsia-400 to-violet-300 transition-[width] duration-150" style={{ width: `${readingProgress}%` }} />
-        </div>
-      </header>
+          <div className="h-0.5 bg-white/10" role="progressbar" aria-label="Progresso da leitura" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readingProgress}>
+            <div className="gradient-eternal h-full motion-safe:transition-[width] duration-150" style={{ width: readingProgress + "%" }} />
+          </div>
+          {settings && <div className="mx-auto max-w-5xl space-y-3 border-t border-border p-3 sm:p-4">
+            <label className="flex items-center gap-2 text-sm"><List className="h-4 w-4 shrink-0" aria-hidden /><span className="shrink-0">Capítulo</span>
+              <select aria-label="Ir para capítulo" className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-input px-3" value={chapter.id} onChange={(event) => {
+                const target = chapters.find((item) => item.id === event.target.value);
+                if (target) { controls.current?.flush(); void navigate({ to: "/ler/$obra/$capitulo", params: { obra: manga.slug, capitulo: String(target.number) } }); }
+              }}>{chapters.map((item) => <option key={item.id} value={item.id}>Capítulo {formatChapterNumber(item.number)}</option>)}</select>
+            </label>
+            <div className="flex flex-wrap items-center gap-2 text-xs"><span className="font-semibold text-muted-foreground">Largura</span>
+              {(["compact", "normal", "wide"] as const).map((value) => <Button key={value} type="button" size="sm" variant={width === value ? "primary" : "secondary"} aria-pressed={width === value} onClick={() => changeWidth(value)}>{value === "compact" ? "Estreita" : value === "normal" ? "Padrão" : "Ampla"}</Button>)}
+            </div>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void toggleFullscreen()}>{fullScreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}{fullScreen ? "Sair da tela cheia" : "Tela cheia"}</Button>
+          </div>}
+        </header>
+      ) : <button type="button" onClick={() => setFocusMode(false)} aria-label="Mostrar controles do leitor" className="fixed right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-black/85 px-3 text-xs font-semibold text-white"><Minimize className="h-4 w-4" /> {readingProgress}%</button>}
+
       {lootDrop && (
-        <div role="status" className="fixed bottom-5 right-4 z-40 w-[min(22rem,calc(100%-2rem))] rounded-2xl border border-amber-300/25 bg-[#17121f]/95 p-4 shadow-2xl backdrop-blur-xl">
+        <div role="status" className="fixed bottom-5 right-4 z-40 w-[min(22rem,calc(100%-2rem))] rounded-2xl border border-amber-300/25 bg-[#17121f]/95 p-4 shadow-2xl">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-300/10 text-amber-200">🎁</span>
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold text-white">Você encontrou um baú!</p>
-              <p className="text-sm text-white/60">{lootDrop.name}</p>
-            </div>
-            <button type="button" aria-label="Fechar aviso" onClick={() => setLootDrop(null)} className="rounded-lg px-2 py-1 text-white/50 hover:bg-white/10">×</button>
+            <div className="min-w-0 flex-1"><p className="font-semibold text-white">Você encontrou um baú!</p><p className="text-sm text-white/60">{lootDrop.name}</p></div>
+            <button type="button" aria-label="Fechar aviso" onClick={() => setLootDrop(null)} className="min-h-11 rounded-lg px-3 text-white/70">×</button>
           </div>
           <Link to="/loja" className="mt-3 inline-flex text-sm font-semibold text-amber-200 hover:underline">Ver meus baús e abrir →</Link>
         </div>
       )}
-      <main className="mx-auto max-w-3xl">
-        {chapters.isSuccess && !chapter && <p className="p-8 text-center">Capítulo não encontrado.</p>}
-        <div className="flex flex-col">
-          {(pages.data ?? []).map((p) => (
-            <img key={p.id} src={p.image_url} alt={`Página ${p.page_number}`} loading="lazy" decoding="async" className="w-full" />
-          ))}
+      <main className={`mx-auto w-full min-w-0 ${width === "compact" ? "max-w-xl" : width === "wide" ? "max-w-5xl" : "max-w-3xl"}`}>
+        {!focusMode && (resume.index > 0 || resume.offset > 0) && <p className="border-b border-border bg-card p-2 text-center text-xs text-muted-foreground">Retomando sua leitura salva.</p>}
+        <div ref={contentRef} className="flex flex-col" aria-label="Páginas do capítulo">
+          {pages.map((page, index) => <ReaderImage key={page.id} page={page} eager={index === 0 || Math.abs(index - activePage) <= 2} refreshPage={refreshPage} />)}
         </div>
-        <div className="p-4">{nav}</div>
-        {manga.data && chapter && <div className="px-4 pb-10"><Comments mangaId={manga.data.id} chapterId={chapter.id} {...(user ? { me: user.id } : {})} /></div>}
+        <div className="space-y-4 border-t border-white/10 bg-card p-4 pb-6 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Página {Math.min(activePage + 1, pages.length)} de {pages.length}</span>
+            <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {sync === "saved" ? <><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Progresso sincronizado</> : sync === "saving" ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Salvando...</> : sync === "local" ? <><CloudOff className="h-3.5 w-3.5 text-amber-300" /> Sincronização pendente</> : sync === "error" ? <><WifiOff className="h-3.5 w-3.5 text-amber-300" /> Progresso não sincronizado</> : "Progresso automático"}
+            </span>
+          </div>
+          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-live="polite">
+            {confirmation === "confirmed" ? <div className="flex items-center gap-3"><CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-400" /><div><p className="font-bold">Leitura registrada!</p><p className="text-xs text-muted-foreground">{newRead ? "+10 XP · capítulo contabilizado no ranking." : "Capítulo validado pelo servidor."}</p></div></div>
+              : confirmation === "checking" ? <p className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Confirmando leitura com o servidor...</p>
+              : confirmation === "retry" ? <div><p className="text-sm text-amber-300">A leitura ainda não foi confirmada.</p><Button type="button" size="sm" variant="secondary" className="mt-2" onClick={() => controls.current?.retry()}><RefreshCw className="h-4 w-4" /> Tentar confirmar</Button></div>
+              : <div><p className="text-sm font-semibold">Fim do capítulo</p><p className="mt-1 text-xs text-muted-foreground">A confirmação acontece ao chegar ao fim das páginas.</p>{canFinish && <Button type="button" size="sm" className="mt-3" onClick={() => controls.current?.finish()}>Confirmar leitura</Button>}</div>}
+          </div>
+          {(sync === "local" || sync === "error") && <Button type="button" size="sm" variant="outline" onClick={() => controls.current?.flush()}>Sincronizar progresso</Button>}
+          {confirmation === "checking" ? <p role="status" className="rounded-xl border border-border p-3 text-center text-xs text-muted-foreground">Aguarde a confirmação para avançar. A leitura está sendo registrada.</p> : nav}
+        </div>
+        <div className="bg-background px-4 pb-10"><Comments mangaId={manga.id} chapterId={chapter.id} me={user.id} /></div>
       </main>
     </div>
   );

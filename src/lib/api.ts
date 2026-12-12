@@ -276,17 +276,53 @@ export async function fetchHistory(userId: string) {
   });
 }
 
-/** Salva o progresso de leitura e concede XP pela leitura do capítulo. */
-export async function saveProgress(
+/** Posição privada do leitor, sem baixar capas ou histórico completo. */
+export async function fetchReadingCheckpoint(userId: string, mangaId: string, chapterId: string) {
+  const { data, error } = await supabase.from("reading_history")
+    .select("chapter_id, progress, read_at")
+    .eq("user_id", userId).eq("manga_id", mangaId).eq("chapter_id", chapterId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/** Leituras validadas pelo servidor; não confundir com o progresso parcial. */
+export async function fetchCompletedChapterIds(userId: string, mangaId: string): Promise<string[]> {
+  const ids: string[] = [];
+  const pageSize = 500;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase.from("chapter_reads").select("chapter_id")
+      .eq("user_id", userId).eq("manga_id", mangaId)
+      .order("chapter_id").range(from, from + pageSize - 1);
+    if (error) throw error;
+    ids.push(...(data ?? []).map((row) => row.chapter_id));
+    if (!data || data.length < pageSize) return ids;
+  }
+}
+
+// Serializa as gravações por conta/obra nesta aba, inclusive durante a troca de capítulos.
+const progressWrites = new Map<string, Promise<void>>();
+
+/** Salva apenas a posição. XP, ranking e recompensas continuam nas RPCs do servidor. */
+export function saveProgress(
   userId: string,
   mangaId: string,
   chapterId: string,
   progress: number,
-) {
-  const { error } = await supabase.from("reading_history").upsert(
-    { user_id: userId, manga_id: mangaId, chapter_id: chapterId, progress, read_at: new Date().toISOString() },
-    { onConflict: "user_id,manga_id" },
-  );
-  if (error) throw error;
+  readAt = new Date().toISOString(),
+): Promise<void> {
+  const key = userId + ":" + mangaId;
+  const previous = progressWrites.get(key) ?? Promise.resolve();
+  const write = previous.catch(() => undefined).then(async () => {
+    const { error } = await supabase.from("reading_history").upsert(
+      { user_id: userId, manga_id: mangaId, chapter_id: chapterId,
+        progress: Math.max(0, Math.min(100, Math.round(progress))), read_at: readAt },
+      { onConflict: "user_id,manga_id" },
+    );
+    if (error) throw error;
+  });
+  progressWrites.set(key, write);
+  const release = () => { if (progressWrites.get(key) === write) progressWrites.delete(key); };
+  void write.then(release, release);
+  return write;
 }
 
