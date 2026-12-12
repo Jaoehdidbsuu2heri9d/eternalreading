@@ -43,7 +43,7 @@ function EditorFields({ snapshot, mangaId, userId, onSaved }: {
   const [message, setMessage] = useState("");
   const save = useMutation({
     mutationFn: () => saveLibraryEntry(userId, mangaId, status === "auto" ? null : status, rating || null),
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: libraryKey(userId) }); onSaved(); },
+    onSuccess: async () => { await Promise.all([qc.invalidateQueries({ queryKey: libraryKey(userId) }), qc.invalidateQueries({ queryKey: ["radar", userId] })]); onSaved(); },
     onError: (error) => setMessage(libraryError(error)),
   });
   const membership = useMutation({

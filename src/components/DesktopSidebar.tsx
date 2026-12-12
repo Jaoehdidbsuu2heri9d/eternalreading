@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen, ChevronLeft, ChevronRight, Clock3, Compass, CreditCard, Crown, Package,
-  Flame, LibraryBig, Home, MessageSquare, Radar, Swords, Trophy,
+  Flame, LibraryBig, Home, MessageSquare, Radar, Sparkles, Swords, Trophy,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";

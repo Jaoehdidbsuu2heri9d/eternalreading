@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { eternalSupabase as supabase } from "@/lib/eternal-database";
 import { collectionNameSchema, librarySnapshotSchema, type LibraryStatus } from "@/lib/library";
 
 export const libraryKey = (userId: string | undefined) => ["library", userId] as const;

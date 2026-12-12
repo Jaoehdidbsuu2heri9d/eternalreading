@@ -47,3 +47,13 @@ test("preserves old updates, existing inbox and scheduled content access", () =>
   expect(bell).toContain('.from("notifications").select("*").eq("user_id", userId!)');
   expect(work).toContain("<RadarWatchButton");
 });
+
+test("migration types survive automatic Lovable type regeneration", () => {
+  const extension = readFileSync("src/lib/eternal-database.ts", "utf8");
+  const library = readFileSync("src/lib/library-api.ts", "utf8");
+  const radar = readFileSync("src/lib/radar-api.ts", "utf8");
+  for (const name of ["library_entries", "library_collections", "library_collection_items", "library_snapshot", "radar_watch_preferences", "radar_snapshot", "radar_sync_notifications"]) expect(extension).toContain(name + ": {");
+  expect(library).toContain("eternalSupabase as supabase");
+  expect(radar).toContain("eternalSupabase as supabase");
+  expect(extension).not.toContain("createClient(");
+});

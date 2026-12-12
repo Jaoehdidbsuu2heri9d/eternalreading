@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { eternalSupabase as supabase } from "@/lib/eternal-database";
 import { signMediaUrls } from "@/lib/api";
 import { radarSchema, radarMigrationMissing, type RadarSnapshot } from "@/lib/radar";
 
