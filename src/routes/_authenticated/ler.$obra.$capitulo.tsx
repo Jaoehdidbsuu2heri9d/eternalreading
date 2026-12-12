@@ -183,6 +183,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       void saveProgress(user.id, manga.id, chapterId, point.progress, new Date(point.savedAt).toISOString())
         .then(() => {
           void queryClient.invalidateQueries({ queryKey: ["history", user.id] });
+          void queryClient.invalidateQueries({ queryKey: ["library", user.id], refetchType: "none" });
           void queryClient.invalidateQueries({ queryKey: ["reader-checkpoint", user.id, manga.id], refetchType: "none" });
           if (!disposed && !pending) setSync("saved");
         })
@@ -253,6 +254,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["profile-public-stats", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["chapter-reads", user.id, manga.id] });
+          void queryClient.invalidateQueries({ queryKey: ["library", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
           if (!disposed) {
             setConfirmation("confirmed");

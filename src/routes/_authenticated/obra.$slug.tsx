@@ -5,6 +5,7 @@ import { ArrowLeft, BookOpen, Eye, Heart, Sparkles } from "lucide-react";
 import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
 import { ChapterList } from "@/components/ChapterList";
+import { LibraryWorkEditor } from "@/components/LibraryWorkEditor";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapters, fetchCompletedChapterIds, fetchHistory, fetchMangaBySlug, isFavorite, toggleFavorite } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
@@ -58,6 +59,7 @@ function MangaPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["fav"] });
       qc.invalidateQueries({ queryKey: ["favorites"] });
+      qc.invalidateQueries({ queryKey: ["library", user?.id] });
     },
   });
 
@@ -180,8 +182,9 @@ function MangaPage() {
               )}
               <Button variant="outline" className="min-h-11 rounded-xl border-white/10 bg-white/[0.035] px-4" onClick={() => toggle.mutate()} disabled={fav.isLoading || toggle.isPending} aria-pressed={!!fav.data}>
                 <Heart className={fav.data ? "h-4 w-4 fill-primary text-primary" : "h-4 w-4"} aria-hidden />
-                {fav.isLoading ? "Verificando…" : fav.data ? "Na sua lista" : "Adicionar aos favoritos"}
+                {fav.isLoading ? "Verificando…" : fav.data ? "Nos favoritos" : "Adicionar aos favoritos"}
               </Button>
+              {user && <LibraryWorkEditor manga={m} userId={user.id} />}
             </div>
             {toggle.isError && <p role="alert" className="mt-3 text-xs text-destructive">Não foi possível atualizar seus favoritos. Tente novamente.</p>}
             {fav.isError && <p role="status" className="mt-3 text-xs text-muted-foreground">Não foi possível verificar o estado dos favoritos agora.</p>}

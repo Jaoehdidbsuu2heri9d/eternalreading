@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
-import { BookOpen, Clock, Compass, CreditCard, Crown, Flame, Heart, HeartHandshake, Home, MessageSquare, MoreHorizontal, Package, Sparkles, Swords, Trophy, User, X } from "lucide-react";
+import { BookOpen, Clock, Compass, CreditCard, Crown, Flame, LibraryBig, HeartHandshake, Home, MessageSquare, MoreHorizontal, Package, Sparkles, Swords, Trophy, User, X } from "lucide-react";
 
 const primary = [
   { to: "/inicio", label: "Início", Icon: Home },
   { to: "/explorar", label: "Explorar", Icon: Compass },
-  { to: "/favoritos", label: "Favoritos", Icon: Heart },
+  { to: "/favoritos", label: "Biblioteca", Icon: LibraryBig },
   { to: "/conquistas", label: "Conquistas", Icon: Trophy },
 ] as const;
 

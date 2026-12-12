@@ -2047,6 +2047,35 @@ export type Database = {
         }
         Relationships: []
       }
+      library_entries: {
+        Row: { user_id: string; manga_id: string; reading_status: string | null; rating: number | null; updated_at: string }
+        ComputedFields: never
+        Insert: { user_id: string; manga_id: string; reading_status?: string | null; rating?: number | null; updated_at?: string }
+        Update: { user_id?: string; manga_id?: string; reading_status?: string | null; rating?: number | null; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "library_entries_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "library_entries_manga_id_fkey"; columns: ["manga_id"]; isOneToOne: false; referencedRelation: "manga"; referencedColumns: ["id"] },
+        ]
+      }
+      library_collections: {
+        Row: { id: string; user_id: string; name: string; created_at: string }
+        ComputedFields: never
+        Insert: { id?: string; user_id: string; name: string; created_at?: string }
+        Update: { id?: string; user_id?: string; name?: string; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "library_collections_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
+      library_collection_items: {
+        Row: { collection_id: string; user_id: string; manga_id: string; created_at: string }
+        ComputedFields: never
+        Insert: { collection_id: string; user_id: string; manga_id: string; created_at?: string }
+        Update: { collection_id?: string; user_id?: string; manga_id?: string; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "library_collection_items_collection_id_user_id_fkey"; columns: ["collection_id", "user_id"]; isOneToOne: false; referencedRelation: "library_collections"; referencedColumns: ["id", "user_id"] },
+          { foreignKeyName: "library_collection_items_manga_id_fkey"; columns: ["manga_id"]; isOneToOne: false; referencedRelation: "manga"; referencedColumns: ["id"] },
+        ]
+      }
       reading_history: {
         Row: {
           chapter_id: string
@@ -3242,6 +3271,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      library_snapshot: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       reading_leaderboard: {
         Args: { p_limit?: number }

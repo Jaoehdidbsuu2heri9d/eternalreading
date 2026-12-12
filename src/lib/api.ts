@@ -196,6 +196,18 @@ export async function fetchLatestUpdates(limit = 12) {
     : row);
 }
 
+/** Fetch only visible works referenced by the private library, in bounded batches. */
+export async function fetchLibraryWorks(ids: string[]): Promise<Manga[]> {
+  const works: Manga[] = [];
+  for (let from = 0; from < ids.length; from += 100) {
+    const { data, error } = await supabase.from("manga").select(MANGA_SELECT)
+      .in("id", ids.slice(from, from + 100)).eq("published", true).is("deleted_at", null);
+    if (error) throw error;
+    works.push(...(data ?? []).map(mapManga));
+  }
+  return signMangaList(works);
+}
+
 export async function fetchFavorites(userId: string) {
   const { data, error } = await supabase
     .from("favorites")
