@@ -1,0 +1,61 @@
+import { test, expect } from "bun:test";
+import { readFileSync } from "node:fs";
+import { buildTaste, EMPTY_PREFERENCES, hiddenDiscoveries, historyMangaIds, makeResumeItems, rankRecommendations } from "../src/lib/recommendations";
+import type { Manga } from "../src/lib/types";
+import type { LibraryWork } from "../src/lib/library";
+
+const manga = (id: string, genres: string[], views = 10): Manga => ({
+  id, slug: id, title: id, alt_title: null, synopsis: "Obra", author: null, artist: null, cover_url: null, banner_url: null, status: "ongoing", type: "manhwa", featured: false, views, updated_at: "2026-12-12T12:00:00Z", genres: genres.map((slug) => ({ id: slug, slug, name: slug })),
+});
+const known = manga("known", ["fantasia"]);
+const similar = manga("similar", ["fantasia"], 100);
+const different = manga("different", ["romance"], 2);
+const empty = manga("empty", ["fantasia"], 1);
+const dropped = manga("dropped", ["fantasia"]);
+const rejected = manga("rejected", ["fantasia"]);
+const catalog = [known, similar, different, empty, dropped, rejected];
+const row = (id: string, overrides: Partial<LibraryWork> = {}): LibraryWork => ({
+  manga_id: id, total_chapters: 10, completed_chapters: 2, favorite: false, last_read_at: "2026-12-12T12:00:00Z", last_progress: 42, last_chapter_number: 3, reading_status: null, rating: null, ...overrides,
+});
+
+test("learns real tastes and never recommends known, empty or dismissed works", () => {
+  const taste = buildTaste({ catalog, favoriteIds: ["known"], historyIds: [], preferences: EMPTY_PREFERENCES,
+    feedback: [{ manga_id: "rejected", feedback: "dismissed", reason: "genre", created_at: "2025-01-01" }], library: [row("dropped", { reading_status: "dropped" })] });
+  const results = rankRecommendations(catalog, new Set(["known", "similar", "different", "dropped", "rejected"]), taste, EMPTY_PREFERENCES);
+  expect(results.map((item) => item.manga.id)).toEqual(["similar", "different"]);
+  expect(results[0]!.reasons[0]).toContain("fantasia");
+  expect(results[0]!.compatibility).toBeNull();
+});
+test("explicit preferences, positive ratings and feedback are shared, not invented compatibility", () => {
+  const pref = { genre_slugs: ["fantasia", "romance"], reference_manga_ids: [] };
+  const taste = buildTaste({ catalog, favoriteIds: [], historyIds: [], preferences: pref, feedback: [], library: [row("known", { rating: 5 })] });
+  const result = rankRecommendations(catalog, new Set(["similar", "different"]), taste, pref);
+  expect(taste.weights.get("fantasia")).toBeGreaterThan(taste.weights.get("romance")!);
+  expect(result[0]!.manga.id).toBe("similar");
+  expect(result[0]!.compatibility).toBe(50);
+  expect(hiddenDiscoveries(result, new Set(["similar"])).map((item) => item.manga.id)).toEqual(["different"]);
+});
+test("resume respects validated progress and paused, dropped and completed shelves", () => {
+  const rows = [row("known"), row("similar", { reading_status: "paused" }), row("different", { completed_chapters: 10 }), row("empty", { total_chapters: 0 }), row("dropped", { reading_status: "dropped" })];
+  expect(makeResumeItems(catalog, rows).map((item) => item.manga.id)).toEqual(["known"]);
+  expect(makeResumeItems(catalog, rows)[0]!.partial).toBe(true);
+  expect(makeResumeItems(catalog, [row("known", { last_progress: 100 })])[0]!.partial).toBe(false);
+  expect(historyMangaIds([{ manga: { id: "known" } }, { manga: null }, { manga: { id: "known" } }])).toEqual(["known"]);
+});
+test("home and surprise reuse the same preferences, availability and ranking without database writes", () => {
+  const home = readFileSync("src/routes/_authenticated/inicio.tsx", "utf8");
+  const surprise = readFileSync("src/routes/_authenticated/me-surpreenda.tsx", "utf8");
+  const api = readFileSync("src/lib/recommendation-api.ts", "utf8");
+  for (const page of [home, surprise]) {
+    expect(page).toContain("useRecommendationSignals(user?.id)");
+    expect(page).toContain("rankRecommendations(");
+  }
+  expect(api).toContain("chapters!inner(id, chapter_pages!inner(id))");
+  expect(api).toContain('.lte("chapters.published_at", now)');
+  expect(api).toContain('.eq("user_id", userId)');
+  expect(api).not.toMatch(/\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
+  expect(home).toContain("DragonSequenceWidget compact");
+  expect(home).toContain("fetchRadar(month, null, true, false, 0)");
+  expect(home).toContain("leituras validadas em 7 dias");
+  expect(home).toContain("makeResumeItems");
+});

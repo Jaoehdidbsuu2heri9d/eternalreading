@@ -185,6 +185,7 @@ export async function fetchLatestUpdates(limit = 12) {
     .select("id, number, published_at, manga:manga ( id, slug, title, cover_url, scan:scans ( name ) )")
     .is("deleted_at", null)
     .eq("status", "published")
+    .lte("published_at", new Date().toISOString())
     .order("published_at", { ascending: false })
     .limit(limit);
   if (error) throw error;

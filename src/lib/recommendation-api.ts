@@ -1,0 +1,62 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Feedback, Preferences } from "@/lib/recommendations";
+
+/** Only metadata: one published chapter with at least one page per visible work. */
+export async function fetchReadableWorkIds(): Promise<Set<string>> {
+  const ids = new Set<string>();
+  const now = new Date().toISOString();
+  const size = 100;
+  for (let start = 0; ; start += size) {
+    const { data, error } = await supabase.from("manga")
+      .select("id, chapters!inner(id, chapter_pages!inner(id))")
+      .eq("published", true).is("deleted_at", null)
+      .eq("chapters.status", "published").is("chapters.deleted_at", null)
+      .lte("chapters.published_at", now)
+      .limit(1, { referencedTable: "chapters" })
+      .limit(1, { referencedTable: "chapters.chapter_pages" })
+      .order("id").range(start, start + size - 1);
+    if (error) throw error;
+    for (const row of data ?? []) ids.add(row.id);
+    if (!data || data.length < size) return ids;
+  }
+}
+
+export async function fetchRecommendationPreferences(userId: string): Promise<Preferences> {
+  const { data, error } = await supabase.from("recommendation_preferences")
+    .select("genre_slugs, reference_manga_ids").eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  return { genre_slugs: data?.genre_slugs ?? [], reference_manga_ids: data?.reference_manga_ids ?? [] };
+}
+
+export async function fetchRecommendationFeedback(userId: string): Promise<Feedback[]> {
+  const rows: Feedback[] = [];
+  const size = 100;
+  for (let start = 0; ; start += size) {
+    const { data, error } = await supabase.from("recommendation_feedback")
+      .select("manga_id, feedback, reason, created_at").eq("user_id", userId)
+      .order("created_at", { ascending: false }).order("manga_id")
+      .range(start, start + size - 1);
+    if (error) throw error;
+    for (const row of data ?? []) {
+      if (row.feedback === "liked" || row.feedback === "dismissed") rows.push({ ...row, feedback: row.feedback });
+    }
+    if (!data || data.length < size) return rows;
+  }
+}
+
+export function useRecommendationSignals(userId?: string) {
+  const publishedChapters = useQuery({
+    queryKey: ["recommendation-published-chapters", userId],
+    enabled: !!userId, queryFn: fetchReadableWorkIds, staleTime: 60_000,
+  });
+  const preferences = useQuery({
+    queryKey: ["recommendation-preferences", userId],
+    enabled: !!userId, queryFn: () => fetchRecommendationPreferences(userId!), staleTime: 30_000,
+  });
+  const feedback = useQuery({
+    queryKey: ["recommendation-feedback", userId],
+    enabled: !!userId, queryFn: () => fetchRecommendationFeedback(userId!), staleTime: 30_000,
+  });
+  return { publishedChapters, preferences, feedback };
+}

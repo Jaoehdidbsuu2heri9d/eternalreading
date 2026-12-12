@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { BookOpen, Check, Heart, RefreshCw, Sparkles, ThumbsDown, WandSparkles } from "lucide-react";
 
 import { Badge } from "@/components/common/EBadge";
@@ -8,7 +8,10 @@ import { Button } from "@/components/common/EButton";
 import { fetchCatalog, fetchFavorites, fetchGenres, fetchHistory } from "@/lib/api";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/useAuth";
-import { STATUS_LABEL, TYPE_LABEL, type Genre, type Manga } from "@/lib/types";
+import { useLibrary } from "@/lib/library-api";
+import { useRecommendationSignals } from "@/lib/recommendation-api";
+import { buildTaste, EMPTY_PREFERENCES, historyMangaIds, rankRecommendations, type Candidate } from "@/lib/recommendations";
+import { STATUS_LABEL, TYPE_LABEL, type Genre } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/me-surpreenda")({
   head: () => ({ meta: [
@@ -17,10 +20,6 @@ export const Route = createFileRoute("/_authenticated/me-surpreenda")({
   ] }),
   component: MeSurpreendaPage,
 });
-
-type Feedback = { manga_id: string; feedback: "liked" | "dismissed"; reason: string | null; created_at: string };
-type Preferences = { genre_slugs: string[]; reference_manga_ids: string[] };
-type Candidate = { manga: Manga; score: number; reasons: string[]; compatibility: number | null };
 
 const REJECTION_REASONS = [
   { value: "genre", label: "Não gosto desse gênero" },
@@ -43,14 +42,8 @@ function MeSurpreendaPage() {
 
   const catalog = useQuery({ queryKey: ["catalog", "recommendations"], queryFn: () => fetchCatalog({ sort: "popular" }) });
   const genres = useQuery({ queryKey: ["genres"], queryFn: fetchGenres });
-  const publishedChapters = useQuery({
-    queryKey: ["recommendation-published-chapters"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("chapters").select("manga_id").eq("status", "published").is("deleted_at", null).limit(3000);
-      if (error) throw error;
-      return new Set((data ?? []).map((row) => row.manga_id));
-    },
-  });
+  const { publishedChapters, preferences, feedback } = useRecommendationSignals(user?.id);
+  const library = useLibrary(user?.id);
   const chapterCount = useQuery({
     queryKey: ["recommendation-chapter-count", current?.manga.id],
     enabled: !!current?.manga.id,
@@ -62,27 +55,9 @@ function MeSurpreendaPage() {
   });
   const favorites = useQuery({ queryKey: ["favorites", user?.id], enabled: !!user, queryFn: () => fetchFavorites(user!.id) });
   const history = useQuery({ queryKey: ["history", user?.id], enabled: !!user, queryFn: () => fetchHistory(user!.id) });
-  const preferences = useQuery({
-    queryKey: ["recommendation-preferences", user?.id],
-    enabled: !!user,
-    queryFn: async (): Promise<Preferences> => {
-      const { data, error } = await (supabase as any).from("recommendation_preferences").select("genre_slugs, reference_manga_ids").eq("user_id", user!.id).maybeSingle();
-      if (error) throw error;
-      return { genre_slugs: data?.genre_slugs ?? [], reference_manga_ids: data?.reference_manga_ids ?? [] };
-    },
-  });
-  const feedback = useQuery({
-    queryKey: ["recommendation-feedback", user?.id],
-    enabled: !!user,
-    queryFn: async (): Promise<Feedback[]> => {
-      const { data, error } = await (supabase as any).from("recommendation_feedback").select("manga_id, feedback, reason, created_at").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(300);
-      if (error) throw error;
-      return (data ?? []) as Feedback[];
-    },
-  });
   const savePreferences = useMutation({
     mutationFn: async () => {
-      const { error } = await (supabase as any).from("recommendation_preferences").upsert({
+      const { error } = await supabase.from("recommendation_preferences").upsert({
         user_id: user!.id, genre_slugs: selectedGenres.slice(0, 20), reference_manga_ids: [], updated_at: new Date().toISOString(),
       }, { onConflict: "user_id" });
       if (error) throw error;
@@ -92,7 +67,7 @@ function MeSurpreendaPage() {
   });
   const sendFeedback = useMutation({
     mutationFn: async ({ mangaId, value, why }: { mangaId: string; value: "liked" | "dismissed"; why?: string }) => {
-      const { error } = await (supabase as any).from("recommendation_feedback").upsert({
+      const { error } = await supabase.from("recommendation_feedback").upsert({
         user_id: user!.id, manga_id: mangaId, feedback: value, reason: why ?? null, created_at: new Date().toISOString(),
       }, { onConflict: "user_id,manga_id" });
       if (error) throw error;
@@ -101,84 +76,32 @@ function MeSurpreendaPage() {
     onError: () => setNotice("Não foi possível salvar seu feedback."),
   });
 
-  const preferenceData = preferences.data ?? { genre_slugs: [], reference_manga_ids: [] };
-  const activeGenres = selectedGenres.length ? selectedGenres : preferenceData.genre_slugs;
-  const learned = useMemo(() => {
-    const weights = new Map<string, number>();
-    const add = (m: Manga | null | undefined, weight: number) => m?.genres?.forEach((g) => weights.set(g.slug, (weights.get(g.slug) ?? 0) + weight));
-    favorites.data?.forEach((m) => add(m, 5));
-    const historyRows = history.data ?? [];
-    const uniqueRead = new Map<string, Manga>();
-    historyRows.forEach((row: any) => { const m = row.manga as Manga | null; if (m?.id) uniqueRead.set(m.id, m); });
-    uniqueRead.forEach((m) => add(m, 2));
-    activeGenres.forEach((slug) => weights.set(slug, (weights.get(slug) ?? 0) + 4));
-    return weights;
-  }, [favorites.data, history.data, activeGenres.join("|")]);
-
-  const candidates = useMemo(() => {
-    const all = catalog.data ?? [];
-    const favIds = new Set((favorites.data ?? []).map((m) => m.id));
-    const readIds = new Set((history.data ?? []).map((h: any) => (h.manga as Manga | null)?.id).filter(Boolean));
-    const recentFeedback = new Set((feedback.data ?? []).filter((f) => Date.now() - new Date(f.created_at).getTime() < 30 * 24 * 60 * 60 * 1000).map((f) => f.manga_id));
-    const liked = new Set((feedback.data ?? []).filter((f) => f.feedback === "liked").map((f) => f.manga_id));
-    const referenceIds = new Set(preferenceData.reference_manga_ids);
-    const availableIds = publishedChapters.data ?? new Set<string>();
-    const available = all.filter((m) => availableIds.has(m.id) && m.id && m.slug && m.title && m.cover_url && (m.synopsis?.trim() || m.genres?.length) &&
-      !favIds.has(m.id) && !readIds.has(m.id) && !recentFeedback.has(m.id) && !referenceIds.has(m.id));
-    return available.map((m): Candidate => {
-      let score = 0;
-      const reasons: string[] = [];
-      const matching = (m.genres ?? []).filter((g) => learned.has(g.slug));
-      const weighted = matching.reduce((sum, g) => sum + (learned.get(g.slug) ?? 0), 0);
-      score += weighted;
-      if (matching.length) reasons.push("Compartilha " + matching.slice(0, 3).map((g) => g.name).join(", ") + " com seus interesses");
-      if ((m.genres ?? []).some((g) => activeGenres.includes(g.slug))) { score += 3; if (!reasons.some((r) => r.includes("gênero escolhido"))) reasons.push("Combina com um gênero que você escolheu"); }
-      if (m.featured) score += 0.5;
-      if (m.status === "ongoing") score += 0.25;
-      if (liked.has(m.id)) { score += 2; reasons.push("Você já gostou de uma recomendação relacionada"); }
-
-      if (!reasons.length) reasons.push("Uma descoberta para ampliar seu repertório");
-      const compatibility = activeGenres.length
-        ? Math.round(100 * (m.genres ?? []).filter((g) => activeGenres.includes(g.slug)).length / activeGenres.length)
-        : null;
-      return { manga: m, score, reasons, compatibility };
-    }).sort((a, b) => b.score - a.score);
-  }, [catalog.data, favorites.data, history.data, feedback.data, preferenceData.reference_manga_ids, learned, activeGenres.join("|"), publishedChapters.data]);
+  const preferenceData = preferences.data ?? EMPTY_PREFERENCES;
+  const activeGenres = showPreferences ? selectedGenres : preferenceData.genre_slugs;
+  const taste = buildTaste({
+    catalog: catalog.data ?? [], favoriteIds: (favorites.data ?? []).map((m) => m.id),
+    historyIds: historyMangaIds(history.data ?? []), preferences: { ...preferenceData, genre_slugs: activeGenres },
+    feedback: feedback.data ?? [], library: library.data?.works ?? [],
+  });
+  const candidates = rankRecommendations(catalog.data ?? [], publishedChapters.data ?? new Set<string>(), taste, { ...preferenceData, genre_slugs: activeGenres });
 
   function surprise() {
     const pool = candidates.filter((c) => !seen.includes(c.manga.id)).slice(0, 12);
     if (!pool.length) {
-      const alreadyRead = new Set((history.data ?? []).map((h: any) => (h.manga as Manga | null)?.id).filter(Boolean));
-      const alreadyFavorite = new Set((favorites.data ?? []).map((m) => m.id));
-      const recentFeedback = new Set((feedback.data ?? []).filter((f) => Date.now() - new Date(f.created_at).getTime() < 30 * 24 * 60 * 60 * 1000).map((f) => f.manga_id));
-      const fallback = (catalog.data ?? []).filter((m) =>
-        publishedChapters.data?.has(m.id) && m.id && m.slug && m.title && m.cover_url &&
-        !alreadyRead.has(m.id) && !alreadyFavorite.has(m.id) && !recentFeedback.has(m.id) && !seen.includes(m.id)
-      );
-      if (fallback.length) {
-        const manga = fallback[Math.floor(Math.random() * fallback.length)]!;
-        setCurrent({ manga, score: 0, reasons: ["Descoberta aleatória entre obras publicadas que você ainda não iniciou"], compatibility: null });
-        setSeen((old) => [...old, manga.id]);
-        setRejecting(false);
-        setNotice("As recomendações personalizadas se esgotaram; esta é uma descoberta aleatória entre obras disponíveis.");
-        return;
-      }
-      // Último recurso: permite redescobrir uma obra com capítulos publicados,
-      // mesmo que já esteja no histórico/favoritos ou tenha recebido feedback.
       const rediscoveryPool = (catalog.data ?? []).filter((m) =>
-        publishedChapters.data?.has(m.id) && m.id && m.slug && m.title && m.cover_url &&
-        !seen.includes(m.id)
+        publishedChapters.data?.has(m.id) && m.id && m.slug && m.title &&
+        !taste.rejected.has(m.id) && !taste.disliked.has(m.id) && !seen.includes(m.id)
       );
       if (rediscoveryPool.length) {
         const manga = rediscoveryPool[Math.floor(Math.random() * rediscoveryPool.length)]!;
-        setCurrent({ manga, score: 0, reasons: ["Uma nova chance de descobrir ou revisitar esta obra disponível"], compatibility: null });
+        setCurrent({ manga, score: 0, reasons: ["Uma nova chance de revisitar esta obra disponível"], compatibility: null });
         setSeen((old) => [...old, manga.id]);
         setRejecting(false);
         setNotice("Você já explorou as sugestões inéditas; esta é uma obra disponível para redescobrir.");
         return;
       }
       setCurrent(null);
-      setNotice(candidates.length ? "Você já viu todas as sugestões disponíveis nesta sessão. Clique novamente após ajustar os gêneros para tentar outras descobertas." : "Ainda há poucas obras com capítulos publicados. Publique novos capítulos para ampliar suas sugestões.");
+      setNotice("Não há outras sugestões disponíveis nesta sessão. Explore o catálogo ou ajuste suas preferências.");
       return;
     }
     // Explora as melhores opções, com pequena variação para evitar repetir sempre o topo.
@@ -195,8 +118,8 @@ function MeSurpreendaPage() {
     setSelectedGenres((old) => old.includes(slug) ? old.filter((g) => g !== slug) : old.length < 20 ? [...old, slug] : old);
   }
 
-  const ready = !catalog.isLoading && !publishedChapters.isLoading && (catalog.data?.length ?? 0) > 0;
-  const personalized = learned.size > 0;
+  const ready = !!user && catalog.isSuccess && publishedChapters.isSuccess && preferences.isSuccess && feedback.isSuccess && !favorites.isPending && !history.isPending && !library.isPending && (publishedChapters.data?.size ?? 0) > 0;
+  const personalized = taste.weights.size > 0;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
@@ -224,6 +147,7 @@ function MeSurpreendaPage() {
         <div className="mt-5 flex gap-2"><Button onClick={() => savePreferences.mutate()} disabled={savePreferences.isPending}>{savePreferences.isPending ? "Salvando…" : "Salvar preferências"}</Button><Button variant="ghost" onClick={() => setSelectedGenres([])}>Limpar seleção</Button></div>
       </section>}
 
+      {(publishedChapters.isError || preferences.isError || feedback.isError) && <p role="alert" className="mb-4 rounded-xl border border-border p-3 text-sm text-muted-foreground">Não foi possível consultar todas as sugestões agora. <button type="button" className="font-semibold text-primary underline" onClick={() => { void publishedChapters.refetch(); void preferences.refetch(); void feedback.refetch(); }}>Tentar novamente</button></p>}
       {notice && <p role="status" className="mb-5 rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">{notice}</p>}
       {catalog.isError && <p role="alert" className="rounded-xl border border-destructive/40 p-4 text-sm">Não foi possível carregar o catálogo agora. Tente novamente em instantes.</p>}
       {!catalog.isLoading && !catalog.isError && !catalog.data?.length && <div className="rounded-2xl border border-dashed border-border p-8 text-center"><Sparkles className="mx-auto h-8 w-8 text-primary" /><h2 className="mt-3 font-semibold">O catálogo ainda está vazio</h2><p className="mt-1 text-sm text-muted-foreground">Quando houver obras publicadas, elas aparecerão aqui.</p></div>}
@@ -252,7 +176,7 @@ function MeSurpreendaPage() {
         </div>
       </article>}
 
-      {!current && !catalog.isLoading && (catalog.data?.length ?? 0) > 0 && <div className="surface-panel rounded-2xl p-8 text-center"><Sparkles className="mx-auto h-8 w-8 text-primary" /><h2 className="mt-3 text-lg font-semibold">Vamos encontrar sua próxima leitura?</h2><p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">A sugestão é escolhida entre obras do catálogo com capa e metadados disponíveis. Favoritos e histórico recebem mais peso do que popularidade.</p><Button className="mt-4" onClick={surprise}><WandSparkles className="h-4 w-4" />Surpreenda-me agora</Button></div>}
+      {!current && !catalog.isLoading && (catalog.data?.length ?? 0) > 0 && <div className="surface-panel rounded-2xl p-8 text-center"><Sparkles className="mx-auto h-8 w-8 text-primary" /><h2 className="mt-3 text-lg font-semibold">Vamos encontrar sua próxima leitura?</h2><p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">A sugestão é escolhida entre obras com capítulos e páginas disponíveis. Suas preferências, favoritos, histórico, avaliações e feedback ajudam a ordenar as opções.</p><Button className="mt-4" onClick={surprise} disabled={!ready}><WandSparkles className="h-4 w-4" />Surpreenda-me agora</Button></div>}
     </div>
   );
 }
