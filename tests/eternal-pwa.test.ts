@@ -26,7 +26,7 @@ function harness() {
   const listeners = new Map<string, (event: any) => void>();
   const writes: string[] = [];
   const deleted: string[] = [];
-  const fetched: Array<Request | { url: string }> = [];
+  const fetched: Array<{ url: string; init?: RequestInit }> = [];
   let fail = false;
   let claim = false;
   const onlineResponse = new Response("online", { status: 200 });
@@ -37,7 +37,12 @@ function harness() {
   runInNewContext(worker, {
     self: { location: { origin: "https://eternal.example" }, addEventListener: (name: string, fn: (event: any) => void) => listeners.set(name, fn), clients: { claim: async () => { claim = true; } } },
     caches: { open: async () => cache, keys: async () => ["eternal-pwa-public-v0", "eternal-pwa-public-v1", "unrelated-cache"], delete: async (key: string) => { deleted.push(key); return true; } },
-    fetch: async (request: Request | { url: string }) => { fetched.push(request); if (fail) throw new Error("offline"); return request.url.endsWith("/pwa/offline.html") ? new Response(offline, { headers: { "Content-Type": "text/html" } }) : onlineResponse; },
+    fetch: async (request: Request | URL | { url: string }, init?: RequestInit) => {
+      const url = request instanceof URL ? request.href : request.url;
+      fetched.push({ url, ...(init ? { init } : {}) });
+      if (fail) throw new Error("offline");
+      return url.endsWith("/pwa/offline.html") ? new Response(offline, { headers: { "Content-Type": "text/html" } }) : onlineResponse;
+    },
     Request, Response, URL, Error,
   });
   function navigate(url: string, mode = "navigate", method = "GET") {
@@ -54,8 +59,7 @@ test("worker precaches only a verified public fallback and deletes only its own 
   h.listeners.get("install")!({ waitUntil: (value: Promise<void>) => { result = value; } });
   await result;
   expect(h.writes).toEqual(["/pwa/offline.html"]);
-  expect((h.fetched[0] as Request).credentials).toBe("omit");
-  expect((h.fetched[0] as Request).redirect).toBe("error");
+  expect(h.fetched[0]?.init).toEqual({ method: "GET", cache: "reload", credentials: "omit", redirect: "error" });
   h.listeners.get("activate")!({ waitUntil: (value: Promise<void>) => { result = value; } });
   await result;
   expect(h.deleted).toEqual(["eternal-pwa-public-v0"]);

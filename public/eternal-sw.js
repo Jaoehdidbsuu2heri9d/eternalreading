@@ -7,9 +7,9 @@ const OFFLINE_URL = "/pwa/offline.html";
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    const response = await fetch(new Request(new URL(OFFLINE_URL, self.location.origin), {
+    const response = await fetch(new URL(OFFLINE_URL, self.location.origin), {
       method: "GET", cache: "reload", credentials: "omit", redirect: "error",
-    }));
+    });
     if (!response.ok || !response.headers.get("content-type")?.includes("text/html") ||
         !(await response.clone().text()).includes('id="eternal-offline"')) {
       throw new Error("Invalid public offline document");
