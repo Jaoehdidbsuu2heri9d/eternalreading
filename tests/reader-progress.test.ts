@@ -35,6 +35,8 @@ test("integração conserva RPCs, sincronização e marcações validadas", () =
   expect(reader).not.toContain("document.documentElement.scrollHeight");
   expect(reader).not.toMatch(/saveProgress\([^\n]+,\s*0\)/);
   expect(reader).toContain("if (!interacted || xpGiven.current) return");
+  expect(reader).toContain('attributeFilter: ["data-reader-loaded"]');
+  expect(reader).toContain("lastPoint.savedAt <= point.savedAt");
   expect(api).toContain('from("chapter_reads").select("chapter_id")');
   expect(api).toContain("progressWrites");
   expect(work).toContain("completedIds={completedIds}");

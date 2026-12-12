@@ -8,6 +8,7 @@ const nav = file("src/components/MobileNav.tsx");
 const page = file("src/routes/_authenticated/conquistas.tsx");
 const admin = file("src/components/admin/AdminAchievements.tsx");
 const settings = file("src/routes/_authenticated/configuracoes.tsx");
+const profileDetails = file("src/components/ProfileDetailsForm.tsx");
 const toast = file("src/components/AchievementUnlockToast.tsx");
 
 test("não descarta conquistas nem recompensas existentes", () => {
@@ -50,7 +51,10 @@ test("conquistas aparecem no menu mobile e dados não vazam em segredo", () => {
 test("painel, estatísticas, títulos, notificações e animação têm suporte", () => {
   expect(admin).toContain("admin_save_achievement");
   expect(admin).toContain("admin_achievement_stats");
-  expect(settings).toContain("achievement_animations");
+  expect(settings).toContain("<ProfileDetailsForm");
+  expect(settings).toContain("showAnimations");
+  expect(profileDetails).toContain("achievement_animations: animations");
+  expect(profileDetails).toContain("Animações de conquistas");
   expect(toast).toContain("user_achievements");
   expect(toast).toContain("motion-safe:animate-in");
 });
