@@ -153,6 +153,7 @@ function CheckoutDialog({ plan, onClose }: { plan: { id: Paid; name: string; pri
             ))}
           </div>
         </fieldset>
+        <p className="text-xs text-muted-foreground">{method === "PIX" ? "No PIX, você recebe uma nova cobrança por e-mail a cada mês e precisa pagá-la. Não é débito automático." : "No cartão, após o primeiro pagamento, o Asaas cobra mensalmente até você cancelar."}</p>
         <Field label="CPF do titular" htmlFor="cpf" hint="Exigido pelo provedor de pagamento. O Eternal não guarda seu CPF.">
           <Input id="cpf" inputMode="numeric" autoComplete="off" required value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" />
         </Field>

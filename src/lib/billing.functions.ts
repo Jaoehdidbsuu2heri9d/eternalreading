@@ -28,6 +28,11 @@ export const startCheckout = createServerFn({ method: "POST" })
   .inputValidator((d) => CheckoutInput.parse(d))
   .handler(async ({ data, context }) => {
     const { userId, claims } = context;
+    if (process.env["ASAAS_CONNECTION_KEY"]) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { productionCheckout } = await import("./billing/production-checkout.server");
+      return productionCheckout(supabaseAdmin, userId, String(claims["email"] ?? ""), data);
+    }
     const billingEnvironment = process.env["ASAAS_ENV"] ?? "sandbox";
     if (billingEnvironment !== "sandbox" && billingEnvironment !== "production") {
       throw new Error("O ambiente de pagamento está configurado incorretamente.");
@@ -106,10 +111,32 @@ export const cancelSubscription = createServerFn({ method: "POST" })
     for (const s of subs) {
       if (s.external_id) await provider.cancelSubscription(s.external_id);
       const paid = s.current_period_end && s.current_period_end > new Date().toISOString();
-      await db.from("subscriptions").update({
+      const updated = await db.from("subscriptions").update({
         status: paid ? "canceled" : "expired", cancel_at_period_end: true, canceled_at: new Date().toISOString(),
       }).eq("id", s.id);
+      if (updated.error) throw updated.error;
     }
-    await db.rpc("sync_profile_plan", { p_user: context.userId });
+    const synced = await db.rpc("sync_profile_plan", { p_user: context.userId });
+    if (synced.error) throw synced.error;
+    return { ok: true };
+  });
+
+/** One explicit check by the account owner; no provider polling on every page refresh. */
+export const checkSubscriptionPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { asaasConnectionCall, confirmConnectionPayment } = await import("./billing/asaas-connection.server");
+    const subscriptions = await db.from("subscriptions").select("id, external_id, status").eq("user_id", context.userId).eq("provider", "asaas").in("status", ["pending", "past_due", "paused"]);
+    if (subscriptions.error) throw subscriptions.error;
+    for (const sub of subscriptions.data) {
+      if (!sub.external_id) continue;
+      const payments = await asaasConnectionCall<{ data: { id: string; status: string }[] }>(`subscriptions/${encodeURIComponent(sub.external_id)}/payments?limit=100`);
+      for (const payment of payments.data) {
+        if (["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "AWAITING_CHARGEBACK_REVERSAL", "REFUNDED", "CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE"].includes(payment.status)) {
+          await confirmConnectionPayment(db, payment.id);
+        }
+      }
+    }
     return { ok: true };
   });

@@ -62,18 +62,20 @@ export async function applyEvent(db: Admin, provider: string, ev: NormalizedEven
 
 async function handle(db: Admin, provider: string, ev: NormalizedEvent) {
   if (!ev.externalSubscriptionId) return;
-  const { data: sub } = await db.from("subscriptions").select("*")
+  const { data: sub, error: subError } = await db.from("subscriptions").select("*")
     .eq("provider", provider).eq("external_id", ev.externalSubscriptionId).maybeSingle();
-  if (!sub) throw new Error("unknown_subscription");
+  if (subError) throw subError;
+  if (!sub) return;
 
   if (ev.payment) {
     const p = ev.payment;
-    await db.from("payments").upsert({
+    const saved = await db.from("payments").upsert({
       user_id: sub.user_id, subscription_id: sub.id, provider, external_id: p.externalId,
       amount_cents: p.amountCents, status: p.status, billing_type: p.billingType,
       due_date: p.dueDate, paid_at: ev.type === "payment_confirmed" ? (p.paidAt ? new Date(p.paidAt).toISOString() : new Date().toISOString()) : null,
       invoice_url: p.invoiceUrl,
     }, { onConflict: "provider,external_id" });
+    if (saved.error) throw saved.error;
   }
 
   const patch: Record<string, unknown> = {};
@@ -101,8 +103,12 @@ async function handle(db: Admin, provider: string, ev: NormalizedEvent) {
       break;
     default: break;
   }
-  if (Object.keys(patch).length) await db.from("subscriptions").update(patch as never).eq("id", sub.id);
-  await db.rpc("sync_profile_plan", { p_user: sub.user_id });
+  if (Object.keys(patch).length) {
+    const updated = await db.from("subscriptions").update(patch as never).eq("id", sub.id);
+    if (updated.error) throw updated.error;
+  }
+  const synced = await db.rpc("sync_profile_plan", { p_user: sub.user_id });
+  if (synced.error) throw synced.error;
 }
 
 /** Troca de plano: quando uma nova assinatura é paga, encerra as outras do provedor. */

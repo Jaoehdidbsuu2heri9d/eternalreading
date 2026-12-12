@@ -1,5 +1,5 @@
 # Tasks
-- [ ] Activate existing Asaas subscriptions for real payments after production credentials, account readiness and webhook verification; never create a test charge.
+- [ ] Activate real Asaas subscriptions only after publishing with authorization, registering/verifying the production webhook and daily reconciliation, and explicitly enabling live billing; notification email pending. Never create a test charge.
 - [ ] Complete GitHub verification and diagnose the manual recognition indicator 403 (GitHub access authorization pending).
 - [ ] Prepare the first advertising campaign and growth recommendations without starting spend (brief and audience decisions pending).
 - [x] Reconcile the missing 0021/0022 history rows without rerunning migration SQL or changing application data.

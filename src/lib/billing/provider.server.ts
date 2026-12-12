@@ -31,7 +31,7 @@ export interface PaymentProvider {
   name: string;
   createCustomer(input: { name: string; email: string; cpf: string; userId: string }): Promise<string>;
   createSubscription(input: {
-    customerId: string; amountCents: number; method: BillingMethod; description: string; userId: string;
+    customerId: string; amountCents: number; method: BillingMethod; description: string; userId: string; referenceId?: string;
   }): Promise<{ externalId: string }>;
   firstInvoiceUrl(externalSubscriptionId: string): Promise<string | null>;
   cancelSubscription(externalSubscriptionId: string): Promise<void>;
@@ -40,6 +40,10 @@ export interface PaymentProvider {
 }
 
 export async function getPaymentProvider(): Promise<PaymentProvider> {
+  if (process.env["ASAAS_CONNECTION_KEY"]) {
+    const { asaasConnectionProvider } = await import("./asaas-connection.server");
+    return asaasConnectionProvider();
+  }
   const { asaasProvider } = await import("./asaas.server");
   return asaasProvider();
 }

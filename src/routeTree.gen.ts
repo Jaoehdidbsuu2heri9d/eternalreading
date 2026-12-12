@@ -45,6 +45,7 @@ import { Route as AuthenticatedLojaMoldurasRouteImport } from './routes/_authent
 import { Route as AuthenticatedObraSlugRouteImport } from './routes/_authenticated/obra.$slug'
 import { Route as AuthenticatedPerfilUsernameRouteImport } from './routes/_authenticated/perfil.$username'
 import { Route as AuthenticatedScanSlugRouteImport } from './routes/_authenticated/scan.$slug'
+import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
 import { Route as AuthenticatedAdminObrasIdRouteImport } from './routes/_authenticated/admin_.obras.$id'
 import { Route as AuthenticatedLerObraCapituloRouteImport } from './routes/_authenticated/ler.$obra.$capitulo'
 import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media/$'
@@ -236,6 +237,11 @@ const AuthenticatedScanSlugRoute = AuthenticatedScanSlugRouteImport.update({
   path: '/scan/$slug',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicAsaasWebhookRoute = ApiPublicAsaasWebhookRouteImport.update({
+  id: '/api/public/asaas-webhook',
+  path: '/api/public/asaas-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminObrasIdRoute =
   AuthenticatedAdminObrasIdRouteImport.update({
     id: '/admin_/obras/$id',
@@ -295,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/obra/$slug': typeof AuthenticatedObraSlugRoute
   '/perfil/$username': typeof AuthenticatedPerfilUsernameRoute
   '/scan/$slug': typeof AuthenticatedScanSlugRoute
+  '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/admin/obras/$id': typeof AuthenticatedAdminObrasIdRoute
   '/ler/$obra/$capitulo': typeof AuthenticatedLerObraCapituloRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
@@ -336,6 +343,7 @@ export interface FileRoutesByTo {
   '/obra/$slug': typeof AuthenticatedObraSlugRoute
   '/perfil/$username': typeof AuthenticatedPerfilUsernameRoute
   '/scan/$slug': typeof AuthenticatedScanSlugRoute
+  '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/admin/obras/$id': typeof AuthenticatedAdminObrasIdRoute
   '/ler/$obra/$capitulo': typeof AuthenticatedLerObraCapituloRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
@@ -379,6 +387,7 @@ export interface FileRoutesById {
   '/_authenticated/obra/$slug': typeof AuthenticatedObraSlugRoute
   '/_authenticated/perfil/$username': typeof AuthenticatedPerfilUsernameRoute
   '/_authenticated/scan/$slug': typeof AuthenticatedScanSlugRoute
+  '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/_authenticated/admin_/obras/$id': typeof AuthenticatedAdminObrasIdRoute
   '/_authenticated/ler/$obra/$capitulo': typeof AuthenticatedLerObraCapituloRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
@@ -422,6 +431,7 @@ export interface FileRouteTypes {
     | '/obra/$slug'
     | '/perfil/$username'
     | '/scan/$slug'
+    | '/api/public/asaas-webhook'
     | '/admin/obras/$id'
     | '/ler/$obra/$capitulo'
     | '/api/public/media/$'
@@ -463,6 +473,7 @@ export interface FileRouteTypes {
     | '/obra/$slug'
     | '/perfil/$username'
     | '/scan/$slug'
+    | '/api/public/asaas-webhook'
     | '/admin/obras/$id'
     | '/ler/$obra/$capitulo'
     | '/api/public/media/$'
@@ -505,6 +516,7 @@ export interface FileRouteTypes {
     | '/_authenticated/obra/$slug'
     | '/_authenticated/perfil/$username'
     | '/_authenticated/scan/$slug'
+    | '/api/public/asaas-webhook'
     | '/_authenticated/admin_/obras/$id'
     | '/_authenticated/ler/$obra/$capitulo'
     | '/api/public/media/$'
@@ -521,6 +533,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   TermosRoute: typeof TermosRoute
+  ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
   ApiPublicWebhooksAsaasRoute: typeof ApiPublicWebhooksAsaasRoute
 }
@@ -779,6 +792,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedScanSlugRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/asaas-webhook': {
+      id: '/api/public/asaas-webhook'
+      path: '/api/public/asaas-webhook'
+      fullPath: '/api/public/asaas-webhook'
+      preLoaderRoute: typeof ApiPublicAsaasWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin_/obras/$id': {
       id: '/_authenticated/admin_/obras/$id'
       path: '/admin/obras/$id'
@@ -887,6 +907,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   TermosRoute: TermosRoute,
+  ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
   ApiPublicWebhooksAsaasRoute: ApiPublicWebhooksAsaasRoute,
 }

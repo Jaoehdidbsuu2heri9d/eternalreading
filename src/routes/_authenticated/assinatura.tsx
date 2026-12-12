@@ -20,7 +20,7 @@ import { Badge } from "@/components/common/EBadge";
 import { PageHeader } from "@/components/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
-import { cancelSubscription } from "@/lib/billing.functions";
+import { cancelSubscription, checkSubscriptionPayment } from "@/lib/billing.functions";
 import { METHOD_LABEL, PAYMENT_STATUS_LABEL, SUB_STATUS_LABEL, formatBRL } from "@/lib/billing-ui";
 import { formatDate } from "@/lib/format";
 import { PLAN_LABEL } from "@/lib/types";
@@ -76,6 +76,7 @@ function MySubscriptionPage() {
   const { data: profile, isLoading: profileLoading } = useProfile(user);
   const queryClient = useQueryClient();
   const cancel = useServerFn(cancelSubscription);
+  const checkPayment = useServerFn(checkSubscriptionPayment);
   const [confirm, setConfirm] = useState(false);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
@@ -128,6 +129,17 @@ function MySubscriptionPage() {
     },
   });
 
+  const checkPaid = useMutation({
+    mutationFn: () => checkPayment(),
+    onSuccess: async () => {
+      setMessage({ kind: "success", text: "Consulta concluída. Os benefícios só mudam se o Asaas confirmar o pagamento." });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["my-subscription", user?.id] }),
+        queryClient.invalidateQueries({ queryKey: ["profile", user?.id] }),
+      ]);
+    },
+    onError: (error: Error) => setMessage({ kind: "error", text: error.message }),
+  });
   const subscriptions = data.data?.subscriptions ?? [];
   const profilePlan = profile?.plan ?? "free";
   const relevantStatuses = ["active", "past_due", "pending", "canceled", "trialing"];
@@ -232,6 +244,11 @@ function MySubscriptionPage() {
                     <Link to="/planos" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">
                       Comparar planos
                     </Link>
+                  )}
+                  {current?.provider === "asaas" && ["pending", "past_due", "paused"].includes(current.status) && (
+                    <Button variant="secondary" disabled={checkPaid.isPending} onClick={() => checkPaid.mutate()}>
+                      {checkPaid.isPending ? "Consultando…" : "Já paguei — verificar"}
+                    </Button>
                   )}
                   {canCancel && !confirm && (
                     <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setConfirm(true)}>

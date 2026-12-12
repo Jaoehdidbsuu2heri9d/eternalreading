@@ -2945,6 +2945,10 @@ export type Database = {
           purchases: number
         }[]
       }
+      apply_verified_asaas_payment: {
+        Args: { p_event_id: string; p_payment: Json; p_subscription: string }
+        Returns: string
+      }
       award_achievement: {
         Args: {
           p_ach: string
