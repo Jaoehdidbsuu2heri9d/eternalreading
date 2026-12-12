@@ -36,6 +36,7 @@ export function AvatarUploader({ profile }: { profile: Profile }) {
   async function refresh() {
     await qc.invalidateQueries({ queryKey: ["profile"] });
     await qc.invalidateQueries({ queryKey: ["profile-by-username"] });
+    await qc.invalidateQueries({ queryKey: ["reading-leaderboard"] });
   }
 
   async function save() {

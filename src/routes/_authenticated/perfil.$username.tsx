@@ -7,6 +7,7 @@ import { Badge } from "@/components/common/EBadge";
 import { AccountRankEmblem } from "@/components/AccountRankEmblem";
 import { MangaGrid } from "@/components/MangaGrid";
 import { UserAvatar } from "@/components/UserAvatar";
+import { ProfileEditDialog } from "@/components/ProfileEditDialog";
 import { FollowPanel } from "@/components/social/FollowPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchPublicFavorites } from "@/lib/api";
@@ -303,10 +304,13 @@ function ProfilePage() {
               </div>
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-52 sm:justify-end">
                 <Badge tone={p.plan === "free" ? "muted" : "eternal"}>{PLAN_LABEL[p.plan]}</Badge>
-                {isMe && (
-                  <Link to="/personalizar" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition hover:opacity-90">
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden /> Personalizar
-                  </Link>
+                {isMe && user && (
+                  <>
+                    <ProfileEditDialog key={p.id} profile={p} userId={user.id} />
+                    <Link to="/personalizar" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-primary/35 bg-primary/10 px-3 py-2 text-xs font-bold text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden /> Personalizar
+                    </Link>
+                  </>
                 )}
                 <button type="button" onClick={shareProfile} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border bg-background/70 px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-secondary/60">
                   {shareStatus === "done" ? <Check className="h-3.5 w-3.5 text-emerald-300" aria-hidden /> : shareStatus === "error" ? <Copy className="h-3.5 w-3.5" aria-hidden /> : <Share2 className="h-3.5 w-3.5" aria-hidden />}
