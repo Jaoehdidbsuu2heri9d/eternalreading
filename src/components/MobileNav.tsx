@@ -7,7 +7,7 @@ const primary = [
   { to: "/inicio", label: "Início", Icon: Home },
   { to: "/explorar", label: "Explorar", Icon: Compass },
   { to: "/favoritos", label: "Biblioteca", Icon: LibraryBig },
-  { to: "/conquistas", label: "Conquistas", Icon: Trophy },
+  { to: "/faccoes", label: "Facções", Icon: Swords },
 ] as const;
 
 const secondary = [
@@ -15,7 +15,6 @@ const secondary = [
   { to: "/conquistas", label: "Conquistas", Icon: Trophy },
   { to: "/atualizacoes", label: "Eternal Radar", Icon: Radar },
   { to: "/ranking", label: "Ranking", Icon: Trophy },
-  { to: "/faccoes", label: "Facções", Icon: Swords },
   { to: "/sequencia", label: "Dragãozinho", Icon: Flame },
   { to: "/loja", label: "Loja & Baús", Icon: Package },
   { to: "/me-surpreenda", label: "Me Surpreenda", Icon: Sparkles },
@@ -25,7 +24,7 @@ const secondary = [
   { to: "/assinatura", label: "Minha assinatura", Icon: CreditCard },
 ] as const;
 
-/** Barra acessível: conquistas ficam sempre visíveis, inclusive em telas de 320px. */
+/** Facções ganham acesso direto; Conquistas permanece em Mais sem aumentar a densidade da barra. */
 export function MobileNav({ username }: { username?: string }) {
   const [more, setMore] = useState(false);
   const { data: theme } = useGlobalEventTheme();
@@ -50,7 +49,7 @@ export function MobileNav({ username }: { username?: string }) {
       <ul className="flex items-stretch justify-around pb-[env(safe-area-inset-bottom)]">
         {primary.map(({ to, label, Icon }) => (
           <li key={to} className="min-w-0 flex-1">
-            <Link to={to} onClick={() => setMore(false)} className="flex h-[68px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[9px] font-medium leading-none text-white/45 transition-colors min-[380px]:text-[10px]" activeProps={{ className: "text-primary-foreground" }}>
+            <Link to={to} onClick={() => setMore(false)} className="flex h-[68px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[9px] font-medium leading-none text-white/45 transition-colors min-[380px]:text-[10px]" activeProps={{ className: "bg-primary/10 text-primary" }}>
               <Icon className="h-5 w-5" aria-hidden /><span className="truncate">{label}</span>
             </Link>
           </li>

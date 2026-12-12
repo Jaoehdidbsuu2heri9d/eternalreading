@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync("drizzle/migrations/0032_eternal_factions.sql", "utf8");
-const page = readFileSync("src/routes/_authenticated/faccoes.tsx", "utf8");
+const route = readFileSync("src/routes/_authenticated/faccoes.tsx", "utf8");
+const api = readFileSync("src/lib/faction-api.ts", "utf8");
+const hub = readFileSync("src/components/FactionHub.tsx", "utf8");
+const page = route + api + hub;
 const navbar = readFileSync("src/components/Navbar.tsx", "utf8");
 const mobileNav = readFileSync("src/components/MobileNav.tsx", "utf8");
 const types = readFileSync("src/integrations/supabase/types.ts", "utf8");
@@ -47,8 +50,8 @@ test("página de facções, tipos e navegação desktop/mobile estão conectados
   expect(page).toContain('founder: "Nyra, a Guardiã do Eclipse"');
   expect(page).toContain('founder: "Auren, o Arquiteto de Mundos"');
   expect(page).toContain('founder: "Veyr, o Observador"');
-  expect(page).toContain("{activeFaction.lore}");
-  expect(page).toContain("{activeFaction.founder}");
+  expect(hub).toContain("<Lore faction={myFaction}");
+  expect(hub).toContain("<Lore faction={faction}");
   expect(page).toContain("Companheiros de ordem");
   expect(navbar).toContain('{ to: "/faccoes", label: "Facções" }');
   expect(mobileNav).toContain('{ to: "/faccoes", label: "Facções", Icon: Swords }');
@@ -56,4 +59,22 @@ test("página de facções, tipos e navegação desktop/mobile estão conectados
   expect(types).toContain("user_factions: {");
   expect(profile).toContain('to="/faccoes"');
   expect(profile).toContain('queryKey: ["profile-faction", p?.id]');
+});
+
+test("facções são descobertas na home e barra principal; entrada requer confirmação e filiação consultada", () => {
+  const home = readFileSync("src/routes/_authenticated/inicio.tsx", "utf8");
+  const card = readFileSync("src/components/FactionHomeCard.tsx", "utf8");
+  expect(home).toContain("<FactionHomeCard userId={user?.id}");
+  expect(card).toContain("useMyFaction(userId)");
+  expect(card).toContain("Escolher facção");
+  expect(card).toContain("Minha facção");
+  expect(mobileNav.split("const secondary")[0]).toContain('{ to: "/faccoes"');
+  expect(mobileNav.split("const secondary")[1]).toContain('{ to: "/conquistas"');
+  expect(hub).toContain('membershipState === "ready" && !membership');
+  expect(hub).toContain("Confirmar entrada");
+  expect(hub).toContain("await props.onJoin(confirmFaction.slug)");
+  expect(route).toContain('myMembershipQuery.isFetching || myMembershipQuery.data');
+  expect(route).toContain('["profile-faction", userId]');
+  expect(route).toContain('["dragon-faction-theme", userId]');
+  expect(route).not.toMatch(/\.from\("user_factions"\)[\s\S]*?\.(insert|update|upsert)\(/);
 });

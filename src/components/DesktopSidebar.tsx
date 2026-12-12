@@ -21,9 +21,9 @@ const groups = [
   {
     label: "Comunidade",
     items: [
+      { to: "/faccoes", label: "Facções", Icon: Swords },
       { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
       { to: "/ranking", label: "Ranking", Icon: Trophy },
-      { to: "/faccoes", label: "Facções", Icon: Swords },
       { to: "/conquistas", label: "Conquistas", Icon: Crown },
       { to: "/sequencia", label: "Sequência", Icon: Flame },
       { to: "/hall-da-fama", label: "Hall da Fama", Icon: Crown },

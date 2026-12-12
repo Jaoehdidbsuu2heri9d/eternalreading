@@ -44,7 +44,7 @@ test("quadro da guerra é integrado à página e atualiza após leitura/entrada 
   expect(board).toContain("Placar da guerra");
   expect(board).toContain("Quadro de missões");
   expect(board).toContain("Crônicas da Guerra");
-  expect(route).toContain("<FactionWarBoard />");
+  expect(route).toContain("<FactionWarBoard view={tab}");
   expect(reader).toContain('invalidateQueries({ queryKey: ["faction-mission-dashboard"] })');
   expect(workflow).toContain("tests/faction-war.test.ts");
   expect(workflow).toContain("drizzle/migrations/0033_faction_war_missions.sql");

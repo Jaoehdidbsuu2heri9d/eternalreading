@@ -7,6 +7,7 @@ import { MangaGrid, MangaGridSkeleton } from "@/components/MangaGrid";
 import { SectionTitle } from "@/components/PageHeader";
 import { DragonSequenceWidget } from "@/components/DragonSequenceWidget";
 import { InstallAppCard } from "@/components/InstallAppCard";
+import { FactionHomeCard } from "@/components/FactionHomeCard";
 import { fetchCatalog, fetchFavorites, fetchHistory, fetchLatestUpdates } from "@/lib/api";
 import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
 import { useProfile, useSession } from "@/hooks/useAuth";
@@ -94,6 +95,7 @@ function HomePage() {
       <QuickLink icon={<WandSparkles className="h-5 w-5" />} label="Me surpreenda" detail="Novas descobertas" to="/me-surpreenda" />
     </div>
 
+    <FactionHomeCard userId={user?.id} />
     <InstallAppCard />
 
     {(library.isPending || (catalog.isPending && !catalog.data)) ? <section className="mb-8"><SectionTitle>Continue sua jornada</SectionTitle><div role="status" aria-label="Carregando leituras" className="grid gap-2 sm:grid-cols-2">{[0, 1].map((i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-card" />)}</div></section>

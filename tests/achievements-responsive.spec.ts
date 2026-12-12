@@ -14,8 +14,9 @@ for (const width of widths) {
     const mobile = page.getByRole("navigation", { name: "Navegação inferior" });
     if (width < 1280) {
       await expect(mobile).toBeVisible();
-      await expect(mobile.getByRole("link", { name: "Conquistas" })).toBeVisible();
+      await expect(mobile.getByRole("link", { name: "Facções" })).toBeVisible();
       await mobile.getByRole("button", { name: "Mais" }).click();
+      await expect(mobile.getByRole("link", { name: "Conquistas" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Ranking" })).toBeVisible();
     } else {
       await expect(mobile).toBeHidden();
