@@ -83,7 +83,10 @@ function FramesShop() {
         all: (items.data ?? []) as unknown as CosmeticRow[],
         owned: new Set((mine.data ?? []).map((m) => m.cosmetic_id)),
         equipped: new Set((mine.data ?? []).filter((m) => m.equipped).map((m) => m.cosmetic_id)),
-        cats: cats.data ?? [],
+        // Effect-only themes share this table but have no frames to show.
+        cats: (cats.data ?? []).filter((category) =>
+          items.data?.some((item) => item.frame_category === category.slug),
+        ),
         pop: new Map((pop.data ?? []).map((p) => [p.cosmetic_id, Number(p.owners)])),
         achName: new Map((achs.data ?? []).map((a) => [a.id, a.name])),
         unlocked: new Set((unlocked.data ?? []).map((a) => a.achievement_id)),

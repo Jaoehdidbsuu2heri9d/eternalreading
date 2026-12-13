@@ -7,6 +7,8 @@ import { Button } from "@/components/common/EButton";
 import { Input, Select } from "@/components/common/EInput";
 import { PageHeader } from "@/components/PageHeader";
 import { CosmeticStudioPreview, CosmeticPurchaseConfirmation, CosmeticStudioHeader } from "@/components/cosmetics/CosmeticStudioPreview";
+import { ProfileEffectShowcase } from "@/components/cosmetics/ProfileEffectShowcase";
+import { ANIME_PROFILE_STYLES } from "@/lib/profile-effects";
 import { COSMETIC_PRICE_FILTERS, matchesCosmeticPrice, createCosmeticQuote, assertCurrentCosmeticQuote, buyQuotedCosmetic, isCosmeticQuoteError, type CosmeticQuote } from "@/lib/cosmetic-shop";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -107,6 +109,13 @@ function ShopPage() {
 
   const selected = items.data?.all.find(item => item.id === sel?.id) ?? sel;
   const featured = items.data?.all.find(item => item.featured) ?? items.data?.all.find(item => item.kind === "effect") ?? items.data?.all[0];
+  const animeEffects = useMemo(
+    () =>
+      ANIME_PROFILE_STYLES.map((style) =>
+        items.data?.all.find((item) => item.kind === "effect" && item.effect?.style === style),
+      ).filter((item): item is CosmeticRow => !!item),
+    [items.data],
+  );
   const busy = checkingQuote || buy.isPending || equip.isPending;
   const openPreview = (item: CosmeticRow, trigger?: HTMLButtonElement) => {
     if (trigger) previewTriggerRef.current = trigger;
@@ -151,7 +160,27 @@ function ShopPage() {
           <Link to="/loja/molduras" className="eternal-shop-hero__link">Explorar molduras animadas <span aria-hidden="true">↗</span></Link>
         </div>
         </div>
-        {featured && <div className="cosmetic-shop-hero__feature"><button type="button" onClick={event => openPreview(featured, event.currentTarget)} aria-label={`Experimentar ${featured.name}`}><CosmeticStudioPreview item={featured} compact /></button><p>{featured.name} · experimente no seu perfil</p></div>}
+        {animeEffects.length > 0 ? (
+          <ProfileEffectShowcase
+            items={animeEffects}
+            profile={profile ?? null}
+            suspended={!!selected || tab !== "shop"}
+            onPreview={openPreview}
+          />
+        ) : (
+          featured && (
+            <div className="cosmetic-shop-hero__feature">
+              <button
+                type="button"
+                onClick={(event) => openPreview(featured, event.currentTarget)}
+                aria-label={`Experimentar ${featured.name}`}
+              >
+                <CosmeticStudioPreview item={featured} compact />
+              </button>
+              <p>{featured.name} · experimente no seu perfil</p>
+            </div>
+          )
+        )}
       </div>
 
       <div className="surface-panel mb-6 grid gap-3 rounded-2xl p-4 sm:grid-cols-3">

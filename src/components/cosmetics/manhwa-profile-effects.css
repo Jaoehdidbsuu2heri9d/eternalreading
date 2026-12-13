@@ -1,0 +1,393 @@
+/* The illustration has its own square viewport; wide profiles never stretch faces or runes. */
+.manhwa-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.manhwa-art__atmosphere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.manhwa-art__focal {
+  position: absolute;
+  right: -28px;
+  top: -44px;
+  width: clamp(230px, 43%, 380px);
+  height: auto;
+  overflow: visible;
+  transform: scale(var(--fx-size, 1));
+  transform-origin: 75% 25%;
+}
+.manhwa-art__army {
+  top: auto;
+  bottom: -33px;
+  right: -39px;
+  width: clamp(255px, 49%, 420px);
+  transform-origin: bottom right;
+}
+.manhwa-art__monarch {
+  right: -35px;
+  top: -40px;
+}
+.manhwa-art__portal {
+  right: -43px;
+  top: -36px;
+  transform: perspective(700px) rotateY(-23deg) rotateZ(-8deg) scale(var(--fx-size, 1));
+}
+.manhwa-art__dragon {
+  width: clamp(245px, 39%, 354px);
+  top: -35px;
+  right: -35px;
+}
+.manhwa-art__edge-flow {
+  animation: eternal-manhwa-edge calc(8s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+  transform-origin: bottom right;
+}
+.manhwa-art__knight {
+  animation: eternal-manhwa-knight calc(8s / var(--fx-speed, 1)) ease-in-out infinite;
+  animation-delay: var(--knight-delay, 0s);
+}
+.manhwa-art__eyes {
+  filter: drop-shadow(0 0 3px var(--fx-tone));
+}
+.manhwa-art__crest {
+  transform-origin: 0 -68px;
+  animation: eternal-manhwa-crest calc(2.5s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.manhwa-art__soul-veil {
+  animation: eternal-manhwa-veil calc(9s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+  transform-origin: 70% bottom;
+}
+.manhwa-art__soul-ribbon {
+  animation: eternal-manhwa-ribbon calc(7s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+  transform-origin: right bottom;
+}
+.manhwa-art__ground-rune {
+  animation: eternal-manhwa-rune calc(9s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.manhwa-art__royal-halo {
+  transform-origin: 190px 147px;
+  animation: eternal-manhwa-turn calc(64s / var(--fx-speed, 1)) linear infinite;
+}
+.manhwa-art__crown {
+  transform-origin: 190px 150px;
+  animation: eternal-manhwa-crown calc(7s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.manhwa-art__dagger {
+  animation: eternal-manhwa-dagger calc(8s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.manhwa-art__dagger--right {
+  animation-delay: -4s;
+}
+.manhwa-art__royal-cut {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  opacity: 0.7;
+  animation: eternal-manhwa-royal-cut calc(8.5s / var(--fx-speed, 1)) ease-in-out infinite;
+}
+.manhwa-art__cross-slash {
+  opacity: 0.25;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: eternal-manhwa-cross-cut calc(10s / var(--fx-speed, 1)) ease-out infinite;
+}
+.manhwa-art__portal-depth {
+  animation: eternal-manhwa-depth calc(8s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+  transform-origin: 180px 175px;
+}
+.manhwa-art__vortex {
+  transform-origin: 180px 175px;
+  animation: eternal-manhwa-turn calc(16s / var(--fx-speed, 1)) linear infinite;
+}
+.manhwa-art__portal-rim {
+  animation: eternal-manhwa-rim calc(16s / var(--fx-speed, 1)) linear infinite;
+}
+.manhwa-art__runes {
+  animation: eternal-manhwa-rune calc(7s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.manhwa-art__portal-sparks {
+  transform-origin: 180px 175px;
+  animation: eternal-manhwa-turn calc(20s / var(--fx-speed, 1)) linear infinite reverse;
+}
+.manhwa-art__shard {
+  animation: eternal-manhwa-shard calc(8s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.manhwa-art__shard--second {
+  animation-delay: -3s;
+  animation-direction: alternate-reverse;
+}
+.manhwa-art__dragon-spirit {
+  transform-origin: 240px 150px;
+  animation: eternal-manhwa-dragon calc(10s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.manhwa-art__whisker {
+  transform-origin: 265px 100px;
+  animation: eternal-manhwa-whisker calc(5s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.manhwa-art__dragon-breath {
+  transform-origin: 291px 112px;
+  animation: eternal-manhwa-breath calc(6s / var(--fx-speed, 1)) ease-in-out infinite;
+}
+.manhwa-art__dragon-current {
+  animation: eternal-manhwa-current calc(14s / var(--fx-speed, 1)) linear infinite;
+}
+.manhwa-art__soul {
+  position: absolute;
+  width: 2px;
+  height: 7px;
+  border-radius: 70% 70% 25% 25%;
+  background: linear-gradient(0deg, transparent, var(--fx-tone), var(--fx-light));
+  opacity: 0.7;
+  animation: eternal-manhwa-soul calc(9s / var(--fx-speed, 1)) ease-out infinite;
+  animation-delay: var(--soul-delay, 0s);
+}
+.manhwa-art__soul--diamond {
+  width: 3px;
+  height: 5px;
+  border-radius: 0;
+  transform: rotate(25deg);
+}
+.manhwa-art--compact .manhwa-art__focal {
+  width: 220px;
+  right: -56px;
+  top: -29px;
+}
+.manhwa-art--compact .manhwa-art__army {
+  top: auto;
+  bottom: -20px;
+  width: 245px;
+  right: -63px;
+}
+.manhwa-art--compact .manhwa-art__dragon {
+  width: 229px;
+  right: -44px;
+  top: -25px;
+}
+.manhwa-art--compact .manhwa-art__portal {
+  right: -53px;
+  top: -31px;
+}
+.profile-effects--light .manhwa-art__eyes {
+  filter: none;
+}
+.profile-effects--still .manhwa-art__royal-cut {
+  opacity: 0.65;
+}
+.profile-effects--still .manhwa-art__cross-slash {
+  opacity: 0.22;
+}
+.profile-effects--still .manhwa-art__soul {
+  opacity: 0.55;
+}
+.manhwa-art--still *,
+.manhwa-art--still *::before,
+.manhwa-art--still *::after {
+  animation: none !important;
+}
+
+@keyframes eternal-manhwa-edge {
+  from {
+    transform: translateY(5px);
+  }
+  to {
+    transform: translateY(-7px);
+  }
+}
+@keyframes eternal-manhwa-crest {
+  from {
+    transform: scaleY(0.73) skewX(-4deg);
+    opacity: 0.66;
+  }
+  to {
+    transform: scaleY(1.06) skewX(5deg);
+    opacity: 1;
+  }
+}
+@keyframes eternal-manhwa-knight {
+  0%,
+  100% {
+    transform: translateY(7px);
+    opacity: 0.65;
+  }
+  45%,
+  65% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+@keyframes eternal-manhwa-veil {
+  from {
+    transform: translateY(9px) scaleX(0.95);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(-11px) scaleX(1.05);
+    opacity: 1;
+  }
+}
+@keyframes eternal-manhwa-ribbon {
+  from {
+    transform: translate(-5px, 5px) scaleX(0.96);
+  }
+  to {
+    transform: translate(4px, -7px) scaleX(1.02);
+  }
+}
+@keyframes eternal-manhwa-rune {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+@keyframes eternal-manhwa-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes eternal-manhwa-crown {
+  from {
+    transform: translateY(4px);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+/* translate is independent of each SVG dagger's authored rotation. */
+@keyframes eternal-manhwa-dagger {
+  from {
+    translate: 0 5px;
+    opacity: 0.65;
+  }
+  to {
+    translate: 0 -6px;
+    opacity: 1;
+  }
+}
+@keyframes eternal-manhwa-royal-cut {
+  0%,
+  63%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.32;
+  }
+  66% {
+    stroke-dashoffset: 100;
+    opacity: 0.15;
+  }
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 0.95;
+  }
+  87% {
+    opacity: 0.32;
+  }
+}
+@keyframes eternal-manhwa-cross-cut {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+  72% {
+    opacity: 0.08;
+    stroke-dashoffset: 100;
+  }
+  82% {
+    opacity: 0.7;
+    stroke-dashoffset: 0;
+  }
+  92% {
+    opacity: 0;
+  }
+}
+@keyframes eternal-manhwa-depth {
+  from {
+    transform: scale(0.93);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+@keyframes eternal-manhwa-rim {
+  to {
+    stroke-dashoffset: -144;
+  }
+}
+@keyframes eternal-manhwa-shard {
+  from {
+    transform: translateY(-4px) rotate(-7deg);
+  }
+  to {
+    transform: translateY(7px) rotate(8deg);
+  }
+}
+@keyframes eternal-manhwa-dragon {
+  from {
+    transform: translateY(4px) rotate(-1.4deg);
+  }
+  to {
+    transform: translateY(-5px) rotate(1.4deg);
+  }
+}
+@keyframes eternal-manhwa-whisker {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes eternal-manhwa-breath {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.45;
+  }
+  35%,
+  65% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+@keyframes eternal-manhwa-current {
+  to {
+    stroke-dashoffset: -248;
+  }
+}
+@keyframes eternal-manhwa-soul {
+  0% {
+    transform: translate(0, 13px);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(var(--soul-drift, 15px), -72px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manhwa-art *,
+  .manhwa-art *::before,
+  .manhwa-art *::after {
+    animation: none !important;
+  }
+  .manhwa-art__cross-slash {
+    opacity: 0.22;
+  }
+}

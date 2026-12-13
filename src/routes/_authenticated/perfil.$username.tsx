@@ -24,6 +24,7 @@ import { useSession } from "@/hooks/useAuth";
 import { cosmeticText } from "@/lib/cosmetics";
 import { cosmeticBackground, CosmeticSurface, useCosmeticMedia } from "@/components/cosmetics/CosmeticPreview";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
+import { isAnimeProfileStyle } from "@/lib/profile-effects";
 import { ProfileEffect } from "@/components/cosmetics/ProfileEffect";
 import { hasEffect } from "@/lib/cosmetics";
 import { isVideoPath } from "@/lib/media";
@@ -283,14 +284,14 @@ function ProfilePage() {
       </div>
       <div className="relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
         <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined}>
-          <div className="relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7">
+          <div className={`relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${isAnimeProfileStyle(profileEffect?.effect?.style) ? "profile-art-stage" : ""}`}>
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
-            {profileEffect && <ProfileEffect effect={profileEffect.effect} color={profileEffect.preview} animation={profileEffect.animation} />}
-            <div className="relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
+            {profileEffect && <ProfileEffect effect={profileEffect.effect} color={profileEffect.preview} animation={profileEffect.animation} className="profile-effects--profile" />}
+            <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
               <div className="relative m-2 shrink-0 self-start sm:m-0">
                 <UserAvatar userId={p.id} username={p.username} avatarPath={p.avatar_path} avatarUrl={p.avatar_url} size={120} className="border-4 border-background shadow-xl ring-2 ring-primary/25" badge={<AccountRankEmblem rank={accountRank} size="xs" />} />
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="profile-art-info min-w-0 flex-1">
                 <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-primary">
                   <Sparkles className="h-3 w-3" aria-hidden /> Perfil de leitor
                 </div>
@@ -316,7 +317,7 @@ function ProfilePage() {
                 <p className="mt-2 text-xs text-muted-foreground">@{p.username} <span aria-hidden>·</span> membro desde {formatDate(p.created_at)}</p>
                 {p.bio && <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">{p.bio}</p>}
               </div>
-              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-52 sm:justify-end">
+              <div className="profile-art-actions flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-52 sm:justify-end">
                 {p.plan === "free" ? <Badge tone="muted">{PLAN_LABEL.free}</Badge> : <PremiumPlanBadge plan={p.plan} />}
                 {isMe && user && (
                   <>

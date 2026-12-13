@@ -2,8 +2,15 @@ import { useId, type CSSProperties } from "react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { cosmeticPalette, finiteArtNumber } from "@/lib/cosmetic-art";
 import { useVisibleAnim, type CosmeticEffect } from "@/lib/cosmetics";
-import { PROFILE_EFFECT_COLOR, profileEffectStyle } from "@/lib/profile-effects";
+import {
+  PROFILE_EFFECT_COLOR,
+  isManhwaProfileStyle,
+  isShinobiProfileStyle,
+  profileEffectStyle,
+} from "@/lib/profile-effects";
 import { cn } from "@/lib/utils";
+import { ShinobiProfileArtwork } from "./ShinobiProfileArtwork";
+import { ManhwaProfileArtwork } from "./ManhwaProfileArtwork";
 import "./profile-effects.css";
 
 const stars = [[8, 18, 3], [27, 9, 2], [63, 12, 3], [83, 28, 2], [95, 62, 3], [76, 81, 2], [15, 88, 3], [4, 56, 2]] as const;
@@ -30,8 +37,15 @@ export function ProfileEffect({ effect, color, compact = false, animation, class
   const gradient = `url(#${id}-color)`;
   const glow = `url(#${id}-glow)`;
 
+  const artworkProps = { id, palette, limited, compact, still };
+
   return <div ref={ref} aria-hidden="true" data-profile-effect={style} data-effect-static={still || undefined}
     className={cn("profile-effects", `profile-effects--${style}`, compact && "profile-effects--compact", limited && "profile-effects--light", still && "profile-effects--still", pausedClass, className)} style={variables}>
+    {isShinobiProfileStyle(style) ? (
+      <ShinobiProfileArtwork variant={style} {...artworkProps} />
+    ) : isManhwaProfileStyle(style) ? (
+      <ManhwaProfileArtwork variant={style} {...artworkProps} />
+    ) : (
     <svg className="profile-effects__scene" viewBox="0 0 640 320" preserveAspectRatio="none" fill="none">
       <defs>
         <linearGradient id={`${id}-color`} x1="0" y1="0" x2="1" y2="1">
@@ -99,6 +113,7 @@ export function ProfileEffect({ effect, color, compact = false, animation, class
         </g>)}
       </>}
     </svg>
+    )}
     {style === "eclipse" && <div className="profile-effects__eclipse"><span className="profile-effects__corona" /><span className="profile-effects__moon" /><span className="profile-effects__eclipse-orbit" /></div>}
     {(style === "aurora" || style === "starfall") && stars.slice(0, limited ? 4 : 8).map(([x,y,size], index) => <span key={index} className="profile-effects__star" style={{ left: `${x}%`, top: `${y}%`, width: size, height: size, animationDelay: `${-index * 1.8}s` }} />)}
     {style === "starfall" && [0,1,2].slice(0, limited ? 1 : 3).map(index => <span key={index} className="profile-effects__meteor" style={{ right: `${index * 14 + 5}%`, top: `${index * 8 + 12}%`, animationDelay: `${-index * 4.2}s` }} />)}

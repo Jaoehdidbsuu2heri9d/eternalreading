@@ -1,0 +1,353 @@
+.shinobi-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.shinobi-art__stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.shinobi-art__focal {
+  position: absolute;
+  top: -46px;
+  right: -38px;
+  width: clamp(238px, 43%, 368px);
+  aspect-ratio: 1;
+  transform: scale(var(--fx-size, 1));
+  transform-origin: 70% 30%;
+}
+.shinobi-art__focal > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.shinobi-art--kitsune .shinobi-art__focal {
+  top: -24px;
+  right: -38px;
+  width: clamp(285px, 49%, 395px);
+}
+.shinobi-art--crimson .shinobi-art__focal {
+  top: -36px;
+  right: -36px;
+}
+.shinobi-art__storm-charge {
+  transform-origin: 172px 143px;
+  animation: eternal-shinobi-charge calc(28s / var(--fx-speed, 1)) linear infinite;
+}
+.shinobi-art__storm-sigil {
+  filter: drop-shadow(0 0 5px var(--fx-tone));
+  animation: eternal-shinobi-breathe calc(4.8s / var(--fx-speed, 1)) ease-in-out infinite;
+}
+.shinobi-art__charge-sparks {
+  animation: eternal-shinobi-breathe calc(3.2s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.shinobi-art__strike-core,
+.shinobi-art__strike-glow,
+.shinobi-art__strike-branch {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 0;
+  animation: eternal-shinobi-strike calc(5.6s / var(--fx-speed, 1))
+    cubic-bezier(0.26, 0.52, 0.38, 1) infinite;
+}
+.shinobi-art--limited .shinobi-art__storm-sigil {
+  filter: none;
+}
+.shinobi-art__strike-core {
+  opacity: 0.9;
+}
+.shinobi-art__surge {
+  opacity: 0;
+  stroke-dasharray: 7 105;
+  animation: eternal-shinobi-surge calc(5.6s / var(--fx-speed, 1)) ease-out infinite;
+}
+.shinobi-art__strike-glow {
+  opacity: 0.2;
+  animation-name: eternal-shinobi-strike-glow;
+}
+.shinobi-art__strike-branch {
+  opacity: 0.55;
+  animation-delay: var(--arc-delay, 0s);
+}
+.shinobi-art__wind {
+  transform-origin: 83% 30%;
+  animation: eternal-shinobi-wind calc(6s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.shinobi-art__wind--second {
+  animation-delay: -3s;
+  animation-duration: calc(8s / var(--fx-speed, 1));
+}
+.shinobi-art__chakra-orbit {
+  transform-origin: 160px 158px;
+  animation: eternal-shinobi-charge calc(16s / var(--fx-speed, 1)) linear infinite;
+}
+.shinobi-art__chakra-filaments {
+  transform-origin: 160px 158px;
+  animation: eternal-shinobi-charge calc(8s / var(--fx-speed, 1)) linear infinite reverse;
+}
+.shinobi-art__chakra-ribbons {
+  transform-origin: 160px 158px;
+  animation: eternal-shinobi-charge calc(12s / var(--fx-speed, 1)) linear infinite;
+}
+.shinobi-art__chakra-core {
+  animation: eternal-shinobi-breathe calc(3.6s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.shinobi-art__tail {
+  transform-origin: 205px 232px;
+  animation: eternal-shinobi-tail calc(5.8s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.shinobi-art__tail--1 {
+  animation-name: eternal-shinobi-tail-back;
+  animation-duration: calc(7s / var(--fx-speed, 1));
+}
+.shinobi-art__tail--2 {
+  animation-duration: calc(8.2s / var(--fx-speed, 1));
+}
+.shinobi-art__fox {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--fx-tone) 25%, transparent));
+}
+.shinobi-art__fox-eyes {
+  animation: eternal-shinobi-breathe calc(4.5s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.shinobi-art__hearth {
+  transform-origin: center bottom;
+  animation: eternal-shinobi-hearth calc(5s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.shinobi-art__eye-seal {
+  transform-origin: 160px 151px;
+  animation: eternal-shinobi-charge calc(36s / var(--fx-speed, 1)) linear infinite reverse;
+}
+.shinobi-art__eye-wheel {
+  transform-origin: 160px 151px;
+  animation: eternal-shinobi-charge calc(15s / var(--fx-speed, 1)) linear infinite;
+}
+.shinobi-art__eye-glint {
+  animation: eternal-shinobi-breathe calc(5s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.shinobi-art__crimson-cuts {
+  transform-origin: right center;
+  animation: eternal-shinobi-cuts calc(7s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.shinobi-art__crimson-sweep {
+  stroke-dasharray: 20 100;
+  stroke-dashoffset: 0;
+  opacity: 0.4;
+  animation: eternal-shinobi-eye-sweep calc(9s / var(--fx-speed, 1)) ease-out infinite;
+}
+.shinobi-art__particle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--fx-light);
+  opacity: 0.55;
+  box-shadow: 0 0 4px color-mix(in srgb, var(--fx-tone) 70%, transparent);
+  animation: eternal-shinobi-particle calc(7s / var(--fx-speed, 1)) ease-out infinite;
+  animation-delay: var(--particle-delay, 0s);
+}
+.shinobi-art__particle--storm {
+  height: 8px;
+  width: 1px;
+  border-radius: 0;
+  animation-duration: calc(6s / var(--fx-speed, 1));
+}
+.shinobi-art__particle--kitsune {
+  height: 6px;
+  width: 2px;
+  border-radius: 60% 60% 30% 30%;
+  animation-duration: calc(8s / var(--fx-speed, 1));
+}
+.shinobi-art--limited .shinobi-art__fox {
+  filter: none;
+}
+.shinobi-art--limited .shinobi-art__particle {
+  box-shadow: none;
+}
+.shinobi-art--compact .shinobi-art__focal {
+  top: -40px;
+  right: -40px;
+  width: 228px;
+}
+.shinobi-art--compact.shinobi-art--kitsune .shinobi-art__focal {
+  top: -21px;
+  right: -34px;
+  width: 269px;
+}
+.shinobi-art--compact.shinobi-art--crimson .shinobi-art__focal {
+  top: -29px;
+}
+.shinobi-art[data-artwork-still] .shinobi-art__strike-core {
+  opacity: 0.75;
+}
+.shinobi-art[data-artwork-still] .shinobi-art__strike-glow {
+  opacity: 0.1;
+}
+.shinobi-art[data-artwork-still] .shinobi-art__strike-branch {
+  opacity: 0.4;
+}
+
+@keyframes eternal-shinobi-charge {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes eternal-shinobi-breathe {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes eternal-shinobi-surge {
+  0%,
+  3% {
+    stroke-dashoffset: 7;
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  18%,
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+@keyframes eternal-shinobi-strike {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  2% {
+    stroke-dashoffset: 100;
+    opacity: 0.95;
+  }
+  14% {
+    stroke-dashoffset: 0;
+    opacity: 0.95;
+  }
+  28%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes eternal-shinobi-strike-glow {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  2% {
+    stroke-dashoffset: 100;
+    opacity: 0.22;
+  }
+  14% {
+    stroke-dashoffset: 0;
+    opacity: 0.22;
+  }
+  28%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes eternal-shinobi-wind {
+  from {
+    transform: translate(0, 0) rotate(-1deg);
+    opacity: 0.7;
+  }
+  to {
+    transform: translate(-8px, 5px) rotate(2deg);
+    opacity: 1;
+  }
+}
+@keyframes eternal-shinobi-tail {
+  from {
+    transform: rotate(-2deg) scaleY(0.98);
+  }
+  to {
+    transform: rotate(2deg) scaleY(1.025);
+  }
+}
+@keyframes eternal-shinobi-tail-back {
+  from {
+    transform: rotate(2deg) scaleY(1.01);
+  }
+  to {
+    transform: rotate(-2.5deg) scaleY(0.98);
+  }
+}
+@keyframes eternal-shinobi-hearth {
+  from {
+    transform: scaleY(0.96) translateY(3px);
+    opacity: 0.7;
+  }
+  to {
+    transform: scaleY(1.05) translateY(-2px);
+    opacity: 1;
+  }
+}
+@keyframes eternal-shinobi-cuts {
+  from {
+    transform: translateX(3px);
+    opacity: 0.65;
+  }
+  to {
+    transform: translateX(-8px);
+    opacity: 1;
+  }
+}
+@keyframes eternal-shinobi-eye-sweep {
+  0%,
+  12% {
+    stroke-dashoffset: 20;
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.7;
+  }
+  30% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+@keyframes eternal-shinobi-particle {
+  0% {
+    transform: translate(0, 12px) scale(0.6);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.8;
+  }
+  70% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(var(--particle-drift, -20px), -135px) scale(0.25);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shinobi-art * {
+    animation: none !important;
+  }
+  .shinobi-art__strike-core {
+    opacity: 0.75;
+  }
+  .shinobi-art__strike-glow {
+    opacity: 0.1;
+  }
+  .shinobi-art__strike-branch {
+    opacity: 0.4;
+  }
+}

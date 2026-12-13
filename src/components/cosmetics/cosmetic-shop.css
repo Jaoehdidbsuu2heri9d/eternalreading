@@ -6,6 +6,20 @@
 .cosmetic-shop-hero__feature { width: 100%; max-width: 300px; justify-self: center; min-width: 0; }
 .cosmetic-shop-hero__feature button { display: block; width: 100%; border-radius: 18px; overflow: hidden; border: 1px solid var(--border); }
 .cosmetic-shop-hero__feature > p { text-align: center; color: var(--muted-foreground); font-size: 11px; margin-top: 12px; }
+.cosmetic-effect-showcase { max-width: 340px; }
+.cosmetic-effect-showcase__topline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 11px; color: var(--shop-lilac); }
+.cosmetic-effect-showcase .cosmetic-effect-showcase__motion { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 44px; gap: 6px; padding: 0 10px; border-radius: 9px; font-size: 11px; color: var(--muted-foreground); }
+.cosmetic-effect-showcase__motion:disabled { opacity: .65; cursor: default; }
+.cosmetic-effect-showcase__preview { position: relative; text-align: left; }
+.cosmetic-effect-showcase__preview .cosmetic-studio__profile { border: 0; border-radius: 0; }
+.cosmetic-effect-showcase__try { display: flex; justify-content: center; align-items: center; min-height: 35px; gap: 6px; font-size: 11px; color: #ddd5ee; background: #16131f; border-top: 1px solid #ffffff0c; }
+.cosmetic-effect-showcase__selection { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 55px; padding-top: 12px; }
+.cosmetic-effect-showcase__selection strong { font-size: 14px; line-height: 1.35; text-align: center; }
+.cosmetic-effect-showcase__selection > span { font-size: 11px; color: var(--muted-foreground); }
+.cosmetic-effect-showcase__choices { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin-top: 12px; }
+.cosmetic-effect-showcase__choices button { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px; color: color-mix(in srgb, var(--effect-tone) 75%, white); transition: color .18s, border-color .18s, background .18s; }
+.cosmetic-effect-showcase__choices button[aria-pressed="true"] { color: white; border-color: var(--effect-tone); background: color-mix(in srgb, var(--effect-tone) 24%, transparent); }
+.cosmetic-effect-showcase__choices button:hover { color: white; border-color: var(--effect-tone); }
 .cosmetic-shop-page .eternal-shop-hero__link { min-height: 44px; border-radius: 10px; font-size: 12px; }
 .cosmetic-shop-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cosmetic-shop-tabs [role="tab"] { min-height: 44px; font-size: 12px; padding-inline: 15px; border-radius: 10px; }
@@ -96,9 +110,36 @@
 .cosmetic-purchase-confirmation__actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .cosmetic-purchase-confirmation__actions > button { min-height: 44px; font-size: 12px; }
 .cosmetic-purchase-error { color: #f2a5ae !important; }
+/* Keep the plan on the banner and the brighter part of the art clear of profile text. */
+.cosmetic-studio__profile:has([data-profile-focal]) .cosmetic-studio__plan {
+  inset: 10px auto auto 12px;
+  padding: 4px 8px;
+  font-size: 10px;
+  color: #ffe7b3;
+  border-radius: 9px;
+  background: #15101de8;
+  max-width: none;
+}
+.cosmetic-studio__profile:has([data-profile-focal]) .cosmetic-studio__body { position: static; }
+.cosmetic-studio__profile:has([data-profile-focal]) .cosmetic-studio__effect {
+  z-index: 0;
+  mask-image: linear-gradient(115deg, #0001 20%, #0002 42%, black 70%);
+}
+.cosmetic-studio__profile:has([data-profile-focal]) .cosmetic-studio__body > * { position: relative; z-index: 1; }
+.cosmetic-studio__profile:has([data-profile-focal]) .cosmetic-studio__body > .cosmetic-studio__plan { position: absolute; }
+.cosmetic-studio__profile:has([data-profile-focal]) :is(.cosmetic-studio__name,.cosmetic-studio__username,.cosmetic-studio__bio) {
+  text-shadow: 0 1px 3px #0d0c17, 0 0 6px #0d0c17;
+}
+.cosmetic-studio--compact [data-profile-focal] { width: min(79%, 203px); top: -16px; right: -28px; }
+.cosmetic-studio--compact .manhwa-art__army { width: min(76%, 200px); top: auto; bottom: -6px; right: 0; }
+.cosmetic-studio--compact .manhwa-art__dragon { right: 0; top: -7px; width: min(75%, 190px); }
+.cosmetic-studio--compact .manhwa-art__monarch { right: -16px; }
+.cosmetic-studio--compact .shinobi-art--kitsune .shinobi-art__focal { width: min(78%, 203px); right: -19px; top: -11px; }
+.cosmetic-studio:not(.cosmetic-studio--compact) .manhwa-art__dragon { right: 0; top: -8px; }
+.cosmetic-studio:not(.cosmetic-studio--compact) .manhwa-art__army { right: 0; bottom: -9px; width: min(70%, 250px); }
 @media (max-width: 760px) {
   .cosmetic-shop-page .eternal-shop-hero { grid-template-columns: 1fr; padding: 23px; gap: 24px; }
-  .cosmetic-shop-hero__feature { max-width: 250px; }
+  .cosmetic-shop-hero__feature { max-width: 312px; }
   .cosmetic-shop-tabs { gap: 6px; }
   .cosmetic-shop-tabs [role="tab"] { font-size: 11px; padding-inline: 11px; }
   .cosmetic-shop-tabs > a { margin-left: 0; width: 100%; font-size: 12px; }

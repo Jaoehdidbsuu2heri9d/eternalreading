@@ -63,6 +63,68 @@
 .profile-effects--still *, .profile-effects--still *::before, .profile-effects--still *::after { animation: none !important; }
 .profile-effects--still .profile-effects__meteor { opacity: .3; }
 
+/* Use the available panel width. The desktop sidebar can take 248px off the viewport. */
+.profile-art-stage { container: profile-panel / inline-size; }
+.profile-art-stage .profile-art-info { overflow-wrap: anywhere; }
+.profile-art-stage .profile-effects--profile {
+  --art-width: min(60cqw, 218px);
+  --art-edge: -18px;
+  --art-top: -14px;
+  --art-fade: linear-gradient(to bottom, black 100px, #0002 170px, #0002 90%, #0006);
+}
+.profile-art-stage .profile-effects--profile [data-profile-focal] {
+  width: var(--art-width);
+  right: var(--art-edge);
+  top: var(--art-top);
+  bottom: auto;
+}
+.profile-art-stage .profile-effects--profile .manhwa-art__army {
+  top: calc(var(--art-top) - var(--art-width) * .18);
+  right: calc(var(--art-edge) + 24px);
+}
+.profile-art-stage .profile-effects--profile .manhwa-art__dragon {
+  right: calc(var(--art-edge) + 26px);
+}
+.profile-art-stage :is(.shinobi-art__stage,.manhwa-art__atmosphere) {
+  mask-image: var(--art-fade);
+}
+@media (max-width: 639px) {
+  .profile-art-stage .profile-effects--profile [data-profile-focal] {
+    mask-image: linear-gradient(black 75%, transparent 94%);
+  }
+  .profile-art-stage .profile-effects--profile .manhwa-art__army {
+    mask-image: linear-gradient(black 88%, transparent 100%);
+  }
+}
+@media (min-width: 640px) {
+  .profile-art-stage .profile-effects--profile {
+    --art-width: min(32cqw, 228px);
+    --art-top: -9px;
+    --art-edge: 4px;
+    --art-fade: linear-gradient(to right, #0001 45%, black 84%);
+  }
+  @container profile-panel (width < 900px) {
+    /* On tablets, keep the actions on a separate line below the portrait. */
+    .profile-art-stage .profile-art-content {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) min(30cqw, 214px);
+    }
+    .profile-art-stage .profile-art-actions {
+      grid-column: 1 / -1;
+      max-width: none;
+      justify-content: flex-start;
+    }
+  }
+  @container profile-panel (width >= 900px) {
+    .profile-art-stage .profile-art-info { margin-right: 26cqw; }
+    .profile-art-stage .profile-effects--profile {
+      --art-width: min(28cqw, 288px);
+      --art-top: calc(50% - var(--art-width) * .46);
+      --art-edge: 207px;
+      --art-fade: linear-gradient(to right, #0001 33%, black 60%, black 78%, #0001 86%);
+    }
+  }
+}
 /* Keep motion in the artwork, never in the panel or its readable content. */
 .cosmetic-surface__art { position: absolute; inset: -4%; background-position: center; background-size: cover; transform-origin: center; pointer-events: none; }
 .cosmetic-surface__art--drift, .cosmetic-surface__art--spin { animation: eternal-surface-drift 24s ease-in-out infinite alternate; }

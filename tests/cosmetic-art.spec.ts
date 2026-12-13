@@ -6,13 +6,13 @@ async function openAtlas(page: Page, query = "") {
   await expect(page.locator("html")).toHaveAttribute("data-performance", query.includes("performance=light") ? "light" : "full");
 }
 
-test("all ten auras, nineteen frame themes and six profile effects have unique, self-contained SVG definitions", async ({ page }) => {
+test("all ten auras, nineteen frame themes and fourteen profile effects have unique, self-contained SVG definitions", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await openAtlas(page, "?animation=none");
   await expect(page.locator('section[aria-label="Auras"] .avatar-aura')).toHaveCount(10);
   await expect(page.locator('section[aria-label="Molduras"] .avatar-frame')).toHaveCount(19);
-  await expect(page.locator('section[aria-label="Efeitos de perfil"] [data-profile-effect]')).toHaveCount(6);
+  await expect(page.locator('section[aria-label="Efeitos de perfil"] [data-profile-effect]')).toHaveCount(14);
   expect(await page.locator('section[aria-label="Auras"] .avatar-aura').evaluateAll(nodes => new Set(nodes.map(node => node.getAttribute("data-style"))).size)).toBe(10);
   expect(await page.locator('section[aria-label="Molduras"] .avatar-frame').evaluateAll(nodes => new Set(nodes.map(node => node.getAttribute("data-theme"))).size)).toBe(19);
   expect(await page.locator("svg [id]").evaluateAll(nodes => {

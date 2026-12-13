@@ -379,6 +379,13 @@
       "when": 1797166194031,
       "tag": "0053_cosmetic_effects_shop",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797166194032,
+      "tag": "0054_profile_anime_effects",
+      "breakpoints": true
     }
   ]
 }
