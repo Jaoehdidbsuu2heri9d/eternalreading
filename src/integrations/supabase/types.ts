@@ -2503,6 +2503,7 @@ export type Database = {
           billing_type: string | null
           cancel_at_period_end: boolean
           canceled_at: string | null
+          contract_price_cents: number | null
           created_at: string
           current_period_end: string | null
           ends_at: string | null
@@ -2522,6 +2523,7 @@ export type Database = {
           billing_type?: string | null
           cancel_at_period_end?: boolean
           canceled_at?: string | null
+          contract_price_cents?: number | null
           created_at?: string
           current_period_end?: string | null
           ends_at?: string | null
@@ -2540,6 +2542,7 @@ export type Database = {
           billing_type?: string | null
           cancel_at_period_end?: boolean
           canceled_at?: string | null
+          contract_price_cents?: number | null
           created_at?: string
           current_period_end?: string | null
           ends_at?: string | null
