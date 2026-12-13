@@ -57,10 +57,12 @@ test("rotação automática avança, pausa por interação e sai de execução f
   await page.clock.runFor(5200);
   await expect(reel).toHaveAttribute("data-active-rank", "2");
   await reel.getByRole("button", { name: "Retomar rotação automática" }).click();
-  await expect(reel).toHaveAttribute("data-autoplay", "paused");
-  await page.mouse.move(1, 1);
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(reel).toHaveAttribute("data-autoplay", "running");
+  // Continue through the end, back to the beginning, and into another cycle.
+  for (const rank of ["3", "1", "2", "3", "1"]) {
+    await page.clock.runFor(5100);
+    await expect(reel).toHaveAttribute("data-active-rank", rank);
+  }
   await reel.getByRole("link").hover();
   await expect(reel).toHaveAttribute("data-autoplay", "paused");
   await page.mouse.move(1, 1);
@@ -77,16 +79,63 @@ test("uma única obra não gera rotação nem controles sem função", async ({ 
   await expect(reel.getByRole("button")).toHaveCount(0);
 });
 
-test("modo Leve permite controle manual sem animação automática", async ({ page }) => {
+test("modo Leve mantém o ciclo automático sem efeitos pesados, inclusive depois de tocar nas setas", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "light"));
+  await page.clock.install();
   await page.goto("/tests/ui-harness.html?page=home&trends=3");
   const reel = page.getByTestId("trending-carousel");
-  await expect(reel.getByText("Modo manual")).toBeVisible();
-  await expect(reel).toHaveAttribute("data-autoplay", "paused");
+  await reel.scrollIntoViewIfNeeded();
+  await page.mouse.move(1, 1);
+  await expect(reel).toHaveAttribute("data-autoplay", "running");
+  await expect(reel.locator(".eternal-trending-slide")).toHaveAttribute("data-motion", "off");
+  for (const rank of ["2", "3", "1"]) {
+    await page.clock.runFor(5100);
+    await expect(reel).toHaveAttribute("data-active-rank", rank);
+  }
   await reel.getByRole("button", { name: "Próxima obra" }).click();
   await expect(reel).toHaveAttribute("data-active-rank", "2");
+  await expect(reel).toHaveAttribute("data-autoplay", "running");
+  await page.clock.runFor(5100);
+  await expect(reel).toHaveAttribute("data-active-rank", "3");
+  await page.clock.runFor(5100);
+  await expect(reel).toHaveAttribute("data-active-rank", "1");
+});
+test("preferência por movimento reduzido oferece reprodução explícita sem animações", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await page.goto("/tests/ui-harness.html?page=home&trends=3");
+  const reel = page.getByTestId("trending-carousel");
+  await reel.scrollIntoViewIfNeeded();
+  await expect(reel).toHaveAttribute("data-autoplay", "paused");
+  await page.clock.runFor(5100);
+  await expect(reel).toHaveAttribute("data-active-rank", "1");
+  await reel.getByRole("button", { name: "Retomar rotação automática" }).click();
+  await expect(reel).toHaveAttribute("data-autoplay", "running");
   await expect(reel.locator(".eternal-trending-slide")).toHaveAttribute("data-motion", "off");
+  await page.clock.runFor(5100);
+  await expect(reel).toHaveAttribute("data-active-rank", "2");
+});
+test("foco pelo teclado pausa a obra até sair, sem bloquear interações por ponteiro", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "full"));
+  await page.clock.install();
+  await page.goto("/tests/ui-harness.html?page=home&trends=3");
+  const reel = page.getByTestId("trending-carousel");
+  await reel.scrollIntoViewIfNeeded();
+  await page.mouse.move(1, 1);
+  await expect(reel).toHaveAttribute("data-autoplay", "running");
+  await page.keyboard.press("Tab");
+  await reel.getByRole("link").focus();
+  await expect(reel).toHaveAttribute("data-autoplay", "paused");
+  const currentRank = await reel.getAttribute("data-active-rank");
+  await page.clock.runFor(5100);
+  await expect(reel).toHaveAttribute("data-active-rank", currentRank!);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect(reel).toHaveAttribute("data-autoplay", "running");
 });
 
 test("arte indisponível preserva o título, a posição e o link", async ({ page }) => {

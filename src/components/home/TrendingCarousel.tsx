@@ -22,7 +22,7 @@ function TrendArtwork({ src }: { src: string | null }) {
 /** The order and metrics come directly from the existing Radar/catalog selection. */
 export function TrendingCarousel({ items }: { items: HomeTrend[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [paused, setPaused] = useState(false);
+  const [playback, setPlayback] = useState<"auto" | "playing" | "paused">("auto");
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const { ready, hidden, reducedMotion, mode } = usePerformance();
@@ -32,13 +32,16 @@ export function TrendingCarousel({ items }: { items: HomeTrend[] }) {
   const count = items.length;
   const nextId = items[(index + 1) % Math.max(1, count)]?.manga.id;
   const allowMotion = ready && !reducedMotion && mode !== "light";
-  const running = allowMotion && count > 1 && !paused && !hovered && !focused && !hidden && near;
+  // The lightweight profile disables animation, not the inexpensive slide timer.
+  // Reduced motion starts in manual mode; a reader can still explicitly start it.
+  const playbackEnabled = playback === "playing" || (playback === "auto" && !reducedMotion);
+  const running = ready && count > 1 && playbackEnabled && !hovered && !focused && !hidden && near;
 
   useEffect(() => {
     if (!running || !nextId) return;
     const timer = window.setTimeout(() => setSelectedId(nextId), ROTATION_MS);
     return () => window.clearTimeout(timer);
-  }, [running, nextId, index]);
+  }, [running, nextId, index, selectedId]);
 
   function move(step: number) {
     if (count < 2) return;
@@ -52,19 +55,24 @@ export function TrendingCarousel({ items }: { items: HomeTrend[] }) {
   return <div ref={ref} role="region" aria-roledescription="carrossel" aria-label="Obras em alta"
     data-testid="trending-carousel" data-active-rank={index + 1} data-autoplay={running ? "running" : "paused"}
     className="eternal-trending-carousel relative isolate min-w-0 rounded-2xl"
-    onPointerEnter={e => { if (e.pointerType === "mouse" || e.pointerType === "pen") setHovered(true); }}
-    onPointerLeave={() => setHovered(false)}
-    onFocusCapture={() => setFocused(true)}
+    onPointerDownCapture={() => setFocused(false)}
+    onFocusCapture={e => setFocused(e.target instanceof HTMLElement && e.target.matches(":focus-visible"))}
     onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
     {count > 1 && <div className="eternal-trending-playback absolute right-3 top-3 z-20">
-      {allowMotion ? <button type="button" onClick={() => setPaused(value => !value)}
-        aria-label={paused ? "Retomar rotação automática" : "Pausar rotação automática"}
-        title={paused ? "Retomar rotação automática" : "Pausar rotação automática"}
+      <button type="button" onClick={() => {
+        setPlayback(playbackEnabled ? "paused" : "playing");
+        // Explicit playback must not be blocked by focus left on its own button.
+        setFocused(false);
+      }}
+        aria-label={playbackEnabled ? "Pausar rotação automática" : "Retomar rotação automática"}
+        title={playbackEnabled ? "Pausar rotação automática" : "Retomar rotação automática"}
         className={control + " eternal-trending-playback-button"}>
-        {paused ? <Play className="h-[18px] w-[18px] fill-current" aria-hidden/> : <Pause className="h-[18px] w-[18px]" aria-hidden/>}
-      </button> : <span className="eternal-trending-manual inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold">Modo manual</span>}
+        {playbackEnabled ? <Pause className="h-[18px] w-[18px]" aria-hidden/> : <Play className="h-[18px] w-[18px] fill-current" aria-hidden/>}
+      </button>
     </div>}
-    <div className="min-w-0" aria-live={running ? "off" : "polite"} aria-atomic="true">
+    <div className="min-w-0" aria-live={running ? "off" : "polite"} aria-atomic="true"
+      onPointerEnter={e => { if (e.pointerType === "mouse" || e.pointerType === "pen") setHovered(true); }}
+      onPointerLeave={() => setHovered(false)}>
       <div key={manga.id} role="group" aria-roledescription="slide" aria-label={`${index + 1} de ${count}`}
         data-motion={allowMotion ? "on" : "off"} className="eternal-trending-slide">
         <Link to="/obra/$slug" params={{ slug: manga.slug }} aria-label={"Ver obra em alta: " + manga.title}
@@ -92,7 +100,7 @@ export function TrendingCarousel({ items }: { items: HomeTrend[] }) {
         <div aria-hidden="true" className="flex min-w-0 items-center gap-1.5">
           {items.map(({ manga: item }, position) => <span key={item.id} data-active={position === index ? "true" : "false"} className="eternal-trending-segment"><span className="eternal-trending-segment-fill"/></span>)}
         </div>
-        <span className="eternal-trending-count text-center text-[11px] font-medium tabular-nums" aria-label={`Obra ${index + 1} de ${count}`}>{index + 1} / {count}</span>
+        <span className="eternal-trending-count text-center text-[11px] font-medium tabular-nums" aria-label={`Obra ${index + 1} de ${count}${!playbackEnabled ? ", modo manual" : hovered ? ", pausado na obra" : focused ? ", pausado no teclado" : ""}`}>{index + 1} / {count}{!playbackEnabled ? " · Modo manual" : hovered ? " · Pausado na obra" : focused ? " · Pausado no teclado" : ""}</span>
       </div>
       <button type="button" aria-label="Próxima obra" className={control} onClick={() => move(1)}><ChevronRight className="h-5 w-5" aria-hidden/></button>
     </div>}

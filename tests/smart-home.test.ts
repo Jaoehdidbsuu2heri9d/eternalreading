@@ -95,6 +95,9 @@ test("ranking reel preserves order and respects visibility and device preference
   expect(reel).toContain("window.clearTimeout(timer)");
   expect(reel).toContain('useNearViewport<HTMLDivElement>("0px", false)');
   expect(reel).toContain("!hovered && !focused && !hidden && near");
+  expect(reel).toContain('playback === "playing" || (playback === "auto" && !reducedMotion)');
+  expect(reel).toContain('e.target.matches(":focus-visible")');
+  expect(reel).toContain("ready && count > 1 && playbackEnabled");
   expect(reel).toContain('!reducedMotion && mode !== "light"');
   expect(reel).toContain("count > 1");
   expect(reel).not.toContain(".sort(");
