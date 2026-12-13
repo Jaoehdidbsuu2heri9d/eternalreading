@@ -92,40 +92,92 @@ export const startCheckout = createServerFn({ method: "POST" })
     }
   });
 
-/** Cancela a renovação. Benefícios ficam até o fim do período pago. */
+/** Cancela somente a assinatura selecionada pelo próprio titular. */
 export const cancelSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((d) => z.object({ subscriptionId: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { getPaymentProvider } = await import("@/lib/billing/provider.server");
-    const provider = await getPaymentProvider();
-    const { data: subs } = await db.from("subscriptions").select("*")
-      .eq("user_id", context.userId).eq("provider", provider.name).in("status", ["active", "past_due", "pending"]);
-    if (!subs?.length) throw new Error("Nenhuma assinatura para cancelar.");
-    for (const s of subs) {
-      if (s.provider === "asaas" && !s.external_id) {
-        // Do not cancel a reservation once a customer is bound: a remote POST
-        // may already be in flight. The compare-and-set also protects a racing
-        // checkout (it must bind its customer while status is pending).
-        if (s.external_customer_id || s.status !== "pending") {
-          throw new Error("A tentativa anterior precisa ser conciliada pela equipe antes do cancelamento.");
-        }
+    const userId = context.userId;
+    const result = await db.from("subscriptions").select("*")
+      .eq("id", data.subscriptionId).eq("user_id", userId)
+      .in("provider", ["asaas", "asaas_sandbox"])
+      .in("status", ["active", "past_due", "pending", "paused", "canceled", "expired"]).maybeSingle();
+    if (result.error) throw result.error;
+    const s = result.data;
+    if (!s) throw new Error("Nenhuma assinatura sua foi encontrada para cancelar.");
+    // Idempotent retries after a completed cancellation.
+    if (s.cancel_at_period_end && ["canceled", "expired"].includes(s.status)) {
+      const synced = await db.rpc("sync_profile_plan", { p_user: userId });
+      if (synced.error) throw synced.error;
+      return { ok: true };
+    }
+    if (!["active", "past_due", "pending", "paused"].includes(s.status)) {
+      throw new Error("Esta assinatura não está disponível para cancelamento.");
+    }
+
+    if (s.provider === "asaas") {
+      const { resolveConnectionCancellation, asaasConnectionProvider } = await import("./billing/asaas-connection.server");
+      if (!s.external_id && !s.external_customer_id) {
+        // A reservation with no bound customer cannot have issued a remote
+        // subscription POST. Compare-and-set prevents racing checkout creation.
+        if (s.status !== "pending") throw new Error("A tentativa anterior precisa ser conciliada pela equipe antes do cancelamento.");
         const released = await db.from("subscriptions").update({
           status: "expired", cancel_at_period_end: true, canceled_at: new Date().toISOString(),
-        }).eq("id", s.id).eq("user_id", context.userId).eq("provider", "asaas")
+        }).eq("id", s.id).eq("user_id", userId).eq("provider", "asaas")
           .eq("status", "pending").is("external_id", null).is("external_customer_id", null).select("id").maybeSingle();
         if (released.error) throw released.error;
         if (!released.data) throw new Error("A assinatura está sendo preparada. Consulte novamente antes de cancelar.");
-        continue;
+      } else {
+        if (!s.external_customer_id) throw new Error("O cadastro do pagador precisa ser conciliado pela equipe.");
+        const target = await resolveConnectionCancellation({
+          referenceId: s.id, customerId: s.external_customer_id, externalId: s.external_id,
+        });
+        if (!s.external_id) {
+          const linked = await db.from("subscriptions").update({ external_id: target.id })
+            .eq("id", s.id).eq("user_id", userId).eq("provider", "asaas")
+            .eq("external_customer_id", s.external_customer_id).is("external_id", null);
+          if (linked.error) throw linked.error;
+        }
+        const confirmed = await db.from("subscriptions").select("external_id, external_customer_id")
+          .eq("id", s.id).eq("user_id", userId).eq("provider", "asaas").single();
+        if (confirmed.error) throw confirmed.error;
+        if (confirmed.data.external_id !== target.id || confirmed.data.external_customer_id !== s.external_customer_id) {
+          throw new Error("O vínculo mudou durante o cancelamento. Consulte novamente.");
+        }
+        // Do not release or mark canceled unless Asaas has confirmed the
+        // deletion, including deletion already done through its dashboard.
+        if (!target.deleted) await asaasConnectionProvider().cancelSubscription(target.id);
+        const now = new Date().toISOString();
+        const renewal = await db.from("subscriptions").update({ cancel_at_period_end: true, canceled_at: now })
+          .eq("id", s.id).eq("user_id", userId).eq("provider", "asaas")
+          .eq("external_id", target.id).select("id").single();
+        if (renewal.error) throw renewal.error;
+        // Evaluate the current paid period in SQL, rather than using a stale
+        // snapshot taken before the provider request. A concurrent confirmation
+        // also sees cancel_at_period_end=true and cannot restore renewal.
+        const paid = await db.from("subscriptions").update({ status: "canceled" })
+          .eq("id", s.id).eq("user_id", userId).eq("provider", "asaas")
+          .eq("external_id", target.id).eq("cancel_at_period_end", true).gt("current_period_end", now);
+        if (paid.error) throw paid.error;
+        const unpaid = await db.from("subscriptions").update({ status: "expired" })
+          .eq("id", s.id).eq("user_id", userId).eq("provider", "asaas")
+          .eq("external_id", target.id).eq("cancel_at_period_end", true)
+          .or(`current_period_end.is.null,current_period_end.lte.${now}`);
+        if (unpaid.error) throw unpaid.error;
       }
+    } else {
+      const provider = await getPaymentProvider();
+      if (provider.name !== s.provider) throw new Error("Esta assinatura é de Sandbox. O ambiente de testes precisa estar conectado para cancelá-la.");
       if (s.external_id) await provider.cancelSubscription(s.external_id);
       const paid = s.current_period_end && s.current_period_end > new Date().toISOString();
       const updated = await db.from("subscriptions").update({
         status: paid ? "canceled" : "expired", cancel_at_period_end: true, canceled_at: new Date().toISOString(),
-      }).eq("id", s.id);
+      }).eq("id", s.id).eq("user_id", userId).eq("provider", s.provider);
       if (updated.error) throw updated.error;
     }
-    const synced = await db.rpc("sync_profile_plan", { p_user: context.userId });
+    const synced = await db.rpc("sync_profile_plan", { p_user: userId });
     if (synced.error) throw synced.error;
     return { ok: true };
   });

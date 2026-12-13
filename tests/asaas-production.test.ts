@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
-import { asaasConnectionCall, assertRemoteSubscription, matchesSubscriptionBillingType, assertCustomerOwner, assertVerifiedPayment, safeAsaasInvoice, validConnectionWebhookToken, paymentSchema } from "../src/lib/billing/asaas-connection.server";
+import { asaasConnectionCall, resolveConnectionCancellation, assertRemoteSubscription, matchesSubscriptionBillingType, assertCustomerOwner, assertVerifiedPayment, safeAsaasInvoice, validConnectionWebhookToken, paymentSchema } from "../src/lib/billing/asaas-connection.server";
 
 import { productionCheckout } from "../src/lib/billing/production-checkout.server";
 
@@ -72,7 +72,9 @@ test("checkout recovers only stale or failed unbound reservations and never drop
   expect(source).toContain('.eq("status", "pending").is("external_id", null).is("external_customer_id", null)');
   expect(source.indexOf('const bound =')).toBeLessThan(source.indexOf('await provider.createSubscription'));
   expect(source.indexOf('} catch (error) {')).toBeLessThan(source.indexOf('await provider.createSubscription'));
-  expect(cancel).toContain('if (s.external_customer_id || s.status !== "pending")');
+  expect(cancel).toContain('if (!s.external_id && !s.external_customer_id)');
+  expect(cancel).toContain('if (!target.deleted) await asaasConnectionProvider().cancelSubscription(target.id)');
+  expect(cancel).toContain('.eq("id", data.subscriptionId).eq("user_id", userId)');
   expect(cancel).toContain('.is("external_id", null).is("external_customer_id", null).select("id").maybeSingle()');
 });
 
@@ -186,4 +188,77 @@ test("pending Pix checkout reconciles an existing boleto subscription without an
       else process.env[name] = previous;
     });
   }
+});
+
+test("cancellation finds a previously unlinked subscription using its exact reference and owner", async () => {
+  const savedFetch = globalThis.fetch;
+  const keys = ["ASAAS_CONNECTION_ENV", "ASAAS_CONNECTION_KEY", "LOVABLE_API_KEY"] as const;
+  const old = keys.map(name => process.env[name]);
+  const expected = { referenceId: "reservation-fixture", customerId: "cus_owner", externalId: null };
+  const original = { ...recurringPixInvoice };
+  let records: Record<string, unknown>[] = [original];
+  let remote = original;
+  let hasMore = false;
+  let reads = 0;
+  try {
+    process.env.ASAAS_CONNECTION_ENV = "production";
+    process.env.ASAAS_CONNECTION_KEY = "fixture-only";
+    process.env.LOVABLE_API_KEY = "fixture-only";
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      expect(init?.method).toBe("GET");
+      reads++;
+      const parsed = new URL(String(url));
+      if (parsed.pathname === "/asaas/subscriptions") {
+        expect(parsed.searchParams.get("externalReference")).toBe(expected.referenceId);
+        expect(parsed.searchParams.get("customer")).toBe(expected.customerId);
+        expect(parsed.searchParams.get("includeDeleted")).toBe("true");
+        return Response.json({ data: records, totalCount: records.length, hasMore });
+      }
+      expect(parsed.pathname).toBe("/asaas/subscriptions/sub_existing");
+      return Response.json(remote);
+    }) as typeof fetch;
+    expect(await resolveConnectionCancellation(expected)).toEqual({ id: original.id, deleted: false });
+    expect(reads).toBe(2);
+    // Wrong payment terms do not prevent a legitimate owner from canceling.
+    records = [{ ...original, value: 8, billingType: "CREDIT_CARD" }];
+    remote = { ...original, value: 8, billingType: "CREDIT_CARD" };
+    expect(await resolveConnectionCancellation(expected)).toEqual({ id: original.id, deleted: false });
+    records = [{ ...original, deleted: true }];
+    const before = reads;
+    expect(await resolveConnectionCancellation(expected)).toEqual({ id: original.id, deleted: true });
+    expect(reads - before).toBe(1);
+    for (const invalid of [[], [original, original], [{ ...original, customer: "other" }], [{ ...original, externalReference: "other" }]]) {
+      records = invalid;
+      const start = reads;
+      await expect(resolveConnectionCancellation(expected)).rejects.toThrow();
+      expect(reads - start).toBe(1);
+    }
+    records = [original];
+    remote = { ...original, customer: "other" };
+    await expect(resolveConnectionCancellation(expected)).rejects.toThrow("vínculo");
+    remote = original;
+    await expect(resolveConnectionCancellation({ ...expected, externalId: "different" })).rejects.toThrow();
+    hasMore = true;
+    await expect(resolveConnectionCancellation(expected)).rejects.toThrow("uma única assinatura");
+  } finally {
+    globalThis.fetch = savedFetch;
+    keys.forEach((name, index) => {
+      const previous = old[index];
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+});
+test("cancellation requires explicit selection and provider confirmation before releasing the local subscription", () => {
+  const server = readFileSync("src/lib/billing.functions.ts", "utf8");
+  const ui = readFileSync("src/routes/_authenticated/assinatura.tsx", "utf8");
+  const cancel = server.slice(server.indexOf("export const cancelSubscription"), server.indexOf("export const checkSubscriptionPayment"));
+  expect(cancel).toContain('subscriptionId: z.string().uuid()');
+  expect(cancel).toContain('.eq("id", data.subscriptionId).eq("user_id", userId)');
+  expect(cancel).toContain('referenceId: s.id, customerId: s.external_customer_id, externalId: s.external_id');
+  expect(cancel.indexOf('if (!target.deleted) await asaasConnectionProvider().cancelSubscription(target.id)')).toBeLessThan(cancel.indexOf('const renewal ='));
+  expect(cancel).toContain('.gt("current_period_end", now)');
+  expect(cancel).toContain('current_period_end.is.null,current_period_end.lte.');
+  expect(ui).toContain('cancel({ data: { subscriptionId } })');
+  expect(ui).toContain('doCancel.mutate(cancelTarget.id)');
 });

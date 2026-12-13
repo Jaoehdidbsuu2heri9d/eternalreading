@@ -117,6 +117,41 @@ export async function verifyRemoteSubscription(externalId: string, referenceId: 
   assertRemoteSubscription(remote, externalId, referenceId, customerId, amountCents, method);
 }
 
+// Cancellation verifies ownership and identity, not price or method: an
+// incorrect charge must still be cancellable by its rightful account owner.
+const cancellationIdentitySchema = z.object({
+  id: z.string().min(1), customer: z.string().min(1),
+  externalReference: z.string().nullish(), deleted: z.boolean().optional(),
+});
+const cancellationListSchema = z.object({
+  data: z.array(cancellationIdentitySchema), hasMore: z.boolean().optional(),
+  totalCount: z.number().int().nonnegative().optional(),
+});
+
+export async function resolveConnectionCancellation(input: {
+  referenceId: string; customerId: string; externalId: string | null;
+}) {
+  const { referenceId, customerId, externalId } = input;
+  if (!referenceId || !customerId) throw new Error("Não foi possível identificar a assinatura com segurança.");
+  const params = new URLSearchParams({
+    externalReference: referenceId, customer: customerId, includeDeleted: "true", limit: "100",
+  });
+  const list = cancellationListSchema.parse(await asaasConnectionCall(`subscriptions?${params.toString()}`));
+  if (list.hasMore || (list.totalCount !== undefined && list.totalCount !== list.data.length) || list.data.length !== 1) {
+    throw new Error("Não foi possível localizar uma única assinatura no Asaas. Não foi feito cancelamento; procure a equipe.");
+  }
+  const candidate = list.data[0]!;
+  const sameOwner = (row: z.infer<typeof cancellationIdentitySchema>) =>
+    row.id === candidate.id && row.customer === customerId && row.externalReference === referenceId;
+  if (!sameOwner(candidate) || (externalId && candidate.id !== externalId)) {
+    throw new Error("O vínculo da assinatura não corresponde ao seu cadastro. Nenhuma cobrança foi cancelada.");
+  }
+  if (candidate.deleted === true) return { id: candidate.id, deleted: true };
+  const remote = cancellationIdentitySchema.parse(await asaasConnectionCall(`subscriptions/${encodeURIComponent(candidate.id)}`));
+  if (!sameOwner(remote)) throw new Error("Não foi possível confirmar o vínculo da assinatura.");
+  return { id: remote.id, deleted: remote.deleted === true };
+}
+
 export function asaasConnectionProvider(): PaymentProvider {
   return {
     name: "asaas",

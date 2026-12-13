@@ -77,7 +77,7 @@ function MySubscriptionPage() {
   const queryClient = useQueryClient();
   const cancel = useServerFn(cancelSubscription);
   const checkPayment = useServerFn(checkSubscriptionPayment);
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const data = useQuery({
@@ -115,10 +115,10 @@ function MySubscriptionPage() {
   });
 
   const doCancel = useMutation({
-    mutationFn: () => cancel(),
+    mutationFn: (subscriptionId: string) => cancel({ data: { subscriptionId } }),
     onSuccess: async () => {
-      setConfirm(false);
-      setMessage({ kind: "success", text: "Renovação cancelada. Seus benefícios continuam até o fim do período já pago." });
+      setConfirm(null);
+      setMessage({ kind: "success", text: "Assinatura cancelada. Seus benefícios já pagos permanecem até o fim do período válido." });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["my-subscription", user?.id] }),
         queryClient.invalidateQueries({ queryKey: ["profile", user?.id] }),
@@ -142,15 +142,16 @@ function MySubscriptionPage() {
   });
   const subscriptions = data.data?.subscriptions ?? [];
   const profilePlan = profile?.plan ?? "free";
-  const relevantStatuses = ["active", "past_due", "pending", "canceled", "trialing"];
+  const relevantStatuses = ["active", "past_due", "pending", "canceled", "trialing", "paused"];
   const current = subscriptions.find((subscription) =>
     subscription.plan === profilePlan && relevantStatuses.includes(subscription.status)
   ) ?? subscriptions.find((subscription) => relevantStatuses.includes(subscription.status)) ?? null;
   const currentPlanData = data.data?.plans.find((item) => item.id === profilePlan);
   const perks = currentPlanData?.perks ?? [];
   const periodEnd = current?.current_period_end ?? current?.ends_at;
-  const canCancel = !!current && current.provider !== "manual" &&
-    ["active", "past_due", "pending"].includes(current.status);
+  const canCancel = !!current && ["asaas", "asaas_sandbox"].includes(current.provider) &&
+    ["active", "past_due", "pending", "paused"].includes(current.status);
+  const cancelTarget = subscriptions.find(subscription => subscription.id === confirm);
   const pending = current?.status === "pending";
   const active = current?.status === "active" || current?.status === "trialing";
 
@@ -251,20 +252,20 @@ function MySubscriptionPage() {
                     </Button>
                   )}
                   {canCancel && !confirm && (
-                    <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setConfirm(true)}>
-                      Cancelar renovação
+                    <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => current && setConfirm(current.id)}>
+                      {pending ? "Cancelar tentativa pendente" : "Cancelar renovação"}
                     </Button>
                   )}
                 </div>
-                {confirm && (
+                {cancelTarget && (
                   <div className="mt-4 rounded-2xl border border-amber-300/25 bg-amber-300/10 p-4">
-                    <p className="text-sm font-semibold text-amber-50">Deseja cancelar a renovação?</p>
-                    <p className="mt-1 text-xs leading-relaxed text-white/65">O cancelamento interrompe as próximas cobranças. Os benefícios já pagos continuam até o fim do período registrado.</p>
+                    <p className="text-sm font-semibold text-amber-50">Cancelar {PLAN_LABEL[cancelTarget.plan]}?</p>
+                    <p className="mt-1 text-xs leading-relaxed text-white/65">O cancelamento encerra a renovação desta assinatura e remove cobranças pendentes ou vencidas vinculadas a ela. Pagamentos já realizados não são estornados automaticamente; os benefícios pagos permanecem até o fim do período válido.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button variant="danger" size="sm" disabled={doCancel.isPending} onClick={() => doCancel.mutate()}>
+                      <Button variant="danger" size="sm" disabled={doCancel.isPending} onClick={() => doCancel.mutate(cancelTarget.id)}>
                         {doCancel.isPending ? "Cancelando…" : "Confirmar cancelamento"}
                       </Button>
-                      <Button variant="ghost" size="sm" disabled={doCancel.isPending} className="text-white hover:bg-white/10 hover:text-white" onClick={() => setConfirm(false)}>Manter assinatura</Button>
+                      <Button variant="ghost" size="sm" disabled={doCancel.isPending} className="text-white hover:bg-white/10 hover:text-white" onClick={() => setConfirm(null)}>Manter assinatura</Button>
                     </div>
                   </div>
                 )}
