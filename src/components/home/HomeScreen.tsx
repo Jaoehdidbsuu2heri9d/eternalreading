@@ -5,6 +5,7 @@ import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
 import { STATUS_LABEL, TYPE_LABEL, type Manga } from "@/lib/types";
 import { libraryProgress, type LibraryWork } from "@/lib/library";
 import type { Candidate } from "@/lib/recommendations";
+import { TrendingCarousel } from "@/components/home/TrendingCarousel";
 
 export type HomeState = "loading" | "error" | "ready";
 type WorkSummary = Pick<Manga, "slug" | "title" | "cover_url">;
@@ -183,7 +184,7 @@ export function HomeScreen(p: HomeScreenProps) {
       </section>
       <section data-home-section="trending" className="eternal-home-trending min-w-0">
         <SectionHeader title={p.trendTitle}><TrendingUp className="eternal-home-accent h-5 w-5 shrink-0" aria-hidden/></SectionHeader>
-        {p.trends.items.length ? <ol className="min-w-0 divide-y divide-border">{p.trends.items.map(({ manga, metric }, index) => <li key={manga.id}><Link to="/obra/$slug" params={{ slug: manga.slug }} className={"group flex min-w-0 items-center gap-3 rounded-lg py-2.5 hover:bg-secondary " + focus}><span className="eternal-home-rank w-8 shrink-0 text-center font-display text-2xl font-bold tabular-nums text-muted-foreground">{index + 1}</span><SmallCover src={manga.cover_url} className="h-16 w-[43px]"/><span className="min-w-0 flex-1"><strong className="line-clamp-2 text-sm font-semibold leading-snug">{manga.title}</strong><span className="mt-1 block text-xs leading-snug text-muted-foreground">{metric}</span></span></Link></li>)}</ol> : <EmptyState state={p.trends.state} retry={p.trends.retry} message={p.trends.state === "error" ? "Não foi possível carregar as obras em alta." : "Ainda não há obras disponíveis para esta seleção."}/>}
+        {p.trends.items.length ? <TrendingCarousel items={p.trends.items}/> : <EmptyState state={p.trends.state} retry={p.trends.retry} message={p.trends.state === "error" ? "Não foi possível carregar as obras em alta." : "Ainda não há obras disponíveis para esta seleção."}/>}
       </section>
     </div>
     <div data-home-section="discover"><DiscoverySection recommendations={p.recommendations} planned={p.planned} discoveries={p.discoveries} tasteGenres={p.tasteGenres}/></div>

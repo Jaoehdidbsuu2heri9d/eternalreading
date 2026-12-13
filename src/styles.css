@@ -1104,3 +1104,17 @@ html[data-performance="light"] .eternal-home-work img { transition: none; }
 @media (max-width: 359px) {
   .eternal-home-recommendation-grid[data-recommendation-count="1"] .eternal-home-recommendation-compact { grid-template-columns: minmax(0, 88px) minmax(0, 1fr); gap: .75rem; padding: .75rem; }
 }
+
+/* Home ranking reel: just the active cover is rendered, with a short entrance. */
+.eternal-trending-work { grid-template-columns: minmax(0, min(36%, 8rem)) minmax(0,1fr); }
+.eternal-trending-position { letter-spacing: -.045em; }
+.eternal-trending-slide[data-motion="on"] { animation: eternal-trending-in .32s cubic-bezier(.22,.68,0,1) both; }
+@keyframes eternal-trending-in {
+  from { opacity: .2; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eternal-trending-slide { animation: none !important; }
+}
+html[data-performance="light"] .eternal-trending-slide,
+html[data-page-hidden="true"] .eternal-trending-slide { animation: none !important; }

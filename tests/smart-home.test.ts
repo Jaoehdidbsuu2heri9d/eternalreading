@@ -85,3 +85,18 @@ test("discovery preserves the three real selections without fixed empty slots or
   expect(screen).toContain("Sua lista para depois");
   expect(screen).toContain("Joias escondidas");
 });
+
+test("ranking reel preserves order and respects visibility and device preferences", () => {
+  const reel = readFileSync("src/components/home/TrendingCarousel.tsx", "utf8");
+  const screen = readFileSync("src/components/home/HomeScreen.tsx", "utf8");
+  expect(screen).toContain("<TrendingCarousel items={p.trends.items}");
+  expect(reel).toContain("const ROTATION_MS = 5_000");
+  expect(reel).toContain("items[(index + 1)");
+  expect(reel).toContain("window.clearTimeout(timer)");
+  expect(reel).toContain('useNearViewport<HTMLDivElement>("0px", false)');
+  expect(reel).toContain("!hovered && !focused && !hidden && near");
+  expect(reel).toContain('!reducedMotion && mode !== "light"');
+  expect(reel).toContain("count > 1");
+  expect(reel).not.toContain(".sort(");
+  expect(reel).not.toContain("supabase");
+});

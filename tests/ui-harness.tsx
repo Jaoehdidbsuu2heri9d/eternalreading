@@ -110,13 +110,14 @@ function HomePreview() {
   const recommendationCount = Math.max(1, Math.min(4, Number(params.get("picks") ?? 1) || 1));
   const picks = [homeSuggestion, homeManga("suggested-two", "O Retorno do Guardião"), homeManga("suggested-three", "Cavaleiro do Reino Esquecido"), homeManga("suggested-four", "O Último Soberano da Torre Celestial")].slice(0, recommendationCount);
   const noSecondary = params.get("secondary") === "empty";
+  const trendCount = Math.max(1, Math.min(3, Number(params.get("trends") ?? 1) || 1));
   const props: HomeScreenProps = {
     displayName: "Leitor de teste", hero: empty || error || loading ? undefined : homeFeature,
     heroLabel: "Destaque da equipe", heroReadable: empty || error || loading ? undefined : true, catalogState: state, retryCatalog: retry,
     resumes: collection([{ key: homeReading.id, manga: homeReading, row: homeRow, chapterNumber: 4, chapterProgress: 45, partial: true }]),
     latest: collection([{ id: "latest", manga: homeFeature, number: 12, publishedAt: "2026-12-12T12:00:00Z", direct: false }]),
     followed: collection([{ id: "followed", manga: homeReading, number: 5, publishedAt: "2026-12-12T12:00:00Z", direct: true }]),
-    trends: collection([{ manga: homeSuggestion, metric: "12 leituras validadas em 7 dias" }]), trendTitle: "Em alta na semana",
+    trends: collection([{ manga: homeSuggestion, metric: "12 leituras validadas em 7 dias" }, { manga: homeDiscovery, metric: "9 leituras validadas em 7 dias" }, { manga: homePlanned, metric: "5 leituras validadas em 7 dias" }].slice(0, trendCount)), trendTitle: "Em alta na semana",
     recommendations: collection(picks.map(manga => ({ manga, score: 5, reasons: ["Combina com Fantasia"], compatibility: null }))),
     planned: collection(noSecondary ? [] : [homePlanned]), discoveries: collection(noSecondary ? [] : [{ manga: homeDiscovery, score: 1, reasons: ["Uma história disponível"], compatibility: null }]),
     tasteGenres: empty || error || loading ? [] : ["Fantasia"],

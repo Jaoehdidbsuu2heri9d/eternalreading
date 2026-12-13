@@ -1,0 +1,74 @@
+import { test, expect } from "@playwright/test";
+
+for (const width of [320, 390, 768, 1440]) {
+  test("roleta em alta mantém a posição e links reais em " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/tests/ui-harness.html?page=home&trends=3");
+    const reel = page.getByTestId("trending-carousel");
+    await expect(reel).toHaveAttribute("data-active-rank", "1");
+    await expect(reel.getByRole("link", { name: "Ver obra em alta: Crônicas do Portal" })).toHaveAttribute("href", "/obra/suggested");
+    await reel.getByRole("button", { name: "Próxima obra" }).click();
+    await expect(reel).toHaveAttribute("data-active-rank", "2");
+    await expect(reel.getByText("9 leituras validadas em 7 dias")).toBeVisible();
+    await reel.getByRole("button", { name: "Próxima obra" }).click();
+    await expect(reel).toHaveAttribute("data-active-rank", "3");
+    await reel.getByRole("button", { name: "Próxima obra" }).click();
+    await expect(reel).toHaveAttribute("data-active-rank", "1");
+    await reel.getByRole("button", { name: "Obra anterior" }).click();
+    await expect(reel).toHaveAttribute("data-active-rank", "3");
+    await expect(reel.getByText("Modo manual")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await reel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await reel.screenshot({ path: "test-results/trending-" + width + ".png" });
+  });
+}
+
+test("rotação automática avança, pausa por interação e sai de execução fora da tela", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "full"));
+  await page.clock.install();
+  await page.goto("/tests/ui-harness.html?page=home&trends=3");
+  const reel = page.getByTestId("trending-carousel");
+  await reel.scrollIntoViewIfNeeded();
+  await page.mouse.move(1, 1);
+  await expect(reel).toHaveAttribute("data-autoplay", "running");
+  await page.clock.runFor(5100);
+  await expect(reel).toHaveAttribute("data-active-rank", "2");
+  await reel.getByRole("button", { name: "Pausar rotação automática" }).click();
+  await expect(reel).toHaveAttribute("data-autoplay", "paused");
+  await page.clock.runFor(5200);
+  await expect(reel).toHaveAttribute("data-active-rank", "2");
+  await reel.getByRole("button", { name: "Retomar rotação automática" }).click();
+  await expect(reel).toHaveAttribute("data-autoplay", "paused");
+  await page.mouse.move(1, 1);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect(reel).toHaveAttribute("data-autoplay", "running");
+  await reel.getByRole("link").hover();
+  await expect(reel).toHaveAttribute("data-autoplay", "paused");
+  await page.mouse.move(1, 1);
+  await expect(reel).toHaveAttribute("data-autoplay", "running");
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect(reel).toHaveAttribute("data-autoplay", "paused");
+});
+
+test("uma única obra não gera rotação nem controles sem função", async ({ page }) => {
+  await page.goto("/tests/ui-harness.html?page=home");
+  const reel = page.getByTestId("trending-carousel");
+  await expect(reel).toHaveAttribute("data-active-rank", "1");
+  await expect(reel).toHaveAttribute("data-autoplay", "paused");
+  await expect(reel.getByRole("button")).toHaveCount(0);
+});
+
+test("modo Leve permite controle manual sem animação automática", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "light"));
+  await page.goto("/tests/ui-harness.html?page=home&trends=3");
+  const reel = page.getByTestId("trending-carousel");
+  await expect(reel.getByText("Modo manual")).toBeVisible();
+  await expect(reel).toHaveAttribute("data-autoplay", "paused");
+  await reel.getByRole("button", { name: "Próxima obra" }).click();
+  await expect(reel).toHaveAttribute("data-active-rank", "2");
+  await expect(reel.locator(".eternal-trending-slide")).toHaveAttribute("data-motion", "off");
+});
