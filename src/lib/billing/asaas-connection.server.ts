@@ -19,8 +19,14 @@ export async function asaasConnectionCall<T>(path: string, init: { method?: stri
     headers: { Authorization: `Bearer ${token}`, "X-Connection-Api-Key": key, "Content-Type": "application/json" },
     ...(init.body ? { body: JSON.stringify(init.body) } : {}),
     signal: AbortSignal.timeout(20_000),
-    redirect: "error",
+    // Older Cloudflare compatibility dates support manual, but reject "error"
+    // before sending the request. Never follow a redirect carrying credentials.
+    redirect: "manual",
   });
+  if (response.type === "opaqueredirect" || response.redirected || (response.status >= 300 && response.status < 400)) {
+    console.error("Asaas gateway returned an unexpected redirect");
+    throw new Error("O Asaas retornou um redirecionamento inesperado. Nenhuma nova tentativa de cobrança será feita automaticamente.");
+  }
   if (!response.ok) {
     // Responses can contain CPF, email or payment details. Log only the status.
     console.error("Asaas connection request failed", response.status);

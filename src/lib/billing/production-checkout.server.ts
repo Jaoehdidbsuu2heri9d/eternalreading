@@ -1,4 +1,6 @@
 import type { BillingMethod, PlanId } from "./provider.server";
+
+const UNBOUND_RESERVATION_GRACE_MS = 5 * 60_000;
 import { asaasConnectionCall, asaasConnectionProvider, assertLiveBillingReady, verifyConnectionCustomer, verifyRemoteSubscription } from "./asaas-connection.server";
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
@@ -9,11 +11,25 @@ export async function productionCheckout(db: Admin, userId: string, email: strin
   const plan = await db.from("subscription_plans").select("id, name, price_cents").eq("id", input.plan).single();
   if (plan.error) throw plan.error;
   if (plan.data.price_cents !== (input.plan === "eternal" ? 500 : 1000)) throw new Error("O preço do plano precisa ser verificado pela equipe.");
-  const active = await db.from("subscriptions").select("id, plan, status, external_id, external_customer_id, billing_type")
+  const active = await db.from("subscriptions").select("id, plan, status, external_id, external_customer_id, billing_type, created_at")
     .eq("user_id", userId).eq("provider", "asaas").in("status", ["active", "pending", "past_due", "paused"]);
   if (active.error) throw active.error;
   if (active.data.some(s => s.status !== "pending")) throw new Error("Gerencie ou cancele a assinatura atual antes de iniciar outra.");
-  const pending = active.data.find(s => s.status === "pending");
+  let pending = active.data.find(s => s.status === "pending");
+  if (pending && !pending.external_id && !pending.external_customer_id) {
+    // A failed checkout from an older build can leave a local reservation.
+    // No provider subscription request is allowed before binding the customer.
+    // Only reclaim a stale, still-unbound reservation on an explicit checkout.
+    const cutoff = new Date(Date.now() - UNBOUND_RESERVATION_GRACE_MS).toISOString();
+    if (pending.created_at >= cutoff) throw new Error("Uma tentativa ainda está sendo preparada. Aguarde alguns minutos ou cancele a tentativa pendente em Minha assinatura.");
+    const released = await db.from("subscriptions").update({ status: "expired" })
+      .eq("id", pending.id).eq("user_id", userId).eq("provider", "asaas")
+      .eq("status", "pending").is("external_id", null).is("external_customer_id", null)
+      .lt("created_at", cutoff).select("id").maybeSingle();
+    if (released.error) throw released.error;
+    if (!released.data) throw new Error("A tentativa anterior mudou de estado. Consulte Minha assinatura antes de tentar novamente.");
+    pending = undefined;
+  }
   if (pending) {
     if (pending.plan !== input.plan || pending.billing_type !== input.method) throw new Error("Você já tem uma assinatura aguardando pagamento. Gerencie-a em Minha assinatura.");
     if (!pending.external_customer_id) throw new Error("Cadastro pendente ainda não conciliado. Procure a equipe antes de tentar novamente.");
@@ -39,21 +55,32 @@ export async function productionCheckout(db: Admin, userId: string, email: strin
     if (reserved.error.code === "23505") throw new Error("Uma assinatura já está sendo preparada. Consulte Minha assinatura.");
     throw reserved.error;
   }
-  const profile = await db.from("profiles").select("username, display_name").eq("id", userId).single();
-  if (profile.error) throw profile.error;
-  const stored = await db.from("billing_customers").select("external_customer_id").eq("user_id", userId).eq("provider", "asaas").maybeSingle();
-  if (stored.error) throw stored.error;
-  const customerId = stored.data?.external_customer_id ?? await provider.createCustomer({ name: profile.data.display_name || profile.data.username, email, cpf: input.cpf, userId });
-  // Pix customers must receive the new payment link every cycle.
-  if (stored.data) {
-    await verifyConnectionCustomer(customerId, userId, input.cpf);
-    await asaasConnectionCall(`customers/${encodeURIComponent(customerId)}`, { method: "PUT", body: { notificationDisabled: false } });
+  let customerId: string;
+  try {
+    const profile = await db.from("profiles").select("username, display_name").eq("id", userId).single();
+    if (profile.error) throw profile.error;
+    const stored = await db.from("billing_customers").select("external_customer_id").eq("user_id", userId).eq("provider", "asaas").maybeSingle();
+    if (stored.error) throw stored.error;
+    customerId = stored.data?.external_customer_id ?? await provider.createCustomer({ name: profile.data.display_name || profile.data.username, email, cpf: input.cpf, userId });
+    // Pix customers must receive the new payment link every cycle.
+    if (stored.data) {
+      await verifyConnectionCustomer(customerId, userId, input.cpf);
+      await asaasConnectionCall(`customers/${encodeURIComponent(customerId)}`, { method: "PUT", body: { notificationDisabled: false } });
+    }
+    const customer = await db.from("billing_customers").upsert({ user_id: userId, provider: "asaas", external_customer_id: customerId });
+    if (customer.error) throw customer.error;
+    // Persist the verified customer before making the non-idempotent provider request.
+    const bound = await db.from("subscriptions").update({ external_customer_id: customerId }).eq("id", reserved.data.id).eq("status", "pending").select("id").single();
+    if (bound.error) throw bound.error;
+  } catch (error) {
+    // This block ends before createSubscription. Release only this attempt if it
+    // is still pending and unbound; never clear an uncertain remote subscription.
+    const released = await db.from("subscriptions").update({ status: "expired" })
+      .eq("id", reserved.data.id).eq("user_id", userId).eq("provider", "asaas")
+      .eq("status", "pending").is("external_id", null).is("external_customer_id", null);
+    if (released.error) console.error("Could not release unbound checkout reservation");
+    throw error;
   }
-  const customer = await db.from("billing_customers").upsert({ user_id: userId, provider: "asaas", external_customer_id: customerId });
-  if (customer.error) throw customer.error;
-  // Persist the verified customer before making the non-idempotent provider request.
-  const bound = await db.from("subscriptions").update({ external_customer_id: customerId }).eq("id", reserved.data.id).eq("status", "pending").select("id").single();
-  if (bound.error) throw bound.error;
   const subscription = await provider.createSubscription({ customerId, amountCents: plan.data.price_cents!, method: input.method, description: `Eternal — ${plan.data.name} (mensal)`, userId, referenceId: reserved.data.id });
   const saved = await db.from("subscriptions").update({ external_id: subscription.externalId, external_customer_id: customerId }).eq("id", reserved.data.id);
   if (saved.error) throw saved.error;

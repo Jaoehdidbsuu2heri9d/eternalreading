@@ -103,10 +103,20 @@ export const cancelSubscription = createServerFn({ method: "POST" })
       .eq("user_id", context.userId).eq("provider", provider.name).in("status", ["active", "past_due", "pending"]);
     if (!subs?.length) throw new Error("Nenhuma assinatura para cancelar.");
     for (const s of subs) {
-      if (s.provider === "asaas" && !s.external_id && s.external_customer_id) {
-        // A timeout may have created a remote subscription. Do not release its
-        // reservation or report cancellation until it is reconciled.
-        throw new Error("A tentativa anterior precisa ser conciliada pela equipe antes do cancelamento.");
+      if (s.provider === "asaas" && !s.external_id) {
+        // Do not cancel a reservation once a customer is bound: a remote POST
+        // may already be in flight. The compare-and-set also protects a racing
+        // checkout (it must bind its customer while status is pending).
+        if (s.external_customer_id || s.status !== "pending") {
+          throw new Error("A tentativa anterior precisa ser conciliada pela equipe antes do cancelamento.");
+        }
+        const released = await db.from("subscriptions").update({
+          status: "expired", cancel_at_period_end: true, canceled_at: new Date().toISOString(),
+        }).eq("id", s.id).eq("user_id", context.userId).eq("provider", "asaas")
+          .eq("status", "pending").is("external_id", null).is("external_customer_id", null).select("id").maybeSingle();
+        if (released.error) throw released.error;
+        if (!released.data) throw new Error("A assinatura está sendo preparada. Consulte novamente antes de cancelar.");
+        continue;
       }
       if (s.external_id) await provider.cancelSubscription(s.external_id);
       const paid = s.current_period_end && s.current_period_end > new Date().toISOString();
