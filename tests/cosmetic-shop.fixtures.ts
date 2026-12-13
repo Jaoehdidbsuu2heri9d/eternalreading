@@ -37,9 +37,6 @@ export async function installCosmeticShopFixture(page: Page, options: {
     equipment: [] as { function: string; itemId: string }[], catalogReads: 0, catalogError: !!options.catalogError,
   };
   await page.addInitScript(() => window.localStorage.setItem("eternal-performance", "full"));
-  // The thin Vite harness does not run TanStack's server-function transform.
-  // The unchanged crates tab is outside this test; importing it must stay inert.
-  await page.route("**/src/lib/loot.functions.ts*", route => route.fulfill({ contentType: "text/javascript", body: "export const getLootCenter = async () => ({ unavailable: true }); export const buyLootCrate = async () => { throw Error('Not exercised by this harness'); }; export const openLootCrate = buyLootCrate;" }));
   await page.route("**/rest/v1/**", async route => {
     const url = new URL(route.request().url());
     const table = url.pathname.split("/").at(-1)!;

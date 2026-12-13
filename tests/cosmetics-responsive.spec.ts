@@ -83,7 +83,6 @@ test("server permission or price failures do not fall back or silently repeat a 
     expect(state.purchases[0]?.function).toBe("buy_cosmetic_quoted");
     expect(state.balance).toBe(5000);
     await page.unroute("**/rest/v1/**");
-    await page.unroute("**/src/lib/loot.functions.ts*");
   }
 });
 
