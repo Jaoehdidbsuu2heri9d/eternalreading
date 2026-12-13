@@ -86,13 +86,35 @@ const remoteSubscriptionSchema = z.object({
   deleted: z.boolean().optional(),
 });
 
+/**
+ * Asaas can represent conventional monthly Pix as a boleto invoice with a
+ * Pix QR code. Preserve the user's requested method locally; this documented
+ * compatibility is not permission to accept unrelated payment methods.
+ */
+export function matchesSubscriptionBillingType(requested: string | null, actual: string | null | undefined) {
+  if (requested === "PIX") return actual === "PIX" || actual === "BOLETO";
+  if (requested === "CREDIT_CARD") return actual === "CREDIT_CARD";
+  return false;
+}
+
+export function assertRemoteSubscription(remote: z.infer<typeof remoteSubscriptionSchema>, externalId: string, referenceId: string, customerId: string, amountCents: number, method: string | null) {
+  const mismatches: string[] = [];
+  if (remote.id !== externalId) mismatches.push("identificador");
+  if (remote.deleted) mismatches.push("excluída");
+  if (remote.externalReference !== referenceId) mismatches.push("referência");
+  if (remote.customer !== customerId) mismatches.push("cliente");
+  if (!Number.isInteger(amountCents) || amountCents <= 0 || Math.round(remote.value * 100) !== amountCents) mismatches.push("valor");
+  if (!matchesSubscriptionBillingType(method, remote.billingType)) mismatches.push("forma de pagamento");
+  if (remote.cycle !== "MONTHLY") mismatches.push("periodicidade");
+  if (mismatches.length) {
+    // Only field labels, never actual provider IDs, CPF, email or values.
+    throw new Error("A assinatura no Asaas não corresponde ao cadastro da Eternal: " + mismatches.join(", ") + ".");
+  }
+}
+
 export async function verifyRemoteSubscription(externalId: string, referenceId: string, customerId: string, amountCents: number, method: string | null) {
   const remote = remoteSubscriptionSchema.parse(await asaasConnectionCall(`subscriptions/${encodeURIComponent(externalId)}`));
-  if (remote.id !== externalId || remote.deleted || remote.externalReference !== referenceId ||
-      remote.customer !== customerId || Math.round(remote.value * 100) !== amountCents ||
-      remote.billingType !== method || remote.cycle !== "MONTHLY") {
-    throw new Error("A assinatura no Asaas não corresponde ao cadastro da Eternal.");
-  }
+  assertRemoteSubscription(remote, externalId, referenceId, customerId, amountCents, method);
 }
 
 export function asaasConnectionProvider(): PaymentProvider {
@@ -145,7 +167,7 @@ type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseA
 /** Verify the immutable local association and the amount before calling the privileged RPC. */
 export function assertVerifiedPayment(payment: z.infer<typeof paymentSchema>, expected: { subscriptionId: string; customerId: string; priceCents: number; billingType: string | null }) {
   if (payment.subscription !== expected.subscriptionId || payment.customer !== expected.customerId ||
-      payment.billingType !== expected.billingType) throw new Error("A cobrança não corresponde à assinatura.");
+      !matchesSubscriptionBillingType(expected.billingType, payment.billingType)) throw new Error("A cobrança não corresponde à assinatura.");
   if (payment.invoiceUrl) safeAsaasInvoice(payment.invoiceUrl);
   if (payment.status === "RECEIVED" || payment.status === "CONFIRMED") {
     // The original value excludes overdue interest; a discounted/underpaid charge cannot activate a plan.

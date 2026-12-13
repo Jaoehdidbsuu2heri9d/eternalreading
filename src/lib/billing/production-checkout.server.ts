@@ -1,7 +1,7 @@
 import type { BillingMethod, PlanId } from "./provider.server";
+import { asaasConnectionCall, asaasConnectionProvider, assertLiveBillingReady, verifyConnectionCustomer, verifyRemoteSubscription } from "./asaas-connection.server";
 
 const UNBOUND_RESERVATION_GRACE_MS = 5 * 60_000;
-import { asaasConnectionCall, asaasConnectionProvider, assertLiveBillingReady, verifyConnectionCustomer, verifyRemoteSubscription } from "./asaas-connection.server";
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
@@ -41,8 +41,13 @@ export async function productionCheckout(db: Admin, userId: string, email: strin
       externalId = remote.data[0]?.id ?? null;
       if (!externalId) throw new Error("A tentativa anterior ainda precisa ser verificada. Nenhuma nova cobrança foi criada; procure a equipe.");
       await verifyRemoteSubscription(externalId, pending.id, pending.external_customer_id, plan.data.price_cents!, input.method);
-      const update = await db.from("subscriptions").update({ external_id: externalId }).eq("id", pending.id).is("external_id", null);
+      const update = await db.from("subscriptions").update({ external_id: externalId }).eq("id", pending.id).eq("user_id", userId).eq("provider", "asaas").eq("external_customer_id", pending.external_customer_id).is("external_id", null);
       if (update.error) throw update.error;
+      const linked = await db.from("subscriptions").select("external_id, external_customer_id").eq("id", pending.id).eq("user_id", userId).eq("provider", "asaas").single();
+      if (linked.error) throw linked.error;
+      if (linked.data.external_id !== externalId || linked.data.external_customer_id !== pending.external_customer_id) {
+        throw new Error("Assinatura alterada durante a conciliação. Consulte Minha assinatura.");
+      }
     }
     await verifyRemoteSubscription(externalId, pending.id, pending.external_customer_id, plan.data.price_cents!, input.method);
     const url = await provider.firstInvoiceUrl(externalId);

@@ -14,3 +14,7 @@ The existing Lovable Asaas app + chat connection is the chosen production path. 
 Current catalog: Eternal R$5/month, Eternal Sunshine R$10/month. Standard Pix generates a monthly invoice that the payer must pay; card recurrence depends on the first successful card payment and Asaas settings. Real fees and settlement depend on the account. Disabling the live checkout flag stops new checkouts, not existing recurring charges. Keep webhooks active to reconcile already-paid subscriptions and use the provider to cancel real renewals where authorized.
 
 Official documentation: https://docs.lovable.dev/integrations/asaas and https://docs.asaas.com/docs/receba-eventos-do-asaas-no-seu-endpoint-de-webhook
+
+## Conventional Pix subscription compatibility
+
+The Asaas subscription API accepts PIX. Asaas can also represent a recurring Pix-payable invoice as BOLETO (see https://docs.asaas.com/docs/formas-de-cobran%C3%A7a). Eternal keeps the requested PIX method locally, accepts only PIX/BOLETO for this conventional manual-payment flow, and records the actual provider billing type in payment history. CREDIT_CARD remains strictly CREDIT_CARD. UNDEFINED, missing or unrelated methods are rejected. All customer, reference, price, interval, invoice-domain and payment-status verification remains in force. When a pending subscription already exists, reconcile by its exact externalReference rather than creating another one; do not pay if the hosted invoice does not offer the agreed method or value.
