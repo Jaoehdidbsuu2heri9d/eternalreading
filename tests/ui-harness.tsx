@@ -10,6 +10,7 @@ import { MobileNav } from "../src/components/MobileNav";
 import { FactionHub, type FactionTab, type MembershipState } from "../src/components/FactionHub";
 import { FactionHomeCard } from "../src/components/FactionHomeCard";
 import { HomeScreen, type HomeScreenProps } from "../src/components/home/HomeScreen";
+import { PixPaymentView, type PixViewState } from "../src/components/billing/PixPaymentView";
 import type { Manga } from "../src/lib/types";
 import type { LibraryWork } from "../src/lib/library";
 import type { FactionWithStats, FactionMembership } from "../src/lib/faction-api";
@@ -126,6 +127,10 @@ function HomePreview() {
   return <HomeScreen {...props}/>;
 }
 
+function PixPreview() {
+  const [state, setState] = useState<PixViewState>(params.get("pixState") === "error" ? "error" : params.get("pixState") === "expired" ? "expired" : "awaiting");
+  return <div className="mx-auto my-4 w-full max-w-md min-w-0 rounded-xl border border-border bg-card p-4"><h1 className="mb-4 text-xl font-bold">Pagar com Pix</h1><PixPaymentView charge={{paymentId:"pay_fixture",amountCents:500,dueDate:"2026-12-13",expiresAt:"2099-12-31T23:59:59Z",encodedImage:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xl1sAAAAASUVORK5CYII=",payload:"000201TEST_ONLY_NOT_A_PAYABLE_PIX_CODE"}} state={state} busy={false} error={state==="error"?"Falha de teste":null} onRefresh={()=>setState("awaiting")} onCheck={()=>setState("confirmed")} onClose={()=>setState("closed")}/></div>;
+}
 const rootRoute = createRootRoute({ component: () => (
   <PerformanceProvider><div className="eternal-app-shell flex min-h-screen w-full min-w-0 overflow-x-clip"><DesktopSidebar username="tester" /><div className="min-w-0 flex-1"><Navbar profile={null} /><main className="min-h-screen min-w-0 pb-24 xl:pb-0"><Outlet /></main></div><MobileNav username="tester" /></div></PerformanceProvider>
 )});
@@ -148,6 +153,7 @@ const pages = [adminPreviewRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/hall-da-fama", component: () => <HallDaFamaPage previewData={hallPeople} previewLevels={hallLevels} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/apoiar", component: () => <h1>Minhas contribuições</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/inicio", component: HomePreview }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/assinatura", component: PixPreview }),
   createRoute({ getParentRoute: () => rootRoute, path: "/explorar", component: () => <h1>Explorar</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/favoritos", component: () => <h1>Favoritos</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/atualizacoes", component: () => <h1>Atualizações</h1> }),
@@ -163,7 +169,7 @@ const pages = [adminPreviewRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/perfil/$username", component: () => <h1>Perfil</h1> }),
 ];
 const page = new URLSearchParams(window.location.search).get("page");
-window.history.replaceState({}, "", page === "hall" ? "/hall-da-fama" : page === "admin" ? "/admin" : page === "factions" ? "/faccoes" : page === "home" ? "/inicio" : "/conquistas");
+window.history.replaceState({}, "", page === "hall" ? "/hall-da-fama" : page === "admin" ? "/admin" : page === "factions" ? "/faccoes" : page === "home" ? "/inicio" : page === "pix" ? "/assinatura" : "/conquistas");
 const router = createRouter({ routeTree: rootRoute.addChildren(pages), context: {} });
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={fixtureClient}><RouterProvider router={router} /></QueryClientProvider>,

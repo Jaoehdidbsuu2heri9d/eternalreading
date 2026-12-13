@@ -21,6 +21,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import { cancelSubscription, checkSubscriptionPayment } from "@/lib/billing.functions";
+import { PixPaymentDialog } from "@/components/billing/PixPaymentDialog";
 import { METHOD_LABEL, PAYMENT_STATUS_LABEL, SUB_STATUS_LABEL, formatBRL } from "@/lib/billing-ui";
 import { formatDate } from "@/lib/format";
 import { PLAN_LABEL } from "@/lib/types";
@@ -78,6 +79,7 @@ function MySubscriptionPage() {
   const cancel = useServerFn(cancelSubscription);
   const checkPayment = useServerFn(checkSubscriptionPayment);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [pix, setPix] = useState<{ subscriptionId: string; userId: string } | null>(null);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const data = useQuery({
@@ -152,6 +154,7 @@ function MySubscriptionPage() {
   const canCancel = !!current && ["asaas", "asaas_sandbox"].includes(current.provider) &&
     ["active", "past_due", "pending", "paused"].includes(current.status);
   const cancelTarget = subscriptions.find(subscription => subscription.id === confirm);
+  const pixSubscription = subscriptions.find(sub => sub.provider === "asaas" && sub.billing_type === "PIX" && !sub.cancel_at_period_end && ["pending", "past_due", "active"].includes(sub.status));
   const pending = current?.status === "pending";
   const active = current?.status === "active" || current?.status === "trialing";
 
@@ -246,6 +249,7 @@ function MySubscriptionPage() {
                       Comparar planos
                     </Link>
                   )}
+                  {pixSubscription && user && <Button type="button" onClick={() => setPix({ subscriptionId: pixSubscription.id, userId: user.id })}>Pagar com Pix</Button>}
                   {current?.provider === "asaas" && ["pending", "past_due", "paused"].includes(current.status) && (
                     <Button variant="secondary" disabled={checkPaid.isPending} onClick={() => checkPaid.mutate()}>
                       {checkPaid.isPending ? "Consultando…" : "Já paguei — verificar"}
@@ -381,6 +385,7 @@ function MySubscriptionPage() {
           </section>
         </>
       )}
+      {pix && user?.id === pix.userId && <PixPaymentDialog key={pix.subscriptionId} subscriptionId={pix.subscriptionId} userId={pix.userId} onClose={() => setPix(null)}/>}
     </main>
   );
 }

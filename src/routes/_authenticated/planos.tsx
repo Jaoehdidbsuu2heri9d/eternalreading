@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { AlertCircle, Check, RefreshCw, X } from "lucide-react";
+import { AlertCircle, ArrowUpRight, Check, RefreshCw, X } from "lucide-react";
+import { PixPaymentDialog } from "@/components/billing/PixPaymentDialog";
 
 import { Button } from "@/components/common/EButton";
 import { Field, Input } from "@/components/common/EInput";
@@ -32,6 +33,7 @@ function PlansPage() {
   const { user } = useSession();
   const { data: profile } = useProfile(user);
   const [chosen, setChosen] = useState<{ id: Paid; name: string; price: string } | null>(null);
+  const [pix, setPix] = useState<{ subscriptionId: string; userId: string } | null>(null);
   const plans = useQuery({
     queryKey: ["plans"],
     queryFn: async () => {
@@ -109,40 +111,53 @@ function PlansPage() {
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Acompanhe o status e solicite o cancelamento da renovação na área Minha assinatura.</p>
         </div>
       </section>
-      {chosen && <CheckoutDialog plan={chosen} onClose={() => setChosen(null)} />}
+      {chosen && user && <CheckoutDialog key={user.id} plan={chosen} onClose={() => setChosen(null)} onPix={subscriptionId => { setChosen(null); setPix({ subscriptionId, userId: user.id }); }} />}
+      {pix && user?.id === pix.userId && <PixPaymentDialog key={pix.subscriptionId} subscriptionId={pix.subscriptionId} userId={pix.userId} onClose={() => setPix(null)}/> }
     </div>
   );
 }
 
-function CheckoutDialog({ plan, onClose }: { plan: { id: Paid; name: string; price: string }; onClose: () => void }) {
+function CheckoutDialog({ plan, onClose, onPix }: { plan: { id: Paid; name: string; price: string }; onClose: () => void; onPix: (id: string) => void }) {
   const checkout = useServerFn(startCheckout);
   const [cpf, setCpf] = useState("");
   const [method, setMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [hostedUrl, setHostedUrl] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy || hostedUrl) return;
     setBusy(true); setErr(null);
     try {
-      const { url } = await checkout({ data: { plan: plan.id, method, cpf } });
-      window.location.href = url;
+      const { url, subscriptionId } = await checkout({ data: { plan: plan.id, method, cpf } });
+      if (method === "PIX" && subscriptionId) {
+        onPix(subscriptionId);
+        return;
+      }
+      if (!url) throw new Error("A cobrança ainda não está disponível.");
+      const hosted = new URL(url);
+      if (hosted.protocol !== "https:" || !["asaas.com", "www.asaas.com", "sandbox.asaas.com", "www.sandbox.asaas.com"].includes(hosted.hostname) || hosted.username || hosted.password || hosted.port) throw new Error("Endereço de pagamento inválido.");
+      setHostedUrl(hosted.href);
+      setCpf("");
     } catch (e) {
       const m = (e as Error).message;
       setErr(m.includes("CPF") ? "CPF inválido." : m || "Não foi possível iniciar o pagamento.");
+    } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Assinar ${plan.name}`} className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4" onClick={onClose}>
-      <form onSubmit={submit} className="surface-panel w-full max-w-md space-y-4 rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-label={`Assinar ${plan.name}`} className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4" onClick={() => { if (!busy) onClose(); }}>
+      <form onSubmit={submit} className="surface-panel max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <p className="text-lg font-semibold">Assinar {plan.name}</p>
-          <button type="button" onClick={onClose} aria-label="Fechar"><X className="h-5 w-5" /></button>
+          <button type="button" disabled={busy} onClick={onClose} aria-label="Fechar"><X className="h-5 w-5" /></button>
         </div>
         <p className="text-sm text-muted-foreground">{plan.price} • renovação mensal, cancele quando quiser.</p>
-        <fieldset className="space-y-2">
+        {hostedUrl ? <div className="space-y-3"><p className="text-sm text-muted-foreground">Abra o pagamento seguro do Asaas em uma nova aba. Sua assinatura só será ativada após a confirmação.</p><a href={hostedUrl} target="_blank" rel="noopener noreferrer" className="gradient-eternal flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary-foreground">Abrir pagamento no Asaas <ArrowUpRight className="h-4 w-4" aria-hidden/></a><Link to="/assinatura" className="block py-2 text-center text-sm font-medium">Minha assinatura</Link></div> : <>
+        <fieldset disabled={busy} className="space-y-2">
           <legend className="text-sm font-medium">Forma de pagamento</legend>
           <div className="grid grid-cols-2 gap-2">
             {(["PIX", "CREDIT_CARD"] as const).map((m) => (
@@ -153,15 +168,16 @@ function CheckoutDialog({ plan, onClose }: { plan: { id: Paid; name: string; pri
             ))}
           </div>
         </fieldset>
-        <p className="text-xs text-muted-foreground">{method === "PIX" ? "No Pix, você recebe uma cobrança mensal para pagar manualmente. O Asaas pode apresentá-la como boleto com QR Code Pix. Escolha Pix na fatura; não é débito automático." : "No cartão, após o primeiro pagamento, o Asaas cobra mensalmente até você cancelar."}</p>
+        <p className="text-xs text-muted-foreground">{method === "PIX" ? "No Pix, pague a cobrança mensal com QR Code ou Copia e Cola aqui na Eternal. Não é débito automático." : "No cartão, após o primeiro pagamento, o Asaas cobra mensalmente até você cancelar."}</p>
         <Field label="CPF do titular" htmlFor="cpf" hint="Exigido pelo provedor de pagamento. O Eternal não guarda seu CPF.">
-          <Input id="cpf" inputMode="numeric" autoComplete="off" required value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" />
+          <Input id="cpf" disabled={busy} inputMode="numeric" autoComplete="off" required value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" />
         </Field>
         {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
         <p className="text-xs text-muted-foreground">
-          Você será encaminhado ao ambiente seguro do provedor de pagamento configurado. Os benefícios são liberados somente após a confirmação recebida pelo servidor; os dados do cartão não passam pelo Eternal.
+          {method === "PIX" ? "Seu CPF é enviado ao Asaas para identificar o pagador. O código Pix será consultado pelo servidor, sem mostrar dados cadastrais nesta tela." : "O cartão é processado na página segura do provedor de pagamento configurado. Os dados do cartão não passam pela Eternal."} Os benefícios são liberados somente após a confirmação recebida pelo servidor.
         </p>
-        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Abrindo pagamento…" : "Ir para o pagamento"}</Button>
+        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Preparando cobrança…" : method === "PIX" ? "Gerar Pix" : "Ir para o pagamento"}</Button>
+        </>}
       </form>
     </div>
   );

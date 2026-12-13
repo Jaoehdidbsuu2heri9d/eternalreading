@@ -27,3 +27,18 @@ test("a tela de planos não inicia checkout com dados de catálogo carregados pa
   expect(plans).toContain("Os planos não carregaram");
   expect(plans).toContain("provedor de pagamento configurado");
 });
+
+test("Pix is displayed inside Eternal; hosted card checkout opens separately", () => {
+  const server = readFileSync("src/lib/billing.functions.ts","utf8");
+  const panel = readFileSync("src/components/billing/PixPaymentDialog.tsx","utf8");
+  const view = readFileSync("src/components/billing/PixPaymentView.tsx","utf8");
+  expect(plans).toContain("onPix(subscriptionId)");
+  expect(plans).not.toContain("window.location.href = url");
+  expect(plans).toContain('target="_blank" rel="noopener noreferrer"');
+  expect(signature).toContain("<PixPaymentDialog");
+  expect(server).toContain("return getExistingSubscriptionPix(supabaseAdmin, context.userId, data.subscriptionId)");
+  expect(panel).toContain('eq("subscription_id", subscriptionId)');
+  expect(panel).toContain("refetchIntervalInBackground: false");
+  expect(view).toContain("navigator.clipboard.writeText(charge.payload)");
+  expect(view).toContain("field.current?.select()");
+});

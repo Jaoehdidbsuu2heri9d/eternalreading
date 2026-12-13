@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { asaasConnectionCall, resolveConnectionCancellation, assertRemoteSubscription, matchesSubscriptionBillingType, assertCustomerOwner, assertVerifiedPayment, safeAsaasInvoice, validConnectionWebhookToken, paymentSchema } from "../src/lib/billing/asaas-connection.server";
 
 import { productionCheckout } from "../src/lib/billing/production-checkout.server";
+import { assertOpenPixPayment, parsePixQr, getExistingSubscriptionPix, checkExistingSubscriptionPix } from "../src/lib/billing/pix-checkout.server";
 
 const expected = { subscriptionId: "sub_test", customerId: "cus_owner", priceCents: 500, billingType: "PIX" };
 const paid = paymentSchema.parse({ id: "pay_test", subscription: "sub_test", customer: "cus_owner", status: "RECEIVED", value: 5, originalValue: null, dueDate: "2026-12-13", billingType: "PIX", invoiceUrl: "https://www.asaas.com/i/test" });
@@ -176,10 +177,11 @@ test("pending Pix checkout reconciles an existing boleto subscription without an
       throw new Error("unexpected request " + url.pathname);
     }) as typeof fetch;
     const result = await productionCheckout(db, "reader-fixture", "reader@example.test", { plan: "eternal", method: "PIX", cpf: "12345678909" });
-    expect(result.url).toBe("https://www.asaas.com/i/existing-fixture");
+    expect(result.url).toBeNull();
+    expect(result.subscriptionId).toBe(pending.id);
     expect(pending.external_id).toBe("sub_existing");
     expect(writes).toBe(1);
-    expect(requestCount).toBe(5);
+    expect(requestCount).toBe(4);
   } finally {
     globalThis.fetch = savedFetch;
     keys.forEach((name, index) => {
@@ -261,4 +263,78 @@ test("cancellation requires explicit selection and provider confirmation before 
   expect(cancel).toContain('current_period_end.is.null,current_period_end.lte.');
   expect(ui).toContain('cancel({ data: { subscriptionId } })');
   expect(ui).toContain('doCancel.mutate(cancelTarget.id)');
+});
+
+const pixImageFixture = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xl1sAAAAASUVORK5CYII=";
+const qrFixture = { encodedImage: pixImageFixture, payload: "000201TEST_ONLY_NOT_A_PAYABLE_PIX_CODE", expirationDate: "2099-12-31 23:59:59" };
+test("Pix response validates image, expiry and payload and uses the actual payable amount", () => {
+  expect(parsePixQr(qrFixture, 0).expiresAt).toBe("2100-01-01T02:59:59.000Z");
+  for (const patch of [{encodedImage: "not-base64"}, {encodedImage: "YQ==".repeat(8)}, {payload:"invalid"}, {expirationDate:"invalid"}, {expirationDate:"2000-01-01 12:00:00"}]) {
+    expect(() => parsePixQr({...qrFixture,...patch}, Date.parse("2026-12-13T00:00:00Z"))).toThrow();
+  }
+  const identity = {...expected, billingType: "PIX" as const};
+  const pending = {...paid, billingType:"BOLETO", status:"PENDING"};
+  expect(assertOpenPixPayment(pending, paid.id, identity)).toBe(500);
+  expect(assertOpenPixPayment({...pending, status:"OVERDUE", value:5.25, originalValue:5}, paid.id, identity)).toBe(525);
+  for (const patch of [{status:"RECEIVED"},{status:"DELETED"},{deleted:true},{value:1},{value:1,originalValue:5},{customer:"other"},{subscription:"other"},{billingType:"CREDIT_CARD"}]) {
+    expect(() => assertOpenPixPayment({...pending,...patch}, paid.id, identity)).toThrow();
+  }
+});
+test("read-only Pix uses the owner's oldest outstanding payment and never creates another charge", async () => {
+  const savedFetch = globalThis.fetch;
+  const names = ["ASAAS_CONNECTION_ENV","ASAAS_CONNECTION_KEY","LOVABLE_API_KEY"] as const;
+  const old = names.map(name => process.env[name]);
+  const sub = {id:"reservation-fixture",plan:"eternal",status:"pending",external_id:"sub_existing",external_customer_id:"cus_owner",cancel_at_period_end:false};
+  const calls: string[] = [];
+  let denied = false, canceled = false, mismatched = false, open = true;
+  const db = {
+    from(table:string) {
+      const filters: Record<string,unknown> = {};
+      const chain = {
+        select() { return chain; },
+        eq(key:string,value:unknown) { filters[key]=value; return chain; },
+        maybeSingle() {
+          expect(table).toBe("subscriptions");
+          expect(filters).toEqual({id:sub.id,user_id:"reader-fixture",provider:"asaas",billing_type:"PIX"});
+          return Promise.resolve({ data: denied ? null : {...sub,cancel_at_period_end:canceled}, error:null });
+        },
+        single() { expect(table).toBe("subscription_plans"); return Promise.resolve({data:{price_cents:500},error:null}); },
+        update() { throw new Error("must not mutate an already-linked subscription"); },
+        insert() { throw new Error("must not insert"); },
+      };
+      return chain;
+    },
+  } as unknown as Parameters<typeof getExistingSubscriptionPix>[0];
+  try {
+    process.env.ASAAS_CONNECTION_ENV="production";process.env.ASAAS_CONNECTION_KEY="test-only";process.env.LOVABLE_API_KEY="test-only";
+    globalThis.fetch=(async (input:string|URL|Request,init?:RequestInit)=>{
+      expect(init?.method).toBe("GET");
+      const url=new URL(String(input));calls.push(url.pathname);
+      if(url.pathname==="/asaas/subscriptions/sub_existing")return Response.json(recurringPixInvoice);
+      if(url.pathname==="/asaas/subscriptions/sub_existing/payments")return Response.json({data:open?[{id:"pay_future",status:"PENDING",dueDate:"2027-01-13"},{id:"pay_oldest",status:"PENDING",dueDate:"2026-12-13"},{id:"pay_paid",status:"RECEIVED",dueDate:"2026-11-13"}]:[]});
+      if(url.pathname==="/asaas/payments/pay_oldest")return Response.json({...paid,id:"pay_oldest",subscription:"sub_existing",customer:mismatched?"other":"cus_owner",status:"PENDING",billingType:"BOLETO"});
+      if(url.pathname==="/asaas/payments/pay_oldest/pixQrCode")return Response.json(qrFixture);
+      throw new Error("unexpected request");
+    }) as typeof fetch;
+    const result=await getExistingSubscriptionPix(db,"reader-fixture",sub.id);
+    expect(result).toEqual({kind:"ready",charge:{paymentId:"pay_oldest",amountCents:500,dueDate:"2026-12-13",encodedImage:qrFixture.encodedImage,payload:qrFixture.payload,expiresAt:"2100-01-01T02:59:59.000Z"}});
+    expect(calls).toEqual(["/asaas/subscriptions/sub_existing","/asaas/subscriptions/sub_existing/payments","/asaas/payments/pay_oldest","/asaas/payments/pay_oldest/pixQrCode"]);
+    calls.length=0;denied=true;
+    await expect(getExistingSubscriptionPix(db,"reader-fixture",sub.id)).rejects.toThrow();
+    expect(calls).toHaveLength(0);
+    denied=false;canceled=true;
+    await expect(getExistingSubscriptionPix(db,"reader-fixture",sub.id)).rejects.toThrow();
+    expect(calls).toHaveLength(0);
+    canceled=false;mismatched=true;
+    await expect(getExistingSubscriptionPix(db,"reader-fixture",sub.id)).rejects.toThrow();
+    expect(calls).not.toContain("/asaas/payments/pay_oldest/pixQrCode");
+    calls.length=0;mismatched=false;
+    await expect(checkExistingSubscriptionPix(db,"reader-fixture",sub.id,"pay_other")).rejects.toThrow();
+    expect(calls).toEqual(["/asaas/subscriptions/sub_existing/payments"]);
+    open=false;
+    expect(await getExistingSubscriptionPix(db,"reader-fixture",sub.id)).toEqual({kind:"empty"});
+  } finally {
+    globalThis.fetch=savedFetch;
+    names.forEach((name,index)=>{const value=old[index];if(value===undefined)delete process.env[name];else process.env[name]=value;});
+  }
 });
