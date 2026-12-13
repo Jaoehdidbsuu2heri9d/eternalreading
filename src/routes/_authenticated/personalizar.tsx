@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Lock, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Lock, Pause, Play } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
@@ -9,8 +9,9 @@ import { Input, Select } from "@/components/common/EInput";
 import { Link } from "@tanstack/react-router";
 import { GifBannerManager } from "@/components/GifBannerManager";
 import { PageHeader } from "@/components/PageHeader";
-import { UserAvatar } from "@/components/UserAvatar";
 import { CosmeticPreview } from "@/components/cosmetics/CosmeticPreview";
+import { CosmeticStudioHeader, CosmeticStudioPreview } from "@/components/cosmetics/CosmeticStudioPreview";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import {
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/personalizar")({
   head: () => ({
     meta: [
       { title: "Personalizar — Eternal" },
-      { name: "description", content: "Bordas, molduras, fundos e banners animados para o seu perfil Eternal." },
+      { name: "description", content: "Bordas, molduras, efeitos, fundos e banners animados para o seu perfil Eternal." },
       { property: "og:title", content: "Personalizar — Eternal" },
       { property: "og:description", content: "Deixe seu perfil com a sua cara." },
       { property: "og:type", content: "website" },
@@ -44,7 +45,13 @@ function CustomizePage() {
   const [rarity, setRarity] = useState("all");
   const [q, setQ] = useState("");
   const [preview, setPreview] = useState<CosmeticRow | null>(null);
+  const [paused, setPaused] = useState(false);
+  const previewTrigger = useRef<HTMLButtonElement | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const openPreview = (item: CosmeticRow, trigger: HTMLButtonElement) => {
+    previewTrigger.current = trigger;
+    setPreview(item); setPaused(false); setErr(null);
+  };
 
   const items = useQuery({
     queryKey: ["cosmetics", user?.id],
@@ -54,6 +61,8 @@ function CustomizePage() {
         supabase.from("cosmetics").select("*").eq("active", true).order("sort").order("required_level"),
         supabase.from("user_cosmetics").select("cosmetic_id, equipped").eq("user_id", user!.id),
       ]);
+      if (all.error) throw all.error;
+      if (mine.error) throw mine.error;
       const rows = (mine.data ?? []);
       return {
         all: (all.data ?? []) as unknown as CosmeticRow[],
@@ -75,14 +84,14 @@ function CustomizePage() {
       qc.invalidateQueries({ queryKey: ["cosmetics"] });
       qc.invalidateQueries({ queryKey: ["equipped"] });
     },
-    onError: () => setErr("Este item ainda está bloqueado para você."),
+    onError: () => setErr("Não foi possível alterar o item equipado. Confira os requisitos e tente novamente."),
   });
 
   const status = (c: CosmeticRow) => {
     const d = items.data;
     const owned = !!d?.owned.has(c.id);
     const lockedLevel = (profile?.level ?? 1) < c.required_level;
-    const lockedPlan = PLAN_RANK[(profile?.plan ?? "free") as PlanTier] < PLAN_RANK[c.required_plan];
+    const lockedPlan = !(owned && c.keep_after_plan) && PLAN_RANK[(profile?.plan ?? "free") as PlanTier] < PLAN_RANK[c.required_plan];
     const lockedOwn = !owned && (needsOwnership(c.availability) || !!c.in_shop);
     const now = Date.now();
     const lockedDate = !owned && ((c.starts_at && now < +new Date(c.starts_at)) || (c.ends_at && now > +new Date(c.ends_at)));
@@ -105,14 +114,14 @@ function CustomizePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      <PageHeader title="Personalizar" subtitle="Bordas, molduras, fundos e banners para o seu perfil." />
+      <PageHeader title="Personalizar" subtitle="Experimente suas molduras, auras e efeitos no perfil antes de equipar." />
       {err && <p role="alert" className="mb-4 text-sm text-destructive">{err}</p>}
       {profile && <GifBannerManager profile={profile} />}
 
       <div role="tablist" className="mb-4 flex gap-2">
         {([["catalog", "Catálogo"], ["inventory", "Meus Cosméticos"]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${tab === k ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>
+            className={`min-h-11 rounded-full px-4 py-2 text-sm font-medium transition ${tab === k ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>
             {l}
           </button>
         ))}
@@ -147,7 +156,7 @@ function CustomizePage() {
         </label>
       </div>
 
-      {list.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum item encontrado.</p> : (
+      {items.isPending ? <p role="status" className="text-sm text-muted-foreground">Carregando seus cosméticos…</p> : items.isError ? <div role="alert" className="space-y-3 rounded-xl border border-destructive/30 p-4"><p className="text-sm">Não foi possível carregar o inventário.</p><Button variant="secondary" onClick={() => void items.refetch()}>Tentar novamente</Button></div> : list.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum item encontrado.</p> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((c) => {
             const s = status(c);
@@ -156,8 +165,8 @@ function CustomizePage() {
             return (
               <div key={c.id} className={`surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                 style={{ borderTop: `2px solid ${color}`, boxShadow: high ? `0 0 24px -12px ${color}` : undefined }}>
-                <button className="block w-full" onClick={() => setPreview(c)} aria-label={`Prévia de ${c.name}`}>
-                  <CosmeticPreview kind={c.kind} preview={c.preview} animation={c.animation} mediaUrl={c.media_url} mediaPath={c.media_path} mediaType={c.media_type} effect={c.effect} />
+                <button className="block w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" onClick={(event) => openPreview(c, event.currentTarget)} aria-label={`Prévia de ${c.name}`}>
+                  <CosmeticPreview kind={c.kind} name={c.name} preview={c.preview} animation={c.animation} mediaUrl={c.media_url} mediaPath={c.media_path} mediaType={c.media_type} effect={c.effect} slug={c.slug} frameCategory={c.frame_category} rarity={c.rarity} />
                 </button>
                 <div className="space-y-2 p-4">
                   <div className="flex items-center justify-between gap-2">
@@ -173,10 +182,10 @@ function CustomizePage() {
                     <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{s.reason}{c.in_shop && <Link to="/loja" className="ml-1 text-primary hover:underline">Ir à Loja</Link>}</p>
                   ) : (
                     <div className="flex gap-2">
-                      <Button size="sm" variant={s.on ? "secondary" : "primary"} onClick={() => toggle.mutate({ id: c.id, on: s.on })}>
+                      <Button size="sm" className="min-h-11" disabled={toggle.isPending} variant={s.on ? "secondary" : "primary"} onClick={() => toggle.mutate({ id: c.id, on: s.on })}>
                         {s.on ? "Desequipar" : "Equipar"}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setPreview(c)}>Prévia</Button>
+                      <Button size="sm" className="min-h-11" variant="ghost" onClick={(event) => openPreview(c, event.currentTarget)}>Prévia</Button>
                     </div>
                   )}
                 </div>
@@ -186,32 +195,21 @@ function CustomizePage() {
         </div>
       )}
 
-      {preview && profile && (
-        <div role="dialog" aria-modal="true" aria-label={`Prévia de ${preview.name}`} className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4" onClick={() => setPreview(null)}>
-          <div className="surface-panel w-full max-w-md overflow-hidden rounded-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4">
-              <p className="font-semibold">{preview.name}</p>
-              <button onClick={() => setPreview(null)} aria-label="Fechar"><X className="h-5 w-5" /></button>
-            </div>
-            <CosmeticPreview kind={preview.kind} preview={preview.preview} animation={preview.animation} mediaUrl={preview.media_url} mediaPath={preview.media_path} mediaType={preview.media_type} effect={preview.effect} className="h-32" />
-            <div className="flex items-center gap-4 p-6">
-              <UserAvatar username={profile.username} avatarPath={profile.avatar_path} avatarUrl={profile.avatar_url} size={56} showFrame={false} previewAura={preview.kind === "border" && hasEffect(preview.effect) ? { effect: preview.effect, color: preview.preview } : null} />
-              <div className="text-sm">
-                <p className="font-medium">{profile.display_name ?? profile.username}</p>
-                <p className="text-muted-foreground">{RARITY_LABEL[preview.rarity]} • {AVAILABILITY_LABEL[preview.availability]}</p>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 p-4 pt-0">
-              <Button variant="ghost" onClick={() => setPreview(null)}>Fechar</Button>
-              {!status(preview).locked && (
-                <Button onClick={() => toggle.mutate({ id: preview.id, on: status(preview).on })}>
-                  {status(preview).on ? "Desequipar" : "Equipar"}
-                </Button>
-              )}
-            </div>
+      <Dialog open={!!preview} onOpenChange={(open) => { if (!open && !toggle.isPending) setPreview(null); }}>
+        {preview && <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); previewTrigger.current?.focus(); }} onEscapeKeyDown={(event) => { if (toggle.isPending) event.preventDefault(); }} onInteractOutside={(event) => { if (toggle.isPending) event.preventDefault(); }} className="cosmetic-studio-dialog max-h-[90dvh] w-[calc(100%_-_1.5rem)] max-w-xl overflow-y-auto rounded-2xl p-0 [&>button:last-child]:hidden">
+          <CosmeticStudioHeader title={preview.name} description={`${RARITY_LABEL[preview.rarity]} • ${AVAILABILITY_LABEL[preview.availability]}. ${preview.description}`} busy={toggle.isPending} />
+          <div className="grid gap-4 p-4 sm:p-6">
+          <CosmeticStudioPreview item={preview} profile={profile ?? null} paused={paused} />
+          <Button type="button" variant="ghost" className="min-h-11 justify-self-start" aria-pressed={!paused} onClick={() => setPaused((value) => !value)}>{paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}{paused ? "Ativar animação" : "Pausar animação"}</Button>
+          {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
+          {status(preview).locked && <p className="text-sm text-muted-foreground">{status(preview).reason}{preview.in_shop && <Link to="/loja" className="ml-2 text-primary underline">Ir à loja</Link>}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" disabled={toggle.isPending} onClick={() => setPreview(null)}>Fechar</Button>
+            {!status(preview).locked && <Button disabled={toggle.isPending} onClick={() => toggle.mutate({ id: preview.id, on: status(preview).on })}>{toggle.isPending ? "Salvando…" : status(preview).on ? "Desequipar" : "Equipar"}</Button>}
           </div>
-        </div>
-      )}
+          </div>
+        </DialogContent>}
+      </Dialog>
     </div>
   );
 }

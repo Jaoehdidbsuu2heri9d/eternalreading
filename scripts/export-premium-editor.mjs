@@ -1,25 +1,15 @@
-import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readMigrationFiles } from 'drizzle-orm/migrator';
+import { migrationFolder, projectRoot, readEditorMigration } from './migration-editor-utils.mjs';
 
-export const projectRoot = fileURLToPath(new URL('../', import.meta.url));
+export { migrationFolder, projectRoot };
 export const editorFile = resolve(projectRoot, 'drizzle/manual/0052_premium_immortals_editor.sql');
-export const migrationFolder = resolve(projectRoot, 'drizzle/migrations');
 
 /** Export the unchanged repository migration with atomic history bookkeeping. */
 export async function buildPremiumEditorSql() {
-  const journal = JSON.parse(await readFile(resolve(migrationFolder, 'meta/_journal.json'), 'utf8'));
-  const index = journal.entries.findIndex(entry => entry.tag === '0052_premium_immortals');
-  if (index !== 52) throw new Error('A posição de 0052 no histórico mudou; revise o exportador.');
-  const migrations = readMigrationFiles({ migrationsFolder: migrationFolder });
-  const target = migrations[index];
-  const original = await readFile(resolve(migrationFolder, '0052_premium_immortals.sql'), 'utf8');
-  if (createHash('sha256').update(original).digest('hex') !== target.hash) throw new Error('Hash divergente do Drizzle.');
-  const expected = journal.entries.slice(0, index).map((entry, position) =>
-    `      ('${entry.tag}', '${migrations[position].hash}', ${entry.when}::bigint)`
-  ).join(',\n');
+  const index = 52;
+  const { original, target, expected, previous } = await readEditorMigration('0052_premium_immortals', index);
   const sql = `-- ETERNAL READING — Salão dos Imortais — instalação pelo editor SQL
 -- Copie e execute este arquivo INTEIRO, uma única vez, no banco do projeto.
 -- Gerado por scripts/export-premium-editor.mjs. Não edite este arquivo à mão.
@@ -74,7 +64,7 @@ SELECT '0052_premium_immortals' AS migracao,
     WHERE hash='${target.hash}' AND created_at=${target.folderMillis}) AS registrada,
   to_regclass('public.premium_settings') IS NOT NULL AS estrutura_disponivel;
 `;
-  return { sql, original, target, previous: migrations.slice(0, index) };
+  return { sql, original, target, previous };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

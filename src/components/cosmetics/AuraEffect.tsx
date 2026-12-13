@@ -1,7 +1,10 @@
-import { useMemo } from "react";
+import { useId, useMemo, type CSSProperties, type ReactNode } from "react";
 
+import { usePerformance } from "@/components/PerformanceProvider";
+import { cosmeticGeometry, cosmeticMotion, cosmeticPalette, finiteArtNumber } from "@/lib/cosmetic-art";
 import { useVisibleAnim, type CosmeticEffect } from "@/lib/cosmetics";
 import { cn } from "@/lib/utils";
+import "./avatar-effects.css";
 
 /** Gerador determinístico (mesmo desenho no servidor e no navegador). */
 function rng(seed: number) {
@@ -26,127 +29,170 @@ function boltPath(cx: number, r: number, jitter: number, seed: number, steps = 2
  * Borda animada que acompanha o formato redondo do avatar.
  * Feita com SVG + CSS (sem imagem parada), leve, pausa fora da tela e respeita "menos movimento".
  */
-export function AuraEffect({ effect, color, avatarSize }: { effect: CosmeticEffect; color: string; avatarSize: number }) {
+export function AuraEffect({ effect, color, avatarSize, animation }: {
+  effect: CosmeticEffect; color: string; avatarSize: number; animation?: string | null;
+}) {
+  const id = "avatar-aura-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const { ref, pausedClass } = useVisibleAnim<HTMLSpanElement>();
-  const intensity = Math.min(1.5, Math.max(0.4, effect.intensity ?? 1));
-  const speed = Math.min(3, Math.max(0.3, effect.speed ?? 1));
-  const size = Math.min(1.6, Math.max(0.6, effect.size ?? 1));
-  // Estilos derivados: reaproveitam os desenhos leves existentes com outra paleta.
+  const { ready, mode, hidden, reducedMotion } = usePerformance();
+  const geometry = cosmeticGeometry(avatarSize);
+  const { outer, compact, rimRadius: r, portraitRadius, pad } = geometry;
+  const intensity = finiteArtNumber(effect.intensity, 1, .4, 1.5);
+  const speed = finiteArtNumber(effect.speed, 1, .3, 3);
+  const scale = finiteArtNumber(effect.size, 1, .6, 1.6);
+  const palette = cosmeticPalette(color);
   const raw = effect.style ?? "aura";
-  const style = raw === "ice" || raw === "galaxy" ? "orbit" : raw === "dark" ? "dark" : raw;
-  const c = color.startsWith("#") ? color : "#a855f7";
+  const style = ["lightning", "electric", "neon", "orbit", "fire", "ice", "galaxy", "magic", "dark"].includes(raw) ? raw : "aura";
+  const motion = cosmeticMotion(animation, "drift");
+  const canAnimate = ready && mode !== "light" && !hidden && !reducedMotion && !compact && motion !== "none";
+  const detailed = !compact && mode === "full";
+  const orbit = r + 3.6 * scale;
+  const paint = `url(#${id}-color)`;
+  const bevel = `url(#${id}-bevel)`;
+  const bolts = useMemo(() => [17, 41].map((seed, i) => boltPath(50, r + (2 + i * 2) * scale, .9 * scale, seed, 48)), [r, scale]);
 
-  const box = 100; // viewBox
-  const cx = 50;
-  const r = 50 / 1.45; // raio do avatar dentro do viewBox (o efeito ocupa 1.45× o avatar)
-  const spread = 8 * size;
-  const outer = avatarSize * 1.45;
-  const dur = (base: number) => ({ ["--aura-dur" as string]: `${base / speed}s` });
-  const glow = `drop-shadow(0 0 ${2 * intensity}px ${c}) drop-shadow(0 0 ${5 * intensity}px ${c})`;
-  const bolts = useMemo(() => [1, 2, 3].map((s) => boltPath(cx, r + spread * 0.45, 2.6 * size, s * 17 + style.length)), [r, spread, size, style]);
-
-  let body: React.ReactNode;
+  let body: ReactNode;
   switch (style) {
     case "lightning":
-    case "electric": {
-      const electric = style === "electric";
       body = (
-        <svg viewBox={`0 0 ${box} ${box}`} className="h-full w-full overflow-visible" style={{ filter: glow }}>
-          {bolts.map((d, i) => (
-            <path key={i} d={d} pathLength={100} fill="none" stroke={i === 2 && electric ? "#ffffff" : c}
-              strokeWidth={(electric ? 1.4 : 1.1) * size} strokeLinejoin="round"
-              strokeDasharray={electric ? "18 14" : "24 76"} className={cn("aura-dash", i === 1 && "aura-flicker")}
-              style={{ ...dur((electric ? 0.9 : 1.5) + i * 0.35), animationDirection: i % 2 ? "reverse" : "normal", opacity: 0.6 + 0.3 * intensity }} />
-          ))}
-        </svg>
+        <g className="avatar-aura__lightning" strokeLinejoin="round">
+          <path d={bolts[0]} stroke={paint} strokeWidth=".8" opacity=".5" />
+          <path d={bolts[1]} stroke={palette.light} strokeWidth="1.15" pathLength="100" strokeDasharray="17 5 3 75" className="avatar-effect__trace" />
+          {!compact && <path d="M20 21l-4 7 4-1-3 8 M80 70l4-7-4 1 3-8" stroke={palette.secondary} strokeWidth="1.25" />}
+        </g>
       );
       break;
-    }
+    case "electric":
+      body = (
+        <g className="avatar-aura__circuit" stroke={paint} strokeWidth=".9" strokeLinejoin="round">
+          <circle cx="50" cy="50" r={orbit} pathLength="100" strokeDasharray="19 6" opacity=".65" transform="rotate(-45 50 50)" />
+          {!compact && [0, 90, 180, 270].map((angle) => <g key={angle} transform={`rotate(${angle} 50 50)`}>
+            <path d={`M44 ${50 - orbit}h-3l-3-3h-5`} />
+            <rect x="31.7" y={46 - orbit} width="2" height="2" rx=".3" fill={palette.dark} stroke={palette.light} strokeWidth=".6" />
+            <circle cx="50" cy={50 - orbit} r="1.2" fill={palette.light} stroke="none" />
+          </g>)}
+          <circle cx="50" cy="50" r={orbit} pathLength="100" strokeDasharray="5 95" stroke={palette.light} strokeWidth="1.7" className="avatar-effect__trace" />
+        </g>
+      );
+      break;
     case "neon":
       body = (
-        <svg viewBox={`0 0 ${box} ${box}`} className="aura-hue h-full w-full overflow-visible" style={{ ...dur(6), filter: glow }}>
-          <circle cx={cx} cy={cx} r={r + spread * 0.3} fill="none" stroke={c} strokeWidth={1.6 * size} />
-          <circle cx={cx} cy={cx} r={r + spread * 0.75} fill="none" stroke={c} strokeWidth={0.6 * size} strokeDasharray="30 10" pathLength={100} className="aura-dash" style={dur(4)} />
-        </svg>
+        <g className="avatar-aura__neon">
+          <circle cx="50" cy="50" r={r + 2.4} stroke={paint} strokeWidth="3.2" opacity=".12" />
+          <circle cx="50" cy="50" r={r + 2.4} stroke={paint} strokeWidth=".9" />
+          <circle cx="50" cy="50" r={r + 2.4} stroke={palette.light} strokeWidth="1.45" pathLength="100" strokeDasharray="15 85" transform="rotate(-110 50 50)" className="avatar-effect__trace" />
+          {!compact && <circle cx="50" cy="50" r={orbit + 1.4} stroke={palette.secondary} strokeWidth=".4" pathLength="100" strokeDasharray="31 19" opacity=".6" transform="rotate(25 50 50)" />}
+        </g>
       );
       break;
     case "orbit":
       body = (
-        <>
-          {[0, 1].map((g) => (
-            <svg key={g} viewBox={`0 0 ${box} ${box}`} className={cn("absolute inset-0 h-full w-full overflow-visible", g ? "aura-rev" : "aura-spin")} style={{ ...dur(g ? 9 : 6), filter: glow }}>
-              {Array.from({ length: g ? 5 : 7 }).map((_, i, a) => {
-                const ang = (i / a.length) * Math.PI * 2;
-                const rr = r + spread * (g ? 0.85 : 0.45);
-                return <circle key={i} cx={cx + Math.cos(ang) * rr} cy={cx + Math.sin(ang) * rr} r={(g ? 0.9 : 1.4) * size} fill={g ? "#fff" : c} opacity={0.5 + 0.4 * intensity} />;
-              })}
-            </svg>
-          ))}
-        </>
+        <g className="avatar-aura__orbit">
+          <circle cx="50" cy="50" r={orbit} stroke={paint} strokeWidth=".45" opacity=".5" />
+          <g className="avatar-effect__orbit">
+            <circle cx="50" cy="50" r={orbit} stroke={paint} strokeWidth="1.3" pathLength="100" strokeDasharray="9 91" transform="rotate(-122 50 50)" />
+            <circle cx="50" cy={50 - orbit} r={compact ? 1.65 : 2.3} fill={bevel} stroke={palette.light} strokeWidth=".5" />
+            {!compact && <circle cx="50" cy={50 + orbit} r="1.2" fill={palette.secondary} />}
+          </g>
+          {detailed && <path d="M83 22h4 M85 20v4" stroke={palette.light} strokeWidth=".6" />}
+        </g>
       );
       break;
     case "fire":
       body = (
-        <>
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={cn("absolute inset-0 rounded-full", i === 2 ? "aura-spin" : "aura-flame")}
-              style={{
-                ...dur(i === 2 ? 5 : 0.8 + i * 0.25),
-                background: `conic-gradient(from ${i * 50}deg, transparent 0 8%, ${c} 14%, #fde047 18%, transparent 26% 40%, ${c} 46%, transparent 54% 66%, #ef4444 72%, ${c} 78%, transparent 86%)`,
-                WebkitMask: `radial-gradient(circle, transparent ${(r / 50) * 50 - 1}%, #000 ${(r / 50) * 50 + 1}%, #000 ${((r + spread) / 50) * 50}%, transparent ${((r + spread) / 50) * 50 + 6}%)`,
-                mask: `radial-gradient(circle, transparent ${(r / 50) * 50 - 1}%, #000 ${(r / 50) * 50 + 1}%, #000 ${((r + spread) / 50) * 50}%, transparent ${((r + spread) / 50) * 50 + 6}%)`,
-                filter: `blur(${1 + i}px)`, opacity: 0.55 + 0.3 * intensity, animationDelay: `${-i * 0.3}s`,
-              }} />
-          ))}
-        </>
+        <g className="avatar-aura__embers" fill={paint} stroke={palette.secondary} strokeWidth=".6">
+          {(compact ? [-40, 140] : [-42, 48, 138, 228]).map((angle, i) => <g key={angle} transform={`rotate(${angle} 50 50) translate(50 ${50 - r}) scale(${scale})`}>
+            <path d="M-7 0C-9-3-5-5-4-10C-3-7 1-6 0-3C3-4 4-7 4-9C8-4 7 0 3 2Z" fillOpacity=".62" />
+            <path d="M-3 0Q-3-4-1-6Q0-3 3-2" fill="none" stroke={palette.light} strokeWidth=".65" className="avatar-effect__glint" style={{ animationDelay: `${-i * 2}s` }} />
+          </g>)}
+          {detailed && <g fill={palette.light} stroke="none"><circle cx="19" cy="19" r=".7" /><circle cx="79" cy="82" r=".65" /></g>}
+        </g>
+      );
+      break;
+    case "ice":
+      body = (
+        <g className="avatar-aura__crystals" stroke={palette.light} strokeWidth=".55">
+          {(compact ? [0, 180] : [0, 60, 120, 180, 240, 300]).map((angle, i) => <g key={angle} transform={`rotate(${angle} 50 50) translate(50 ${50 - r}) scale(${scale})`}>
+            <path d={`M-3 0L-2-5 0-${compact ? 7 : 10} 3-4 3 0 0 2Z`} fill={paint} fillOpacity=".62" />
+            <path d={`M0 2V-${compact ? 7 : 10}L3-4Z`} fill={palette.light} fillOpacity=".25" stroke="none" />
+            <path d="M-2-5L0-3 3-4" strokeWidth=".45" />
+            {detailed && i % 2 === 0 && <path d="M-5-7h2 M-4-8v2" className="avatar-effect__glint" style={{ animationDelay: `${-i * 1.5}s` }} />}
+          </g>)}
+        </g>
+      );
+      break;
+    case "galaxy":
+      body = (
+        <g className="avatar-aura__galaxy">
+          <circle cx="50" cy="50" r={orbit} stroke={paint} strokeWidth="4" pathLength="100" strokeDasharray="22 28" opacity=".12" transform="rotate(-130 50 50)" />
+          <ellipse cx="50" cy="50" rx="48" ry="31" transform="rotate(-32 50 50)" stroke={paint} strokeWidth=".65" opacity=".7" />
+          <g className="avatar-effect__orbit">
+            <circle cx="50" cy="50" r={orbit} stroke={palette.light} strokeWidth=".8" pathLength="100" strokeDasharray="6 94" transform="rotate(50 50 50)" />
+            <circle cx={50 + orbit * .55} cy={50 + orbit * .835} r="1.7" fill={bevel} />
+          </g>
+          {!compact && <g stroke={palette.light} strokeWidth=".5">
+            <path d="M19 22l9-10 10-5 M82 75l-8 12-10 5" opacity=".5" />
+            <path d="M18 22h3m-1.5-1.5v3 M27 12h3m-1.5-1.5v3 M37 7h3m-1.5-1.5v3 M81 75h3m-1.5-1.5v3 M73 87h3m-1.5-1.5v3" />
+          </g>}
+        </g>
       );
       break;
     case "magic":
       body = (
-        <>
-          <svg viewBox={`0 0 ${box} ${box}`} className="aura-spin absolute inset-0 h-full w-full overflow-visible" style={{ ...dur(14), filter: glow }}>
-            <circle cx={cx} cy={cx} r={r + spread * 0.4} fill="none" stroke={c} strokeWidth={0.8 * size} strokeDasharray="2 3" />
-            {Array.from({ length: 8 }).map((_, i) => {
-              const a = (i / 8) * Math.PI * 2, rr = r + spread * 0.4;
-              return <rect key={i} x={cx + Math.cos(a) * rr - 1.3} y={cx + Math.sin(a) * rr - 1.3} width={2.6} height={2.6} fill={c} transform={`rotate(45 ${cx + Math.cos(a) * rr} ${cx + Math.sin(a) * rr})`} />;
-            })}
-          </svg>
-          <svg viewBox={`0 0 ${box} ${box}`} className="aura-rev absolute inset-0 h-full w-full overflow-visible" style={{ ...dur(9), filter: glow }}>
-            <circle cx={cx} cy={cx} r={r + spread * 0.85} fill="none" stroke={c} strokeOpacity={0.7} strokeWidth={0.5 * size} strokeDasharray="12 4 2 4" />
-          </svg>
-        </>
+        <g className="avatar-aura__sigil" stroke={paint} strokeWidth=".65">
+          <circle cx="50" cy="50" r={orbit + 2} strokeDasharray=".6 3.5" opacity=".7" />
+          {!compact && <circle cx="50" cy="50" r={orbit} strokeWidth=".4" opacity=".65" />}
+          {(compact ? [45, 225] : [0, 45, 90, 135, 180, 225, 270, 315]).map((angle, i) => <g key={angle} transform={`rotate(${angle} 50 50) translate(50 ${50 - orbit})`}>
+            <path d={i % 2 ? "M-1.7-1L0-3 1.7-1 0 1Z" : "M-2-2L0-5 2-2 0 2Z"} fill={palette.dark} stroke={palette.light} />
+          </g>)}
+          <circle cx="50" cy="50" r={orbit + 2} pathLength="100" strokeDasharray="12 88" stroke={palette.light} strokeWidth=".8" className="avatar-effect__trace" />
+        </g>
       );
       break;
     case "dark":
       body = (
-        <>
-          <span className="aura-breathe absolute inset-0 rounded-full" style={{
-            ...dur(3.4),
-            background: `radial-gradient(circle, transparent ${(r / 50) * 50 - 2}%, #000000cc ${(r / 50) * 50 + 2}%, ${c}66 ${((r + spread) / 50) * 50}%, transparent ${((r + spread) / 50) * 50 + 10}%)`,
-          }} />
-          <svg viewBox={`0 0 ${box} ${box}`} className="aura-rev absolute inset-0 h-full w-full overflow-visible" style={dur(12)}>
-            {Array.from({ length: 9 }).map((_, i) => {
-              const a = (i / 9) * Math.PI * 2, rr = r + spread * (0.3 + (i % 3) * 0.25);
-              return <circle key={i} cx={cx + Math.cos(a) * rr} cy={cx + Math.sin(a) * rr} r={(1 + (i % 2)) * size} fill={i % 3 ? "#0b0b12" : c} opacity={0.75} />;
-            })}
-          </svg>
-        </>
+        <g className="avatar-aura__eclipse">
+          <circle cx="50" cy="50" r={r + 2.2 * scale} stroke={palette.dark} strokeWidth="4" />
+          <circle cx="50" cy="50" r={r + 4 * scale} stroke={paint} strokeWidth=".6" pathLength="100" strokeDasharray="38 12" transform="rotate(-120 50 50)" />
+          <circle cx="50" cy="50" r={r + 2.2 * scale} stroke={palette.light} strokeWidth=".9" pathLength="100" strokeDasharray="22 78" transform="rotate(-132 50 50)" className="avatar-effect__trace" />
+          {!compact && <g fill={palette.dark} stroke={palette.secondary} strokeWidth=".5"><path d="M50 1l2 6-2 3-2-3Z M50 90l2 3-2 6-2-6Z" /></g>}
+        </g>
       );
       break;
-    default: // aura
+    default:
       body = (
-        <span className="aura-breathe absolute inset-0 rounded-full" style={{
-          ...dur(2.6),
-          background: `radial-gradient(circle, transparent ${(r / 50) * 50 - 2}%, ${c} ${(r / 50) * 50 + 2}%, ${c}55 ${((r + spread) / 50) * 50}%, transparent ${((r + spread) / 50) * 50 + 10}%)`,
-          opacity: 0.5 + 0.35 * intensity,
-        }} />
+        <g className="avatar-aura__silk">
+          <circle cx="50" cy="50" r={r + 2.8 * scale} stroke={paint} strokeWidth="3.4" pathLength="100" strokeDasharray="32 18" transform="rotate(-135 50 50)" opacity=".22" />
+          <circle cx="50" cy="50" r={r + 3.9 * scale} stroke={paint} strokeWidth=".6" pathLength="100" strokeDasharray="30 20" transform="rotate(-132 50 50)" />
+          <circle cx="50" cy="50" r={r + 2.5 * scale} stroke={palette.light} strokeWidth="1" pathLength="100" strokeDasharray="14 86" className="avatar-effect__trace" transform="rotate(-120 50 50)" />
+        </g>
       );
   }
 
   return (
-    <span ref={ref} aria-hidden className={cn("eternal-aura pointer-events-none absolute", pausedClass)}
-      style={{ width: outer, height: outer, left: (avatarSize - outer) / 2, top: (avatarSize - outer) / 2 }}>
-      {body}
+    <span ref={ref} aria-hidden="true" className={cn("eternal-aura avatar-aura pointer-events-none absolute", pausedClass)}
+      data-style={style} data-animation={motion} data-motion={canAnimate ? "active" : "static"} data-detail={compact ? "compact" : "full"}
+      style={{ width: outer, height: outer, left: -pad, top: -pad, "--avatar-cycle": `${Math.max(14, 30 / speed)}s`, "--avatar-glint": `${Math.max(8, 12 / speed)}s` } as CSSProperties}>
+      <svg viewBox="0 0 100 100" className="avatar-effect__canvas" fill="none" strokeLinecap="round">
+        <defs>
+          <linearGradient id={`${id}-color`} x1="12%" y1="0%" x2="88%" y2="100%">
+            {palette.stops.map((stop, i) => <stop key={i} offset={`${i * 100 / (palette.stops.length - 1)}%`} stopColor={stop} />)}
+          </linearGradient>
+          <linearGradient id={`${id}-bevel`} x1="0" y1="0" x2="1" y2="1">
+            <stop stopColor={palette.light} /><stop offset=".43" stopColor={palette.secondary} /><stop offset="1" stopColor={palette.dark} />
+          </linearGradient>
+          <mask id={`${id}-portrait`} maskUnits="userSpaceOnUse" x="-15" y="-15" width="130" height="130" style={{ maskType: "luminance" }}>
+            <rect x="-15" y="-15" width="130" height="130" fill="white" />
+            <circle cx="50" cy="50" r={portraitRadius + .05} fill="black" />
+          </mask>
+        </defs>
+        <g mask={`url(#${id}-portrait)`}>
+          <circle cx="50" cy="50" r={r} stroke={palette.dark} strokeWidth="2.1" />
+          <circle cx="50" cy="50" r={r} stroke={paint} strokeWidth="1.15" />
+          <circle cx="50" cy="50" r={r - .5} stroke={palette.light} strokeWidth=".35" opacity=".5" />
+          <g opacity={.6 + intensity * .24}>{body}</g>
+        </g>
+      </svg>
     </span>
   );
 }

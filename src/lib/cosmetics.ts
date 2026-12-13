@@ -4,12 +4,13 @@
  */
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { usePerformance } from "@/components/PerformanceProvider";
+import { PROFILE_EFFECT_LABEL } from "@/lib/profile-effects";
 
 export const KIND_LABEL: Record<string, string> = {
   border: "Bordas", frame: "Molduras", background: "Fundos", banner: "Banners",
-  title: "Títulos", badge: "Selos", effect: "Efeitos", theme: "Temas",
+  title: "Títulos", badge: "Selos", effect: "Efeitos de perfil", theme: "Temas",
 };
-export const MAIN_KINDS = ["border", "frame", "background", "banner"] as const;
+export const MAIN_KINDS = ["border", "frame", "effect", "background", "banner"] as const;
 
 export const RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"] as const;
 export const RARITY_LABEL: Record<string, string> = {
@@ -64,5 +65,12 @@ export const EFFECT_STYLES = ["lightning", "electric", "neon", "orbit", "fire", 
 export const EFFECT_LABEL: Record<string, string> = {
   lightning: "Raios de energia", electric: "Energia elétrica", neon: "Neon", orbit: "Partículas orbitando",
   fire: "Fogo estilizado", ice: "Gelo cristalino", galaxy: "Galáxia", aura: "Aura", magic: "Energia mágica", dark: "Sombras",
+  ...PROFILE_EFFECT_LABEL,
 };
 export const hasEffect = (e: unknown): e is CosmeticEffect => !!e && typeof e === "object" && !!(e as CosmeticEffect).style;
+
+/** Color-based title and badge artwork uses its name as the visible label. */
+export const cosmeticText = (item: { preview: string; name?: string | undefined } | null | undefined) => {
+  if (!item) return "";
+  return /^(?:#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$|(?:linear|radial|conic)-gradient\(|rgba?\(|hsla?\(|oklch\()/i.test(item.preview.trim()) ? item.name ?? "" : item.preview;
+};

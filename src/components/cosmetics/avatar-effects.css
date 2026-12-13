@@ -1,0 +1,111 @@
+/* Code-drawn avatar art. Static is the default; motion is explicitly opted in. */
+.avatar-aura,
+.avatar-frame {
+  display: block;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.avatar-effect__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.avatar-effect__orbit,
+.avatar-frame__pet-orbit,
+.avatar-frame__runes {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+}
+
+.avatar-frame__pet-upright {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+.avatar-aura[data-motion="active"] .avatar-effect__trace,
+.avatar-frame[data-motion="active"] .avatar-frame__highlight {
+  animation: avatar-art-trace var(--avatar-cycle, 28s) linear infinite;
+}
+
+.avatar-aura[data-motion="active"] .avatar-effect__orbit {
+  animation: avatar-art-orbit var(--avatar-cycle, 30s) linear infinite;
+}
+
+.avatar-aura[data-motion="active"] .avatar-effect__glint {
+  animation: avatar-art-lustre var(--avatar-glint, 12s) ease-in-out infinite;
+}
+
+.avatar-aura[data-animation="pulse"][data-motion="active"] .avatar-effect__trace,
+.avatar-aura[data-animation="pulse"][data-motion="active"] .avatar-effect__orbit,
+.avatar-frame[data-animation="pulse"][data-motion="active"] .avatar-frame__highlight,
+.avatar-frame[data-animation="glow"][data-motion="active"] .avatar-frame__highlight {
+  animation: avatar-art-lustre var(--avatar-glint, 12s) ease-in-out infinite;
+}
+
+.avatar-frame[data-motion="active"] .avatar-frame__pet-orbit {
+  animation: avatar-art-orbit 36s linear infinite;
+}
+
+.avatar-frame[data-motion="active"] .avatar-frame__pet-upright {
+  animation: avatar-art-orbit 36s linear infinite reverse;
+}
+
+.avatar-frame[data-motion="active"] .avatar-frame__runes {
+  animation: avatar-art-orbit 48s linear infinite reverse;
+}
+
+.avatar-frame[data-motion="active"] :is(.avatar-frame__flames, .avatar-frame__phoenix, .avatar-frame__mist) {
+  animation: avatar-art-lift 13s ease-in-out infinite;
+}
+
+.avatar-frame[data-motion="active"] :is(.avatar-frame__leaves, .avatar-frame__sakura, .avatar-frame__moonlit) {
+  animation: avatar-art-lift 17s ease-in-out infinite;
+}
+
+.avatar-frame[data-motion="active"] :is(.avatar-frame__snow, .avatar-frame__crown, .avatar-frame__dragon, .avatar-frame__lightning, .avatar-frame__facet) {
+  animation: avatar-art-lustre 14s ease-in-out infinite;
+}
+
+@keyframes avatar-art-trace {
+  to { stroke-dashoffset: -100; }
+}
+
+@keyframes avatar-art-orbit {
+  to { transform: rotate(360deg); }
+}
+
+/* Only the small inlaid highlights change opacity; the portrait and rim stay still. */
+@keyframes avatar-art-lustre {
+  0%, 100% { opacity: .7; }
+  50% { opacity: 1; }
+}
+
+@keyframes avatar-art-lift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-.75px); }
+}
+
+.avatar-aura[data-motion="static"] *,
+.avatar-frame[data-motion="static"] *,
+.avatar-aura[data-detail="compact"] *,
+.avatar-frame[data-detail="compact"] * {
+  animation: none !important;
+}
+
+.avatar-aura.cos-paused *,
+.avatar-frame.cos-paused *,
+html[data-page-hidden="true"] :is(.avatar-aura, .avatar-frame) * {
+  animation-play-state: paused !important;
+}
+
+html[data-performance="light"] :is(.avatar-aura, .avatar-frame) * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-aura *,
+  .avatar-frame * { animation: none !important; }
+}

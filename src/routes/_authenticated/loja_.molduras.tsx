@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
-import { CalendarDays, Coins, Crown, Flame, Lock, Sparkles, Zap } from "lucide-react";
+import { CalendarDays, Coins, Crown, Eye, Flame, Lock, Pause, Play, Sparkles, Zap } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { Input, Select } from "@/components/common/EInput";
 import { PageHeader } from "@/components/PageHeader";
-import { UserAvatar } from "@/components/UserAvatar";
+import { CosmeticStudioPreview, CosmeticPurchaseConfirmation, CosmeticStudioHeader } from "@/components/cosmetics/CosmeticStudioPreview";
+import { COSMETIC_PRICE_FILTERS, matchesCosmeticPrice, createCosmeticQuote, assertCurrentCosmeticQuote, buyQuotedCosmetic, isCosmeticQuoteError, type CosmeticQuote } from "@/lib/cosmetic-shop";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import { formatCoins, shopError, useWallet } from "@/lib/coins";
@@ -14,7 +16,7 @@ import {
   ANIMATION_LABEL, EFFECT_LABEL, EXCLUSIVE_LABEL, hasEffect, RARITIES, RARITY_COLOR, RARITY_LABEL, type CosmeticRow,
 } from "@/lib/cosmetics";
 import { PLAN_LABEL, type PlanTier } from "@/lib/types";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/loja_/molduras")({
   head: () => ({
@@ -56,7 +58,11 @@ function FramesShop() {
   const [hl, setHl] = useState<string | null>(null);
   const [sel, setSel] = useState<CosmeticRow | null>(null);
   const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const [tryOn, setTryOn] = useState(false);
+  const [tryOn, setTryOn] = useState(true);
+  const [previewPaused, setPreviewPaused] = useState(false);
+  const [quote, setQuote] = useState<CosmeticQuote | null>(null);
+  const [checkingQuote, setCheckingQuote] = useState(false);
+  const purchaseInFlight = useRef(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const data = useQuery({
@@ -85,11 +91,11 @@ function FramesShop() {
     },
   });
 
-  const refresh = () => ["shop-frames", "shop", "wallet", "coin-history", "cosmetics", "equipped"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+  const refresh = () => Promise.all(["shop-frames", "shop", "wallet", "coin-history", "cosmetics", "equipped", "premium-hub"].map(k => qc.invalidateQueries({ queryKey: [k] })));
   const buy = useMutation({
-    mutationFn: async (c: CosmeticRow) => { const { error } = await supabase.rpc("buy_cosmetic", { p_cosmetic: c.id }); if (error) throw error; },
-    onSuccess: (_d, c) => { setMsg({ ok: true, text: `${c.name} adicionada ao seu inventário!` }); refresh(); },
-    onError: (e: Error) => setMsg({ ok: false, text: e.message.includes("achievement") ? "Você precisa da conquista necessária." : shopError(e.message) }),
+    mutationFn: ({ quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote),
+    retry: false,
+    onSuccess: async (_d, { item }) => { setQuote(null); setMsg({ ok: true, text: `${item.name} adicionada ao seu inventário!` }); await refresh(); },
   });
   const equip = useMutation({
     mutationFn: async ({ c, on }: { c: CosmeticRow; on: boolean }) => {
@@ -132,10 +138,7 @@ function FramesShop() {
       if (t && !c.name.toLowerCase().includes(t) && !c.description.toLowerCase().includes(t)) return false;
       if (cat !== "all" && c.frame_category !== cat) return false;
       if (rarity !== "all" && c.rarity !== rarity) return false;
-      const p = c.coin_price ?? 0;
-      if (price === "low" && !(c.in_shop && p <= 200)) return false;
-      if (price === "mid" && !(c.in_shop && p > 200 && p <= 500)) return false;
-      if (price === "high" && !(c.in_shop && p > 500)) return false;
+      if (price !== "all" && (!c.in_shop || !matchesCosmeticPrice(c.coin_price, price))) return false;
       if (type === "static" && isAnimated(c)) return false;
       if (type === "animated" && !isAnimated(c)) return false;
       if (avail === "exclusive" && !c.exclusive_tag && c.required_plan === "free") return false;
@@ -162,31 +165,64 @@ function FramesShop() {
 
   const catName = (s?: string | null) => d?.cats.find((c) => c.slug === s)?.name ?? "—";
 
-  const renderAction = (c: CosmeticRow) => {
-    const itemStatus = status(c);
-    if (itemStatus.on) return <Button size="sm" variant="secondary" onClick={() => equip.mutate({ c, on: true })} disabled={equip.isPending}>Desequipar</Button>;
-    if (itemStatus.state === "ADQUIRIDO") return <Button size="sm" onClick={() => equip.mutate({ c, on: false })} disabled={equip.isPending}>Equipar</Button>;
+  const selected = d?.all.find(item => item.id === sel?.id) ?? sel;
+  const featured = d?.all.find(item => item.featured) ?? d?.all[0];
+  const busy = checkingQuote || buy.isPending || equip.isPending;
+  const openPreview = (item: CosmeticRow, trigger?: HTMLButtonElement) => {
+    if (trigger) previewTriggerRef.current = trigger;
+    setSel(item); setQuote(null); setTryOn(true); setPreviewPaused(false); setMsg(null);
+  };
+  const requestPurchase = (item: CosmeticRow, trigger?: HTMLButtonElement) => {
+    if (busy) return;
+    if (trigger) openPreview(item, trigger);
+    try { setQuote(createCosmeticQuote(item)); setMsg(null); }
+    catch (error) { setMsg({ ok: false, text: (error as Error).message }); }
+  };
+  const confirmPurchase = async () => {
+    if (!quote || purchaseInFlight.current || busy) return;
+    purchaseInFlight.current = true; setCheckingQuote(true);
+    try {
+      const fresh = await data.refetch();
+      if (fresh.error) throw fresh.error;
+      const current = fresh.data?.all.find(item => item.id === quote.id);
+      assertCurrentCosmeticQuote(current, quote);
+      await buy.mutateAsync({ item: current!, quote });
+    } catch (error) {
+      const purchaseError = error as Error & { code?: string };
+      setMsg({ ok: false, text: isCosmeticQuoteError(purchaseError)
+        ? "A compra não foi concluída. Reabra o item e confira o preço atualizado antes de confirmar."
+        : purchaseError.message.includes("achievement") ? "Você precisa da conquista necessária." : shopError(purchaseError.message) });
+      setQuote(null); void refresh();
+    } finally { purchaseInFlight.current = false; setCheckingQuote(false); }
+  };
+  const renderAction = (item: CosmeticRow, inStudio = false) => {
+    const itemStatus = status(item);
+    if (itemStatus.on) return <Button size="sm" className="min-h-11" variant="secondary" onClick={() => equip.mutate({ c: item, on: true })} disabled={busy}>Desequipar</Button>;
+    if (itemStatus.state === "ADQUIRIDO") return <Button size="sm" className="min-h-11" onClick={() => equip.mutate({ c: item, on: false })} disabled={busy}>Equipar</Button>;
     if (itemStatus.reason) return <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{itemStatus.reason}</p>;
-    return <Button size="sm" onClick={() => buy.mutate(c)} disabled={itemStatus.cantAfford || buy.isPending}>{itemStatus.cantAfford ? "Saldo insuficiente" : `Comprar • ${formatCoins(c.coin_price ?? 0)}`}</Button>;
+    const hasPrice = item.coin_price !== null && Number.isSafeInteger(item.coin_price) && item.coin_price >= 0;
+    return <Button size="sm" className="min-h-11" onClick={event => requestPurchase(item, inStudio ? undefined : event.currentTarget)} disabled={!hasPrice || itemStatus.cantAfford || busy}>{!hasPrice ? "Preço indisponível" : itemStatus.cantAfford ? "Saldo insuficiente" : `Comprar · ${formatCoins(item.coin_price!)} EC`}</Button>;
   };
 
   const kindLabel = (c: CosmeticRow) => hasEffect(c.effect) ? EFFECT_LABEL[c.effect.style!] ?? "Animada" : c.media_type === "video" ? "Vídeo" : ANIMATION_LABEL[c.animation] ?? "Estática";
-  const me = profile ? { id: profile.id, username: profile.username, avatar_path: profile.avatar_path, avatar_url: profile.avatar_url } : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+    <div className="cosmetic-shop-page mx-auto max-w-6xl px-4 py-6 sm:py-8">
       <nav className="mb-3 text-sm text-muted-foreground"><Link to="/loja" className="hover:text-primary">Loja</Link> / Molduras</nav>
       <section className="eternal-shop-hero eternal-shop-hero--frames mb-6 overflow-hidden rounded-3xl border border-primary/20 p-5 sm:p-7">
-        <span className="eternal-shop-hero__eyebrow">ETERNAL ATELIER <span aria-hidden="true">✦</span> FRAME COLLECTION</span>
-        <PageHeader title="Molduras" subtitle="Arte viva para seu avatar. Experimente cada efeito no seu perfil antes de adquirir." />
+        <div>
+        <span className="eternal-shop-hero__eyebrow">Ateliê Eternal · coleção de molduras</span>
+        <PageHeader title="Molduras" subtitle="Seu avatar, com outra presença. Veja a arte de perto e experimente no seu perfil antes de escolher." />
         <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm">
           <Coins className="h-4 w-4 text-amber-300" aria-hidden />
           <span className="text-muted-foreground">Saldo disponível</span>
           <strong className="text-amber-200">{formatCoins(balance)} EC</strong>
         </div>
+        </div>
+        {featured && <div className="cosmetic-shop-hero__feature"><button type="button" onClick={event => openPreview(featured, event.currentTarget)} aria-label={`Experimentar ${featured.name}`}><CosmeticStudioPreview item={featured} compact /></button><p>{featured.name} · experimente no seu perfil</p></div>}
       </section>
 
-      {msg && <p role="status" className={`mb-4 text-sm ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`mb-4 text-sm ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
 
       <div className="mb-4 flex flex-wrap gap-2">
         {HIGHLIGHTS.map(({ id, label, Icon }) => (
@@ -208,7 +244,7 @@ function FramesShop() {
           {RARITIES.map((r) => <option key={r} value={r}>{RARITY_LABEL[r]}</option>)}
         </Select>
         <Select value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Preço">
-          <option value="all">Qualquer preço</option><option value="low">Até 200 Coins</option><option value="mid">201 – 500 Coins</option><option value="high">Acima de 500 Coins</option>
+          {COSMETIC_PRICE_FILTERS.map(filter => <option key={filter.value} value={filter.value}>{filter.label}</option>)}
         </Select>
         <Select value={type} onChange={(e) => setType(e.target.value)} aria-label="Tipo">
           <option value="all">Estáticas e animadas</option><option value="static">Estáticas</option><option value="animated">Animadas</option>
@@ -250,20 +286,25 @@ function FramesShop() {
             return (
               <article key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                 style={{ ["--cosmetic-rarity" as string]: color }}>
-                <button type="button" onClick={(event) => { previewTriggerRef.current = event.currentTarget; setSel(c); setTryOn(false); }} aria-label={`Ver ${c.name}`} aria-haspopup="dialog"
-                  className="eternal-shop-card__visual relative flex h-44 w-full items-center justify-center bg-surface-2/40">
-                  <UserAvatar username="Eternal" size={84} showFrame={false} previewFrame={{ ...c, media_path: null, media_url: null }} />
-                  {c.featured && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 text-xs"><Sparkles className="h-3 w-3" aria-hidden />Destaque</span>}
-                  <span className="absolute right-3 top-3 rounded-full bg-background/70 px-2 py-0.5 text-[10px] font-semibold tracking-wide">{s.state}</span>
+                <button type="button" onClick={event => openPreview(c, event.currentTarget)} aria-label={`Ver ${c.name}`} aria-haspopup="dialog"
+                  className="eternal-shop-card__visual relative block w-full">
+                  <CosmeticStudioPreview item={c} compact />
+                  {c.featured && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/80 px-2 py-0.5 text-xs"><Sparkles className="h-3 w-3" aria-hidden />Destaque</span>}
+                  <span className="absolute right-3 top-3 rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide">{s.state}</span>
+                  <span className="cosmetic-shop-card__preview-label"><Eye size={12} aria-hidden="true" /> Ver no perfil</span>
                 </button>
-                <div className="space-y-2 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-semibold">{c.name}</h3>
+                <div className="cosmetic-shop-card__details">
+                  <div className="cosmetic-shop-card__title">
+                    <h3>{c.name}</h3>
                     <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ color, background: `${color}22` }}>{RARITY_LABEL[c.rarity]}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">{catName(c.frame_category)} • {kindLabel(c)}{c.in_shop && c.coin_price != null ? ` • ${formatCoins(c.coin_price)}` : ""}</p>
+                  <p className="cosmetic-shop-card__description">{c.description}</p>
+                  <p className="text-xs text-muted-foreground">{catName(c.frame_category)} · {kindLabel(c)}</p>
                   {c.exclusive_tag && <p className="text-xs font-medium text-primary">{EXCLUSIVE_LABEL[c.exclusive_tag]}</p>}
-                  {renderAction(c)}
+                  <div className="cosmetic-shop-card__actions">
+                    <span className="cosmetic-shop-card__price">{s.owned || s.state === "ADQUIRIDO" ? "Adquirido" : c.in_shop && c.coin_price !== null ? <><Coins size={16} aria-hidden="true" />{formatCoins(c.coin_price)} EC</> : "Exclusiva"}</span>
+                    {renderAction(c)}
+                  </div>
                 </div>
               </article>
             );
@@ -271,37 +312,23 @@ function FramesShop() {
         </div>
       )}
 
-      <Dialog open={!!sel} onOpenChange={(open) => { if (!open) { setSel(null); setTryOn(false); } }}>
-        {sel && (
-          <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); previewTriggerRef.current?.focus(); previewTriggerRef.current = null; }} className="surface-panel max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl">
-            <DialogHeader className="px-5 pt-5 pr-14 text-left">
-              <DialogTitle>{sel.name}</DialogTitle>
-              <DialogDescription>{catName(sel.frame_category)} · {RARITY_LABEL[sel.rarity]} · Prévia da moldura na sua identidade.</DialogDescription>
-            </DialogHeader>
-            <div className="eternal-cosmetic-preview--active flex h-56 items-center justify-center bg-surface-2/40">
-              {tryOn && me
-                ? <UserAvatar userId={me.id} username={me.username} avatarPath={me.avatar_path} avatarUrl={me.avatar_url} size={128} previewFrame={sel} />
-                : <UserAvatar username="Eternal" size={128} showFrame={false} previewFrame={sel} />}
+      <Dialog open={!!selected} onOpenChange={open => { if (!open && !busy) { setSel(null); setQuote(null); } }}>
+        {selected && <DialogContent onCloseAutoFocus={event => { event.preventDefault(); previewTriggerRef.current?.focus(); previewTriggerRef.current = null; }} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onInteractOutside={event => { if (busy) event.preventDefault(); }} className="cosmetic-studio-dialog surface-panel max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-3xl overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl [&>button:last-child]:hidden">
+          <CosmeticStudioHeader title={selected.name} description={`${catName(selected.frame_category)} · ${RARITY_LABEL[selected.rarity]} · Estúdio de personalização`} busy={busy} />
+          <div className="cosmetic-studio-dialog__layout">
+            <div className="cosmetic-studio-dialog__scene"><CosmeticStudioPreview item={selected} profile={profile ?? null} useOwnProfile={tryOn} paused={previewPaused} />
+              <div className="cosmetic-studio-dialog__controls"><Button type="button" variant="ghost" aria-pressed={tryOn} disabled={!profile} onClick={() => setTryOn(true)}>Meu perfil</Button><Button type="button" variant="ghost" aria-pressed={!tryOn} onClick={() => setTryOn(false)}>Demonstração</Button><Button type="button" variant="ghost" aria-pressed={previewPaused} onClick={() => setPreviewPaused(value => !value)}>{previewPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}{previewPaused ? "Reproduzir" : "Pausar"}</Button></div>
             </div>
-            <div className="space-y-2 px-5 py-4 text-sm">
-              <p className="text-muted-foreground">{sel.description}</p>
-              <dl className="grid grid-cols-2 gap-2">
-                <dt className="text-muted-foreground">Raridade</dt><dd style={{ color: RARITY_COLOR[sel.rarity] }}>{RARITY_LABEL[sel.rarity]}</dd>
-                <dt className="text-muted-foreground">Categoria</dt><dd>{catName(sel.frame_category)}</dd>
-                <dt className="text-muted-foreground">Tipo</dt><dd>{isAnimated(sel) ? `Animada — ${kindLabel(sel)}` : "Estática"}</dd>
-                {sel.in_shop && sel.coin_price != null && <><dt className="text-muted-foreground">Preço</dt><dd>{formatCoins(sel.coin_price)}</dd></>}
-                {sel.required_plan !== "free" && <><dt className="text-muted-foreground">Plano</dt><dd>{PLAN_LABEL[sel.required_plan]}</dd></>}
-                {sel.required_achievement_id && <><dt className="text-muted-foreground">Conquista</dt><dd>{d?.achName.get(sel.required_achievement_id) ?? "—"}</dd></>}
-                {sel.required_level > 1 && <><dt className="text-muted-foreground">Nível</dt><dd>{sel.required_level}</dd></>}
-                {sel.ends_at && <><dt className="text-muted-foreground">Evento até</dt><dd>{new Date(sel.ends_at).toLocaleDateString("pt-BR")}</dd></>}
+            <div className="cosmetic-studio-dialog__details"><p>{selected.description}</p>
+              <dl className="cosmetic-studio-dialog__facts"><dt>Raridade</dt><dd style={{ color: RARITY_COLOR[selected.rarity] }}>{RARITY_LABEL[selected.rarity]}</dd><dt>Categoria</dt><dd>{catName(selected.frame_category)}</dd><dt>Tipo</dt><dd>{isAnimated(selected) ? kindLabel(selected) === "Animada" ? "Animada" : `Animada · ${kindLabel(selected)}` : "Estática"}</dd>
+                {selected.in_shop && selected.coin_price !== null && <><dt>Preço</dt><dd>{formatCoins(selected.coin_price)} Eternal Coins</dd></>}{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_achievement_id && <><dt>Conquista</dt><dd>{d?.achName.get(selected.required_achievement_id) ?? "—"}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.ends_at && <><dt>Evento até</dt><dd>{new Date(selected.ends_at).toLocaleDateString("pt-BR")}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}
               </dl>
+              {msg && <p role={msg.ok ? "status" : "alert"} className={`cosmetic-studio-dialog__notice ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
+              {quote && quote.id === selected.id ? <CosmeticPurchaseConfirmation name={selected.name} price={quote.price} balance={balance} busy={busy} error={msg && !msg.ok ? msg.text : null} onCancel={() => { setQuote(null); setMsg(null); }} onConfirm={() => void confirmPurchase()} /> : <div className="cosmetic-studio-dialog__actions">{renderAction(selected, true)}</div>}
+              <p className="cosmetic-studio-dialog__hint">Visualizar é gratuito. Seu saldo só muda depois de confirmar a compra. A moldura não é equipada automaticamente.</p>
             </div>
-            <div className="flex flex-wrap justify-end gap-2 px-5 pb-5">
-              <Button type="button" variant="ghost" onClick={() => setTryOn((v) => !v)}>{tryOn ? "Ver avatar de demonstração" : "Testar no meu perfil"}</Button>
-              {renderAction(sel)}
-            </div>
-          </DialogContent>
-        )}
+          </div>
+        </DialogContent>}
       </Dialog>
     </div>
   );

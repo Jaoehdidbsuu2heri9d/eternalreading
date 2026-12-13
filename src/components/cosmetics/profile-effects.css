@@ -1,0 +1,87 @@
+.profile-effects {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+  isolation: isolate;
+  contain: paint;
+}
+.profile-effects__scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.profile-effects__ribbon { animation: eternal-profile-veil calc(17s / var(--fx-speed, 1)) ease-in-out infinite alternate; transform-origin: 85% 5%; }
+.profile-effects__ribbon--second { animation-duration: calc(23s / var(--fx-speed, 1)); animation-delay: -8s; }
+.profile-effects__star {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--fx-light);
+  opacity: .6;
+  box-shadow: 0 0 5px color-mix(in srgb, var(--fx-tone) 40%, transparent);
+  animation: eternal-profile-starlight calc(9s / var(--fx-speed, 1)) ease-in-out infinite alternate;
+}
+.profile-effects__meteor {
+  position: absolute;
+  width: 74px;
+  height: 1px;
+  border-radius: 100%;
+  transform: rotate(-29deg);
+  transform-origin: right center;
+  background: linear-gradient(90deg, transparent, var(--fx-tone), var(--fx-light));
+  opacity: 0;
+  animation: eternal-profile-meteor calc(13s / var(--fx-speed, 1)) ease-out infinite;
+}
+.profile-effects__eclipse {
+  position: absolute;
+  right: 3%;
+  top: -48px;
+  width: clamp(130px, 25%, 208px);
+  aspect-ratio: 1;
+  transform: scale(var(--fx-size, 1));
+}
+.profile-effects__corona, .profile-effects__moon, .profile-effects__eclipse-orbit { position: absolute; inset: 16%; border-radius: 50%; }
+.profile-effects__corona {
+  background: radial-gradient(circle, transparent 59%, var(--fx-light) 61%, var(--fx-tone) 64%, transparent 70%);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--fx-tone) 15%, transparent);
+}
+.profile-effects__moon { inset: 20%; background: radial-gradient(circle at 20% 20%, #28202d, #0e101b 68%); box-shadow: inset -2px -1px 3px color-mix(in srgb, var(--fx-tone) 35%, transparent); }
+.profile-effects__eclipse-orbit {
+  inset: 7%;
+  border: 1px solid color-mix(in srgb, var(--fx-tone) 28%, transparent);
+  border-right-color: color-mix(in srgb, var(--fx-light) 70%, transparent);
+  border-bottom-color: transparent;
+  animation: eternal-profile-orbit calc(36s / var(--fx-speed, 1)) linear infinite;
+}
+.profile-effects__ember-veil { animation: eternal-profile-ember-veil calc(12s / var(--fx-speed, 1)) ease-in-out infinite alternate; transform-origin: bottom right; }
+.profile-effects__ember { position: absolute; height: 5px; width: 2px; border-radius: 50%; background: var(--fx-light); opacity: .5; animation: eternal-profile-ember calc(10s / var(--fx-speed, 1)) ease-out infinite; }
+.profile-effects__crystal { transform-origin: 88% 23%; animation: eternal-profile-crystal calc(16s / var(--fx-speed, 1)) ease-in-out infinite alternate; }
+.profile-effects__crystal--second { transform-origin: 97% 70%; animation-delay: -9s; animation-duration: calc(21s / var(--fx-speed, 1)); }
+.profile-effects__petal { position: absolute; width: calc(12px * var(--fx-size, 1)); height: calc(15px * var(--fx-size, 1)); opacity: .65; animation: eternal-profile-petal calc(18s / var(--fx-speed, 1)) ease-in-out infinite; }
+.profile-effects--compact .profile-effects__eclipse { top: -35px; right: -8px; width: 128px; }
+.profile-effects--compact .profile-effects__scene { opacity: .8; }
+.profile-effects--light .profile-effects__star, .profile-effects--light .profile-effects__corona { box-shadow: none; }
+.profile-effects--still *, .profile-effects--still *::before, .profile-effects--still *::after { animation: none !important; }
+.profile-effects--still .profile-effects__meteor { opacity: .3; }
+
+/* Keep motion in the artwork, never in the panel or its readable content. */
+.cosmetic-surface__art { position: absolute; inset: -4%; background-position: center; background-size: cover; transform-origin: center; pointer-events: none; }
+.cosmetic-surface__art--drift, .cosmetic-surface__art--spin { animation: eternal-surface-drift 24s ease-in-out infinite alternate; }
+.cosmetic-surface__art--pulse, .cosmetic-surface__art--glow { animation: eternal-surface-glow 12s ease-in-out infinite alternate; }
+.cosmetic-surface__sheen { position: absolute; inset: -40%; pointer-events: none; opacity: .2; background: linear-gradient(115deg, transparent 43%, #fff5 50%, transparent 57%); animation: eternal-surface-sheen 19s ease-in-out infinite; }
+.cosmetic-surface--still .cosmetic-surface__art, .cosmetic-surface--still .cosmetic-surface__sheen { animation: none !important; }
+
+@keyframes eternal-profile-veil { from { transform: translate(0, -4px) rotate(-1deg); } to { transform: translate(5px, 8px) rotate(1deg); } }
+@keyframes eternal-profile-starlight { from { opacity: .3; transform: scale(.85); } to { opacity: .85; transform: scale(1.1); } }
+@keyframes eternal-profile-meteor { 0%, 68%, 100% { opacity: 0; transform: translate(35px, -22px) rotate(-29deg); } 72% { opacity: .85; } 83% { opacity: 0; transform: translate(-145px, 75px) rotate(-29deg); } }
+@keyframes eternal-profile-orbit { to { transform: rotate(360deg); } }
+@keyframes eternal-profile-ember-veil { from { transform: translateY(7px); opacity: .7; } to { transform: translateY(-3px); opacity: 1; } }
+@keyframes eternal-profile-ember { 0% { transform: translate(0, 7px); opacity: 0; } 20% { opacity: .8; } 78%,100% { transform: translate(-22px,-95px); opacity: 0; } }
+@keyframes eternal-profile-crystal { from { transform: translateY(-3px) rotate(-1deg); } to { transform: translateY(6px) rotate(1deg); } }
+@keyframes eternal-profile-petal { 0% { transform: translate(5px, -18px) rotate(-12deg); opacity: 0; } 15% { opacity: .75; } 80% { opacity: .5; } 100% { transform: translate(-48px, 150px) rotate(128deg); opacity: 0; } }
+@keyframes eternal-surface-drift { from { transform: scale(1.01) translateX(-1%); } to { transform: scale(1.05) translateX(1%); } }
+@keyframes eternal-surface-glow { from { opacity: .8; } to { opacity: 1; } }
+@keyframes eternal-surface-sheen { 0%,65% { transform: translateX(-38%); opacity: 0; } 76% { opacity: .2; } 90%,100% { transform: translateX(38%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .profile-effects *, .cosmetic-surface__art, .cosmetic-surface__sheen { animation: none !important; }
+  .profile-effects__meteor { opacity: .3; }
+}

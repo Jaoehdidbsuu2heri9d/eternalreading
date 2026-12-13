@@ -21,9 +21,10 @@ import { levelProgress, PLAN_LABEL, type Profile } from "@/lib/types";
 import { ACCOUNT_RANKS, getAccountRank, getAccountRankProgress } from "@/lib/account-ranks";
 import { nextTitle, useTitles } from "@/lib/titles";
 import { useSession } from "@/hooks/useAuth";
-import { animClass, useVisibleAnim } from "@/lib/cosmetics";
+import { cosmeticText } from "@/lib/cosmetics";
 import { cosmeticBackground, CosmeticSurface, useCosmeticMedia } from "@/components/cosmetics/CosmeticPreview";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
+import { ProfileEffect } from "@/components/cosmetics/ProfileEffect";
 import { hasEffect } from "@/lib/cosmetics";
 import { isVideoPath } from "@/lib/media";
 
@@ -221,8 +222,9 @@ function ProfilePage() {
   const bannerItem = equipped?.["banner"];
   const bgItem = equipped?.["background"];
   const borderItem = equipped?.["border"];
-  const title = equipped?.["title"]?.preview;
-  const badge = equipped?.["badge"]?.preview;
+  const profileEffect = equipped?.["effect"];
+  const title = cosmeticText(equipped?.["title"]);
+  const badge = cosmeticText(equipped?.["badge"]);
   const isMe = user?.id === p.id;
   const customIsVideo = isVideoPath(p.gif_banner_path);
   const legacyBySeason = new Map<string, FactionSeasonRewardRow>();
@@ -265,7 +267,8 @@ function ProfilePage() {
   };
 
   return (
-    <div style={bgItem ? { background: cosmeticBackground(bgItem.preview, bgMedia) } : undefined} className={`min-h-full min-w-0 overflow-x-clip ${animClass(bgItem?.animation)}`}>
+    <div style={bgItem ? { background: cosmeticBackground(bgItem.preview, bgMedia) } : undefined} className="relative isolate min-h-full min-w-0 overflow-x-clip">
+      {bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgMedia} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
       <div className="relative h-48 overflow-hidden sm:h-64">
         {gifUrl ? (
           customIsVideo ? <BannerVideo src={gifUrl} /> : <img src={gifUrl} alt="" className="h-full w-full object-cover" />
@@ -278,12 +281,13 @@ function ProfilePage() {
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-violet-500/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/4 h-48 w-48 rounded-full bg-fuchsia-500/15 blur-3xl" />
       </div>
-      <div className="mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
+      <div className="relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
         <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined}>
-          <div className="relative overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7">
+          <div className="relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7">
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
-            <div className="relative flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
-              <div className="relative shrink-0 self-start">
+            {profileEffect && <ProfileEffect effect={profileEffect.effect} color={profileEffect.preview} animation={profileEffect.animation} />}
+            <div className="relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
+              <div className="relative m-2 shrink-0 self-start sm:m-0">
                 <UserAvatar userId={p.id} username={p.username} avatarPath={p.avatar_path} avatarUrl={p.avatar_url} size={120} className="border-4 border-background shadow-xl ring-2 ring-primary/25" badge={<AccountRankEmblem rank={accountRank} size="xs" />} />
               </div>
               <div className="min-w-0 flex-1">
@@ -601,13 +605,10 @@ function ProfilePage() {
 
 /** Borda equipada ao redor do cabeçalho do perfil; animação pausa fora da tela. */
 function ProfileBorder({ item, children }: { item?: { preview: string; animation: string } | undefined; children: React.ReactNode }) {
-  const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   if (!item) return <>{children}</>;
-  const spin = item.animation === "spin";
   return (
-    <div ref={ref} className={`relative overflow-hidden rounded-2xl p-[3px] ${pausedClass}`}>
-      <span aria-hidden className={`absolute ${spin ? "-inset-[50%] cos-anim-spin" : `inset-0 ${animClass(item.animation)}`}`} style={{ background: item.preview, ["--cos-color" as string]: item.preview }} />
-      <div className="relative rounded-[13px] bg-background/90 p-4">{children}</div>
-    </div>
+    <CosmeticSurface preview={item.preview} animation={item.animation} className="rounded-[20px] p-[2px]">
+      {children}
+    </CosmeticSurface>
   );
 }

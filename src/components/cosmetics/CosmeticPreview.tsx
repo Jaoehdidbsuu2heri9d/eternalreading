@@ -1,12 +1,13 @@
 import { AuraEffect } from "@/components/cosmetics/AuraEffect";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
 import { usePerformance } from "@/components/PerformanceProvider";
-import { animClass, hasEffect, useVisibleAnim, type CosmeticEffect } from "@/lib/cosmetics";
+import { cosmeticText, hasEffect, useVisibleAnim, type CosmeticEffect } from "@/lib/cosmetics";
 import { useSignedUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { FrameArtwork } from "@/components/cosmetics/FrameArtwork";
-
-const isColor = (v: string) => v.startsWith("#");
+import { ProfileEffect } from "@/components/cosmetics/ProfileEffect";
+import { cosmeticPalette } from "@/lib/cosmetic-art";
+import { Gem } from "lucide-react";
 
 /** Fundo CSS de um item: imagem enviada, gradiente ou cor. */
 export function cosmeticBackground(preview: string, mediaUrl?: string | null): string {
@@ -26,29 +27,33 @@ export function CosmeticSurface({
 }: { preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined; mediaType?: string | null | undefined; className?: string; children?: React.ReactNode }) {
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const src = useCosmeticMedia(mediaPath, mediaUrl);
+  const { reducedMotion, mode } = usePerformance();
   const video = mediaType === "video" && src;
+  const still = reducedMotion || mode === "light" || animation === "none";
+  const movement = ["drift", "spin", "pulse", "glow"].includes(animation) ? animation : "none";
   return (
-    <div ref={ref} className={cn("relative overflow-hidden", !video && animClass(animation), pausedClass, className)}
-      style={{ background: video ? preview : cosmeticBackground(preview, src) }}>
+    <div ref={ref} className={cn("relative isolate overflow-hidden", still && "cosmetic-surface--still", pausedClass, className)}
+      style={{ background: preview }}>
+      {!video && <span aria-hidden className={cn("cosmetic-surface__art", `cosmetic-surface__art--${movement}`)} style={{ background: cosmeticBackground(preview, src) }} />}
       {video && <BannerVideo src={src} className="absolute inset-0" />}
-      {!video && animation === "shimmer" && <span className="cos-shimmer" />}
-      {children}
+      {!video && animation === "shimmer" && <span aria-hidden className="cosmetic-surface__sheen" />}
+      {children && <div className="relative z-[1] h-full">{children}</div>}
     </div>
   );
 }
 
 /** Miniatura visual de um cosmético, por categoria. Animação pausa fora da tela. */
 export function CosmeticPreview({
-  kind, preview, animation, mediaUrl, mediaPath, mediaType, effect, slug, frameCategory, rarity, className,
+  kind, preview, animation, mediaUrl, mediaPath, mediaType, effect, slug, frameCategory, rarity, name, className,
 }: {
   kind: string; preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined;
-  mediaType?: string | null | undefined; effect?: CosmeticEffect | null | undefined; slug?: string | null | undefined; frameCategory?: string | null | undefined; rarity?: string | null | undefined; className?: string | undefined;
+  mediaType?: string | null | undefined; effect?: CosmeticEffect | null | undefined; slug?: string | null | undefined; frameCategory?: string | null | undefined; rarity?: string | null | undefined; name?: string | undefined; className?: string | undefined;
 }) {
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
-  const anim = animClass(animation);
   const resolvedMedia = useCosmeticMedia(mediaPath, mediaUrl);
   const { mode, reducedMotion } = usePerformance();
-  const frameMedia = kind === "frame" && !(mediaType === "video" && (mode === "light" || reducedMotion)) ? resolvedMedia : null;
+  const animatedMedia = mediaType === "video" || /\.(gif|apng|webp)(?:$|[?#])/i.test(mediaPath ?? mediaUrl ?? "");
+  const frameMedia = kind === "frame" && !(animatedMedia && (mode === "light" || reducedMotion)) ? resolvedMedia : null;
 
   if (kind === "banner" || kind === "background") {
     return <CosmeticSurface preview={preview} animation={animation} mediaUrl={mediaUrl} mediaPath={mediaPath} mediaType={mediaType} className={cn("h-24 w-full", className)} />;
@@ -58,26 +63,39 @@ export function CosmeticPreview({
   if (kind === "border" && hasEffect(effect)) {
     inner = (
       <span className="relative inline-flex h-14 w-14">
-        <AuraEffect effect={effect} color={preview} avatarSize={56} />
+        <AuraEffect effect={effect} color={preview} avatarSize={56} animation={animation} />
         <span className="gradient-eternal relative h-14 w-14 rounded-full border-2 border-background" />
       </span>
     );
   } else if (kind === "frame") {
     inner = (
-      <span className="relative inline-flex h-16 w-16 items-center justify-center rounded-full">
+      <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-full">
         <span className="gradient-eternal relative h-14 w-14 rounded-full border-2 border-background" />
-        {frameMedia ? (mediaType === "video" ? <BannerVideo src={frameMedia} className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" /> : <img aria-hidden src={frameMedia} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" />) : hasEffect(effect) ? <><AuraEffect effect={effect} color={preview} avatarSize={56} /><FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} /></> : <FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} />}
+        {frameMedia ? (mediaType === "video" ? <BannerVideo src={frameMedia} className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" /> : <img aria-hidden src={frameMedia} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" />) : hasEffect(effect) ? <><AuraEffect effect={effect} color={preview} avatarSize={56} animation={animation} /><FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} /></> : <FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} />}
       </span>
     );
   } else if (kind === "border") {
     inner = (
-      <span className="relative block h-16 w-28 overflow-hidden rounded-xl p-[3px]">
-        <span className={cn("absolute -inset-1/2", anim === "cos-anim-spin" ? anim : "")} style={{ background: preview }} />
-        <span className={cn("relative block h-full w-full rounded-[9px] bg-card", anim !== "cos-anim-spin" ? anim : "")} />
-      </span>
+      <CosmeticSurface preview={preview} animation={animation} className="h-16 w-28 rounded-xl p-[3px]">
+        <span className="relative block h-full w-full rounded-[9px] bg-card" />
+      </CosmeticSurface>
     );
+  } else if (kind === "effect") {
+    inner = <div className="relative isolate h-full w-full overflow-hidden bg-[#141620]">
+      <ProfileEffect effect={effect} color={preview} animation={animation} compact />
+      <div aria-hidden className="relative z-[1] flex h-full items-center gap-3 px-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 font-display text-white/80">E</span>
+        <span className="space-y-2"><span className="block h-1.5 w-20 rounded-full bg-white/25" /><span className="block h-1 w-12 rounded-full bg-white/10" /></span>
+      </div>
+    </div>;
+  } else if (kind === "badge") {
+    const tone = cosmeticPalette(preview);
+    inner = <span className="flex max-w-full items-center gap-3 px-4" style={{ color: tone.light }}>
+      <span className="relative flex h-12 w-12 shrink-0 rotate-45 items-center justify-center rounded-xl border" style={{ borderColor: tone.base, background: `linear-gradient(145deg, ${tone.dark}, #151622)` }}><Gem className="h-6 w-6 -rotate-45" aria-hidden /></span>
+      <span className="min-w-0 text-sm font-semibold">{cosmeticText({ preview, name })}</span>
+    </span>;
   } else {
-    inner = <span className="text-gradient-eternal text-lg font-semibold">{preview}</span>;
+    inner = <span className="text-gradient-eternal px-4 text-center text-lg font-semibold">{cosmeticText({ preview, name })}</span>;
   }
   return (
     <div ref={ref} className={cn("flex h-24 w-full items-center justify-center bg-surface-2/40", pausedClass, className)}>

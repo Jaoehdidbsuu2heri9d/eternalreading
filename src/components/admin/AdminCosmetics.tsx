@@ -11,6 +11,7 @@ import {
 import { mediaUploadError, normalizeMediaFile, validateVideo } from "@/lib/media";
 import { formatCoins } from "@/lib/coins";
 import { PLAN_LABEL } from "@/lib/types";
+import { PROFILE_EFFECT_STYLES, profileEffectStyle } from "@/lib/profile-effects";
 
 type Draft = Omit<CosmeticRow, "id"> & { id?: string };
 const EMPTY: Draft = {
@@ -156,7 +157,7 @@ export function AdminCosmetics({ framesOnly = false }: { framesOnly?: boolean })
 
       {draft && (
         <form className="surface-panel mb-6 grid gap-4 rounded-2xl p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(draft); }}>
-          <div className="sm:col-span-2"><CosmeticPreview kind={draft.kind} preview={draft.preview} animation={draft.animation} mediaUrl={draft.media_url} mediaPath={draft.media_path} mediaType={draft.media_type} effect={draft.effect} className="rounded-xl" /></div>
+          <div className="sm:col-span-2"><CosmeticPreview kind={draft.kind} name={draft.name} preview={draft.preview} animation={draft.animation} mediaUrl={draft.media_url} mediaPath={draft.media_path} mediaType={draft.media_type} effect={draft.effect} slug={draft.slug} frameCategory={draft.frame_category} rarity={draft.rarity} className="rounded-xl" /></div>
           <Field label="Nome" htmlFor="c-name"><Input id="c-name" required maxLength={60} value={draft.name} onChange={(e) => set("name", e.target.value)} /></Field>
           <Field label="Identificador (slug)" htmlFor="c-slug" hint="letras minúsculas, números e hífen"><Input id="c-slug" required pattern="[a-z0-9-]{3,40}" value={draft.slug} onChange={(e) => set("slug", e.target.value)} /></Field>
           <div className="sm:col-span-2"><Field label="Descrição" htmlFor="c-desc"><Input id="c-desc" required maxLength={200} value={draft.description} onChange={(e) => set("description", e.target.value)} /></Field></div>
@@ -171,10 +172,10 @@ export function AdminCosmetics({ framesOnly = false }: { framesOnly?: boolean })
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void uploadMedia(f); }} className="text-sm" />
             {draft.media_path && <button type="button" className="mt-1 text-xs text-primary" onClick={() => setDraft({ ...draft, media_path: null, media_type: "image" })}>Remover arquivo ({draft.media_type === "video" ? "vídeo" : "imagem"})</button>}
           </Field>
-          <Field label="Borda animada ao redor do avatar" htmlFor="c-eff" hint="Para a categoria Bordas. Use uma cor (#hex) no Visual.">
-            <Select id="c-eff" value={draft.effect?.style ?? ""} onChange={(e) => setDraft({ ...draft, effect: e.target.value ? { intensity: 1, speed: 1, size: 1, ...(draft.effect ?? {}), style: e.target.value } : {} })}>
+          <Field label={draft.kind === "effect" ? "Efeito sobre o perfil" : "Arte ao redor do avatar"} htmlFor="c-eff" hint={draft.kind === "effect" ? "Aparece nas bordas do cabeçalho do perfil. Aceita uma cor ou um gradiente no Visual." : "Para bordas e molduras. Aceita uma cor ou um gradiente no Visual."}>
+            <Select id="c-eff" value={draft.kind === "effect" ? profileEffectStyle(draft.effect?.style) ?? "" : draft.effect?.style ?? ""} onChange={(e) => setDraft({ ...draft, effect: e.target.value ? { intensity: 1, speed: 1, size: 1, ...(draft.effect ?? {}), style: e.target.value } : {} })}>
               <option value="">Nenhuma</option>
-              {EFFECT_STYLES.map((st) => <option key={st} value={st}>{EFFECT_LABEL[st]}</option>)}
+              {(draft.kind === "effect" ? PROFILE_EFFECT_STYLES : EFFECT_STYLES).map((st) => <option key={st} value={st}>{EFFECT_LABEL[st]}</option>)}
             </Select>
           </Field>
           {draft.effect?.style && (

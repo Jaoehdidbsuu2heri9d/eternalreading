@@ -4,11 +4,13 @@ import { pathToFileURL } from 'node:url';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { buildPremiumEditorSql, editorFile, migrationFolder } from '../scripts/export-premium-editor.mjs';
+import { migrationPrefixFixture } from './migration-prefix.fixture.mjs';
 
 const modulePath = process.env.PREMIUM_PGLITE_MODULE;
 const { PGlite } = await import(modulePath ? pathToFileURL(modulePath).href : '@electric-sql/pglite');
 const db = new PGlite();
 const exported = await buildPremiumEditorSql();
+const prefix = await migrationPrefixFixture(migrationFolder, 52);
 let passed = 0;
 async function test(name, run) {
   await run();
@@ -74,11 +76,12 @@ try {
     assert.equal(await scalar('SELECT count(*)::int FROM cosmetics'), 20);
   });
   await test('the real Drizzle migrator recognizes the editor installation without replaying SQL', async () => {
-    await migrate(drizzle(db), { migrationsFolder: migrationFolder });
+    await migrate(drizzle(db), { migrationsFolder: prefix.folder });
     assert.equal(await scalar('SELECT count(*)::int FROM drizzle.__drizzle_migrations'), 53);
     assert.equal(await scalar('SELECT count(*)::int FROM cosmetics'), 20);
   });
   console.log(`${passed} editor migration checks passed.`);
 } finally {
   await db.close();
+  await prefix.cleanup();
 }

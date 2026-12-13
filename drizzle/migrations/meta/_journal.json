@@ -372,6 +372,13 @@
       "when": 1797166194030,
       "tag": "0052_premium_immortals",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797166194031,
+      "tag": "0053_cosmetic_effects_shop",
+      "breakpoints": true
     }
   ]
 }
