@@ -351,6 +351,13 @@
       "when": 1797097017492,
       "tag": "0049_eternal_radar",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797166194028,
+      "tag": "0050_restrict_faction_season_reads",
+      "breakpoints": true
     }
   ]
 }
