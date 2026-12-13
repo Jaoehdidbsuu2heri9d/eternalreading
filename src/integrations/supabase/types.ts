@@ -1543,6 +1543,113 @@ export type Database = {
         }
         Relationships: []
       }
+      library_collection_items: {
+        Row: {
+          collection_id: string
+          created_at: string
+          manga_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          collection_id: string
+          created_at?: string
+          manga_id: string
+          user_id: string
+        }
+        Update: {
+          collection_id?: string
+          created_at?: string
+          manga_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_collection_items_collection_id_user_id_fkey"
+            columns: ["collection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "library_collections"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "library_collection_items_manga_id_fkey"
+            columns: ["manga_id"]
+            isOneToOne: false
+            referencedRelation: "manga"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_collections: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_collections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_entries: {
+        Row: {
+          manga_id: string
+          rating: number | null
+          reading_status: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          manga_id: string
+          rating?: number | null
+          reading_status?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          manga_id?: string
+          rating?: number | null
+          reading_status?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_entries_manga_id_fkey"
+            columns: ["manga_id"]
+            isOneToOne: false
+            referencedRelation: "manga"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loot_crate_rewards: {
         Row: {
           active: boolean
@@ -2019,6 +2126,43 @@ export type Database = {
         }
         Relationships: []
       }
+      radar_watch_preferences: {
+        Row: {
+          enabled: boolean
+          manga_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          manga_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          enabled?: boolean
+          manga_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radar_watch_preferences_manga_id_fkey"
+            columns: ["manga_id"]
+            isOneToOne: false
+            referencedRelation: "manga"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "radar_watch_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reader_titles: {
         Row: {
           created_at: string
@@ -2046,16 +2190,6 @@ export type Database = {
           rarity?: string
         }
         Relationships: []
-      }
-      radar_watch_preferences: {
-        Row: { user_id: string; manga_id: string; enabled: boolean; updated_at: string }
-        ComputedFields: never
-        Insert: { user_id: string; manga_id: string; enabled?: boolean; updated_at?: string }
-        Update: { user_id?: string; manga_id?: string; enabled?: boolean; updated_at?: string }
-        Relationships: [
-          { foreignKeyName: "radar_watch_preferences_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
-          { foreignKeyName: "radar_watch_preferences_manga_id_fkey"; columns: ["manga_id"]; isOneToOne: false; referencedRelation: "manga"; referencedColumns: ["id"] },
-        ]
       }
       reading_history: {
         Row: {
@@ -3132,6 +3266,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      library_snapshot: { Args: Record<PropertyKey, never>; Returns: Json }
       my_achievement_reward_totals: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3236,6 +3371,20 @@ export type Database = {
           username: string
         }[]
       }
+      radar_snapshot: {
+        Args: {
+          p_day?: string
+          p_followed?: boolean
+          p_month: string
+          p_offset?: number
+          p_unread?: boolean
+        }
+        Returns: Json
+      }
+      radar_sync_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       reader_title: {
         Args: { p_level: number }
         Returns: {
@@ -3252,14 +3401,6 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
-      }
-      radar_snapshot: {
-        Args: { p_month: string; p_day?: string; p_followed?: boolean; p_unread?: boolean; p_offset?: number }
-        Returns: Json
-      }
-      radar_sync_notifications: {
-        Args: Record<PropertyKey, never>
-        Returns: number
       }
       reading_leaderboard: {
         Args: { p_limit?: number }
