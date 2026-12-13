@@ -9,6 +9,9 @@ import { AdminControlCenter } from "../src/components/admin/AdminControlCenter";
 import { MobileNav } from "../src/components/MobileNav";
 import { FactionHub, type FactionTab, type MembershipState } from "../src/components/FactionHub";
 import { FactionHomeCard } from "../src/components/FactionHomeCard";
+import { HomeScreen, type HomeScreenProps } from "../src/components/home/HomeScreen";
+import type { Manga } from "../src/lib/types";
+import type { LibraryWork } from "../src/lib/library";
 import type { FactionWithStats, FactionMembership } from "../src/lib/faction-api";
 import { AchievementsPage, type Achievement } from "../src/routes/_authenticated/conquistas";
 import { HallDaFamaPage, type Supporter, type SupporterLevel } from "../src/routes/_authenticated/hall-da-fama";
@@ -85,6 +88,40 @@ function FactionPreview() {
     </>;
 }
 
+// Home fixtures exercise the production presentation without authenticated data.
+const homeManga = (id: string, title: string): Manga => ({
+  id, slug: id, title, alt_title: null, synopsis: "Uma jornada em mundos desconhecidos, repleta de desafios e novas descobertas.", author: null, artist: null,
+  cover_url: null, banner_url: null, type: "manhwa", status: "ongoing", featured: id === "featured", views: 42,
+  updated_at: "2026-12-12T12:00:00Z", genres: [{id:"fantasy",slug:"fantasia",name:"Fantasia"}],
+});
+const homeFeature = homeManga("featured", "O Regressor e a Santa Cega");
+const homeReading = homeManga("reading", "A Biblioteca de Todos os Mundos");
+const homeSuggestion = homeManga("suggested", "Crônicas do Portal");
+const homePlanned = homeManga("planned", "A Torre das Histórias");
+const homeDiscovery = homeManga("discovery", "O Cavaleiro da Lua");
+const homeRow: LibraryWork = { manga_id: homeReading.id, total_chapters: 10, completed_chapters: 3, favorite: true, last_read_at: "2026-12-12T12:00:00Z", last_progress: 45, last_chapter_number: 4, reading_status: "reading", rating: null };
+function HomePreview() {
+  const empty = params.get("homeState") === "empty";
+  const error = params.get("homeState") === "error";
+  const loading = params.get("homeState") === "loading";
+  const state = error ? "error" : loading ? "loading" : "ready";
+  const retry = () => {};
+  const collection = <T,>(items: T[]) => ({ items: empty || error || loading ? [] : items, state, retry } as const);
+  const props: HomeScreenProps = {
+    displayName: "Leitor de teste", hero: empty || error || loading ? undefined : homeFeature,
+    heroLabel: "Destaque da equipe", heroReadable: empty || error || loading ? undefined : true, catalogState: state, retryCatalog: retry,
+    resumes: collection([{ key: homeReading.id, manga: homeReading, row: homeRow, chapterNumber: 4, chapterProgress: 45, partial: true }]),
+    latest: collection([{ id: "latest", manga: homeFeature, number: 12, publishedAt: "2026-12-12T12:00:00Z", direct: false }]),
+    followed: collection([{ id: "followed", manga: homeReading, number: 5, publishedAt: "2026-12-12T12:00:00Z", direct: true }]),
+    trends: collection([{ manga: homeSuggestion, metric: "12 leituras validadas em 7 dias" }]), trendTitle: "Em alta na semana",
+    recommendations: collection([{ manga: homeSuggestion, score: 5, reasons: ["Combina com Fantasia"], compatibility: null }]),
+    planned: collection([homePlanned]), discoveries: collection([{ manga: homeDiscovery, score: 1, reasons: ["Uma história disponível"], compatibility: null }]),
+    tasteGenres: empty || error || loading ? [] : ["Fantasia"],
+    journey: <FactionHomeCard userId="fixture-reader"/>,
+  };
+  return <HomeScreen {...props}/>;
+}
+
 const rootRoute = createRootRoute({ component: () => (
   <PerformanceProvider><div className="eternal-app-shell flex min-h-screen w-full min-w-0 overflow-x-clip"><DesktopSidebar username="tester" /><div className="min-w-0 flex-1"><Navbar profile={null} /><main className="min-h-screen min-w-0 pb-24 xl:pb-0"><Outlet /></main></div><MobileNav username="tester" /></div></PerformanceProvider>
 )});
@@ -106,13 +143,17 @@ const pages = [adminPreviewRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/conquistas", component: () => <AchievementsPage previewData={preview} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/hall-da-fama", component: () => <HallDaFamaPage previewData={hallPeople} previewLevels={hallLevels} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/apoiar", component: () => <h1>Minhas contribuições</h1> }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/inicio", component: () => <><h1>Início</h1><FactionHomeCard userId="fixture-reader" /></> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/inicio", component: HomePreview }),
   createRoute({ getParentRoute: () => rootRoute, path: "/explorar", component: () => <h1>Explorar</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/favoritos", component: () => <h1>Favoritos</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/atualizacoes", component: () => <h1>Atualizações</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/ranking", component: () => <h1>Ranking</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/faccoes", component: FactionPreview }),
   createRoute({ getParentRoute: () => rootRoute, path: "/historico", component: () => <h1>Histórico</h1> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/me-surpreenda", component: () => <h1>Me surpreenda</h1> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/me", component: () => <h1>Meu perfil</h1> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/obra/$slug", component: () => <h1>Obra</h1> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/ler/$obra/$capitulo", component: () => <h1>Leitura</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/atividade", component: () => <h1>Atividade</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/scans", component: () => <h1>Scans</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/perfil/$username", component: () => <h1>Perfil</h1> }),

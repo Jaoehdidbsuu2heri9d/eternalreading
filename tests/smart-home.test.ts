@@ -59,3 +59,17 @@ test("home and surprise reuse the same preferences, availability and ranking wit
   expect(home).toContain("leituras validadas em 7 dias");
   expect(home).toContain("makeResumeItems");
 });
+
+test("a home prioriza leitura e reúne lançamentos, descoberta e jornada sem duplicar sistemas", () => {
+  const screen = readFileSync("src/components/home/HomeScreen.tsx", "utf8");
+  const route = readFileSync("src/routes/_authenticated/inicio.tsx", "utf8");
+  const sections = ["spotlight", "resume", "updates", "trending", "discover", "journey"];
+  for (let i = 1; i < sections.length; i++) expect(screen.indexOf('data-home-section="' + sections[i] + '"')).toBeGreaterThan(screen.indexOf('data-home-section="' + sections[i-1] + '"'));
+  expect(screen).toContain("fetchPriority=\"high\"");
+  expect(screen).toContain('loading="lazy"');
+  expect(screen).toContain('aria-pressed={value === option.key}');
+  expect(route).toContain("<FactionHomeCard userId={user?.id}");
+  expect(route).toContain("<DragonSequenceWidget compact />");
+  expect(route).toContain("<InstallAppCard />");
+  expect(route).not.toMatch(/\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
+});
