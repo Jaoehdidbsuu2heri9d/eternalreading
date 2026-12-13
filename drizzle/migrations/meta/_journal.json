@@ -365,6 +365,13 @@
       "when": 1797166194029,
       "tag": "0051_subscription_contract_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797166194030,
+      "tag": "0052_premium_immortals",
+      "breakpoints": true
     }
   ]
 }

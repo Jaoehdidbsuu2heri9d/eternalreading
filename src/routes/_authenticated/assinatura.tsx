@@ -174,9 +174,14 @@ function MySubscriptionPage() {
     <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-28 sm:px-6 sm:py-9">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <PageHeader title="Minha assinatura" subtitle="Tudo sobre seu plano, benefícios, pagamentos e renovação em um só lugar." />
-        <Link to="/planos" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold transition hover:border-primary/40 hover:bg-primary/5">
+        <div className="flex flex-wrap gap-2">
+        <Link to="/imortais" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-300/25 bg-violet-500/10 px-3 py-2 text-sm font-semibold text-violet-100 transition hover:bg-violet-500/20">
+          <Sparkles className="h-4 w-4" aria-hidden /> Salão dos Imortais
+        </Link>
+        <Link to="/planos" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold transition hover:border-primary/40 hover:bg-primary/5">
           Ver planos <ArrowUpRight className="h-4 w-4" aria-hidden />
         </Link>
+        </div>
       </div>
 
       {message && (

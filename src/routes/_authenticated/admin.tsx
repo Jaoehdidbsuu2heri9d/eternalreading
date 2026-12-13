@@ -19,6 +19,7 @@ import { AdminModeration } from "@/components/admin/AdminModeration";
 import { AdminFeedModeration } from "@/components/admin/AdminFeedModeration";
 import { AdminCosmetics } from "@/components/admin/AdminCosmetics";
 import { AdminBilling } from "@/components/admin/AdminBilling";
+import { AdminPremium } from "@/components/admin/AdminPremium";
 import { AdminCoins } from "@/components/admin/AdminCoins";
 import { AdminAchievements } from "@/components/admin/AdminAchievements";
 import { AdminSupporters } from "@/components/admin/AdminSupporters";
@@ -221,6 +222,7 @@ function AdminPage() {
       {is("gamificacao","conquistas") && <AdminAchievements />}
       {is("apoiadores","reconhecimentos") && <AdminSupporters />}
       {is("apoiadores","contribuicoes") && <AdminDonorContributions />}
+      {is("assinaturas","beneficios") && <AdminPremium />}
       {(is("assinaturas","assinaturas") || is("assinaturas","pagamentos") || is("sistema","webhooks")) &&
         <AdminBilling initialTab={is("assinaturas","pagamentos")?"pays":is("sistema","webhooks")?"events":"subs"} />}
       {(is("visao-geral","atividade") || is("sistema","auditoria") || is("seguranca","logs")) && <AdminLogs />}

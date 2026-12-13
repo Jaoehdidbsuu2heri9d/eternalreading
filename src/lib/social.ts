@@ -1,13 +1,17 @@
 /** Recursos sociais: seguir, atividade, comentários, curtidas, denúncias. O banco valida cada ação. */
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPremiumIdentities, type PremiumIdentity } from "@/lib/premium/identity";
 
-export type MiniProfile = { id: string; username: string; display_name: string | null; avatar_path: string | null; avatar_url: string | null; level: number };
+export type MiniProfile = { id: string; username: string; display_name: string | null; avatar_path: string | null; avatar_url: string | null; level: number; premium?: PremiumIdentity | undefined };
 
 async function profilesById(ids: string[]): Promise<Map<string, MiniProfile>> {
   const uniq = [...new Set(ids)];
   if (!uniq.length) return new Map();
-  const { data } = await supabase.rpc("public_profiles_by_ids", { p_ids: uniq });
-  return new Map((data ?? []).map((p) => [p.id, p as MiniProfile]));
+  const [{ data }, identities] = await Promise.all([
+    supabase.rpc("public_profiles_by_ids", { p_ids: uniq }),
+    fetchPremiumIdentities(uniq).catch(() => new Map<string, PremiumIdentity>()),
+  ]);
+  return new Map((data ?? []).map((p) => [p.id, { ...p, premium: identities.get(p.id) } as MiniProfile]));
 }
 
 export function friendlyError(e: unknown): string {

@@ -10,6 +10,8 @@ import { achievementTier } from "@/lib/achievement-art";
 import { MangaGrid } from "@/components/MangaGrid";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ProfileEditDialog } from "@/components/ProfileEditDialog";
+import { PremiumLoyaltyBadge, PremiumPlanBadge } from "@/components/premium/PremiumIdentityBadge";
+import { fetchPremiumIdentities, premiumNameClass } from "@/lib/premium/identity";
 import { FollowPanel } from "@/components/social/FollowPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchPublicFavorites } from "@/lib/api";
@@ -76,6 +78,11 @@ function ProfilePage() {
     },
   });
   const p = profile.data;
+  const premiumIdentity = useQuery({
+    queryKey: ["premium-public-identity", p?.id], enabled: !!p,
+    queryFn: async () => (await fetchPremiumIdentities([p!.id])).get(p!.id) ?? null,
+    staleTime: 60_000, retry: false,
+  });
   const factionQ = useQuery({
     queryKey: ["profile-faction", p?.id],
     enabled: !!p,
@@ -284,8 +291,9 @@ function ProfilePage() {
                   <Sparkles className="h-3 w-3" aria-hidden /> Perfil de leitor
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">{p.display_name ?? p.username}</h1>
+                  <h1 className={`text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}>{p.display_name ?? p.username}</h1>
                   <AccountRankEmblem rank={accountRank} size="sm" showLabel />
+                  <PremiumLoyaltyBadge identity={premiumIdentity.data ?? undefined} />
                   {badge && <Badge tone="primary">{badge}</Badge>}
                   {betaTesterBadgeQ.data ? (
                     <span title="Assinatura real confirmada durante a beta antes do lançamento oficial" className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/30 bg-violet-400/10 px-2.5 py-1 text-xs font-extrabold tracking-wide text-violet-200 shadow-[0_0_18px_rgba(167,139,250,0.12)]">
@@ -305,7 +313,7 @@ function ProfilePage() {
                 {p.bio && <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">{p.bio}</p>}
               </div>
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-52 sm:justify-end">
-                <Badge tone={p.plan === "free" ? "muted" : "eternal"}>{PLAN_LABEL[p.plan]}</Badge>
+                {p.plan === "free" ? <Badge tone="muted">{PLAN_LABEL.free}</Badge> : <PremiumPlanBadge plan={p.plan} />}
                 {isMe && user && (
                   <>
                     <ProfileEditDialog key={p.id} profile={p} userId={user.id} />

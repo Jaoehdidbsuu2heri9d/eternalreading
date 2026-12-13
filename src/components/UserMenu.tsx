@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Crown, Download, HeartHandshake, LogOut, Palette, Settings, Shield, User } from "lucide-react";
+import { Camera, Crown, Download, Gem, HeartHandshake, LogOut, Palette, Settings, Shield, User } from "lucide-react";
 import { Coins, CreditCard } from "lucide-react";
 
 import {
@@ -118,6 +118,9 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/assinatura" }))}>
               <CreditCard className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Minha assinatura</span>
             </button>
+            <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/imortais" }))}>
+              <Gem className="h-5 w-5 shrink-0 text-violet-300" /> <span className="min-w-0 flex-1">Salão dos Imortais</span>
+            </button>
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/hall-da-fama" }))}>
               <Crown className="h-5 w-5 shrink-0 text-amber-300" /> <span className="min-w-0 flex-1">Hall da Fama</span>
             </button>
@@ -183,6 +186,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/personalizar" })}><Palette className="h-4 w-4" />Personalizar</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/loja" })}><Coins className="h-4 w-4" />Loja de Cosméticos</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/assinatura" })}><CreditCard className="h-4 w-4" />Minha assinatura</DropdownMenuItem>
+          <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/imortais" })}><Gem className="h-4 w-4 text-violet-300" />Salão dos Imortais</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/hall-da-fama" })}><Crown className="h-4 w-4 text-amber-300" />Hall da Fama</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/apoiar" })}><HeartHandshake className="h-4 w-4" />Minhas contribuições</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/instalar" })}><Download className="h-4 w-4" />Aplicativo Eternal</DropdownMenuItem>

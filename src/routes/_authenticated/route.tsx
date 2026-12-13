@@ -5,6 +5,7 @@ import { AchievementUnlockToast } from "@/components/AchievementUnlockToast";
 import { MobileNav } from "@/components/MobileNav";
 import { Navbar } from "@/components/Navbar";
 import { DesktopSidebar } from "@/components/DesktopSidebar";
+import { PremiumAppearanceProvider } from "@/components/premium/PremiumAppearanceProvider";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -31,10 +32,10 @@ function AuthenticatedLayout() {
   // O leitor usa tela cheia, sem navegação em volta.
   const isReader = pathname.startsWith("/ler/");
 
-  if (isReader) return <><Outlet /><AchievementUnlockToast userId={user?.id} profile={profile} /></>;
+  if (isReader) return <PremiumAppearanceProvider><Outlet /><AchievementUnlockToast userId={user?.id} profile={profile} /></PremiumAppearanceProvider>;
 
   return (
-    <div className="eternal-app-shell flex min-h-screen min-h-[100dvh] w-full min-w-0 overflow-x-clip">
+    <PremiumAppearanceProvider><div className="eternal-app-shell flex min-h-screen min-h-[100dvh] w-full min-w-0 overflow-x-clip">
       <DesktopSidebar {...(profile ? { username: profile.username } : {})} />
       <div className="flex min-h-screen min-h-[100dvh] min-w-0 flex-1 flex-col">
         <Navbar profile={profile ?? null} />
@@ -45,6 +46,6 @@ function AuthenticatedLayout() {
       </div>
       <MobileNav {...(profile ? { username: profile.username } : {})} />
       <AchievementUnlockToast userId={user?.id} profile={profile} />
-    </div>
+    </div></PremiumAppearanceProvider>
   );
 }

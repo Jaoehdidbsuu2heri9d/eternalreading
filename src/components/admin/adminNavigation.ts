@@ -7,7 +7,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
  {id:"scans-parcerias",label:"Scans & Parcerias",items:[{id:"solicitacoes",label:"Solicitações",badge:"requests"},{id:"convites",label:"Convites"},{id:"scans",label:"Scans parceiros"}]},
  {id:"comunidade",label:"Comunidade",items:[{id:"denuncias",label:"Denúncias e moderação",badge:"reports"},{id:"bloqueios",label:"Bloqueios"}]},
  {id:"gamificacao",label:"Gamificação",items:[{id:"niveis-xp",label:"Níveis & XP"},{id:"conquistas",label:"Conquistas"},{id:"coins",label:"Eternal Coins"},{id:"baus",label:"Baús & Drops"}]},
- {id:"assinaturas",label:"Assinaturas",items:[{id:"assinaturas",label:"Assinaturas"},{id:"pagamentos",label:"Pagamentos"}]},
+ {id:"assinaturas",label:"Assinaturas",items:[{id:"assinaturas",label:"Assinaturas"},{id:"pagamentos",label:"Pagamentos"},{id:"beneficios",label:"Salão dos Imortais"}]},
  {id:"apoiadores",label:"Apoiadores",items:[{id:"reconhecimentos",label:"Reconhecimentos"},{id:"contribuicoes",label:"Contribuições"},{id:"hall",label:"Hall da Fama"}]},
  {id:"personalizacao",label:"Personalização",items:[{id:"molduras",label:"Molduras"},{id:"cosmeticos",label:"Cosméticos e loja"},{id:"temas-eventos",label:"Temas e Eventos"}]},
  {id:"comunicacao",label:"Comunicação",items:[{id:"notificacoes",label:"Notificações"}]},

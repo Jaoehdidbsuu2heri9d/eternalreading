@@ -18,6 +18,8 @@ import {
 
 import { useSession } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { usePremiumAppearance } from "@/components/premium/PremiumAppearanceContext";
+import { PREMIUM_SKINS, type PremiumSkinId } from "@/lib/premium/presentation";
 
 interface DragonSequenceStats {
   current_streak: number;
@@ -165,6 +167,7 @@ function useDragonFactionTheme() {
 
 export function DragonSequenceWidget({ compact = false }: { compact?: boolean }) {
   const query = useDragonSequence();
+  const { skin } = usePremiumAppearance();
   const factionThemeQuery = useDragonFactionTheme();
   const factionTheme = factionThemeQuery.data ?? null;
   const stats = query.data ?? EMPTY_STATS;
@@ -217,7 +220,7 @@ export function DragonSequenceWidget({ compact = false }: { compact?: boolean })
               />
             ) : null}
             <div className="relative">
-              <DragonMascot stage={stageIndex} happy={stats.read_today} factionColor={factionTheme?.accent_color} />
+              <DragonMascot stage={stageIndex} happy={stats.read_today} factionColor={factionTheme?.accent_color} skinId={skin?.id ?? null} />
             </div>
             {factionTheme?.isChampion ? (
               <span className="absolute -right-1 top-1 inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-400/15 px-2 py-1 text-[9px] font-black text-amber-200 shadow-lg">
@@ -278,7 +281,7 @@ export function DragonSequenceWidget({ compact = false }: { compact?: boolean })
               />
             ) : null}
             <div className="relative">
-              <DragonMascot stage={stageIndex} happy={stats.read_today} factionColor={factionTheme?.accent_color} />
+              <DragonMascot stage={stageIndex} happy={stats.read_today} factionColor={factionTheme?.accent_color} skinId={skin?.id ?? null} />
             </div>
             {factionTheme?.isChampion ? (
               <span className="absolute right-0 top-3 inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-400/15 px-3 py-1.5 text-xs font-black text-amber-200 shadow-lg">
@@ -427,7 +430,7 @@ function DragonMini({ stage, unlocked }: { stage: number; unlocked: boolean }) {
   );
 }
 
-function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: boolean; factionColor?: string | undefined }) {
+export function DragonMascot({ stage, happy, factionColor, skinId = null }: { stage: number; happy: boolean; factionColor?: string | undefined; skinId?: PremiumSkinId | null }) {
   const svgId = useId().replace(/:/g, "");
   const { ref, pausedClass } = useVisibleAnim<SVGSVGElement>();
   const palette = [
@@ -439,9 +442,10 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
     { body: "#fbbf24", light: "#fef3c7", deep: "#b45309", wing: "#fde68a", glow: "#f59e0b" },
     { body: "#f0abfc", light: "#fae8ff", deep: "#a21caf", wing: "#f5d0fe", glow: "#e879f9" },
   ];
-  const colors = palette[Math.min(Math.max(stage, 0), palette.length - 1)]!;
-  const body = factionColor || colors.body;
-  const glow = factionColor || colors.glow;
+  const skin = PREMIUM_SKINS.find((item) => item.id === skinId);
+  const colors = skin?.palette ?? palette[Math.min(Math.max(stage, 0), palette.length - 1)]!;
+  const body = skin ? colors.body : factionColor || colors.body;
+  const glow = skin ? colors.glow : factionColor || colors.glow;
   const bodyGradient = "url(#" + svgId + "-body)";
   const wingGradient = "url(#" + svgId + "-wing)";
   const bellyGradient = "url(#" + svgId + "-belly)";
@@ -451,19 +455,20 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
     <svg
       viewBox="0 0 320 280"
       role="img"
-      aria-label={"Fagulha, mascote da sequência, estágio " + (stage + 1)}
+      aria-label={(skin?.name ?? "Fagulha, mascote da sequência") + ", estágio " + (stage + 1)}
+      data-premium-skin={skin?.id}
       ref={ref}
       className={"dragon-float h-auto w-full overflow-visible " + pausedClass}
     >
       <defs>
         <linearGradient id={svgId + "-body"} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={factionColor || colors.light} />
+          <stop offset="0%" stopColor={skin ? colors.light : factionColor || colors.light} />
           <stop offset="48%" stopColor={body} />
           <stop offset="100%" stopColor={colors.deep} />
         </linearGradient>
         <linearGradient id={svgId + "-wing"} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={colors.light} />
-          <stop offset="100%" stopColor={factionColor || colors.wing} />
+          <stop offset="100%" stopColor={skin ? colors.wing : factionColor || colors.wing} />
         </linearGradient>
         <linearGradient id={svgId + "-belly"} x1="0" y1="0" x2="0.8" y2="1">
           <stop offset="0%" stopColor="#fff7ed" />
@@ -486,6 +491,8 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
       {/* Aura and soft ground shadow */}
       <ellipse cx="160" cy="250" rx="78" ry="12" fill="#020617" opacity=".24" filter={"url(#" + svgId + "-shadow)"} />
       <circle cx="160" cy="135" r="116" fill={glowGradient} />
+      {skin ? <SkinOrnament skinId={skin.id} color={glow} /> : null}
+      {skin && factionColor ? <ellipse cx="160" cy="243" rx="90" ry="16" fill="none" stroke={factionColor} strokeWidth="2" strokeDasharray="3 7" opacity=".85" /> : null}
       {stage >= 4 ? (
         <g fill="none" stroke={glow} opacity=".62">
           <circle cx="160" cy="132" r="105" strokeWidth="1.5" strokeDasharray="2 9" />
@@ -513,6 +520,7 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
 
       {/* Body and belly */}
       <ellipse className="dragon-body" cx="160" cy="183" rx="65" ry="65" fill={bodyGradient} stroke={colors.deep} strokeWidth="4" />
+      {skin?.id === "royal" ? <path d="M105 154Q117 184 123 215L100 222Q86 185 105 154M215 154Q203 184 197 215L220 222Q234 185 215 154" fill="#60458b" stroke="#e2c48d" strokeWidth="2" /> : null}
       <ellipse cx="160" cy="195" rx="38" ry="43" fill={bellyGradient} />
       <path d="M137 174 Q160 165 183 174 M129 190 Q160 181 191 190 M130 207 Q160 199 190 207 M139 222 Q160 216 181 222"
         fill="none" stroke={colors.deep} strokeOpacity=".20" strokeWidth="3" strokeLinecap="round" />
@@ -562,6 +570,7 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
       <path className="dragon-heartflame" d="M160 150 C143 169 154 181 160 181 C176 178 178 163 165 151 C166 160 159 161 160 150Z"
         fill="#fb923c" stroke="#c2410c" strokeWidth="2" />
       <path d="M160 163 C154 171 158 176 161 176 C167 172 165 167 160 163Z" fill="#fef3c7" />
+      {skin?.id === "arcana" ? <g fill="none" stroke={colors.deep} strokeWidth="2" opacity=".7"><path d="M144 192l5 7-5 7-5-7ZM176 192l5 7-5 7-5-7ZM153 215h14M157 211v8M163 211v8" /></g> : null}
 
       {/* Floating sparks */}
       <g fill={glow}>
@@ -574,4 +583,12 @@ function DragonMascot({ stage, happy, factionColor }: { stage: number; happy: bo
       <circle cx="230" cy="144" r="2.5" fill="#fff" opacity=".8" />
     </svg>
   );
+}
+
+function SkinOrnament({ skinId, color }: { skinId: PremiumSkinId; color: string }) {
+  if (skinId === "celestial") return <g className="premium-skin-orbit" fill="none" stroke={color} strokeWidth="1.5" opacity=".8"><circle cx="160" cy="132" r="116" strokeDasharray="1 16" /><path d="M65 54l4 9 9 4-9 4-4 9-4-9-9-4 9-4ZM255 184l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z" /></g>;
+  if (skinId === "sunshine") return <g className="premium-skin-shine" fill="none" stroke="#ffdc89" strokeWidth="2.5"><ellipse cx="160" cy="42" rx="69" ry="25" /><path d="M160 4V-5M87 27l-9-5M233 27l9-5M82 54l-10 3M238 54l10 3" strokeLinecap="round" /></g>;
+  if (skinId === "eclipse") return <path className="premium-skin-shine" d="M249 54A95 95 0 0 1 262 194A81 81 0 0 0 249 54Z" fill={color} opacity=".7" />;
+  if (skinId === "arcana") return <g className="premium-skin-orbit" fill="none" stroke={color} strokeWidth="1.4" opacity=".7"><path d="M160 12L280 132 160 252 40 132ZM160 28L264 132 160 236 56 132Z" /><circle cx="160" cy="132" r="116" strokeDasharray="6 22" /></g>;
+  return <g fill="none" stroke="#e2c48d" strokeWidth="1.8" opacity=".8"><path d="M76 53C42 91 46 169 83 205M244 53C278 91 274 169 237 205M64 79l-10-7M56 105l-11-2M58 135l-12 2M66 164l-10 5M256 79l10-7M264 105l11-2M262 135l12 2M254 164l10 5" strokeLinecap="round" /></g>;
 }
