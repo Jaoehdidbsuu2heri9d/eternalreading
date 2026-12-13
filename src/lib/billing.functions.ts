@@ -20,6 +20,7 @@ const CheckoutInput = z.object({
   plan: z.enum(["eternal", "eternal_sunshine"]),
   method: z.enum(["PIX", "CREDIT_CARD"]),
   cpf: z.string().max(20).refine(validCpf, "CPF inválido"),
+  expectedPriceCents: z.number().int().positive(),
 });
 
 /** Prepara a assinatura: Pix interno em produção, checkout hospedado para cartão ou testes. Não libera benefícios. */
@@ -53,6 +54,7 @@ export const startCheckout = createServerFn({ method: "POST" })
 
     const { data: plan } = await db.from("subscription_plans").select("id, name, price_cents").eq("id", data.plan).single();
     if (!plan?.price_cents) throw new Error("Plano indisponível.");
+    if (plan.price_cents !== data.expectedPriceCents) throw new Error("O preço do plano mudou. Atualize a página e confira o novo valor.");
 
     const { data: active } = await db.from("subscriptions").select("id, plan, status, external_id")
       .eq("user_id", userId).eq("provider", provider.name).in("status", ["active", "pending", "past_due"]);

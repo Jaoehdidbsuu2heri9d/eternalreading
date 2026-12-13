@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { asaasConnectionCall, assertVerifiedPayment, confirmConnectionPayment, paymentSchema, resolveConnectionCancellation, verifyRemoteSubscription } from "./asaas-connection.server";
 import type { PixCheckout } from "./pix-types";
+import { contractPrice } from "./contract-price";
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 const paymentIdSchema = z.string().regex(/^pay_[A-Za-z0-9_]+$/).max(100);
@@ -43,17 +44,14 @@ export function assertOpenPixPayment(payment: z.infer<typeof paymentDetailsSchem
 }
 
 async function ownedPix(db: Admin, userId: string, subscriptionId: string, forPayment: boolean) {
-  const result = await db.from("subscriptions").select("id, plan, status, external_id, external_customer_id, cancel_at_period_end")
+  const result = await db.from("subscriptions").select("*")
     .eq("id", subscriptionId).eq("user_id", userId).eq("provider", "asaas").eq("billing_type", "PIX").maybeSingle();
   if (result.error) throw result.error;
   const sub = result.data;
   if (!sub || !sub.external_customer_id) throw new Error("Assinatura Pix não localizada. Retome a contratação em Planos.");
   if (forPayment && (sub.cancel_at_period_end || !["pending", "active", "past_due"].includes(sub.status))) throw new Error("Esta assinatura não aceita novas cobranças.");
   if (!forPayment && !["pending", "active", "past_due", "paused", "canceled", "expired"].includes(sub.status)) throw new Error("Assinatura Pix indisponível.");
-  const plan = await db.from("subscription_plans").select("price_cents").eq("id", sub.plan).single();
-  if (plan.error) throw plan.error;
-  const priceCents = plan.data.price_cents;
-  if (priceCents == null || priceCents !== (sub.plan === "eternal" ? 500 : sub.plan === "eternal_sunshine" ? 1000 : -1)) throw new Error("O preço do plano precisa ser verificado.");
+  const priceCents = contractPrice(sub);
   let externalId = sub.external_id;
   // A retry can recover an older reservation without a new provider POST.
   if (!externalId) {

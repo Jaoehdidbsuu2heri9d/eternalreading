@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 import type { PaymentProvider } from "./provider.server";
+import { contractPrice } from "./contract-price";
 
 export const paymentSchema = z.object({
   id: z.string().min(1), customer: z.string().min(1), subscription: z.string().nullish(), status: z.string(),
@@ -221,7 +222,7 @@ export async function confirmConnectionPayment(db: Admin, paymentId: string, eve
   // The existing RPC also recognizes manual cash and chargeback reversal states.
   // Neither is evidence of a newly paid subscription for this hosted checkout.
   if (["RECEIVED_IN_CASH", "AWAITING_CHARGEBACK_REVERSAL"].includes(payment.status)) return "ignored";
-  const columns = "id, user_id, external_id, external_customer_id, plan, billing_type";
+  const columns = "*";
   const result = await db.from("subscriptions").select(columns)
     .eq("provider", "asaas").eq("external_id", payment.subscription).maybeSingle();
   if (result.error) throw result.error;
@@ -235,10 +236,7 @@ export async function confirmConnectionPayment(db: Admin, paymentId: string, eve
     if (!sub || (sub.external_id && sub.external_id !== payment.subscription) || remote.customer !== sub.external_customer_id) return "ignored";
   }
   if (!sub.external_customer_id) throw new Error("Cadastro do pagador ainda não conciliado.");
-  const plan = await db.from("subscription_plans").select("price_cents").eq("id", sub.plan).single();
-  if (plan.error) throw plan.error;
-  const priceCents = plan.data.price_cents;
-  if (priceCents == null || priceCents <= 0) throw new Error("Plano sem preço válido.");
+  const priceCents = contractPrice(sub);
   assertVerifiedPayment(payment, { subscriptionId: payment.subscription, customerId: sub.external_customer_id, priceCents, billingType: sub.billing_type });
   if (!sub.external_id) {
     await verifyRemoteSubscription(payment.subscription, sub.id, sub.external_customer_id, priceCents, sub.billing_type);

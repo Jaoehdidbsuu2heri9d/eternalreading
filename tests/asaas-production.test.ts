@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { asaasConnectionCall, resolveConnectionCancellation, assertRemoteSubscription, matchesSubscriptionBillingType, assertCustomerOwner, assertVerifiedPayment, safeAsaasInvoice, validConnectionWebhookToken, paymentSchema } from "../src/lib/billing/asaas-connection.server";
 
 import { productionCheckout } from "../src/lib/billing/production-checkout.server";
+import { assertReservationPrice, catalogPrice, contractPrice, quotedCatalogPrice } from "../src/lib/billing/contract-price";
 import { assertOpenPixPayment, parsePixQr, getExistingSubscriptionPix, checkExistingSubscriptionPix } from "../src/lib/billing/pix-checkout.server";
 
 const expected = { subscriptionId: "sub_test", customerId: "cus_owner", priceCents: 500, billingType: "PIX" };
@@ -116,7 +117,7 @@ test("pending Pix checkout reconciles an existing boleto subscription without an
   const old = keys.map(name => process.env[name]);
   const pending = {
     id: "reservation-fixture", user_id: "reader-fixture", provider: "asaas",
-    plan: "eternal", status: "pending", external_id: null as string | null,
+    plan: "eternal", contract_price_cents: 500, status: "pending", external_id: null as string | null,
     external_customer_id: "cus_owner", billing_type: "PIX", created_at: "2026-12-13T12:00:00Z",
   };
   let writes = 0;
@@ -128,7 +129,7 @@ test("pending Pix checkout reconciles an existing boleto subscription without an
       let patch: { external_id?: string } = {};
       const filters: [string, unknown][] = [];
       const execute = () => {
-        if (table === "subscription_plans") return { data: { id: "eternal", name: "Eternal", price_cents: 500 }, error: null };
+        if (table === "subscription_plans") return { data: { id: "eternal", name: "Eternal", price_cents: 800 }, error: null };
         if (table !== "subscriptions") throw new Error("unexpected table " + table);
         if (action === "update") {
           expect(filters).toContainEqual(["id", pending.id]);
@@ -176,7 +177,7 @@ test("pending Pix checkout reconciles an existing boleto subscription without an
       if (url.pathname === "/asaas/subscriptions/sub_existing/payments") return Response.json({ data: [{ invoiceUrl: "https://www.asaas.com/i/existing-fixture" }] });
       throw new Error("unexpected request " + url.pathname);
     }) as typeof fetch;
-    const result = await productionCheckout(db, "reader-fixture", "reader@example.test", { plan: "eternal", method: "PIX", cpf: "12345678909" });
+    const result = await productionCheckout(db, "reader-fixture", "reader@example.test", { plan: "eternal", method: "PIX", cpf: "12345678909", expectedPriceCents: 800 });
     expect(result.kind).toBe("pix");
     expect(result.url).toBeNull();
     expect(result.subscriptionId).toBe(pending.id);
@@ -285,7 +286,7 @@ test("read-only Pix uses the owner's oldest outstanding payment and never create
   const savedFetch = globalThis.fetch;
   const names = ["ASAAS_CONNECTION_ENV","ASAAS_CONNECTION_KEY","LOVABLE_API_KEY"] as const;
   const old = names.map(name => process.env[name]);
-  const sub = {id:"reservation-fixture",plan:"eternal",status:"pending",external_id:"sub_existing",external_customer_id:"cus_owner",cancel_at_period_end:false};
+  const sub = {id:"reservation-fixture",plan:"eternal",contract_price_cents:500,status:"pending",external_id:"sub_existing",external_customer_id:"cus_owner",cancel_at_period_end:false};
   const calls: string[] = [];
   let denied = false, canceled = false, mismatched = false, open = true;
   const db = {
@@ -350,4 +351,23 @@ test("read-only Pix uses the owner's oldest outstanding payment and never create
     globalThis.fetch=savedFetch;
     names.forEach((name,index)=>{const value=old[index];if(value===undefined)delete process.env[name];else process.env[name]=value;});
   }
+});
+
+test("new quotes are R$8/R$13 and existing contracts retain R$5/R$10", () => {
+  expect(catalogPrice("eternal",800)).toBe(800);
+  expect(catalogPrice("eternal_sunshine",1300)).toBe(1300);
+  expect(contractPrice({plan:"eternal",contract_price_cents:500})).toBe(500);
+  expect(contractPrice({plan:"eternal_sunshine",contract_price_cents:1000})).toBe(1000);
+  expect(contractPrice({plan:"eternal",contract_price_cents:800})).toBe(800);
+  expect(contractPrice({plan:"eternal_sunshine",contract_price_cents:1300})).toBe(1300);
+  expect(contractPrice({plan:"eternal"})).toBe(500);
+  for (const bad of [null,0,1,501,1300]) expect(()=>contractPrice({plan:"eternal",contract_price_cents:bad})).toThrow();
+  expect(()=>contractPrice({plan:"free",contract_price_cents:500})).toThrow();
+  expect(()=>quotedCatalogPrice("eternal",800,500)).toThrow("preço do plano mudou");
+  expect(()=>assertReservationPrice({plan:"eternal",contract_price_cents:800},500)).toThrow("Nenhuma cobrança foi criada");
+  expect(()=>assertReservationPrice({plan:"eternal"},800)).toThrow();
+  expect(assertReservationPrice({plan:"eternal",contract_price_cents:800},800)).toBe(800);
+  expect(()=>assertVerifiedPayment(paid,{...expected,priceCents:contractPrice({plan:"eternal",contract_price_cents:500})})).not.toThrow();
+  expect(()=>assertVerifiedPayment(paid,{...expected,priceCents:800})).toThrow();
+  expect(()=>assertVerifiedPayment({...paid,value:8},{...expected,priceCents:800})).not.toThrow();
 });

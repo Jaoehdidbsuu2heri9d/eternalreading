@@ -75,3 +75,20 @@ test("production Pix invoice history opens the exact QR code, never the hosted p
   const server = readFileSync("src/lib/billing.functions.ts","utf8");
   expect(server).toContain('process.env["ASAAS_CONNECTION_KEY"] || process.env["ASAAS_CONNECTION_ENV"] === "production" || process.env["ASAAS_LIVE_BILLING_ENABLED"] === "true"');
 });
+
+test("new price quotes and immutable contracted amounts remain separate",()=>{
+  const checkout=readFileSync("src/lib/billing/production-checkout.server.ts","utf8");
+  const provider=readFileSync("src/lib/billing/asaas-connection.server.ts","utf8");
+  const pix=readFileSync("src/lib/billing/pix-checkout.server.ts","utf8");
+  const migration=readFileSync("drizzle/migrations/0051_subscription_contract_prices.sql","utf8");
+  expect(checkout).toContain("quotedCatalogPrice(input.plan, plan.data.price_cents, input.expectedPriceCents)");
+  expect(checkout).toContain("const pendingPrice = contractPrice(pending)");
+  expect(checkout.indexOf("assertReservationPrice(reserved.data, quoted)")).toBeLessThan(checkout.indexOf("await provider.createCustomer"));
+  expect(checkout).toContain("amountCents: quoted");
+  expect(provider).toContain("const priceCents = contractPrice(sub)");
+  expect(pix).toContain("const priceCents = contractPrice(sub)");
+  expect(plans).toContain("expectedPriceCents: plan.priceCents");
+  expect(migration).toContain("BEFORE INSERT OR UPDATE");
+  expect(migration).toContain("NEW.contract_price_cents IS DISTINCT FROM OLD.contract_price_cents");
+  expect(migration).not.toContain("UPDATE public.subscription_plans");
+});

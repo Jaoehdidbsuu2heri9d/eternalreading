@@ -33,7 +33,7 @@ type Paid = "eternal" | "eternal_sunshine";
 function PlansPage() {
   const { user } = useSession();
   const { data: profile } = useProfile(user);
-  const [chosen, setChosen] = useState<{ id: Paid; name: string; price: string } | null>(null);
+  const [chosen, setChosen] = useState<{ id: Paid; name: string; price: string; priceCents: number } | null>(null);
   const [pix, setPix] = useState<{ subscriptionId: string; userId: string } | null>(null);
   const plans = useQuery({
     queryKey: ["plans"],
@@ -91,7 +91,7 @@ function PlansPage() {
               ) : current ? (
                 <Button variant="secondary" disabled>Seu plano</Button>
               ) : (
-                <Button onClick={() => setChosen({ id: p.id as Paid, name: p.name, price: p.price_label })}>Assinar {p.name}</Button>
+                <Button disabled={!p.price_cents || p.price_cents <= 0} onClick={() => setChosen({ id: p.id as Paid, name: p.name, price: p.price_label, priceCents: p.price_cents ?? 0 })}>Assinar {p.name}</Button>
               )}
             </div>
           );
@@ -118,7 +118,7 @@ function PlansPage() {
   );
 }
 
-function CheckoutDialog({ plan, onClose, onPix }: { plan: { id: Paid; name: string; price: string }; onClose: () => void; onPix: (id: string) => void }) {
+function CheckoutDialog({ plan, onClose, onPix }: { plan: { id: Paid; name: string; price: string; priceCents: number }; onClose: () => void; onPix: (id: string) => void }) {
   const checkout = useServerFn(startCheckout);
   const [cpf, setCpf] = useState("");
   const [method, setMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
@@ -131,7 +131,7 @@ function CheckoutDialog({ plan, onClose, onPix }: { plan: { id: Paid; name: stri
     if (busy || hosted) return;
     setBusy(true); setErr(null);
     try {
-      const result = await checkout({ data: { plan: plan.id, method, cpf } });
+      const result = await checkout({ data: { plan: plan.id, method, cpf, expectedPriceCents: plan.priceCents } });
       const destination = subscriptionCheckoutDestination(result, method);
       if (destination.kind === "pix") {
         const { subscriptionId } = destination;
