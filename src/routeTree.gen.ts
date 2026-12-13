@@ -32,6 +32,7 @@ import { Route as AuthenticatedFeedRouteImport } from './routes/_authenticated/f
 import { Route as AuthenticatedHallDaFamaRouteImport } from './routes/_authenticated/hall-da-fama'
 import { Route as AuthenticatedHistoricoRouteImport } from './routes/_authenticated/historico'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
+import { Route as AuthenticatedInstalarRouteImport } from './routes/_authenticated/instalar'
 import { Route as AuthenticatedLojaRouteImport } from './routes/_authenticated/loja'
 import { Route as AuthenticatedMeRouteImport } from './routes/_authenticated/me'
 import { Route as AuthenticatedMeSurpreendaRouteImport } from './routes/_authenticated/me-surpreenda'
@@ -167,6 +168,11 @@ const AuthenticatedInicioRoute = AuthenticatedInicioRouteImport.update({
   path: '/inicio',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedInstalarRoute = AuthenticatedInstalarRouteImport.update({
+  id: '/instalar',
+  path: '/instalar',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedLojaRoute = AuthenticatedLojaRouteImport.update({
   id: '/loja',
   path: '/loja',
@@ -288,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/hall-da-fama': typeof AuthenticatedHallDaFamaRoute
   '/historico': typeof AuthenticatedHistoricoRoute
   '/inicio': typeof AuthenticatedInicioRoute
+  '/instalar': typeof AuthenticatedInstalarRoute
   '/loja': typeof AuthenticatedLojaRoute
   '/me': typeof AuthenticatedMeRoute
   '/me-surpreenda': typeof AuthenticatedMeSurpreendaRoute
@@ -330,6 +337,7 @@ export interface FileRoutesByTo {
   '/hall-da-fama': typeof AuthenticatedHallDaFamaRoute
   '/historico': typeof AuthenticatedHistoricoRoute
   '/inicio': typeof AuthenticatedInicioRoute
+  '/instalar': typeof AuthenticatedInstalarRoute
   '/loja': typeof AuthenticatedLojaRoute
   '/me': typeof AuthenticatedMeRoute
   '/me-surpreenda': typeof AuthenticatedMeSurpreendaRoute
@@ -374,6 +382,7 @@ export interface FileRoutesById {
   '/_authenticated/hall-da-fama': typeof AuthenticatedHallDaFamaRoute
   '/_authenticated/historico': typeof AuthenticatedHistoricoRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
+  '/_authenticated/instalar': typeof AuthenticatedInstalarRoute
   '/_authenticated/loja': typeof AuthenticatedLojaRoute
   '/_authenticated/me': typeof AuthenticatedMeRoute
   '/_authenticated/me-surpreenda': typeof AuthenticatedMeSurpreendaRoute
@@ -418,6 +427,7 @@ export interface FileRouteTypes {
     | '/hall-da-fama'
     | '/historico'
     | '/inicio'
+    | '/instalar'
     | '/loja'
     | '/me'
     | '/me-surpreenda'
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/hall-da-fama'
     | '/historico'
     | '/inicio'
+    | '/instalar'
     | '/loja'
     | '/me'
     | '/me-surpreenda'
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/_authenticated/hall-da-fama'
     | '/_authenticated/historico'
     | '/_authenticated/inicio'
+    | '/_authenticated/instalar'
     | '/_authenticated/loja'
     | '/_authenticated/me'
     | '/_authenticated/me-surpreenda'
@@ -701,6 +713,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInicioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/instalar': {
+      id: '/_authenticated/instalar'
+      path: '/instalar'
+      fullPath: '/instalar'
+      preLoaderRoute: typeof AuthenticatedInstalarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/loja': {
       id: '/_authenticated/loja'
       path: '/loja'
@@ -845,6 +864,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHallDaFamaRoute: typeof AuthenticatedHallDaFamaRoute
   AuthenticatedHistoricoRoute: typeof AuthenticatedHistoricoRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
+  AuthenticatedInstalarRoute: typeof AuthenticatedInstalarRoute
   AuthenticatedLojaRoute: typeof AuthenticatedLojaRoute
   AuthenticatedMeRoute: typeof AuthenticatedMeRoute
   AuthenticatedMeSurpreendaRoute: typeof AuthenticatedMeSurpreendaRoute
@@ -877,6 +897,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHallDaFamaRoute: AuthenticatedHallDaFamaRoute,
   AuthenticatedHistoricoRoute: AuthenticatedHistoricoRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
+  AuthenticatedInstalarRoute: AuthenticatedInstalarRoute,
   AuthenticatedLojaRoute: AuthenticatedLojaRoute,
   AuthenticatedMeRoute: AuthenticatedMeRoute,
   AuthenticatedMeSurpreendaRoute: AuthenticatedMeSurpreendaRoute,
