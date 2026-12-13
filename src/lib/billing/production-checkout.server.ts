@@ -1,5 +1,5 @@
 import type { BillingMethod, PlanId } from "./provider.server";
-import { asaasConnectionCall, asaasConnectionProvider, assertLiveBillingReady } from "./asaas-connection.server";
+import { asaasConnectionCall, asaasConnectionProvider, assertLiveBillingReady, verifyConnectionCustomer, verifyRemoteSubscription } from "./asaas-connection.server";
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
@@ -9,21 +9,26 @@ export async function productionCheckout(db: Admin, userId: string, email: strin
   const plan = await db.from("subscription_plans").select("id, name, price_cents").eq("id", input.plan).single();
   if (plan.error) throw plan.error;
   if (plan.data.price_cents !== (input.plan === "eternal" ? 500 : 1000)) throw new Error("O preço do plano precisa ser verificado pela equipe.");
-  const active = await db.from("subscriptions").select("id, plan, status, external_id, billing_type")
+  const active = await db.from("subscriptions").select("id, plan, status, external_id, external_customer_id, billing_type")
     .eq("user_id", userId).eq("provider", "asaas").in("status", ["active", "pending", "past_due", "paused"]);
   if (active.error) throw active.error;
   if (active.data.some(s => s.status !== "pending")) throw new Error("Gerencie ou cancele a assinatura atual antes de iniciar outra.");
   const pending = active.data.find(s => s.status === "pending");
   if (pending) {
     if (pending.plan !== input.plan || pending.billing_type !== input.method) throw new Error("Você já tem uma assinatura aguardando pagamento. Gerencie-a em Minha assinatura.");
+    if (!pending.external_customer_id) throw new Error("Cadastro pendente ainda não conciliado. Procure a equipe antes de tentar novamente.");
+    await verifyConnectionCustomer(pending.external_customer_id, userId, input.cpf);
     let externalId = pending.external_id;
     if (!externalId) {
       const remote = await asaasConnectionCall<{ data: { id: string }[] }>(`subscriptions?externalReference=${pending.id}`);
+      if (remote.data.length > 1) throw new Error("Assinaturas duplicadas precisam ser verificadas pela equipe.");
       externalId = remote.data[0]?.id ?? null;
       if (!externalId) throw new Error("A tentativa anterior ainda precisa ser verificada. Nenhuma nova cobrança foi criada; procure a equipe.");
-      const update = await db.from("subscriptions").update({ external_id: externalId }).eq("id", pending.id);
+      await verifyRemoteSubscription(externalId, pending.id, pending.external_customer_id, plan.data.price_cents!, input.method);
+      const update = await db.from("subscriptions").update({ external_id: externalId }).eq("id", pending.id).is("external_id", null);
       if (update.error) throw update.error;
     }
+    await verifyRemoteSubscription(externalId, pending.id, pending.external_customer_id, plan.data.price_cents!, input.method);
     const url = await provider.firstInvoiceUrl(externalId);
     if (!url) throw new Error("A cobrança ainda não está disponível. Tente consultar novamente.");
     return { url };
@@ -40,9 +45,15 @@ export async function productionCheckout(db: Admin, userId: string, email: strin
   if (stored.error) throw stored.error;
   const customerId = stored.data?.external_customer_id ?? await provider.createCustomer({ name: profile.data.display_name || profile.data.username, email, cpf: input.cpf, userId });
   // Pix customers must receive the new payment link every cycle.
-  if (stored.data) await asaasConnectionCall(`customers/${customerId}`, { method: "PUT", body: { notificationDisabled: false } });
+  if (stored.data) {
+    await verifyConnectionCustomer(customerId, userId, input.cpf);
+    await asaasConnectionCall(`customers/${encodeURIComponent(customerId)}`, { method: "PUT", body: { notificationDisabled: false } });
+  }
   const customer = await db.from("billing_customers").upsert({ user_id: userId, provider: "asaas", external_customer_id: customerId });
   if (customer.error) throw customer.error;
+  // Persist the verified customer before making the non-idempotent provider request.
+  const bound = await db.from("subscriptions").update({ external_customer_id: customerId }).eq("id", reserved.data.id).eq("status", "pending").select("id").single();
+  if (bound.error) throw bound.error;
   const subscription = await provider.createSubscription({ customerId, amountCents: plan.data.price_cents!, method: input.method, description: `Eternal — ${plan.data.name} (mensal)`, userId, referenceId: reserved.data.id });
   const saved = await db.from("subscriptions").update({ external_id: subscription.externalId, external_customer_id: customerId }).eq("id", reserved.data.id);
   if (saved.error) throw saved.error;

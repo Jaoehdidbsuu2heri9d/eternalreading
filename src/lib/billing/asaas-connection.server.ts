@@ -3,14 +3,15 @@ import { z } from "zod";
 
 import type { PaymentProvider } from "./provider.server";
 
-const paymentSchema = z.object({
-  id: z.string().min(1), subscription: z.string().nullish(), status: z.string(),
+export const paymentSchema = z.object({
+  id: z.string().min(1), customer: z.string().min(1), subscription: z.string().nullish(), status: z.string(),
   value: z.number().nonnegative(), originalValue: z.number().nullish(),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), billingType: z.string().nullish(),
   invoiceUrl: z.string().url().nullish(),
 });
 
 export async function asaasConnectionCall<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  if (process.env["ASAAS_CONNECTION_ENV"] !== "production") throw new Error("Confirme a conexão Asaas de produção antes de usar assinaturas reais.");
   const key = process.env["ASAAS_CONNECTION_KEY"], token = process.env["LOVABLE_API_KEY"];
   if (!key || !token) throw new Error("Asaas não está conectado ao site.");
   const response = await fetch(`https://connector-gateway.lovable.dev/asaas/${path}`, {
@@ -18,10 +19,11 @@ export async function asaasConnectionCall<T>(path: string, init: { method?: stri
     headers: { Authorization: `Bearer ${token}`, "X-Connection-Api-Key": key, "Content-Type": "application/json" },
     ...(init.body ? { body: JSON.stringify(init.body) } : {}),
     signal: AbortSignal.timeout(20_000),
+    redirect: "error",
   });
   if (!response.ok) {
-    const body = await response.text();
-    console.error(`Asaas [${response.status}]: ${body}`);
+    // Responses can contain CPF, email or payment details. Log only the status.
+    console.error("Asaas connection request failed", response.status);
     throw new Error(`Asaas recusou a solicitação (${response.status}). Nenhuma nova tentativa de cobrança será feita automaticamente.`);
   }
   return await response.json() as T;
@@ -30,50 +32,95 @@ export async function asaasConnectionCall<T>(path: string, init: { method?: stri
 export function safeAsaasInvoice(value: string | null | undefined) {
   if (!value) return null;
   const url = new URL(value);
-  if (url.protocol !== "https:" || !(url.hostname === "asaas.com" || url.hostname.endsWith(".asaas.com"))) {
-    throw new Error("Endereço de pagamento inválido.");
+  if (url.protocol !== "https:" || !["asaas.com", "www.asaas.com"].includes(url.hostname) || url.username || url.password || url.port || !url.pathname.startsWith("/i/")) {
+    throw new Error("Endereço de pagamento não pertence ao Asaas de produção.");
   }
   return url.href;
+}
+
+export function validConnectionWebhookToken(token: string | undefined) {
+  return !!token && token.length >= 32 && token.length <= 255 && !/\s/.test(token) && !token.startsWith("$aact_");
 }
 
 export function assertLiveBillingReady() {
   if (process.env["ASAAS_LIVE_BILLING_ENABLED"] !== "true") {
     throw new Error("As assinaturas reais estão em preparação. Nenhuma cobrança foi criada.");
   }
-  if (!process.env["ASAAS_CONNECTION_KEY"] || !process.env["LOVABLE_API_KEY"] || !process.env["ASAAS_CONNECTION_WEBHOOK_TOKEN"]) {
+  if (process.env["ASAAS_CONNECTION_ENV"] !== "production" || !process.env["ASAAS_CONNECTION_KEY"] || !process.env["LOVABLE_API_KEY"] || !validConnectionWebhookToken(process.env["ASAAS_CONNECTION_WEBHOOK_TOKEN"])) {
     throw new Error("A confirmação dos pagamentos ainda não está configurada. Nenhuma cobrança foi criada.");
   }
 }
 
 export function verifyConnectionWebhook(request: Request) {
   const expected = process.env["ASAAS_CONNECTION_WEBHOOK_TOKEN"] ?? "";
+  if (process.env["ASAAS_CONNECTION_ENV"] !== "production" || !validConnectionWebhookToken(expected)) return false;
   const received = request.headers.get("asaas-access-token") ?? "";
   const a = Buffer.from(expected), b = Buffer.from(received);
   return a.length > 0 && a.length === b.length && timingSafeEqual(a, b);
 }
 
+const customerSchema = z.object({ id: z.string().min(1), externalReference: z.string().nullish(), cpfCnpj: z.string(), deleted: z.boolean().optional() });
+type ConnectionCustomer = z.infer<typeof customerSchema>;
+
+export function assertCustomerOwner(customer: ConnectionCustomer, userId: string, cpf: string) {
+  if (customer.deleted || customer.externalReference !== userId || customer.cpfCnpj.replace(/\D/g, "") !== cpf.replace(/\D/g, "")) {
+    throw new Error("O cadastro do pagador precisa ser conferido pela equipe.");
+  }
+}
+
+export async function verifyConnectionCustomer(customerId: string, userId: string, cpf: string) {
+  const customer = customerSchema.parse(await asaasConnectionCall(`customers/${encodeURIComponent(customerId)}`));
+  if (customer.id !== customerId) throw new Error("Identificação do pagador inválida.");
+  assertCustomerOwner(customer, userId, cpf);
+}
+
+const remoteSubscriptionSchema = z.object({
+  id: z.string().min(1), customer: z.string().min(1), externalReference: z.string().nullish(),
+  value: z.number().nonnegative(), billingType: z.string(), cycle: z.string(),
+  deleted: z.boolean().optional(),
+});
+
+export async function verifyRemoteSubscription(externalId: string, referenceId: string, customerId: string, amountCents: number, method: string | null) {
+  const remote = remoteSubscriptionSchema.parse(await asaasConnectionCall(`subscriptions/${encodeURIComponent(externalId)}`));
+  if (remote.id !== externalId || remote.deleted || remote.externalReference !== referenceId ||
+      remote.customer !== customerId || Math.round(remote.value * 100) !== amountCents ||
+      remote.billingType !== method || remote.cycle !== "MONTHLY") {
+    throw new Error("A assinatura no Asaas não corresponde ao cadastro da Eternal.");
+  }
+}
+
 export function asaasConnectionProvider(): PaymentProvider {
   return {
     name: "asaas",
-    async createCustomer({ name, email, cpf }) {
+    async createCustomer({ name, email, cpf, userId }) {
       const digits = cpf.replace(/\D/g, "");
-      const existing = await asaasConnectionCall<{ data: { id: string }[] }>(`customers?cpfCnpj=${encodeURIComponent(digits)}`);
+      // Never attach a different Eternal account to a customer just because CPF matches.
+      const existing = z.object({ data: z.array(customerSchema) }).parse(await asaasConnectionCall(`customers?externalReference=${encodeURIComponent(userId)}`));
+      if (existing.data.length > 1) throw new Error("Há mais de um cadastro de pagador. A equipe precisa verificar.");
       if (existing.data[0]) {
-        await asaasConnectionCall(`customers/${existing.data[0].id}`, { method: "PUT", body: { notificationDisabled: false } });
-        return existing.data[0].id;
+        const customer = existing.data[0];
+        assertCustomerOwner(customer, userId, digits);
+        await asaasConnectionCall(`customers/${encodeURIComponent(customer.id)}`, { method: "PUT", body: { notificationDisabled: false } });
+        return customer.id;
       }
-      const customer = await asaasConnectionCall<{ id: string }>("customers", { method: "POST", body: { name, email, cpfCnpj: digits, notificationDisabled: false } });
+      const customer = customerSchema.parse(await asaasConnectionCall("customers", { method: "POST", body: { name, email, cpfCnpj: digits, externalReference: userId, notificationDisabled: false } }));
+      assertCustomerOwner(customer, userId, digits);
       return customer.id;
     },
     async createSubscription({ customerId, amountCents, method, description, referenceId }) {
       if (!referenceId || !Number.isInteger(amountCents) || amountCents < 500) throw new Error("Assinatura inválida.");
       const existing = await asaasConnectionCall<{ data: { id: string }[] }>(`subscriptions?externalReference=${referenceId}`);
-      if (existing.data[0]) return { externalId: existing.data[0].id };
+      if (existing.data.length > 1) throw new Error("Mais de uma assinatura encontrada; verificação manual necessária.");
+      if (existing.data[0]) {
+        await verifyRemoteSubscription(existing.data[0].id, referenceId, customerId, amountCents, method);
+        return { externalId: existing.data[0].id };
+      }
       const subscription = await asaasConnectionCall<{ id: string }>("subscriptions", { method: "POST", body: {
         customer: customerId, value: amountCents / 100, billingType: method, cycle: "MONTHLY",
         nextDueDate: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()),
         description, externalReference: referenceId,
       } });
+      await verifyRemoteSubscription(subscription.id, referenceId, customerId, amountCents, method);
       return { externalId: subscription.id };
     },
     async firstInvoiceUrl(id) {
@@ -89,23 +136,54 @@ export function asaasConnectionProvider(): PaymentProvider {
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
-/** Fetches the provider's current state, never trusts a browser or webhook amount/status. */
+/** Verify the immutable local association and the amount before calling the privileged RPC. */
+export function assertVerifiedPayment(payment: z.infer<typeof paymentSchema>, expected: { subscriptionId: string; customerId: string; priceCents: number; billingType: string | null }) {
+  if (payment.subscription !== expected.subscriptionId || payment.customer !== expected.customerId ||
+      payment.billingType !== expected.billingType) throw new Error("A cobrança não corresponde à assinatura.");
+  if (payment.invoiceUrl) safeAsaasInvoice(payment.invoiceUrl);
+  if (payment.status === "RECEIVED" || payment.status === "CONFIRMED") {
+    // The original value excludes overdue interest; a discounted/underpaid charge cannot activate a plan.
+    const original = Math.round((payment.originalValue ?? payment.value) * 100);
+    const charged = Math.round(payment.value * 100);
+    if (!payment.invoiceUrl || original !== expected.priceCents || charged < expected.priceCents || expected.priceCents <= 0) {
+      throw new Error("Valor ou endereço da cobrança real não corresponde ao plano.");
+    }
+  }
+}
+
+/** Fetch current provider state; never trust a browser or webhook amount/status. */
 export async function confirmConnectionPayment(db: Admin, paymentId: string, eventId?: string) {
   const payment = paymentSchema.parse(await asaasConnectionCall(`payments/${encodeURIComponent(paymentId)}`));
-  if (!payment.subscription) return "ignored";
-  const result = await db.from("subscriptions").select("id, user_id, external_id")
+  if (payment.id !== paymentId || !payment.subscription) return "ignored";
+  // The existing RPC also recognizes manual cash and chargeback reversal states.
+  // Neither is evidence of a newly paid subscription for this hosted checkout.
+  if (["RECEIVED_IN_CASH", "AWAITING_CHARGEBACK_REVERSAL"].includes(payment.status)) return "ignored";
+  const columns = "id, user_id, external_id, external_customer_id, plan, billing_type";
+  const result = await db.from("subscriptions").select(columns)
     .eq("provider", "asaas").eq("external_id", payment.subscription).maybeSingle();
   if (result.error) throw result.error;
   let sub = result.data;
   if (!sub) {
-    const remote = await asaasConnectionCall<{ externalReference?: string }>(`subscriptions/${encodeURIComponent(payment.subscription)}`);
-    if (!remote.externalReference || !z.string().uuid().safeParse(remote.externalReference).success) return "ignored";
-    const pending = await db.from("subscriptions").select("id, user_id, external_id").eq("id", remote.externalReference).eq("provider", "asaas").maybeSingle();
+    const remote = remoteSubscriptionSchema.parse(await asaasConnectionCall(`subscriptions/${encodeURIComponent(payment.subscription)}`));
+    if (remote.id !== payment.subscription || !remote.externalReference || !z.string().uuid().safeParse(remote.externalReference).success) return "ignored";
+    const pending = await db.from("subscriptions").select(columns).eq("id", remote.externalReference).eq("provider", "asaas").maybeSingle();
     if (pending.error) throw pending.error;
     sub = pending.data;
-    if (!sub || (sub.external_id && sub.external_id !== payment.subscription)) return "ignored";
+    if (!sub || (sub.external_id && sub.external_id !== payment.subscription) || remote.customer !== sub.external_customer_id) return "ignored";
+  }
+  if (!sub.external_customer_id) throw new Error("Cadastro do pagador ainda não conciliado.");
+  const plan = await db.from("subscription_plans").select("price_cents").eq("id", sub.plan).single();
+  if (plan.error) throw plan.error;
+  const priceCents = plan.data.price_cents;
+  if (priceCents == null || priceCents <= 0) throw new Error("Plano sem preço válido.");
+  assertVerifiedPayment(payment, { subscriptionId: payment.subscription, customerId: sub.external_customer_id, priceCents, billingType: sub.billing_type });
+  if (!sub.external_id) {
+    await verifyRemoteSubscription(payment.subscription, sub.id, sub.external_customer_id, priceCents, sub.billing_type);
     const update = await db.from("subscriptions").update({ external_id: payment.subscription }).eq("id", sub.id).is("external_id", null);
     if (update.error) throw update.error;
+    const linked = await db.from("subscriptions").select("external_id").eq("id", sub.id).single();
+    if (linked.error) throw linked.error;
+    if (linked.data.external_id !== payment.subscription) throw new Error("Assinatura alterada durante a conciliação.");
   }
   const apply = await db.rpc("apply_verified_asaas_payment", {
     p_subscription: sub.id, p_event_id: eventId ?? `check:${payment.id}:${payment.status}`,

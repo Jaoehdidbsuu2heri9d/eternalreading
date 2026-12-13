@@ -16,6 +16,7 @@ export const Route = createFileRoute("/api/public/webhooks/asaas")({
         try {
           const body = JSON.parse(raw);
           const mode = process.env["ASAAS_ENV"] ?? "sandbox";
+          if (mode !== "sandbox") return new Response("use verified production webhook", { status: 403 });
           // One-time donations remain explicitly sandbox-only. Subscription events
           // use an environment-specific provider ID to isolate test/live records.
           const donorResult = mode === "sandbox"

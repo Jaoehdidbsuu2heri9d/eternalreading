@@ -38,14 +38,8 @@ export const startCheckout = createServerFn({ method: "POST" })
       throw new Error("O ambiente de pagamento está configurado incorretamente.");
     }
     if (billingEnvironment === "production") {
-      const apiKey = process.env["ASAAS_API_KEY"] ?? "";
-      const webhookToken = process.env["ASAAS_WEBHOOK_TOKEN"] ?? "";
-      if (process.env["ASAAS_LIVE_BILLING_ENABLED"] !== "true") {
-        throw new Error("As assinaturas reais ainda não foram liberadas para a beta.");
-      }
-      if (!apiKey || !webhookToken || apiKey.startsWith("$aact_hmlg_")) {
-        throw new Error("A configuração de produção do Asaas está incompleta. Nenhuma cobrança foi criada.");
-      }
+      if (process.env["ASAAS_LIVE_BILLING_ENABLED"] !== "true") throw new Error("As assinaturas reais ainda não foram liberadas.");
+      throw new Error("Vincule a conexão Asaas de produção para usar o checkout verificado.");
     }
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { getPaymentProvider } = await import("@/lib/billing/provider.server");
@@ -109,6 +103,11 @@ export const cancelSubscription = createServerFn({ method: "POST" })
       .eq("user_id", context.userId).eq("provider", provider.name).in("status", ["active", "past_due", "pending"]);
     if (!subs?.length) throw new Error("Nenhuma assinatura para cancelar.");
     for (const s of subs) {
+      if (s.provider === "asaas" && !s.external_id && s.external_customer_id) {
+        // A timeout may have created a remote subscription. Do not release its
+        // reservation or report cancellation until it is reconciled.
+        throw new Error("A tentativa anterior precisa ser conciliada pela equipe antes do cancelamento.");
+      }
       if (s.external_id) await provider.cancelSubscription(s.external_id);
       const paid = s.current_period_end && s.current_period_end > new Date().toISOString();
       const updated = await db.from("subscriptions").update({
