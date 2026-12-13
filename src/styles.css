@@ -1042,7 +1042,6 @@ html[data-performance="light"] .achievement-reveal, html[data-page-hidden="true"
   .eternal-home-spotlight-grid { grid-template-columns: minmax(0,1fr) minmax(220px,39%); }
   .eternal-home-news { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
   .eternal-home-trending { border-inline-start: 1px solid var(--border); padding-inline-start: 1.5rem; }
-  .eternal-home-discovery { grid-template-columns: minmax(0, 1fr) minmax(0, 3.6fr); }
 }
 @media (max-width: 374px) {
   .eternal-home-spotlight-grid { grid-template-columns: minmax(0,1fr) minmax(72px,29%); }
@@ -1052,3 +1051,56 @@ html[data-performance="light"] .achievement-reveal, html[data-page-hidden="true"
   .eternal-home-work img { transition: none; }
 }
 html[data-performance="light"] .eternal-home-work img { transition: none; }
+
+/* Discovery shelves: fewer columns when there are fewer real recommendations. */
+.eternal-home-recommendation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.eternal-home-recommendation { min-width: 0; gap: .625rem; }
+.eternal-home-recommendation-copy { min-width: 0; overflow-wrap: anywhere; }
+.eternal-home-recommendation-cover {
+  border: 1px solid var(--border);
+  background-color: var(--surface-2);
+}
+.eternal-home-recommendation-grid[data-recommendation-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.eternal-home-recommendation-grid[data-recommendation-count="1"] .eternal-home-recommendation-compact {
+  display: grid;
+  grid-template-columns: minmax(0, 108px) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  padding: .875rem;
+  background: var(--card);
+}
+.eternal-home-secondary-grid > :only-child { max-width: 44rem; width: 100%; }
+@media (min-width: 640px) {
+  .eternal-home-recommendation-grid { gap: 1.25rem; }
+  .eternal-home-recommendation-grid[data-recommendation-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 54rem;
+  }
+  .eternal-home-recommendation-grid[data-recommendation-count="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .eternal-home-recommendation-grid[data-recommendation-count="1"] .eternal-home-recommendation-compact,
+  .eternal-home-recommendation-grid[data-recommendation-count="2"] .eternal-home-recommendation-compact {
+    display: grid;
+    grid-template-columns: minmax(0, 126px) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+    background: var(--card);
+    padding: 1rem;
+  }
+  .eternal-home-recommendation-grid[data-recommendation-count="1"] .eternal-home-recommendation-compact { grid-template-columns: minmax(0, 156px) minmax(0, 1fr); max-width: 44rem; }
+}
+@media (min-width: 768px) {
+  .eternal-home-secondary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eternal-home-secondary-grid:has(> :only-child) { grid-template-columns: minmax(0,1fr); }
+  .eternal-home-secondary-shelf + .eternal-home-secondary-shelf { border-inline-start: 1px solid var(--border); padding-inline-start: 1.25rem; }
+}
+@media (max-width: 359px) {
+  .eternal-home-recommendation-grid[data-recommendation-count="1"] .eternal-home-recommendation-compact { grid-template-columns: minmax(0, 88px) minmax(0, 1fr); gap: .75rem; padding: .75rem; }
+}

@@ -73,3 +73,15 @@ test("a home prioriza leitura e reúne lançamentos, descoberta e jornada sem du
   expect(route).toContain("<InstallAppCard />");
   expect(route).not.toMatch(/\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
 });
+
+test("discovery preserves the three real selections without fixed empty slots or tab switching", () => {
+  const screen = readFileSync("src/components/home/HomeScreen.tsx", "utf8");
+  expect(screen).toContain("data-recommendation-count={count}");
+  expect(screen).toContain("recommendations={p.recommendations}");
+  expect(screen).toContain("planned={p.planned}");
+  expect(screen).toContain("discoveries={p.discoveries}");
+  expect(screen).not.toContain("setDiscoveryTab");
+  expect(screen).toContain('state === "ready" && !items.length');
+  expect(screen).toContain("Sua lista para depois");
+  expect(screen).toContain("Joias escondidas");
+});

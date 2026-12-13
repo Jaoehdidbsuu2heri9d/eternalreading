@@ -15,7 +15,7 @@ for (const width of [320, 375, 390, 768, 1024, 1440]) {
   });
 }
 
-test("alternar lançamentos e coleções sem perder os links para leitura e catálogo", async ({ page }) => {
+test("alternar lançamentos e acessar coleções separadas sem perder links de leitura e catálogo", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/tests/ui-harness.html?page=home");
   const releases = page.locator("[data-home-section=updates]");
@@ -26,14 +26,13 @@ test("alternar lançamentos e coleções sem perder os links para leitura e cat�
   await expect(releases.getByRole("link", { name: /A Biblioteca de Todos os Mundos/ })).toHaveAttribute("href", "/ler/reading/5");
   await releases.getByRole("button", { name: "Recentes" }).click();
   await expect(releases.getByText("Cap. 12", { exact: true })).toBeVisible();
-  await expect(discovery.getByText("Crônicas do Portal")).toBeVisible();
-  await discovery.getByRole("button", { name: "Quero ler" }).click();
-  await expect(discovery.getByText("A Torre das Histórias")).toBeVisible();
-  await expect(discovery.getByText("Crônicas do Portal")).toHaveCount(0);
-  await discovery.getByRole("button", { name: "Fora dos holofotes" }).click();
-  await expect(discovery.getByText("O Cavaleiro da Lua")).toBeVisible();
-  await discovery.getByRole("button", { name: "Para você" }).click();
-  await expect(discovery.getByText("Crônicas do Portal")).toBeVisible();
+  await expect(discovery.getByRole("heading", { name: "Recomendado para você" })).toBeVisible();
+  await expect(discovery.getByRole("heading", { name: "Sua lista para depois" })).toBeVisible();
+  await expect(discovery.getByRole("heading", { name: "Joias escondidas" })).toBeVisible();
+  await expect(discovery.getByRole("link", { name: "Ver obra: Crônicas do Portal" })).toHaveAttribute("href", "/obra/suggested");
+  await expect(discovery.getByRole("link", { name: /A Torre das Histórias/ })).toHaveAttribute("href", "/obra/planned");
+  await expect(discovery.getByRole("link", { name: /O Cavaleiro da Lua/ })).toHaveAttribute("href", "/obra/discovery");
+  await expect(discovery.getByRole("group", { name: "Coleções de descoberta" })).toHaveCount(0);
   await expect(page.locator("[data-home-section=resume]").getByRole("link", { name: /A Biblioteca de Todos os Mundos/ })).toHaveAttribute("href", "/ler/reading/4");
 });
 
@@ -59,4 +58,30 @@ test("home permanece navegável em paisagem com movimento reduzido", async ({ pa
   await page.goto("/tests/ui-harness.html?page=home");
   await expect(page.getByRole("link", { name: "Ver obra", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+for (const width of [320, 390, 768, 1440]) {
+  for (const count of [1, 2, 3, 4]) {
+    test("descobertas se adaptam a " + count + " recomendações em " + width + "px", async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/tests/ui-harness.html?page=home&picks=" + count);
+      const discovery = page.locator("[data-home-section=discover]");
+      const grid = discovery.locator("[data-recommendation-count]");
+      await expect(grid.locator(".eternal-home-recommendation")).toHaveCount(count);
+      const columns = await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+      expect(columns).toBe(count === 1 ? 1 : width < 640 ? 2 : count);
+      expect(await grid.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+      await expect(discovery.getByRole("link", { name: "Ver obra: Crônicas do Portal" })).toBeVisible();
+      await expect(discovery.getByText("Combina com Fantasia").first()).toBeVisible();
+      if (width === 390 || width === 1440) await discovery.screenshot({ path: "test-results/discovery-" + width + "-" + count + ".png" });
+    });
+  }
+}
+test("coleções vazias não deixam blocos fantasmas e biblioteca continua acessível", async ({ page }) => {
+  await page.goto("/tests/ui-harness.html?page=home&secondary=empty&picks=1");
+  await expect(page.locator("[data-discovery-shelf=planned]")).toHaveCount(0);
+  await expect(page.locator("[data-discovery-shelf=hidden]")).toHaveCount(0);
+  await expect(page.locator(".eternal-home-secondary-grid")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Atalhos da Home" }).getByRole("link", { name: "Biblioteca", exact: true })).toHaveAttribute("href", "/favoritos");
 });

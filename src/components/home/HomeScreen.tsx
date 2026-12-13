@@ -95,23 +95,73 @@ function ReleaseRow({ release }: { release: HomeRelease }) {
 function Switcher<K extends string>({ label, value, options, onChange }: { label: string; value: K; options: readonly { key: K; label: string }[]; onChange: (value: K) => void }) {
   return <div role="group" aria-label={label} className="mb-3 flex min-w-0 flex-wrap gap-2 border-b border-border pb-2">{options.map(option => <button key={option.key} type="button" aria-pressed={value === option.key} onClick={() => onChange(option.key)} className={"eternal-home-switch min-h-11 rounded-lg px-3 text-sm font-semibold " + focus + (value === option.key ? " bg-secondary text-foreground" : " text-muted-foreground hover:bg-card")}>{option.label}</button>)}</div>;
 }
-function ShelfWork({ manga, reason }: { manga: Manga; reason?: string }) {
-  return <Link to="/obra/$slug" params={{ slug: manga.slug }} className={"eternal-home-work group flex min-w-0 flex-col rounded-lg " + focus}>
-    <span className="relative block aspect-[2/3] overflow-hidden rounded-lg bg-surface-2">
+/** A shelf uses only its actual items. Small collections read like an editorial pick,
+ * rather than one card stranded in a fixed four-column grid. */
+function RecommendationWork({ item, compact, single }: { item: Candidate; compact: boolean; single: boolean }) {
+  const { manga } = item;
+  const reason = item.reasons[0];
+  return <Link to="/obra/$slug" params={{ slug: manga.slug }} aria-label={"Ver obra: " + manga.title}
+    className={"eternal-home-work eternal-home-recommendation group flex min-w-0 flex-col rounded-xl " + (compact ? "eternal-home-recommendation-compact " : "") + focus}>
+    <span className="eternal-home-recommendation-cover relative block aspect-[2/3] min-w-0 overflow-hidden rounded-lg bg-surface-2">
       {manga.cover_url ? <img src={manga.cover_url} alt="" width={360} height={540} loading="lazy" decoding="async" className="h-full w-full object-cover"/> : <span className="grid h-full place-items-center"><BookOpen className="h-8 w-8 text-muted-foreground" aria-hidden/></span>}
     </span>
-    <strong title={manga.title} className="mt-2 line-clamp-2 text-sm font-bold leading-snug group-hover:underline sm:text-base">{manga.title}</strong>
-    <span className="mt-1 line-clamp-1 text-xs text-muted-foreground">{manga.genres?.slice(0, 2).map(g => g.name).join(" · ") || TYPE_LABEL[manga.type]}</span>
-    {reason && <span className="eternal-home-accent mt-1.5 line-clamp-2 text-xs leading-snug">{reason}</span>}
+    <span className="eternal-home-recommendation-copy flex min-w-0 flex-1 flex-col">
+      <strong title={manga.title} className="break-words text-base font-bold leading-snug group-hover:underline sm:text-lg">{manga.title}</strong>
+      <span className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">{manga.genres?.slice(0, 2).map(g => g.name).join(" · ") || TYPE_LABEL[manga.type]}</span>
+      {reason && <span className="eternal-home-accent mt-2 break-words text-xs font-medium leading-relaxed">{reason}</span>}
+      {single && manga.synopsis && <span className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{manga.synopsis}</span>}
+      <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-2 text-sm font-semibold text-foreground">Ver obra <ChevronRight className="eternal-home-accent h-4 w-4 shrink-0" aria-hidden/></span>
+    </span>
   </Link>;
 }
-type DiscoveryTab = "recommended" | "planned" | "discoveries";
+
+function SecondaryShelf({ title, items, state, retry, to, action, description, kind }: {
+  title: string; items: Manga[]; state: HomeState; retry: () => void;
+  to: "/favoritos" | "/explorar"; action: string; description: string; kind: "planned" | "hidden";
+}) {
+  if (state === "ready" && !items.length) return null;
+  return <section aria-label={title} data-discovery-shelf={kind} className="eternal-home-secondary-shelf min-w-0">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
+      <h3 className="min-w-0 text-lg font-bold tracking-tight">{title}</h3>
+      <Link to={to} className={sectionLink}>{action} <ChevronRight className="h-4 w-4 shrink-0" aria-hidden/></Link>
+    </div>
+    <p className="mb-2 text-xs leading-relaxed text-muted-foreground">{description}</p>
+    {items.length ? <ul className="min-w-0 divide-y divide-border">
+      {items.map(manga => <li key={manga.id} className="min-w-0"><Link to="/obra/$slug" params={{ slug: manga.slug }} className={"group flex min-h-16 min-w-0 items-center gap-3 rounded-lg py-2 hover:bg-secondary " + focus}>
+        <SmallCover src={manga.cover_url} className="h-[66px] w-11"/>
+        <span className="min-w-0 flex-1"><strong className="break-words text-sm font-semibold leading-snug group-hover:underline">{manga.title}</strong><span className="mt-1 block break-words text-xs text-muted-foreground">{manga.genres?.slice(0,2).map(g => g.name).join(" · ") || TYPE_LABEL[manga.type]}</span></span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden/>
+      </Link></li>)}
+    </ul> : <EmptyState state={state} retry={retry} message="Não foi possível atualizar esta seleção."/>}
+  </section>;
+}
+
+function DiscoverySection({ recommendations, planned, discoveries, tasteGenres }: Pick<HomeScreenProps, "recommendations" | "planned" | "discoveries" | "tasteGenres">) {
+  const picks = recommendations.items;
+  const count = picks.length;
+  const hasSecondary = planned.items.length > 0 || discoveries.items.length > 0 || planned.state !== "ready" || discoveries.state !== "ready";
+  return <section className="eternal-home-discovery mt-8 min-w-0 border-t border-border pt-6 sm:mt-10">
+    <div data-discovery-shelf="recommended" className="min-w-0">
+      <SectionHeader title={tasteGenres.length > 0 ? "Recomendado para você" : "Descubra novas histórias"}>
+        <Link to="/me-surpreenda" className={sectionLink}><Sparkles className="eternal-home-accent h-4 w-4 shrink-0" aria-hidden/> Meus gostos</Link>
+      </SectionHeader>
+      <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{tasteGenres.length ? "Escolhas inspiradas nas suas leituras e nos seus interesses." : "Encontre sua próxima leitura no catálogo Eternal."}</p>
+      {count > 0 ? <div data-recommendation-count={count} className="eternal-home-recommendation-grid min-w-0">
+        {picks.map(item => <RecommendationWork key={item.manga.id} item={item} compact={count <= 2} single={count === 1}/>)}
+      </div> : recommendations.state === "loading" ? <div role="status" aria-label="Carregando sugestões" className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[0,1,2,3].map(i => <div key={i} className="aspect-[2/3] rounded-lg bg-card motion-safe:animate-pulse"/>)}</div>
+      : recommendations.state === "error" ? <EmptyState state="error" message="Não foi possível atualizar as recomendações." retry={recommendations.retry}/>
+      : <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-4 py-3"><p className="min-w-0 flex-1 basis-40 text-sm text-muted-foreground">Você já conhece as sugestões disponíveis. Explore mais histórias.</p><Link to="/explorar" className={sectionLink}>Ver catálogo <ArrowRight className="h-4 w-4 shrink-0" aria-hidden/></Link></div>}
+    </div>
+    {hasSecondary && <div className="eternal-home-secondary-grid mt-7 grid min-w-0 gap-5 border-t border-border pt-5 sm:mt-8">
+      <SecondaryShelf title="Sua lista para depois" items={planned.items} state={planned.state} retry={planned.retry} to="/favoritos" action="Biblioteca" description="Obras que você guardou para ler." kind="planned"/>
+      <SecondaryShelf title="Joias escondidas" items={discoveries.items.map(item => item.manga)} state={discoveries.state} retry={discoveries.retry} to="/explorar" action="Explorar" description="Histórias menos vistas para descobrir." kind="hidden"/>
+    </div>}
+  </section>;
+}
+
 export function HomeScreen(p: HomeScreenProps) {
   const [releaseTab, setReleaseTab] = useState<"latest" | "followed">("latest");
-  const [discoveryTab, setDiscoveryTab] = useState<DiscoveryTab>("recommended");
   const releases = releaseTab === "latest" ? p.latest : p.followed;
-  const collection = discoveryTab === "recommended" ? p.recommendations : discoveryTab === "planned" ? p.planned : p.discoveries;
-  const shelfItems = discoveryTab === "planned" ? p.planned.items.map(manga => ({ manga, reason: "" })) : (discoveryTab === "recommended" ? p.recommendations.items : p.discoveries.items).map(item => ({ manga: item.manga, reason: discoveryTab === "recommended" ? item.reasons[0] ?? "" : "" }));
   return <div className="eternal-home mx-auto w-full min-w-0 max-w-[1360px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6 lg:px-8">
     <header className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
       <h1 className="eternal-home-greeting min-w-0 break-words text-xl font-bold sm:text-2xl">Olá, {p.displayName}</h1>
@@ -136,20 +186,7 @@ export function HomeScreen(p: HomeScreenProps) {
         {p.trends.items.length ? <ol className="min-w-0 divide-y divide-border">{p.trends.items.map(({ manga, metric }, index) => <li key={manga.id}><Link to="/obra/$slug" params={{ slug: manga.slug }} className={"group flex min-w-0 items-center gap-3 rounded-lg py-2.5 hover:bg-secondary " + focus}><span className="eternal-home-rank w-8 shrink-0 text-center font-display text-2xl font-bold tabular-nums text-muted-foreground">{index + 1}</span><SmallCover src={manga.cover_url} className="h-16 w-[43px]"/><span className="min-w-0 flex-1"><strong className="line-clamp-2 text-sm font-semibold leading-snug">{manga.title}</strong><span className="mt-1 block text-xs leading-snug text-muted-foreground">{metric}</span></span></Link></li>)}</ol> : <EmptyState state={p.trends.state} retry={p.trends.retry} message={p.trends.state === "error" ? "Não foi possível carregar as obras em alta." : "Ainda não há obras disponíveis para esta seleção."}/>}
       </section>
     </div>
-    <section data-home-section="discover" className="mt-8 min-w-0 border-t border-border pt-6 sm:mt-10">
-      <SectionHeader title="Descubra sua próxima história"><Link to="/me-surpreenda" className={sectionLink}>Meus gostos <ArrowRight className="h-4 w-4" aria-hidden/></Link></SectionHeader>
-      <Switcher<DiscoveryTab> label="Coleções de descoberta" value={discoveryTab} options={[{ key: "recommended", label: p.tasteGenres.length ? "Para você" : "Sugestões" }, { key: "planned", label: "Quero ler" }, { key: "discoveries", label: "Fora dos holofotes" }]} onChange={setDiscoveryTab}/>
-      <div className="eternal-home-discovery grid min-w-0 gap-4">
-        <div className="min-w-0 self-start">
-          <p className="text-sm leading-relaxed text-muted-foreground">{discoveryTab === "recommended" ? p.tasteGenres.length ? "Sugestões inspiradas nos seus interesses:" : "Histórias disponíveis para conhecer. Seus gostos e leituras refinam esta seleção." : discoveryTab === "planned" ? "Obras disponíveis que você guardou para ler depois." : "Histórias menos vistas entre suas sugestões, ainda inéditas para você."}</p>
-          {discoveryTab === "recommended" && p.tasteGenres.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{p.tasteGenres.map(genre => <span key={genre} className="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-foreground">{genre}</span>)}</div>}
-          <Link to={discoveryTab === "planned" ? "/favoritos" : discoveryTab === "discoveries" ? "/explorar" : "/me-surpreenda"} className={sectionLink + " -ml-2 mt-1"}>{discoveryTab === "planned" ? "Abrir biblioteca" : discoveryTab === "discoveries" ? "Explorar catálogo" : "Ajustar gostos"} <ArrowRight className="h-4 w-4 shrink-0" aria-hidden/></Link>
-        </div>
-        <div className="min-w-0">
-          {shelfItems.length ? <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">{shelfItems.map(item => <ShelfWork key={item.manga.id} manga={item.manga} reason={item.reason}/>)}</div> : collection.state === "loading" ? <div role="status" aria-label="Carregando sugestões" className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[0,1,2,3].map(i => <div key={i} className="aspect-[2/3] rounded-lg bg-card motion-safe:animate-pulse"/>)}</div> : <EmptyState state={collection.state} retry={collection.retry} message={collection.state === "error" ? "Não foi possível atualizar esta seleção." : discoveryTab === "planned" ? "Guarde obras na biblioteca para encontrá-las aqui." : "Não há novas sugestões nesta seleção agora. Explore o catálogo completo."}/>}
-        </div>
-      </div>
-    </section>
+    <div data-home-section="discover"><DiscoverySection recommendations={p.recommendations} planned={p.planned} discoveries={p.discoveries} tasteGenres={p.tasteGenres}/></div>
     <section data-home-section="journey" className="eternal-home-journey mt-8 min-w-0 border-t border-border pt-6 sm:mt-10">
       <SectionHeader title="Seu universo Eternal"><Link to="/me" className={sectionLink}>Meu perfil <ArrowRight className="h-4 w-4" aria-hidden/></Link></SectionHeader>
       {p.journey}
