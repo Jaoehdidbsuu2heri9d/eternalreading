@@ -12,9 +12,19 @@ Para disponibilizar os benefícios, um operador com acesso ao ambiente de migrat
 bun run db:migrate
 ```
 
-O comando já existente usa a variável de ambiente `LOVABLE_DB_MIGRATION_URL` e o histórico do Drizzle. Ela deve ser fornecida pelo gerenciador de segredos do ambiente; nunca deve ser inserida no repositório, no cliente ou em mensagens. Antes de executar, confira que as migrations 0000–0051 já constam no histórico oficial. Não reaplique 0051, não execute `drizzle-kit push`, não altere hashes de migrations aplicadas e não registre 0052 manualmente como concluída.
+O comando já existente usa a variável de ambiente `LOVABLE_DB_MIGRATION_URL` e o histórico do Drizzle. Ela deve ser fornecida pelo gerenciador de segredos do ambiente; nunca deve ser inserida no repositório, no cliente ou em mensagens. Antes de executar, confira que as migrations 0000–0051 já constam no histórico oficial. Não reaplique 0051, não execute `drizzle-kit push`, não altere hashes de migrations aplicadas e não insira apenas o registro de 0052 sem executar a migration correspondente.
 
 0052 é incremental: cria tabelas/RPCs, índices, dezesseis itens de escolha e quatro selos de lealdade. Não atualiza saldos, assinaturas, preços ou funções de cobrança durante a instalação. O histórico só deve ser considerado aplicado após o comando concluir.
+
+### Alternativa solicitada: editor SQL
+
+Para aplicar pelo editor do banco, use **o arquivo inteiro** `drizzle/manual/0052_premium_immortals_editor.sql`. Ele é gerado a partir da migration original e mantém seu conteúdo integral, hash SHA256 e timestamp do journal. Não cole somente a migration original nesse fluxo, pois isso deixaria de registrar sua aplicação no Drizzle.
+
+A exportação confere os 52 registros anteriores, bloqueia divergências, estruturas parciais e tentativas de reaplicação. Executa a atualização e registra 0052 na mesma transação; uma falha desfaz ambos. Não inicializa nem corrige silenciosamente históricos ausentes. Não execute outro migrador em paralelo. Se houver erro, pare e envie a mensagem completa para revisão, sem executar partes do arquivo isoladamente.
+
+O resultado final esperado é `migracao = 0052_premium_immortals`, `registrada = true` e `estrutura_disponivel = true`. Isso confirma instalação e registro; os resgates de cada conta continuam sujeitos às regras de pagamento abaixo.
+
+Para regenerar a exportação a partir do repositório, use `node scripts/export-premium-editor.mjs`; a opção `--check` verifica se o arquivo entregue continua idêntico. A suíte `tests/premium-editor.integration.mjs` cobre aplicação, rollback, histórico divergente, repetição e o reconhecimento posterior pelo migrador real do Drizzle.
 
 ## Regras dos benefícios
 

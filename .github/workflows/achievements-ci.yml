@@ -58,6 +58,8 @@ jobs:
           npx playwright install chromium
       - name: Validar recompensas premium em PostgreSQL isolado
         run: node tests/premium-db.integration.mjs
+      - name: Validar instalação premium pelo editor SQL
+        run: node tests/premium-editor.integration.mjs
       - name: Testar layouts responsivos
         run: npx playwright test
       - name: Guardar capturas e erros
