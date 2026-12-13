@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen, ChevronLeft, ChevronRight, Clock3, Compass, CreditCard, Crown, Package,
-  Flame, Gem, LibraryBig, Home, MessageSquare, Radar, Sparkles, Swords, Trophy, HeartHandshake,
+  Medal, Flame, Gem, LibraryBig, Home, MessageSquare, Radar, Sparkles, Swords, Trophy, HeartHandshake,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
@@ -24,6 +24,7 @@ const groups = [
       { to: "/faccoes", label: "Facções", Icon: Swords },
       { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
       { to: "/ranking", label: "Ranking", Icon: Trophy },
+      { to: "/awards", label: "The Eternal Awards", Icon: Medal },
       { to: "/conquistas", label: "Conquistas", Icon: Crown },
       { to: "/sequencia", label: "Sequência", Icon: Flame },
       { to: "/hall-da-fama", label: "Hall da Fama", Icon: Crown },

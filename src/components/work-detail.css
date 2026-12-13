@@ -1,0 +1,189 @@
+.work-detail .eternal-work-hero {
+  min-height: clamp(285px, 27vw, 420px);
+  background: linear-gradient(
+    145deg,
+    var(--card),
+    color-mix(in srgb, var(--primary) 14%, var(--background))
+  );
+}
+.work-detail .work-sheet {
+  margin-top: clamp(-270px, -17vw, -195px);
+}
+.work-intro {
+  align-items: start;
+}
+.work-copy {
+  overflow-wrap: anywhere;
+  padding-top: 34px;
+}
+.work-credits,
+.work-meta {
+  font-weight: 540;
+}
+.work-cover > div:first-child {
+  box-shadow:
+    0 18px 50px -23px #000b,
+    0 0 0 1px #ffffff16;
+}
+.work-detail .work-progress {
+  margin-top: 12px;
+}
+.work-progress span {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.work-progress progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  overflow: hidden;
+  border-radius: 6px;
+  display: block;
+  background: var(--secondary);
+  accent-color: var(--primary);
+}
+.work-progress progress::-webkit-progress-bar {
+  background: var(--secondary);
+}
+.work-progress progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: 8px;
+}
+.work-progress progress::-moz-progress-bar {
+  background: var(--primary);
+}
+.work-actions {
+  gap: 9px;
+}
+.work-actions > button,
+.work-actions > a {
+  min-height: 44px;
+  white-space: normal;
+  height: auto;
+  padding: 10px 15px;
+}
+.work-synopsis {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border-block: 1px solid var(--border);
+  padding-inline: 0;
+  background: none;
+}
+.work-detail #capitulos ul {
+  border: 0;
+}
+@media (min-width: 640px) {
+  .work-copy h1,
+  .work-credits {
+    color: white;
+    text-shadow: 0 2px 14px #070415c2;
+  }
+  .work-credits {
+    color: #e1dfeb;
+  }
+  .work-detail .eternal-work-hero:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(0deg, var(--background), transparent 90%);
+    z-index: -1;
+  }
+}
+@media (max-width: 639px) {
+  .work-detail .eternal-work-hero {
+    min-height: 200px;
+    background:
+      radial-gradient(
+        ellipse at 10% 70%,
+        color-mix(in srgb, var(--primary) 33%, transparent),
+        transparent 67%
+      ),
+      linear-gradient(150deg, var(--surface-2), var(--background));
+  }
+  .work-detail .eternal-work-hero > div.relative {
+    min-height: 200px;
+    padding-top: 14px;
+  }
+  .work-detail .work-sheet {
+    margin-top: -124px;
+  }
+  .work-intro {
+    display: grid;
+    grid-template-columns: minmax(86px, 31%) minmax(0, 1fr);
+    gap: 12px 16px;
+  }
+  .work-cover,
+  .work-copy {
+    display: contents;
+  }
+  .work-cover > div:first-child {
+    grid-column: 1;
+    grid-row: 1/4;
+    width: 100%;
+    align-self: center;
+    border-radius: 10px;
+  }
+  .work-meta {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 4px 0 0;
+    gap: 5px;
+  }
+  .work-copy h1 {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: clamp(21px, 6vw, 31px);
+    overflow-wrap: anywhere;
+  }
+  .work-copy .work-credits {
+    grid-column: 2;
+    grid-row: 3;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .work-copy > p:not(.work-credits),
+  .work-copy > div:not(.work-meta),
+  .work-copy > section,
+  .work-facts {
+    grid-column: 1/-1;
+    margin-top: 0;
+  }
+  .work-facts {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    justify-content: flex-start;
+    padding: 8px 0 0;
+    flex-wrap: wrap;
+  }
+  .work-facts > div {
+    border: 0;
+    background: none;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .work-facts svg {
+    margin: 0;
+  }
+  .work-facts p:last-child {
+    font-size: 12px;
+  }
+  .work-actions > a:first-child {
+    width: 100%;
+  }
+  .work-actions > button {
+    flex-grow: 1;
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+  .work-intro .aw-vote {
+    margin-top: 6px;
+  }
+  .work-detail .work-synopsis {
+    margin-top: 26px;
+  }
+}

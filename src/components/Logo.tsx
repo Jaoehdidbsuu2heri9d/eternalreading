@@ -14,7 +14,15 @@ export function Logo({ className, to = "/" }: { className?: string; to?: string 
       aria-label={brandName}
     >
       <span className="relative inline-block h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-border sm:h-12 sm:w-12">
-        <img src={logoAsset.url} alt="" className="h-full w-full object-cover" />
+        <img
+          src={logoAsset.url}
+          alt=""
+          className="h-full w-full object-cover"
+          onError={({ currentTarget }) => {
+            if (currentTarget.getAttribute("src") !== "/favicon.png")
+              currentTarget.src = "/favicon.png";
+          }}
+        />
       </span>
       <span className="min-w-0 truncate font-display text-base font-semibold tracking-tight text-gradient-eternal sm:text-lg">
         {brandName}

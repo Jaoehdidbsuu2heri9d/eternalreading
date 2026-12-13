@@ -143,6 +143,7 @@ export async function installCosmeticShopFixture(
     let body: unknown = [];
     const json = (data: unknown, status = 200) =>
       route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
+    if (table === "eternal_awards") return json(null);
     if (table === "cosmetics") {
       state.catalogReads++;
       if (options.loading) return;

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ArrowUpRight, BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, Share2, Shield, Sparkles, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/common/EBadge";
@@ -25,7 +25,9 @@ import { cosmeticText } from "@/lib/cosmetics";
 import { cosmeticBackground, CosmeticSurface, useCosmeticMedia } from "@/components/cosmetics/CosmeticPreview";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
 import { isAnimeProfileStyle } from "@/lib/profile-effects";
-import { ProfileEffect } from "@/components/cosmetics/ProfileEffect";
+import { ProfileTheater, ReaderSky } from "@/components/cosmetics/ProfileTheater";
+import { cosmeticPalette } from "@/lib/cosmetic-art";
+import { AwardsRibbon } from "@/components/awards/AwardsEntry";
 import { hasEffect } from "@/lib/cosmetics";
 import { isVideoPath } from "@/lib/media";
 
@@ -224,6 +226,10 @@ function ProfilePage() {
   const bgItem = equipped?.["background"];
   const borderItem = equipped?.["border"];
   const profileEffect = equipped?.["effect"];
+  const profileTheme = {
+    ...(bgItem ? { background: cosmeticBackground(bgItem.preview, bgMedia) } : {}),
+    "--reader-ink": profileEffect ? cosmeticPalette(profileEffect.preview).base : accountRank.color,
+  } as CSSProperties;
   const title = cosmeticText(equipped?.["title"]);
   const badge = cosmeticText(equipped?.["badge"]);
   const isMe = user?.id === p.id;
@@ -268,7 +274,7 @@ function ProfilePage() {
   };
 
   return (
-    <div style={bgItem ? { background: cosmeticBackground(bgItem.preview, bgMedia) } : undefined} className="relative isolate min-h-full min-w-0 overflow-x-clip">
+    <div style={profileTheme} className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip">
       {bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgMedia} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
       <div className="relative h-48 overflow-hidden sm:h-64">
         {gifUrl ? (
@@ -276,7 +282,7 @@ function ProfilePage() {
         ) : bannerItem ? (
           <CosmeticSurface preview={bannerItem.preview} animation={bannerItem.animation} mediaUrl={bannerItem.media_url} mediaPath={bannerItem.media_path} mediaType={bannerItem.media_type} className="h-full w-full" />
         ) : (
-          <div className="gradient-eternal h-full w-full" />
+          <ReaderSky />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/15 to-background/5" />
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-violet-500/25 blur-3xl" />
@@ -284,9 +290,8 @@ function ProfilePage() {
       </div>
       <div className="relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
         <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined}>
-          <div className={`relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${isAnimeProfileStyle(profileEffect?.effect?.style) ? "profile-art-stage" : ""}`}>
+          <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${isAnimeProfileStyle(profileEffect?.effect?.style) ? "profile-art-stage" : ""}`}>
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
-            {profileEffect && <ProfileEffect effect={profileEffect.effect} color={profileEffect.preview} animation={profileEffect.animation} className="profile-effects--profile" />}
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
               <div className="relative m-2 shrink-0 self-start sm:m-0">
                 <UserAvatar userId={p.id} username={p.username} avatarPath={p.avatar_path} avatarUrl={p.avatar_url} size={120} className="border-4 border-background shadow-xl ring-2 ring-primary/25" badge={<AccountRankEmblem rank={accountRank} size="xs" />} />
@@ -334,8 +339,31 @@ function ProfilePage() {
                 {shareStatus === "error" ? <p role="status" className="w-full text-[10px] text-destructive">Não foi possível abrir o compartilhamento.</p> : null}
               </div>
             </div>
+            {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} />}
           </div>
         </ProfileBorder>
+        <nav className="reader-jumps" aria-label="Seções do perfil">
+          <a href="#resumo">Resumo</a>
+          <a href="#classe">Classe</a>
+          <a href="#atividade">Atividade</a>
+          <a href="#trofeus">Conquistas</a>
+          <a href="#favoritos">Favoritos</a>
+        </nav>
+        <section id="resumo" className="reader-summary mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumo do leitor">
+          {statCards.map((item) => {
+            const Icon = item.icon;
+            return (
+              <article key={item.label} className="group relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-br from-card/95 to-card/55 p-3.5 shadow-[0_12px_32px_-26px_rgba(0,0,0,.9)] transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/10 sm:p-4">
+                <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${item.wash} ${item.tone}`}>
+                  <Icon className="h-4 w-4" aria-hidden />
+                </span>
+                <p className="mt-3 truncate text-2xl font-black tabular-nums">{item.value == null ? "—" : item.value.toLocaleString("pt-BR")}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-muted-foreground sm:text-xs">{item.label}</p>
+              </article>
+            );
+          })}
+        </section>
+        {isMe && <AwardsRibbon uid={user?.id} personal />}
         <div className="mt-4">
           <FollowPanel userId={p.id} me={user?.id} />
         </div>
@@ -374,7 +402,7 @@ function ProfilePage() {
             <p className="mt-3 text-[11px] text-muted-foreground">Os cosméticos ficam na coleção para você equipar em Personalizar; o legado da temporada permanece registrado no perfil.</p>
           </section>
         ) : null}
-        <section
+        <section id="classe"
           className="surface-panel relative mt-6 overflow-hidden rounded-3xl border p-4 sm:p-5"
           style={{ borderColor: `${accountRank.color}55` }}
         >
@@ -470,27 +498,13 @@ function ProfilePage() {
           </div>
         </section>
 
-        <section className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumo do leitor">
-          {statCards.map((item) => {
-            const Icon = item.icon;
-            return (
-              <article key={item.label} className="group relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-br from-card/95 to-card/55 p-3.5 shadow-[0_12px_32px_-26px_rgba(0,0,0,.9)] transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/10 sm:p-4">
-                <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${item.wash} ${item.tone}`}>
-                  <Icon className="h-4 w-4" aria-hidden />
-                </span>
-                <p className="mt-3 truncate text-2xl font-black tabular-nums">{item.value == null ? "—" : item.value.toLocaleString("pt-BR")}</p>
-                <p className="mt-0.5 text-[11px] font-medium text-muted-foreground sm:text-xs">{item.label}</p>
-              </article>
-            );
-          })}
-        </section>
 
         <section className="surface-panel mt-4 rounded-3xl border-white/[0.07] bg-gradient-to-br from-card/85 to-card/50 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><CalendarDays className="h-5 w-5" aria-hidden /></span>
               <div>
-                <h2 className="font-bold">Ritmo de leitura</h2>
+                <h2 id="atividade" className="font-bold">Ritmo de leitura</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">Atividade nos últimos sete dias</p>
               </div>
             </div>
@@ -522,7 +536,7 @@ function ProfilePage() {
         </section>
 
         <div className="mb-3 mt-8 flex items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold">Conquistas em destaque</h2>
+          <h2 id="trofeus" className="text-xl font-semibold">Conquistas em destaque</h2>
           {isMe && <Link to="/conquistas" className="text-sm text-primary hover:underline">Ver todas</Link>}
         </div>
         {trophyQ.isError ? <p role="alert" className="rounded-xl border border-border p-3 text-sm text-muted-foreground">Não foi possível carregar a vitrine. <button type="button" onClick={() => void trophyQ.refetch()} className="font-semibold text-primary underline">Tentar novamente</button></p> : trophyQ.isPending ? <p role="status" className="text-sm text-muted-foreground">Carregando troféus...</p> : (trophyQ.data ?? []).filter((a) => a.featured).length === 0 ? (
@@ -593,7 +607,7 @@ function ProfilePage() {
             </div>
           </section>
         )}
-        <h2 className="mb-3 mt-8 text-xl font-semibold">Favoritos</h2>
+        <h2 id="favoritos" className="mb-3 mt-8 text-xl font-semibold">Favoritos</h2>
         {(favs.data?.items ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum favorito ainda.</p>
         ) : (

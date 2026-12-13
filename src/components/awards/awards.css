@@ -1,0 +1,447 @@
+.aw-page,
+.aw-ribbon,
+.aw-vote {
+  --gilt: #ffda93;
+  --line: #f8d49d33;
+  --ink: #fff8ed;
+}
+.aw-page {
+  width: min(100% - 32px, 1060px);
+  margin: auto;
+  padding: 24px 0 70px;
+  overflow-wrap: anywhere;
+}
+.aw-page h2 {
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 740;
+  letter-spacing: -0.035em;
+}
+.aw-header,
+.aw-ribbon {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 82% 35%, #60402460, transparent 44%),
+    linear-gradient(115deg, #18121a, #22182a 65%, #130f17);
+  color: var(--ink);
+}
+.aw-header:before,
+.aw-ribbon:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.58;
+  background: repeating-radial-gradient(
+    ellipse 360px 140px at 84% 110%,
+    transparent 0 31px,
+    #f0c28229 32px,
+    transparent 33px 44px
+  );
+  mask-image: linear-gradient(100deg, transparent 35%, black);
+}
+.aw-header {
+  padding: clamp(22px, 5vw, 60px);
+  gap: 20px;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+}
+.aw-header > div {
+  max-width: 565px;
+}
+.aw-header h1,
+.aw-ribbon strong {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  font-weight: 500;
+  color: #ffdf9f;
+}
+.aw-header h1 {
+  font-size: clamp(42px, 6vw, 80px);
+  margin: 10px 0 20px;
+  text-wrap: balance;
+}
+.aw-header p {
+  font-size: clamp(14px, 1.5vw, 17px);
+  color: #e8dfe8;
+  line-height: 1.6;
+  max-width: 46ch;
+}
+.aw-header .aw-kicker {
+  font-size: 14px;
+  color: var(--gilt);
+  font-weight: 650;
+}
+.aw-kicker:first-letter,
+.aw-vote p:first-letter {
+  text-transform: uppercase;
+}
+.aw-gold,
+.aw-selected,
+.aw-open {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.aw-gold {
+  background: linear-gradient(115deg, #ffe3a7, #ebb466);
+  color: #281702;
+  box-shadow: inset 0 1px #fff9;
+}
+.aw-gold:disabled {
+  opacity: 0.6;
+}
+.aw-gold:hover {
+  filter: brightness(1.09);
+}
+.aw-selected,
+.aw-open {
+  color: var(--gilt);
+  border: 1px solid var(--line);
+  background: #21161eab;
+}
+.aw-crest {
+  width: 36%;
+  max-width: 313px;
+  flex: none;
+  overflow: visible;
+}
+.aw-header .aw-gold {
+  margin-top: 26px;
+}
+.aw-ribbon {
+  padding: 12px 24px;
+  gap: 20px;
+  margin: 22px 0;
+  overflow-wrap: anywhere;
+}
+.aw-ribbon:hover {
+  border-color: #e8b567a1;
+}
+.aw-ribbon .aw-crest {
+  width: 108px;
+}
+.aw-ribbon strong {
+  font-size: clamp(25px, 3vw, 38px);
+}
+.aw-ribbon p {
+  color: #e3d8e2;
+  font-size: 14px;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.aw-vote {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 18px;
+  background: linear-gradient(108deg, #261c26, #1c1621);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  margin-top: 20px;
+  color: var(--ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.aw-vote .aw-name {
+  display: inline-flex;
+  gap: 7px;
+  color: var(--gilt);
+  align-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  min-height: 32px;
+}
+.aw-name svg,
+.aw-info svg {
+  flex-shrink: 0;
+}
+.aw-name:hover,
+.aw-blank a:hover,
+.aw-info a:hover {
+  text-decoration: underline;
+}
+.aw-vote p,
+.aw-vote span:not(.aw-selected) {
+  font-size: 13px;
+  color: #e0d7e1;
+}
+.aw-vote .aw-prize {
+  color: var(--gilt);
+  font-weight: 600;
+  margin-top: 3px;
+}
+@container (width<430px) {
+  .aw-vote .aw-gold,
+  .aw-vote .aw-selected {
+    width: 100%;
+  }
+}
+.aw-info {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr auto;
+  gap: 24px;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--border);
+}
+.aw-info span,
+.aw-board p,
+.aw-archive p,
+.aw-rules p {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.aw-info span {
+  display: block;
+  margin-bottom: 6px;
+}
+.aw-info a {
+  font-weight: 650;
+  color: var(--home-accent, var(--foreground));
+}
+.aw-rules summary {
+  min-height: 50px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+}
+.aw-rules summary:after {
+  content: "+";
+  font-size: 20px;
+}
+.aw-rules[open] summary:after {
+  content: "−";
+}
+.aw-rules p {
+  margin-bottom: 9px;
+  max-width: 78ch;
+}
+.aw-board,
+.aw-archive {
+  margin-top: 34px;
+}
+.aw-blank {
+  margin-top: 20px;
+  min-height: 136px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 10px;
+  border-radius: 16px;
+  border: 1px dashed var(--border);
+  padding: 22px;
+}
+.aw-blank a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.aw-ranking {
+  margin-top: 18px;
+  display: grid;
+  gap: 8px;
+}
+.aw-page li {
+  --metal: var(--muted-foreground);
+}
+.aw-page li[data-place="1"] {
+  --metal: #ffda89;
+}
+.aw-page li[data-place="2"] {
+  --metal: #ced6ef;
+}
+.aw-page li[data-place="3"] {
+  --metal: #eca375;
+}
+.aw-page li a {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 20px;
+  background: var(--card);
+  border: 1px solid transparent;
+  border-radius: 14px;
+}
+.aw-page li:nth-child(-n + 3) a {
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--metal) 9%, var(--card)),
+    var(--card) 80%
+  );
+  border-color: color-mix(in srgb, var(--metal) 24%, transparent);
+}
+.aw-page li a:hover {
+  border-color: var(--metal);
+}
+.aw-ranking .aw-position {
+  min-width: 2.6ch;
+  font-size: 23px;
+  font-weight: 750;
+  color: var(--metal);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.aw-thumb {
+  width: 52px;
+  aspect-ratio: 2/3;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--secondary);
+}
+.aw-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.aw-caption,
+.aw-archive strong {
+  flex: 1;
+  min-width: 0;
+}
+.aw-caption strong {
+  font-size: 17px;
+}
+.aw-page li b,
+.aw-archive li svg {
+  color: var(--metal);
+  font-size: 16px;
+}
+.aw-archive ol {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.aw-archive li a {
+  min-height: 68px;
+}
+@media (max-width: 680px) {
+  .aw-page {
+    padding-top: 16px;
+  }
+  .aw-header {
+    display: block;
+    padding: 24px 18px;
+  }
+  .aw-header h1 {
+    width: 68%;
+    font-size: clamp(36px, 8vw, 49px);
+  }
+  .aw-header .aw-crest {
+    position: absolute;
+    right: 6px;
+    top: 35px;
+    width: 34%;
+  }
+  .aw-ribbon {
+    padding: 14px 12px;
+    gap: 9px;
+    border-radius: 15px;
+  }
+  .aw-ribbon .aw-crest {
+    width: 19%;
+    min-width: 54px;
+  }
+  .aw-open {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .aw-open span {
+    display: none;
+  }
+  .aw-ribbon p {
+    font-size: 12px;
+  }
+  .aw-info {
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    padding: 22px 0;
+  }
+  .aw-info > div:first-child {
+    grid-column: 1/-1;
+  }
+  .aw-info span,
+  .aw-page .aw-caption p {
+    font-size: 12px;
+  }
+  .aw-info strong,
+  .aw-caption strong {
+    font-size: 14px;
+  }
+  .aw-page li a {
+    display: grid;
+    grid-template-columns: 28px 43px 1fr;
+    gap: 4px 9px;
+    padding: 11px;
+  }
+  .aw-thumb {
+    width: 43px;
+  }
+  .aw-position,
+  .aw-thumb {
+    grid-row: 1/3;
+  }
+  .aw-ranking .aw-position {
+    font-size: 17px;
+  }
+  .aw-page li b,
+  .aw-archive li span {
+    font-size: 13px;
+  }
+  .aw-archive li a {
+    grid-template-columns: 24px 1fr auto;
+  }
+  .aw-archive li strong {
+    grid-column: 2/-1;
+    grid-row: 2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-performance="full"] .aw-glint {
+    animation: aw-shimmer 3s ease-in-out infinite alternate;
+  }
+  html[data-performance="full"] .aw-header .aw-crest {
+    animation: aw-rise 1s ease-out both;
+  }
+}
+@keyframes aw-rise {
+  from {
+    transform: translateY(10px) scale(0.97);
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes aw-shimmer {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}

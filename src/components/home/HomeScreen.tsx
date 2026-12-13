@@ -5,6 +5,7 @@ import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
 import { STATUS_LABEL, TYPE_LABEL, type Manga } from "@/lib/types";
 import { libraryProgress, type LibraryWork } from "@/lib/library";
 import type { Candidate } from "@/lib/recommendations";
+import "./premiere.css";
 import { TrendingCarousel } from "@/components/home/TrendingCarousel";
 
 export type HomeState = "loading" | "error" | "ready";
@@ -17,6 +18,8 @@ export type HomeScreenProps = {
   displayName: string;
   hero: Manga | undefined;
   heroLabel: string;
+  picks?: Manga[];
+  awards?: ReactNode;
   heroReadable: boolean | undefined;
   catalogState: HomeState;
   retryCatalog: () => void;
@@ -44,24 +47,144 @@ function SectionHeader({ title, children }: { title: string; children?: ReactNod
 function SmallCover({ src, className = "" }: { src: string | null; className?: string }) {
   return <span className={"grid h-[72px] w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2 " + className}>{src ? <img src={src} alt="" width={96} height={144} loading="lazy" decoding="async" className="h-full w-full object-cover"/> : <BookOpen className="h-5 w-5 text-muted-foreground" aria-hidden/>}</span>;
 }
-function Spotlight({ hero, label, readable, state, retry }: { hero: Manga | undefined; label: string; readable: boolean | undefined; state: HomeState; retry: () => void }) {
-  return <section data-home-section="spotlight" aria-label="Obra em destaque" className="eternal-home-spotlight relative isolate min-w-0 overflow-hidden rounded-2xl border border-border">
-    {hero ? <div className="eternal-home-spotlight-grid relative grid min-w-0 items-center gap-3 p-4 sm:gap-6 sm:p-7 lg:p-9">
-      <div className="min-w-0">
-        <p className="eternal-home-accent mb-2 flex items-center gap-1.5 text-xs font-semibold sm:text-sm"><span className="h-1.5 w-1.5 shrink-0 rotate-45 bg-current" aria-hidden/>{label}</p>
-        <h2 className="eternal-home-hero-title break-words text-2xl font-bold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl">{hero.title}</h2>
-        <p className="mt-2 line-clamp-3 max-w-lg text-sm leading-relaxed text-muted-foreground sm:mt-3 sm:line-clamp-4 sm:text-base">{hero.synopsis || "Conheça esta obra do catálogo."}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted-foreground sm:text-sm"><span className="text-foreground">{TYPE_LABEL[hero.type]}</span><span aria-hidden>•</span><span>{STATUS_LABEL[hero.status]}</span>{hero.genres?.slice(0, 2).map(g => <span key={g.id} className="hidden sm:inline">· {g.name}</span>)}</div>
-        {readable === false && <p className="eternal-home-accent mt-2 text-xs">Capítulos em breve</p>}
-        <Link to="/obra/$slug" params={{ slug: hero.slug }} className={"mt-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-foreground px-4 py-2.5 text-sm font-bold text-background hover:opacity-90 sm:mt-5 sm:px-6 " + focus}>Ver obra <ArrowRight className="h-4 w-4 shrink-0" aria-hidden/></Link>
-      </div>
-      <div className="eternal-home-spotlight-art flex min-w-0 items-center justify-center self-stretch">
-        <div className="eternal-home-poster relative aspect-[2/3] w-full max-w-[230px] overflow-hidden rounded-md border border-white/15 bg-secondary sm:max-w-[250px]">
-          {hero.cover_url ? <img src={hero.cover_url} alt={"Capa de " + hero.title} width={360} height={540} fetchPriority="high" decoding="async" className="h-full w-full object-cover"/> : <div className="grid h-full place-items-center"><BookOpen className="h-9 w-9 text-muted-foreground" aria-hidden/></div>}
+function Spotlight({
+  hero,
+  label,
+  readable,
+  state,
+  retry,
+  picks,
+}: {
+  hero: Manga | undefined;
+  label: string;
+  readable: boolean | undefined;
+  state: HomeState;
+  retry: () => void;
+  picks: Manga[];
+}) {
+  const [choice, setChoice] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const options = hero ? [hero, ...picks.filter((m) => m.id !== hero.id).slice(0, 3)] : [];
+  const featured = options.find((m) => m.id === choice) ?? hero;
+  const cover = featured?.cover_url !== failed ? featured?.cover_url : null;
+  const scene = featured?.banner_url || cover;
+  return (
+    <section
+      data-home-section="spotlight"
+      aria-label="Obra em destaque"
+      className="premiere eternal-home-spotlight relative isolate min-w-0 overflow-hidden rounded-2xl border border-border"
+    >
+      {featured ? (
+        <>
+          {scene && (
+            <picture key={scene} aria-hidden="true" className="premiere-landscape">
+              <source media="(min-width: 640px)" srcSet={scene} />
+              <img
+                src={cover || scene}
+                alt=""
+                decoding="async"
+                onError={(e) => (e.currentTarget.hidden = true)}
+              />
+            </picture>
+          )}
+          <div className="premiere-body">
+            <div className="premiere-copy" aria-live="polite" aria-atomic="true">
+              <p className="premiere-eyebrow">
+                <Sparkles size={15} aria-hidden />
+                {featured === hero
+                  ? label
+                  : featured.featured
+                    ? "Destaque da equipe"
+                    : "Para descobrir"}
+              </p>
+              <h2 className="eternal-home-hero-title">{featured.title}</h2>
+              <p className="premiere-details">
+                {[
+                  TYPE_LABEL[featured.type],
+                  STATUS_LABEL[featured.status],
+                  ...(featured.genres ?? []).slice(0, 2).map((g) => g.name),
+                ].join(" · ")}
+              </p>
+              {featured === hero && readable === false && (
+                <p className="mt-2 text-xs text-amber-200">Capítulos em breve</p>
+              )}
+            </div>
+            <p className="premiere-summary">
+              {featured.synopsis || "Conheça esta obra do catálogo."}
+            </p>
+            <div className="premiere-art" key={featured.id}>
+              {cover ? (
+                <img
+                  src={cover}
+                  alt={"Capa de " + featured.title}
+                  width={360}
+                  height={540}
+                  fetchPriority="high"
+                  decoding="async"
+                  onError={() => setFailed(cover)}
+                />
+              ) : (
+                <BookOpen className="h-11 w-11" aria-hidden />
+              )}
+            </div>
+            <div className="premiere-controls">
+              <Link
+                to="/obra/$slug"
+                params={{ slug: featured.slug }}
+                className={"premiere-read " + focus}
+              >
+                Ver obra <ArrowRight size={17} aria-hidden />
+              </Link>
+              {options.length > 1 && (
+                <div role="group" aria-label="Escolher destaque" className="premiere-picker">
+                  {options.map((item, i) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={"Destacar " + item.title}
+                      title={item.title}
+                      aria-pressed={featured.id === item.id}
+                      onClick={() => setChoice(item.id)}
+                    >
+                      <span>
+                        {i + 1}
+                        {item.cover_url && (
+                          <img
+                            src={item.cover_url}
+                            alt=""
+                            width={42}
+                            height={63}
+                            loading="lazy"
+                            onError={(e) => (e.currentTarget.hidden = true)}
+                          />
+                        )}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="p-5 sm:p-8">
+          <h2 className="mb-3 text-xl font-bold">Sua próxima leitura</h2>
+          <EmptyState
+            state={state}
+            retry={retry}
+            message={
+              state === "error"
+                ? "Não foi possível carregar o catálogo."
+                : "Novas histórias em breve."
+            }
+          />
+          <Link to="/explorar" className={sectionLink + " mt-2 -ml-2"}>
+            Explorar catálogo <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
         </div>
-      </div>
-    </div> : <div className="p-5 sm:p-8"><h2 className="mb-3 text-xl font-bold">Sua próxima leitura</h2><EmptyState state={state} retry={retry} message={state === "error" ? "Não foi possível carregar o catálogo." : "Novas histórias em breve."}/><Link to="/explorar" className={sectionLink + " mt-2 -ml-2"}>Explorar catálogo <ArrowRight className="h-4 w-4" aria-hidden/></Link></div>}
-  </section>;
+      )}
+    </section>
+  );
 }
 const quickLinks = [
   { to: "/favoritos", label: "Biblioteca", icon: BookMarked },
@@ -75,7 +198,7 @@ function ResumeItem({ entry }: { entry: HomeResume }) {
   const chapterPct = entry.chapterProgress == null ? null : Math.round(Math.max(0, Math.min(100, entry.chapterProgress)));
   const direct = entry.partial && entry.chapterNumber !== null;
   return <Link {...(direct ? { to: "/ler/$obra/$capitulo" as const, params: { obra: entry.manga.slug, capitulo: String(entry.chapterNumber) } } : { to: "/obra/$slug" as const, params: { slug: entry.manga.slug } })}
-    className={"group flex min-h-24 min-w-0 items-center gap-3 rounded-xl bg-card p-3 hover:bg-secondary " + focus}>
+    className={"premiere-resume group flex min-h-24 min-w-0 items-center gap-3 rounded-xl bg-card p-3 hover:bg-secondary " + focus}>
     <SmallCover src={entry.manga.cover_url} className="h-[84px] w-14"/>
     <span className="min-w-0 flex-1">
       <strong className="line-clamp-2 text-sm font-bold sm:text-base">{entry.manga.title}</strong>
@@ -168,11 +291,14 @@ export function HomeScreen(p: HomeScreenProps) {
       <h1 className="eternal-home-greeting min-w-0 break-words text-xl font-bold sm:text-2xl">Olá, {p.displayName}</h1>
       <Link to="/explorar" className={sectionLink}><Compass className="h-4 w-4 shrink-0" aria-hidden/> Explorar catálogo <ArrowRight className="h-4 w-4 shrink-0" aria-hidden/></Link>
     </header>
-    <Spotlight hero={p.hero} label={p.heroLabel} readable={p.heroReadable} state={p.catalogState} retry={p.retryCatalog}/>
+    <Spotlight hero={p.hero} label={p.heroLabel} readable={p.heroReadable} state={p.catalogState} retry={p.retryCatalog} picks={p.picks ?? p.trends.items.map(item => item.manga)}/>
+    <div className={p.resumes.items.length === 1 && p.awards ? "premiere-pair" : ""}>
     {(p.resumes.items.length > 0 || p.resumes.state !== "ready") && <section data-home-section="resume" className="mt-6 sm:mt-8">
       <SectionHeader title="Continue lendo"><Link to="/favoritos" className={sectionLink}>Biblioteca <ArrowRight className="h-4 w-4" aria-hidden/></Link></SectionHeader>
       {p.resumes.items.length ? <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-2">{p.resumes.items.map(entry => <ResumeItem key={entry.key} entry={entry}/>)}</div> : p.resumes.state === "loading" ? <div role="status" aria-label="Carregando leituras" className="grid gap-2 sm:grid-cols-2">{[0, 1].map(i => <div key={i} className="h-28 rounded-xl bg-card motion-safe:animate-pulse"/>)}</div> : <EmptyState state={p.resumes.state} message="Não foi possível carregar suas leituras." retry={p.resumes.retry}/>}
     </section>}
+    {p.awards}
+    </div>
     <nav aria-label="Atalhos da Home" className="eternal-home-shortcuts mt-5 grid grid-cols-3 gap-2 border-y border-border py-2 sm:grid-cols-5">
       {quickLinks.map(({ to, label, icon: Icon }) => <Link key={to} to={to} className={"group flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:flex-row sm:gap-2 sm:text-sm " + focus}><Icon className="eternal-home-accent h-5 w-5 shrink-0" aria-hidden/><span className="min-w-0 break-words">{label}</span></Link>)}
     </nav>

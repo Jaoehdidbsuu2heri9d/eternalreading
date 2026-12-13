@@ -51,6 +51,8 @@ type EternalFunctions = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      eternal_awards: { Args: { p_work?: string }; Returns: Json }
+      nominate_eternal_work: { Args: { p_work: string; p_edition: string }; Returns: undefined }
       radar_snapshot: {
         Args: { p_month: string; p_day?: string; p_followed?: boolean; p_unread?: boolean; p_offset?: number }
         Returns: Json

@@ -151,3 +151,27 @@ test("inventory reports a failed catalog and can retry without pretending it is 
     page.getByRole("button", { name: "Prévia de Jardim de Sakura", exact: true }),
   ).toBeVisible();
 });
+
+test("o teatro amplia o efeito sem alterar o equipamento e mantém a pausa", async ({ page }) => {
+  const state = await installProfile(page, false, "storm");
+  await page.goto("/tests/cosmetics-harness.html?page=profile");
+  await page.getByRole("button", { name: "Pausar efeito" }).click();
+  await expect(page.locator("[data-profile-effect=storm]")).toHaveAttribute(
+    "data-effect-static",
+    "true",
+  );
+  await page.getByRole("button", { name: "Ampliar", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("[data-profile-effect=storm]")).toHaveAttribute(
+    "data-effect-static",
+    "true",
+  );
+  await dialog.getByRole("button", { name: "Reproduzir efeito" }).click();
+  await expect(dialog.locator("[data-profile-effect=storm]")).not.toHaveAttribute(
+    "data-effect-static",
+    "true",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Ampliar", exact: true })).toBeFocused();
+  expect(state.equipment).toEqual([]);
+});

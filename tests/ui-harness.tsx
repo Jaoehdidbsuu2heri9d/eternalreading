@@ -9,6 +9,7 @@ import { AdminControlCenter } from "../src/components/admin/AdminControlCenter";
 import { MobileNav } from "../src/components/MobileNav";
 import { FactionHub, type FactionTab, type MembershipState } from "../src/components/FactionHub";
 import { FactionHomeCard } from "../src/components/FactionHomeCard";
+import { AwardsRibbon } from "../src/components/awards/AwardsEntry";
 import { HomeScreen, type HomeScreenProps } from "../src/components/home/HomeScreen";
 import { PixPaymentView, type PixViewState } from "../src/components/billing/PixPaymentView";
 import type { Manga } from "../src/lib/types";
@@ -122,6 +123,7 @@ function HomePreview() {
     recommendations: collection(picks.map(manga => ({ manga, score: 5, reasons: ["Combina com Fantasia"], compatibility: null }))),
     planned: collection(noSecondary ? [] : [homePlanned]), discoveries: collection(noSecondary ? [] : [{ manga: homeDiscovery, score: 1, reasons: ["Uma história disponível"], compatibility: null }]),
     tasteGenres: empty || error || loading ? [] : ["Fantasia"],
+    awards: <AwardsRibbon uid={undefined} />,
     journey: <FactionHomeCard userId="fixture-reader"/>,
   };
   return <HomeScreen {...props}/>;
@@ -152,6 +154,7 @@ const pages = [adminPreviewRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/conquistas", component: () => <AchievementsPage previewData={preview} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/hall-da-fama", component: () => <HallDaFamaPage previewData={hallPeople} previewLevels={hallLevels} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/apoiar", component: () => <h1>Minhas contribuições</h1> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/awards", component: () => <h1>The Eternal Awards</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/inicio", component: HomePreview }),
   createRoute({ getParentRoute: () => rootRoute, path: "/assinatura", component: PixPreview }),
   createRoute({ getParentRoute: () => rootRoute, path: "/explorar", component: () => <h1>Explorar</h1> }),

@@ -1,0 +1,221 @@
+.reader-sky {
+  position: absolute;
+  inset: 0;
+  background: #0a0917;
+  overflow: hidden;
+}
+.reader-sky svg {
+  height: 100%;
+  width: 100%;
+}
+.reader-profile .reader-identity {
+  background:
+    radial-gradient(
+      ellipse at 75% 4%,
+      color-mix(in srgb, var(--reader-ink) 11%, transparent),
+      transparent 60%
+    ),
+    color-mix(in srgb, var(--background) 94%, transparent);
+}
+.reader-identity .profile-art-info > div:first-child {
+  background: color-mix(in srgb, var(--reader-ink) 10%, transparent);
+  color: color-mix(in srgb, var(--reader-ink) 58%, var(--foreground));
+  border-color: color-mix(in srgb, var(--reader-ink) 28%, transparent);
+}
+.reader-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding-top: 7px;
+  margin-top: 18px;
+  margin-bottom: -8px;
+  position: relative;
+  z-index: 1;
+}
+.reader-controls > span,
+.profile-view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.reader-controls > span {
+  overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--reader-ink) 56%, var(--foreground));
+  min-width: 0;
+}
+.reader-controls svg {
+  flex-shrink: 0;
+}
+.profile-view-button {
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  color: var(--foreground);
+  font-size: 12px;
+}
+.profile-view-button:hover {
+  background: var(--secondary);
+}
+.reader-theater {
+  width: min(94vw, 790px);
+  max-height: 94dvh;
+  overflow-y: auto;
+  gap: 12px;
+}
+.reader-theater > button:last-child {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: #171421da;
+  color: white;
+  opacity: 1;
+  border-radius: 50%;
+  right: 10px;
+  top: 10px;
+}
+.reader-cinema {
+  position: relative;
+  height: clamp(210px, min(85vw, 61vh), 450px);
+  background: radial-gradient(ellipse at 55% 50%, #201935, #0b0916 73%);
+  container-type: size;
+}
+.reader-cinema .profile-effects [data-profile-focal] {
+  width: min(97cqw, 106cqh);
+  top: 50%;
+  right: 50%;
+  bottom: auto;
+  translate: 50% -50%;
+}
+.reader-cinema .manhwa-art .manhwa-art__army {
+  right: 61%;
+  top: 39%;
+}
+.reader-cinema .manhwa-art .manhwa-art__dragon {
+  right: 58%;
+  top: 48%;
+}
+.reader-jumps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  gap: 0 clamp(10px, 3vw, 36px);
+  margin: 15px 0;
+}
+.reader-jumps a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+.reader-jumps a:hover,
+.reader-jumps a:focus-visible {
+  color: var(--foreground);
+  border-color: var(--reader-ink);
+}
+.reader-profile :is(section, h2)[id] {
+  scroll-margin-top: 94px;
+}
+.reader-profile .reader-summary article {
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.reader-profile .reader-summary {
+  padding: 4px;
+  gap: 2px;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--reader-ink) 6%, var(--card)),
+    var(--card)
+  );
+  border: 1px solid var(--border);
+  border-radius: 21px;
+}
+@media (min-width: 640px) {
+  .reader-profile .profile-art-stage .profile-effects--profile {
+    inset-block-end: 58px;
+  }
+}
+@media (max-width: 639px) {
+  .reader-controls > span {
+    font-size: 12px;
+  }
+  .reader-controls > div {
+    margin-left: auto;
+  }
+  .profile-view-button {
+    padding-inline: 7px;
+  }
+  .reader-jumps {
+    justify-content: space-between;
+    gap: 0 8px;
+  }
+  .reader-jumps a {
+    font-size: 12px;
+  }
+  .reader-profile .reader-summary {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .reader-summary article {
+    grid-column: span 2;
+  }
+  .reader-summary article:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .reader-profile .reader-summary article {
+    padding: 10px 7px;
+  }
+  .reader-summary article p:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.reader-sky-comet {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-performance="full"] .reader-sky-comet {
+    animation: reader-comet 8s ease-out infinite;
+  }
+  html[data-performance="full"] .reader-sky-orbit {
+    transform-origin: 795px 152px;
+    animation: reader-orbit 68s linear infinite;
+  }
+  .reader-profile:has(.profile-effects--profile[data-effect-static]) .reader-sky * {
+    animation-play-state: paused !important;
+  }
+}
+@keyframes reader-comet {
+  0%,
+  5% {
+    transform: translate(210px, -124px);
+    opacity: 0;
+  }
+  11% {
+    opacity: 0.92;
+  }
+  23%,
+  100% {
+    transform: translate(-145px, 94px);
+    opacity: 0;
+  }
+}
+@keyframes reader-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}

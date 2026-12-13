@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Trophy } from "lucide-react";
 
 import { HomeScreen, type HomeResume, type HomeRelease, type HomeState } from "@/components/home/HomeScreen";
+import { AwardsRibbon } from "@/components/awards/AwardsEntry";
 import { DragonSequenceWidget } from "@/components/DragonSequenceWidget";
 import { InstallAppCard } from "@/components/InstallAppCard";
 import { FactionHomeCard } from "@/components/FactionHomeCard";
@@ -74,7 +75,8 @@ function HomePage() {
   const followedUpdates = (radar.data?.releases ?? []).filter((row) => row.followed && !row.scheduled && !row.is_read).slice(0, 4);
   const popular = [...readable].sort((a, b) => b.views - a.views || a.id.localeCompare(b.id)).slice(0, 4);
   const progress = profile ? levelProgress(profile.xp, profile.level) : null;
-  const latest = (updates.data ?? []).filter((u) => u.manga && new Date(u.published_at).getTime() <= Date.now()).slice(0, 4);
+  // fetchLatestUpdates already filters by publication time on the server.
+  const latest = (updates.data ?? []).filter((u) => u.manga).slice(0, 4);
   const displayName = profile?.display_name ?? profile?.username ?? "leitor";
 
   const resumeItems: HomeResume[] = resumes.map(({ manga, row, partial }) => ({ key: manga.id, manga, row, chapterNumber: row.last_chapter_number, chapterProgress: row.last_progress, partial }));
@@ -93,41 +95,145 @@ function HomePage() {
   const recommendationState = status(!signalsReady || publishedChapters.isPending || catalog.isPending, recommendationError);
   const retryRecommendations = () => { void catalog.refetch(); void publishedChapters.refetch(); void preferences.refetch(); void feedback.refetch(); void library.refetch(); void history.refetch(); if (library.isError) void favorites.refetch(); };
   const trendItems = trending.length ? trending.map(({ manga, reads }) => ({ manga, metric: formatNumber(reads) + " leituras validadas em 7 dias" })) : popular.map(manga => ({ manga, metric: formatNumber(manga.views) + " visualizações" }));
-  return <HomeScreen
-    key={user?.id ?? "loading"}
-    displayName={displayName}
-    hero={hero}
-    heroLabel={heroPersonal ? "Escolhido para você" : hero?.featured ? "Destaque da equipe" : "Conheça uma história"}
-    heroReadable={hero && available ? available.has(hero.id) : undefined}
-    catalogState={status(catalog.isPending, catalog.isError)}
-    retryCatalog={() => void catalog.refetch()}
-    resumes={{ items: resumeItems, state: status(library.isPending || (catalog.isPending && !catalog.data) || (library.isError && history.isPending), (library.isError && !history.data && history.isError) || (catalog.isError && !catalog.data)), retry: () => { void library.refetch(); void history.refetch(); void catalog.refetch(); } }}
-    latest={{ items: latestItems, state: status(updates.isPending, updates.isError), retry: () => void updates.refetch() }}
-    followed={{ items: followedItems, state: status(radar.isPending, radar.isError), retry: () => void radar.refetch() }}
-    trends={{ items: trendItems, state: status(catalog.isPending || publishedChapters.isPending || radar.isPending, catalog.isError || publishedChapters.isError), retry: () => { void catalog.refetch(); void publishedChapters.refetch(); void radar.refetch(); } }}
-    trendTitle={trending.length ? "Em alta na semana" : "Mais vistas do catálogo"}
-    recommendations={{ items: recommended, state: recommendationState, retry: retryRecommendations }}
-    planned={{ items: planned, state: status(library.isPending || catalog.isPending || publishedChapters.isPending, library.isError || catalog.isError || publishedChapters.isError), retry: retryRecommendations }}
-    discoveries={{ items: discoveries, state: recommendationState, retry: retryRecommendations }}
-    tasteGenres={personalized && matching.length ? taste.topGenres.map(g => g.name) : []}
-    journey={<>
-      <div className="mb-5 grid min-w-0 gap-3 sm:grid-cols-2">
-        <div className="min-w-0 rounded-xl bg-card p-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground"><BookOpen className="h-4 w-4" aria-hidden/> Sua biblioteca</div>
-          <p className="mt-2 text-xl font-bold">{library.isSuccess ? works.reduce((sum, row) => sum + libraryProgress(row).completed, 0).toLocaleString("pt-BR") + " capítulos" : "Suas leituras"}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{library.isSuccess ? "Validados nas obras da biblioteca" : "Acompanhe suas leituras e coleções"}</p>
-          <Link to="/favoritos" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground hover:underline">Minha biblioteca <ArrowRight className="h-4 w-4" aria-hidden/></Link>
-        </div>
-        <div className="min-w-0 rounded-xl bg-card p-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground"><Trophy className="h-4 w-4" aria-hidden/> Nível de leitor</div>
-          <p className="mt-2 text-xl font-bold">Nv. {profile?.level ?? "—"}</p>
-          {profile && progress && <><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background" role="progressbar" aria-label="XP até o próximo nível" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.pct)}><div className="eternal-home-progress h-full" style={{ width: progress.pct + "%" }}/></div><p className="mt-2 text-xs text-muted-foreground">{profile.xp.toLocaleString("pt-BR")} XP · faltam {Math.max(0, progress.next - profile.xp).toLocaleString("pt-BR")} XP</p></>}
-          <Link to="/conquistas" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground hover:underline">Minhas conquistas <ArrowRight className="h-4 w-4" aria-hidden/></Link>
-        </div>
-      </div>
-      <FactionHomeCard userId={user?.id} />
-      <DragonSequenceWidget compact />
-      <InstallAppCard />
-    </>}
-  />;
+  return (
+    <HomeScreen
+      key={user?.id ?? "loading"}
+      displayName={displayName}
+      hero={hero}
+      picks={[...readable.filter((m) => m.featured), ...recommended.map((r) => r.manga), ...popular]
+        .filter(
+          (m, i, arr) => m.id !== hero?.id && arr.findIndex((other) => other.id === m.id) === i,
+        )
+        .slice(0, 3)}
+      awards={<AwardsRibbon uid={user?.id} />}
+      heroLabel={
+        heroPersonal
+          ? "Escolhido para você"
+          : hero?.featured
+            ? "Destaque da equipe"
+            : "Conheça uma história"
+      }
+      heroReadable={hero && available ? available.has(hero.id) : undefined}
+      catalogState={status(catalog.isPending, catalog.isError)}
+      retryCatalog={() => void catalog.refetch()}
+      resumes={{
+        items: resumeItems,
+        state: status(
+          library.isPending ||
+            (catalog.isPending && !catalog.data) ||
+            (library.isError && history.isPending),
+          (library.isError && !history.data && history.isError) ||
+            (catalog.isError && !catalog.data),
+        ),
+        retry: () => {
+          void library.refetch();
+          void history.refetch();
+          void catalog.refetch();
+        },
+      }}
+      latest={{
+        items: latestItems,
+        state: status(updates.isPending, updates.isError),
+        retry: () => void updates.refetch(),
+      }}
+      followed={{
+        items: followedItems,
+        state: status(radar.isPending, radar.isError),
+        retry: () => void radar.refetch(),
+      }}
+      trends={{
+        items: trendItems,
+        state: status(
+          catalog.isPending || publishedChapters.isPending || radar.isPending,
+          catalog.isError || publishedChapters.isError,
+        ),
+        retry: () => {
+          void catalog.refetch();
+          void publishedChapters.refetch();
+          void radar.refetch();
+        },
+      }}
+      trendTitle={trending.length ? "Em alta na semana" : "Mais vistas do catálogo"}
+      recommendations={{
+        items: recommended,
+        state: recommendationState,
+        retry: retryRecommendations,
+      }}
+      planned={{
+        items: planned,
+        state: status(
+          library.isPending || catalog.isPending || publishedChapters.isPending,
+          library.isError || catalog.isError || publishedChapters.isError,
+        ),
+        retry: retryRecommendations,
+      }}
+      discoveries={{ items: discoveries, state: recommendationState, retry: retryRecommendations }}
+      tasteGenres={personalized && matching.length ? taste.topGenres.map((g) => g.name) : []}
+      journey={
+        <>
+          <div className="mb-5 grid min-w-0 gap-3 sm:grid-cols-2">
+            <div className="min-w-0 rounded-xl bg-card p-4">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <BookOpen className="h-4 w-4" aria-hidden /> Sua biblioteca
+              </div>
+              <p className="mt-2 text-xl font-bold">
+                {library.isSuccess
+                  ? works
+                      .reduce((sum, row) => sum + libraryProgress(row).completed, 0)
+                      .toLocaleString("pt-BR") + " capítulos"
+                  : "Suas leituras"}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {library.isSuccess
+                  ? "Validados nas obras da biblioteca"
+                  : "Acompanhe suas leituras e coleções"}
+              </p>
+              <Link
+                to="/favoritos"
+                className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground hover:underline"
+              >
+                Minha biblioteca <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </div>
+            <div className="min-w-0 rounded-xl bg-card p-4">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Trophy className="h-4 w-4" aria-hidden /> Nível de leitor
+              </div>
+              <p className="mt-2 text-xl font-bold">Nv. {profile?.level ?? "—"}</p>
+              {profile && progress && (
+                <>
+                  <div
+                    className="mt-2 h-1.5 overflow-hidden rounded-full bg-background"
+                    role="progressbar"
+                    aria-label="XP até o próximo nível"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(progress.pct)}
+                  >
+                    <div
+                      className="eternal-home-progress h-full"
+                      style={{ width: progress.pct + "%" }}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {profile.xp.toLocaleString("pt-BR")} XP · faltam{" "}
+                    {Math.max(0, progress.next - profile.xp).toLocaleString("pt-BR")} XP
+                  </p>
+                </>
+              )}
+              <Link
+                to="/conquistas"
+                className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground hover:underline"
+              >
+                Minhas conquistas <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </div>
+          </div>
+          <FactionHomeCard userId={user?.id} />
+          <DragonSequenceWidget compact />
+          <InstallAppCard />
+        </>
+      }
+    />
+  );
 }
