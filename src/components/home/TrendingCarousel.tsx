@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BookOpen, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import type { HomeTrend } from "@/components/home/HomeScreen";
@@ -8,7 +8,16 @@ import { TYPE_LABEL } from "@/lib/types";
 
 const ROTATION_MS = 5_000;
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const control = "grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border bg-background/50 text-foreground hover:bg-secondary " + focus;
+const control = "eternal-trending-control grid h-11 w-11 shrink-0 place-items-center rounded-full " + focus;
+
+function TrendArtwork({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return <span className="eternal-trending-artwork" aria-hidden="true">
+    {src && !failed
+      ? <img src={src} alt="" width={360} height={540} loading="lazy" decoding="async" onError={() => setFailed(true)} className="eternal-trending-cover"/>
+      : <span className="eternal-trending-placeholder"><BookOpen className="h-12 w-12" aria-hidden/></span>}
+  </span>;
+}
 
 /** The order and metrics come directly from the existing Radar/catalog selection. */
 export function TrendingCarousel({ items }: { items: HomeTrend[] }) {
@@ -39,43 +48,51 @@ export function TrendingCarousel({ items }: { items: HomeTrend[] }) {
 
   if (!active) return null;
   const { manga, metric } = active;
+  const artwork = manga.cover_url || manga.banner_url;
   return <div ref={ref} role="region" aria-roledescription="carrossel" aria-label="Obras em alta"
     data-testid="trending-carousel" data-active-rank={index + 1} data-autoplay={running ? "running" : "paused"}
-    className="eternal-trending-carousel min-w-0 overflow-hidden rounded-xl border border-border bg-card"
+    className="eternal-trending-carousel relative isolate min-w-0 rounded-2xl"
     onPointerEnter={e => { if (e.pointerType === "mouse" || e.pointerType === "pen") setHovered(true); }}
     onPointerLeave={() => setHovered(false)}
     onFocusCapture={() => setFocused(true)}
     onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
-    {count > 1 && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-      <span className="text-xs font-medium tabular-nums text-muted-foreground" aria-label={`Obra ${index + 1} de ${count}`}>{index + 1} de {count}</span>
-      {allowMotion ? <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? "Retomar rotação automática" : "Pausar rotação automática"} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring">
-        {paused ? <Play className="h-4 w-4" aria-hidden/> : <Pause className="h-4 w-4" aria-hidden/>}{paused ? "Reproduzir" : "Pausar"}
-      </button> : <span className="text-xs text-muted-foreground">Modo manual</span>}
+    {count > 1 && <div className="eternal-trending-playback absolute right-3 top-3 z-20">
+      {allowMotion ? <button type="button" onClick={() => setPaused(value => !value)}
+        aria-label={paused ? "Retomar rotação automática" : "Pausar rotação automática"}
+        title={paused ? "Retomar rotação automática" : "Pausar rotação automática"}
+        className={control + " eternal-trending-playback-button"}>
+        {paused ? <Play className="h-[18px] w-[18px] fill-current" aria-hidden/> : <Pause className="h-[18px] w-[18px]" aria-hidden/>}
+      </button> : <span className="eternal-trending-manual inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold">Modo manual</span>}
     </div>}
     <div className="min-w-0" aria-live={running ? "off" : "polite"} aria-atomic="true">
       <div key={manga.id} role="group" aria-roledescription="slide" aria-label={`${index + 1} de ${count}`}
         data-motion={allowMotion ? "on" : "off"} className="eternal-trending-slide">
         <Link to="/obra/$slug" params={{ slug: manga.slug }} aria-label={"Ver obra em alta: " + manga.title}
-          className={"eternal-trending-work group grid min-w-0 items-center gap-3 rounded-lg p-3 sm:p-4 " + focus}>
-          <span className="relative block min-w-0 overflow-hidden rounded-lg border border-border bg-surface-2">
-            <span className="block aspect-[2/3]">
-              {manga.cover_url ? <img src={manga.cover_url} alt="" width={240} height={360} loading="lazy" decoding="async" className="h-full w-full object-cover"/> : <span className="grid h-full place-items-center"><BookOpen className="h-8 w-8 text-muted-foreground" aria-hidden/></span>}
-            </span>
+          className="eternal-trending-work group relative isolate flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl">
+          <TrendArtwork key={artwork ?? "none"} src={artwork}/>
+          <span className="eternal-trending-scrim" aria-hidden="true"/>
+          <span className="eternal-trending-rank relative z-[1] flex flex-col items-start self-start" data-first={index === 0 ? "true" : "false"}>
+            <span className="eternal-trending-rank-label text-xs font-semibold">Posição</span>
+            <span className="eternal-trending-position font-display font-bold leading-[.86] tabular-nums" aria-label={`Posição ${index + 1}`}><span aria-hidden="true" className="eternal-trending-hash">#</span>{String(index + 1).padStart(2, "0")}</span>
           </span>
-          <span className="flex min-w-0 flex-col self-stretch">
-            <span className="eternal-trending-position eternal-home-accent font-display text-3xl font-bold leading-none tabular-nums">#{String(index + 1).padStart(2, "0")}</span>
-            <strong title={manga.title} className="mt-2 line-clamp-3 break-words font-display text-base font-bold leading-tight group-hover:underline sm:text-lg">{manga.title}</strong>
-            <span className="mt-1 line-clamp-1 text-xs text-muted-foreground">{manga.genres?.slice(0, 2).map(genre => genre.name).join(" · ") || TYPE_LABEL[manga.type]}</span>
-            <span className="mt-2 break-words text-xs font-medium leading-relaxed text-muted-foreground">{metric}</span>
-            <span className="mt-auto flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground">Ver obra <ChevronRight className="eternal-home-accent h-4 w-4 shrink-0" aria-hidden/></span>
+          <span className="eternal-trending-copy relative z-[1] flex min-w-0 items-end gap-3">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="eternal-trending-genres line-clamp-1 text-xs font-medium">{manga.genres?.slice(0, 2).map(genre => genre.name).join(" · ") || TYPE_LABEL[manga.type]}</span>
+              <strong title={manga.title} className="eternal-trending-title mt-1 line-clamp-3 break-words font-display text-xl font-bold leading-tight">{manga.title}</strong>
+              <span className="eternal-trending-metric mt-2 block break-words text-xs font-medium leading-relaxed">{metric}</span>
+            </span>
+            <span aria-hidden="true" className="eternal-trending-open grid h-11 w-11 shrink-0 place-items-center rounded-full"><ArrowUpRight className="h-5 w-5"/></span>
           </span>
         </Link>
       </div>
     </div>
-    {count > 1 && <div className="flex min-w-0 items-center gap-3 border-t border-border px-3 py-2.5">
+    {count > 1 && <div className="eternal-trending-toolbar flex min-w-0 items-center gap-2 px-2 py-2">
       <button type="button" aria-label="Obra anterior" className={control} onClick={() => move(-1)}><ChevronLeft className="h-5 w-5" aria-hidden/></button>
-      <div aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-1.5">
-        {items.map(({ manga: item }, position) => <span key={item.id} className={"h-1.5 min-w-0 flex-1 rounded-full " + (position === index ? "eternal-home-progress" : "bg-secondary")}/>)}
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+        <div aria-hidden="true" className="flex min-w-0 items-center gap-1.5">
+          {items.map(({ manga: item }, position) => <span key={item.id} data-active={position === index ? "true" : "false"} className="eternal-trending-segment"><span className="eternal-trending-segment-fill"/></span>)}
+        </div>
+        <span className="eternal-trending-count text-center text-[11px] font-medium tabular-nums" aria-label={`Obra ${index + 1} de ${count}`}>{index + 1} / {count}</span>
       </div>
       <button type="button" aria-label="Próxima obra" className={control} onClick={() => move(1)}><ChevronRight className="h-5 w-5" aria-hidden/></button>
     </div>}

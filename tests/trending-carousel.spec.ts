@@ -20,6 +20,22 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(reel.getByText("Modo manual")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     expect(await reel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    const stage = reel.locator(".eternal-trending-work");
+    const art = reel.locator(".eternal-trending-artwork");
+    await expect(art.locator("img")).toBeVisible();
+    const stageRect = await stage.boundingBox();
+    const artRect = await art.boundingBox();
+    expect(stageRect).not.toBeNull();
+    expect(artRect).not.toBeNull();
+    expect(Math.abs(stageRect!.width - artRect!.width)).toBeLessThan(2);
+    expect(Math.abs(stageRect!.height - artRect!.height)).toBeLessThan(2);
+    expect(stageRect!.height).toBeGreaterThanOrEqual(260);
+    expect(await stage.evaluate(el => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    for (const button of await reel.getByRole("button").all()) {
+      const bounds = await button.boundingBox();
+      expect(bounds!.width).toBeGreaterThanOrEqual(44);
+      expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    }
     await reel.screenshot({ path: "test-results/trending-" + width + ".png" });
   });
 }
@@ -71,4 +87,18 @@ test("modo Leve permite controle manual sem animação automática", async ({ pa
   await reel.getByRole("button", { name: "Próxima obra" }).click();
   await expect(reel).toHaveAttribute("data-active-rank", "2");
   await expect(reel.locator(".eternal-trending-slide")).toHaveAttribute("data-motion", "off");
+});
+
+test("arte indisponível preserva o título, a posição e o link", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/demo/cover-*.jpg", route => route.abort());
+  await page.goto("/tests/ui-harness.html?page=home&trends=3");
+  const reel = page.getByTestId("trending-carousel");
+  await reel.scrollIntoViewIfNeeded();
+  await expect(reel.locator(".eternal-trending-placeholder")).toBeVisible();
+  await expect(reel.getByRole("link", { name: "Ver obra em alta: Crônicas do Portal" })).toHaveAttribute("href", "/obra/suggested");
+  await expect(reel).toHaveAttribute("data-active-rank", "1");
+  await reel.getByRole("button", { name: "Próxima obra" }).click();
+  await expect(reel).toHaveAttribute("data-active-rank", "2");
 });

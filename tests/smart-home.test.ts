@@ -100,3 +100,15 @@ test("ranking reel preserves order and respects visibility and device preference
   expect(reel).not.toContain(".sort(");
   expect(reel).not.toContain("supabase");
 });
+
+test("ranking uses full-bleed cover art, readable scrim and no decorative extra requests", () => {
+  const reel = readFileSync("src/components/home/TrendingCarousel.tsx", "utf8");
+  const css = readFileSync("src/styles.css", "utf8");
+  expect(reel).toContain("<TrendArtwork");
+  expect(reel).toContain("manga.cover_url || manga.banner_url");
+  expect(reel).toContain('aria-hidden="true"');
+  expect(css).toContain(".eternal-trending-artwork, .eternal-trending-scrim");
+  expect(css).toContain("object-fit: cover");
+  expect(css).toContain("eternal-trending-timer 5s");
+  expect(css).toContain('html[data-performance="light"] .eternal-trending-segment-fill');
+});
