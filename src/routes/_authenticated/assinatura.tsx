@@ -22,7 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import { cancelSubscription, checkSubscriptionPayment } from "@/lib/billing.functions";
 import { PixPaymentDialog } from "@/components/billing/PixPaymentDialog";
-import { METHOD_LABEL, PAYMENT_STATUS_LABEL, SUB_STATUS_LABEL, formatBRL } from "@/lib/billing-ui";
+import { METHOD_LABEL, PAYMENT_STATUS_LABEL, SUB_STATUS_LABEL, formatBRL, subscriptionInvoiceAction } from "@/lib/billing-ui";
 import { formatDate } from "@/lib/format";
 import { PLAN_LABEL } from "@/lib/types";
 
@@ -55,6 +55,9 @@ type SubscriptionRow = {
 
 type PaymentRow = {
   id: string;
+  subscription_id: string | null;
+  external_id: string;
+  provider: string;
   amount_cents: number;
   status: string;
   billing_type: string | null;
@@ -63,6 +66,14 @@ type PaymentRow = {
   invoice_url: string | null;
   created_at: string;
 };
+
+function InvoiceAction({ payment, subscriptions, onPix }: { payment: PaymentRow; subscriptions: SubscriptionRow[]; onPix: (subscriptionId: string, paymentId: string) => void }) {
+  if (payment.paid_at) return <>{formatDate(payment.paid_at)}</>;
+  const action = subscriptionInvoiceAction(payment, subscriptions);
+  if (action.kind === "pix") return <Button type="button" variant="outline" className="min-h-11 max-w-full whitespace-normal px-3" onClick={() => onPix(action.subscriptionId, action.paymentId)}>Ver QR Code Pix</Button>;
+  if (action.kind === "hosted") return <a href={action.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary hover:underline">{action.sandbox ? "Abrir cobrança de teste" : "Abrir pagamento no cartão"} <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden/></a>;
+  return <span className="text-muted-foreground">—</span>;
+}
 
 function providerLabel(provider: string) {
   if (provider === "manual") return "Concedido pela equipe";
@@ -79,7 +90,8 @@ function MySubscriptionPage() {
   const cancel = useServerFn(cancelSubscription);
   const checkPayment = useServerFn(checkSubscriptionPayment);
   const [confirm, setConfirm] = useState<string | null>(null);
-  const [pix, setPix] = useState<{ subscriptionId: string; userId: string } | null>(null);
+  const [pix, setPix] = useState<{ subscriptionId: string; userId: string; paymentId: string | null } | null>(null);
+  const openPix = (subscriptionId: string, paymentId: string | null = null) => { if (user) setPix({ subscriptionId, userId: user.id, paymentId }); };
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const data = useQuery({
@@ -97,7 +109,7 @@ function MySubscriptionPage() {
           .limit(10),
         supabase
           .from("payments")
-          .select("id, amount_cents, status, billing_type, due_date, paid_at, invoice_url, created_at")
+          .select("id, subscription_id, external_id, provider, amount_cents, status, billing_type, due_date, paid_at, invoice_url, created_at")
           .eq("user_id", user!.id)
           .order("created_at", { ascending: false })
           .limit(20),
@@ -249,7 +261,7 @@ function MySubscriptionPage() {
                       Comparar planos
                     </Link>
                   )}
-                  {pixSubscription && user && <Button type="button" onClick={() => setPix({ subscriptionId: pixSubscription.id, userId: user.id })}>Pagar com Pix</Button>}
+                  {pixSubscription && user && <Button type="button" onClick={() => openPix(pixSubscription.id)}>Pagar com Pix</Button>}
                   {current?.provider === "asaas" && ["pending", "past_due", "paused"].includes(current.status) && (
                     <Button variant="secondary" disabled={checkPaid.isPending} onClick={() => checkPaid.mutate()}>
                       {checkPaid.isPending ? "Consultando…" : "Já paguei — verificar"}
@@ -340,11 +352,7 @@ function MySubscriptionPage() {
                           <td className="px-3 py-3">{METHOD_LABEL[payment.billing_type ?? "UNDEFINED"] ?? payment.billing_type ?? "—"}</td>
                           <td className="px-3 py-3">{PAYMENT_STATUS_LABEL[payment.status] ?? payment.status}</td>
                           <td className="px-3 py-3">
-                            {payment.invoice_url && !payment.paid_at ? (
-                              <a href={payment.invoice_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
-                                Abrir cobrança <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                              </a>
-                            ) : payment.paid_at ? formatDate(payment.paid_at) : "—"}
+                            <InvoiceAction payment={payment} subscriptions={subscriptions} onPix={openPix}/>
                           </td>
                         </tr>
                       ))}
@@ -365,7 +373,7 @@ function MySubscriptionPage() {
                       </div>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                         <span>{METHOD_LABEL[payment.billing_type ?? "UNDEFINED"] ?? payment.billing_type ?? "Forma não informada"}</span>
-                        {payment.invoice_url && !payment.paid_at && <a href={payment.invoice_url} target="_blank" rel="noreferrer" className="font-semibold text-primary">Abrir cobrança</a>}
+                        {!payment.paid_at && <InvoiceAction payment={payment} subscriptions={subscriptions} onPix={openPix}/>}
                       </div>
                     </li>
                   ))}
@@ -385,7 +393,7 @@ function MySubscriptionPage() {
           </section>
         </>
       )}
-      {pix && user?.id === pix.userId && <PixPaymentDialog key={pix.subscriptionId} subscriptionId={pix.subscriptionId} userId={pix.userId} onClose={() => setPix(null)}/>}
+      {pix && user?.id === pix.userId && <PixPaymentDialog key={pix.subscriptionId + ":" + (pix.paymentId ?? "oldest")} subscriptionId={pix.subscriptionId} paymentId={pix.paymentId} userId={pix.userId} onClose={() => setPix(null)}/>}
     </main>
   );
 }

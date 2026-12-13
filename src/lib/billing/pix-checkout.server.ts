@@ -86,11 +86,15 @@ async function listPayments(identity: Identity) {
 }
 
 /** No POST to Asaas: read and display the oldest outstanding invoice only. */
-export async function getExistingSubscriptionPix(db: Admin, userId: string, subscriptionId: string): Promise<PixCheckout> {
+export async function getExistingSubscriptionPix(db: Admin, userId: string, subscriptionId: string, requestedPaymentId?: string): Promise<PixCheckout> {
   const identity = await ownedPix(db, userId, subscriptionId, true);
   const list = await listPayments(identity);
-  const payable = list.filter(payment => !payment.deleted && ["PENDING", "OVERDUE"].includes(payment.status))
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id))[0];
+  const open = list.filter(payment => !payment.deleted && ["PENDING", "OVERDUE"].includes(payment.status));
+  // A history row refers to one exact invoice. Never silently substitute another.
+  const payable = requestedPaymentId
+    ? open.find(payment => payment.id === paymentIdSchema.parse(requestedPaymentId))
+    : open.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id))[0];
+  if (requestedPaymentId && !payable) throw new Error("Esta cobrança não está em aberto nesta assinatura.");
   if (!payable) return { kind: "empty" };
   const payment = paymentDetailsSchema.parse(await asaasConnectionCall(`payments/${encodeURIComponent(payable.id)}`));
   const amountCents = assertOpenPixPayment(payment, payable.id, identity);

@@ -177,6 +177,7 @@ test("pending Pix checkout reconciles an existing boleto subscription without an
       throw new Error("unexpected request " + url.pathname);
     }) as typeof fetch;
     const result = await productionCheckout(db, "reader-fixture", "reader@example.test", { plan: "eternal", method: "PIX", cpf: "12345678909" });
+    expect(result.kind).toBe("pix");
     expect(result.url).toBeNull();
     expect(result.subscriptionId).toBe(pending.id);
     expect(pending.external_id).toBe("sub_existing");
@@ -313,12 +314,24 @@ test("read-only Pix uses the owner's oldest outstanding payment and never create
       if(url.pathname==="/asaas/subscriptions/sub_existing")return Response.json(recurringPixInvoice);
       if(url.pathname==="/asaas/subscriptions/sub_existing/payments")return Response.json({data:open?[{id:"pay_future",status:"PENDING",dueDate:"2027-01-13"},{id:"pay_oldest",status:"PENDING",dueDate:"2026-12-13"},{id:"pay_paid",status:"RECEIVED",dueDate:"2026-11-13"}]:[]});
       if(url.pathname==="/asaas/payments/pay_oldest")return Response.json({...paid,id:"pay_oldest",subscription:"sub_existing",customer:mismatched?"other":"cus_owner",status:"PENDING",billingType:"BOLETO"});
-      if(url.pathname==="/asaas/payments/pay_oldest/pixQrCode")return Response.json(qrFixture);
+      if(url.pathname==="/asaas/payments/pay_future")return Response.json({...paid,id:"pay_future",subscription:"sub_existing",customer:"cus_owner",status:"PENDING",billingType:"PIX",dueDate:"2027-01-13"});
+      if(url.pathname==="/asaas/payments/pay_oldest/pixQrCode" || url.pathname==="/asaas/payments/pay_future/pixQrCode")return Response.json(qrFixture);
       throw new Error("unexpected request");
     }) as typeof fetch;
     const result=await getExistingSubscriptionPix(db,"reader-fixture",sub.id);
     expect(result).toEqual({kind:"ready",charge:{paymentId:"pay_oldest",amountCents:500,dueDate:"2026-12-13",encodedImage:qrFixture.encodedImage,payload:qrFixture.payload,expiresAt:"2100-01-01T02:59:59.000Z"}});
     expect(calls).toEqual(["/asaas/subscriptions/sub_existing","/asaas/subscriptions/sub_existing/payments","/asaas/payments/pay_oldest","/asaas/payments/pay_oldest/pixQrCode"]);
+    calls.length=0;
+    const selected = await getExistingSubscriptionPix(db,"reader-fixture",sub.id,"pay_future");
+    expect(selected.kind).toBe("ready");
+    if (selected.kind === "ready") expect(selected.charge.paymentId).toBe("pay_future");
+    expect(calls).toContain("/asaas/payments/pay_future/pixQrCode");
+    expect(calls).not.toContain("/asaas/payments/pay_oldest/pixQrCode");
+    for (const wrong of ["pay_paid", "pay_other"]) {
+      calls.length=0;
+      await expect(getExistingSubscriptionPix(db,"reader-fixture",sub.id,wrong)).rejects.toThrow("não está em aberto");
+      expect(calls).toEqual(["/asaas/subscriptions/sub_existing","/asaas/subscriptions/sub_existing/payments"]);
+    }
     calls.length=0;denied=true;
     await expect(getExistingSubscriptionPix(db,"reader-fixture",sub.id)).rejects.toThrow();
     expect(calls).toHaveLength(0);

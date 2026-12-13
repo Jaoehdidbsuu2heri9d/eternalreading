@@ -7,15 +7,15 @@ import { getSubscriptionPix, checkSubscriptionPix } from "@/lib/billing.function
 import type { PixWatchState } from "@/lib/billing/pix-types";
 import { PixPaymentView, type PixViewState } from "./PixPaymentView";
 
-export function PixPaymentDialog({ subscriptionId, userId, onClose }: { subscriptionId: string; userId: string; onClose: () => void }) {
+export function PixPaymentDialog({ subscriptionId, userId, paymentId: requestedPaymentId = null, onClose }: { subscriptionId: string; userId: string; paymentId?: string | null; onClose: () => void }) {
   const getPix = useServerFn(getSubscriptionPix);
   const checkPix = useServerFn(checkSubscriptionPix);
   const queryClient = useQueryClient();
   const [now, setNow] = useState(Date.now);
   const [notice, setNotice] = useState<string | null>(null);
   const qr = useQuery({
-    queryKey: ["subscription-pix", userId, subscriptionId],
-    queryFn: () => getPix({ data: { subscriptionId } }),
+    queryKey: ["subscription-pix", userId, subscriptionId, requestedPaymentId],
+    queryFn: () => getPix({ data: { subscriptionId, ...(requestedPaymentId ? { paymentId: requestedPaymentId } : {}) } }),
     staleTime: Infinity, gcTime: 0, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
   const charge = qr.data?.kind === "ready" ? qr.data.charge : null;

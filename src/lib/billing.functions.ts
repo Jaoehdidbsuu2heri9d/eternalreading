@@ -22,13 +22,14 @@ const CheckoutInput = z.object({
   cpf: z.string().max(20).refine(validCpf, "CPF inválido"),
 });
 
-/** Cria a assinatura no provedor e devolve o link do checkout seguro. Não libera nada. */
+/** Prepara a assinatura: Pix interno em produção, checkout hospedado para cartão ou testes. Não libera benefícios. */
 export const startCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => CheckoutInput.parse(d))
   .handler(async ({ data, context }) => {
     const { userId, claims } = context;
-    if (process.env["ASAAS_CONNECTION_KEY"]) {
+    // A configured production environment must never silently fall back to Sandbox.
+    if (process.env["ASAAS_CONNECTION_KEY"] || process.env["ASAAS_CONNECTION_ENV"] === "production" || process.env["ASAAS_LIVE_BILLING_ENABLED"] === "true") {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { productionCheckout } = await import("./billing/production-checkout.server");
       return productionCheckout(supabaseAdmin, userId, String(claims["email"] ?? ""), data);
@@ -83,7 +84,7 @@ export const startCheckout = createServerFn({ method: "POST" })
       });
       const url = await provider.firstInvoiceUrl(sub.externalId);
       if (!url) throw new Error("provider_error");
-      return { url, subscriptionId: null };
+      return { kind: "sandbox" as const, url, subscriptionId: null };
     } catch (e) {
       const msg = (e as Error).message;
       if (msg === "billing_not_configured") throw new Error("Pagamentos ainda não foram configurados.");
@@ -206,11 +207,11 @@ export const checkSubscriptionPayment = createServerFn({ method: "POST" })
 /** Fetch only the authenticated owner's existing Pix, not a new charge. */
 export const getSubscriptionPix = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(d => z.object({ subscriptionId: z.string().uuid() }).parse(d))
+  .inputValidator(d => z.object({ subscriptionId: z.string().uuid(), paymentId: z.string().regex(/^pay_[A-Za-z0-9_]+$/).max(100).optional() }).parse(d))
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getExistingSubscriptionPix } = await import("./billing/pix-checkout.server");
-    return getExistingSubscriptionPix(supabaseAdmin, context.userId, data.subscriptionId);
+    return getExistingSubscriptionPix(supabaseAdmin, context.userId, data.subscriptionId, data.paymentId);
   });
 
 export const checkSubscriptionPix = createServerFn({ method: "POST" })

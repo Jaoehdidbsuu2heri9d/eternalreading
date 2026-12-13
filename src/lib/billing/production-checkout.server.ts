@@ -50,10 +50,10 @@ export async function productionCheckout(db: Admin, userId: string, email: strin
       }
     }
     await verifyRemoteSubscription(externalId, pending.id, pending.external_customer_id, plan.data.price_cents!, input.method);
-    if (input.method === "PIX") return { url: null, subscriptionId: pending.id };
+    if (input.method === "PIX") return { kind: "pix" as const, url: null, subscriptionId: pending.id };
     const url = await provider.firstInvoiceUrl(externalId);
     if (!url) throw new Error("A cobrança ainda não está disponível. Tente consultar novamente.");
-    return { url, subscriptionId: pending.id };
+    return { kind: "card" as const, url, subscriptionId: pending.id };
   }
   // The partial unique index makes exactly one concurrent request the creator.
   const reserved = await db.from("subscriptions").insert({ user_id: userId, plan: input.plan, provider: "asaas", status: "pending", billing_type: input.method }).select("id").single();
@@ -90,8 +90,8 @@ export async function productionCheckout(db: Admin, userId: string, email: strin
   const subscription = await provider.createSubscription({ customerId, amountCents: plan.data.price_cents!, method: input.method, description: `Eternal — ${plan.data.name} (mensal)`, userId, referenceId: reserved.data.id });
   const saved = await db.from("subscriptions").update({ external_id: subscription.externalId, external_customer_id: customerId }).eq("id", reserved.data.id);
   if (saved.error) throw saved.error;
-  if (input.method === "PIX") return { url: null, subscriptionId: reserved.data.id };
+  if (input.method === "PIX") return { kind: "pix" as const, url: null, subscriptionId: reserved.data.id };
   const url = await provider.firstInvoiceUrl(subscription.externalId);
   if (!url) throw new Error("A assinatura foi preparada; consulte novamente para abrir a cobrança.");
-  return { url, subscriptionId: reserved.data.id };
+  return { kind: "card" as const, url, subscriptionId: reserved.data.id };
 }

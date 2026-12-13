@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import { startCheckout } from "@/lib/billing.functions";
+import { subscriptionCheckoutDestination } from "@/lib/billing-ui";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   head: () => ({
@@ -123,22 +124,21 @@ function CheckoutDialog({ plan, onClose, onPix }: { plan: { id: Paid; name: stri
   const [method, setMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [hostedUrl, setHostedUrl] = useState<string | null>(null);
+  const [hosted, setHosted] = useState<{ url: string; sandbox: boolean } | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || hostedUrl) return;
+    if (busy || hosted) return;
     setBusy(true); setErr(null);
     try {
-      const { url, subscriptionId } = await checkout({ data: { plan: plan.id, method, cpf } });
-      if (method === "PIX" && subscriptionId) {
+      const result = await checkout({ data: { plan: plan.id, method, cpf } });
+      const destination = subscriptionCheckoutDestination(result, method);
+      if (destination.kind === "pix") {
+        const { subscriptionId } = destination;
         onPix(subscriptionId);
         return;
       }
-      if (!url) throw new Error("A cobrança ainda não está disponível.");
-      const hosted = new URL(url);
-      if (hosted.protocol !== "https:" || !["asaas.com", "www.asaas.com", "sandbox.asaas.com", "www.sandbox.asaas.com"].includes(hosted.hostname) || hosted.username || hosted.password || hosted.port) throw new Error("Endereço de pagamento inválido.");
-      setHostedUrl(hosted.href);
+      setHosted({ url: destination.url, sandbox: destination.sandbox });
       setCpf("");
     } catch (e) {
       const m = (e as Error).message;
@@ -156,7 +156,7 @@ function CheckoutDialog({ plan, onClose, onPix }: { plan: { id: Paid; name: stri
           <button type="button" disabled={busy} onClick={onClose} aria-label="Fechar"><X className="h-5 w-5" /></button>
         </div>
         <p className="text-sm text-muted-foreground">{plan.price} • renovação mensal, cancele quando quiser.</p>
-        {hostedUrl ? <div className="space-y-3"><p className="text-sm text-muted-foreground">Abra o pagamento seguro do Asaas em uma nova aba. Sua assinatura só será ativada após a confirmação.</p><a href={hostedUrl} target="_blank" rel="noopener noreferrer" className="gradient-eternal flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary-foreground">Abrir pagamento no Asaas <ArrowUpRight className="h-4 w-4" aria-hidden/></a><Link to="/assinatura" className="block py-2 text-center text-sm font-medium">Minha assinatura</Link></div> : <>
+        {hosted ? <div className="space-y-3"><p className="text-sm text-muted-foreground">{hosted.sandbox ? "Ambiente de testes. Esta cobrança não é um pagamento real." : "Abra o pagamento seguro do cartão no Asaas em uma nova aba. Sua assinatura só será ativada após a confirmação."}</p><a href={hosted.url} target="_blank" rel="noopener noreferrer" className="gradient-eternal flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary-foreground">{hosted.sandbox ? "Abrir teste no Asaas" : "Abrir cartão no Asaas"} <ArrowUpRight className="h-4 w-4" aria-hidden/></a><Link to="/assinatura" className="block py-2 text-center text-sm font-medium">Minha assinatura</Link></div> : <>
         <fieldset disabled={busy} className="space-y-2">
           <legend className="text-sm font-medium">Forma de pagamento</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -176,7 +176,7 @@ function CheckoutDialog({ plan, onClose, onPix }: { plan: { id: Paid; name: stri
         <p className="text-xs text-muted-foreground">
           {method === "PIX" ? "Seu CPF é enviado ao Asaas para identificar o pagador. O código Pix será consultado pelo servidor, sem mostrar dados cadastrais nesta tela." : "O cartão é processado na página segura do provedor de pagamento configurado. Os dados do cartão não passam pela Eternal."} Os benefícios são liberados somente após a confirmação recebida pelo servidor.
         </p>
-        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Preparando cobrança…" : method === "PIX" ? "Gerar Pix" : "Ir para o pagamento"}</Button>
+        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Preparando cobrança…" : method === "PIX" ? "Gerar Pix na Eternal" : "Ir para o pagamento"}</Button>
         </>}
       </form>
     </div>
