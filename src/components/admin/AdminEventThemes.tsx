@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, CheckCircle2, Eye, Palette, Plus, Sparkles, WandSparkles } from "lucide-react";
 
+import { EventPresentation } from "@/components/GlobalEventTheme";
+import { EventBackdrop } from "@/components/events/EventScenery";
 import { Button } from "@/components/common/EButton";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -350,12 +352,11 @@ export function AdminEventThemes() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {presets.map((preset) => (
             <article key={preset.event_type} className="group overflow-hidden rounded-2xl border border-border bg-card transition duration-300 hover:-translate-y-0.5 hover:border-primary/40">
-              <div className="relative h-28 overflow-hidden" style={{ background: "radial-gradient(circle at 82% 18%, " + preset.accent_color + "88, transparent 34%), linear-gradient(120deg, " + preset.background_color + ", " + preset.secondary_color + ")" }}>
-                <span className="absolute -right-4 -top-10 h-36 w-36 rounded-full border opacity-25" style={{ borderColor: preset.accent_color, boxShadow: "0 0 38px " + preset.accent_color }} />
-                <div className="relative flex h-full items-end justify-between p-4">
-                  <span className="rounded-full border border-white/20 bg-black/35 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{preset.decoration}</span>
-                  <Sparkles className="h-5 w-5 text-white/80" />
-                </div>
+              <div className="relative flex h-28 items-end overflow-hidden p-4">
+                <EventBackdrop theme={preset} thumbnail />
+                <span className="relative rounded-full border border-white/20 bg-black/65 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                  {decorations.find(([value]) => value === preset.decoration)?.[1]}
+                </span>
               </div>
               <div className="p-4">
                 <h4 className="font-bold">{preset.name}</h4>
@@ -486,24 +487,36 @@ export function AdminEventThemes() {
             </label>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-white/10" style={{ background: selected.background_color, color: "#fff" }}>
-            <div className="relative min-h-44 overflow-hidden p-4 sm:p-5" style={{ background: "radial-gradient(circle at 86% 12%, " + selected.accent_color + "55, transparent 35%), linear-gradient(110deg, " + selected.secondary_color + ", " + selected.background_color + ")" }}>
-              {safeHttpsUrl(selected.banner_url) ? <img src={safeHttpsUrl(selected.banner_url) ?? ""} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" /> : null}
-              <div className="relative">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em]" style={{ color: selected.accent_color }}>{selected.brand_name?.trim() || "Eternal"}</span>
-                  <span className="rounded-full border border-white/20 bg-black/20 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider">Prévia · evento</span>
+          <div>
+            <h4 className="mb-2 text-sm font-bold">Prévia do evento</h4>
+            <EventPresentation
+              theme={{ ...selected, banner_url: safeHttpsUrl(selected.banner_url) }}
+            >
+              <div className="space-y-4 p-4 text-white sm:p-5">
+                <div className="flex flex-wrap gap-2">
+                  {["Início", "Explorar", "Comunidade", "Ranking"].map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-[10px] font-semibold"
+                    >
+                      {item}
+                    </span>
+                  ))}
                 </div>
-                <h4 className="mt-4 text-2xl font-black sm:text-3xl">{selected.name}</h4>
-                <p className="mt-1 max-w-xl text-xs text-white/75">{selected.brand_tagline || selected.description || "A frase da campanha aparece aqui."}</p>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {["Início", "Explorar", "Comunidade", "Ranking"].map((item) => <span key={item} className="rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-[10px] font-semibold">{item}</span>)}
-                </div>
-                <div className="mt-4 grid grid-cols-3 gap-2">
-                  {[1, 2, 3].map((item) => <span key={item} className="h-9 rounded-xl border border-white/10" style={{ background: "color-mix(in srgb, " + selected.secondary_color + " 70%, " + selected.primary_color + " 30%)" }} />)}
+                <div className="grid grid-cols-3 gap-2">
+                  {[1, 2, 3].map((item) => (
+                    <span
+                      key={item}
+                      className="h-12 rounded-xl border border-white/10"
+                      style={{
+                        background:
+                          "color-mix(in srgb, var(--event-secondary) 70%, var(--event-primary) 30%)",
+                      }}
+                    />
+                  ))}
                 </div>
               </div>
-            </div>
+            </EventPresentation>
           </div>
 
           {selected.status === "scheduled" ? <p className="rounded-xl border border-sky-400/20 bg-sky-400/[0.06] p-3 text-xs text-sky-200">Este evento será aplicado automaticamente no início programado. Não é necessário ativá-lo manualmente no dia.</p> : null}

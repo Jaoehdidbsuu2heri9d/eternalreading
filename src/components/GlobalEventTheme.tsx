@@ -1,59 +1,67 @@
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { usePerformance } from "@/components/PerformanceProvider";
-import { eventParticleCount } from "@/lib/performance";
+import { EventAtmosphere } from "@/components/events/EventAtmosphere";
+import { EventBackdrop } from "@/components/events/EventScenery";
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGlobalEventTheme, type PublicEventTheme } from "@/hooks/useGlobalEventTheme";
 
-const DEFAULT_EVENT_GLYPHS = ["✧", "✦", "✧"];
-const EVENT_GLYPHS: Record<string, string[]> = {
-  snow: ["❄", "✧", "·"], petals: ["✿", "❀", "✧"], flowers: ["✿", "❀", "✦"],
-  sparkles: ["✧", "✦", "✧"], stars: ["✦", "✧", "⋆"], hearts: ["♡", "♥", "✧"],
-  confetti: ["◆", "✦", "●", "✧"], fireworks: ["✦", "✧", "✺"], bats: ["✦", "·", "✧"],
-  embers: ["•", "✦", "·"], aurora: ["✧", "⋆", "·"], lanterns: ["◇", "✧", "·"], ribbons: ["〰", "✧", "·"],
-};
-const PARTICLES = Array.from({ length: 24 }, (_, index) => ({
-  left: String((index * 47 + 9) % 100) + "%",
-  delay: "-" + ((index * 1.73) % 21) + "s",
-  duration: (15 + ((index * 7) % 13)) + "s",
-  size: (10 + ((index * 5) % 11)) + "px",
-}));
-
-function EventAtmosphere({ theme }: { theme: PublicEventTheme }) {
-  const glyphs: string[] = EVENT_GLYPHS[theme.decoration] ?? DEFAULT_EVENT_GLYPHS;
-  const { mode, ready, reducedMotion } = usePerformance();
-  const count = ready ? eventParticleCount(theme.effects_intensity, mode, reducedMotion) : 0;
-  if (!theme.animations_enabled || count === 0 || theme.decoration === "none") return null;
+export function EventPresentation({
+  theme,
+  children,
+}: {
+  theme: PublicEventTheme;
+  children?: ReactNode;
+}) {
+  const { ref, near } = useNearViewport<HTMLDivElement>("120px", false, !!children);
+  const [failedBanner, setFailedBanner] = useState<string | null>(null);
+  const bannerUrl =
+    theme.banner_url?.startsWith("https://") && theme.banner_url !== failedBanner
+      ? theme.banner_url
+      : null;
+  const tagline = theme.brand_tagline?.trim() || theme.description;
   return (
-    <div className="event-atmosphere" aria-hidden="true">
-      {PARTICLES.slice(0, count).map((particle, index) => (
-        <span key={index} className="event-atmosphere__particle"
-          style={{ left: particle.left, animationDelay: particle.delay, animationDuration: particle.duration, fontSize: particle.size } as CSSProperties}>
-          {glyphs[index % glyphs.length]}
-        </span>
-      ))}
+    <div
+      ref={ref}
+      className={children ? "event-preview" : "event-global"}
+      style={
+        {
+          "--event-accent": theme.accent_color,
+          "--event-intensity": theme.effects_intensity,
+          "--event-primary": theme.primary_color,
+          "--event-secondary": theme.secondary_color,
+          "--event-background": theme.background_color,
+        } as CSSProperties
+      }
+    >
+      <section
+        aria-label={"Evento " + theme.name}
+        className={"event-announcement " + (bannerUrl ? "event-announcement--banner" : "")}
+      >
+        {bannerUrl ? (
+          <img
+            src={bannerUrl}
+            alt=""
+            aria-hidden="true"
+            className="event-announcement__image"
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setFailedBanner(bannerUrl)}
+          />
+        ) : (
+          <EventBackdrop theme={theme} />
+        )}
+        <div className="event-announcement__content">
+          <span className="event-announcement__brand">{theme.brand_name?.trim() || "Eternal"}</span>
+          <span className="event-announcement__event">
+            {theme.announcement_text?.trim() || theme.name}
+          </span>
+          {tagline && <span className="event-announcement__tagline">{tagline}</span>}
+        </div>
+      </section>
+      {children}
+      {near && <EventAtmosphere theme={theme} />}
     </div>
-  );
-}
-
-function EventAnnouncement({ theme }: { theme: PublicEventTheme }) {
-  const bannerUrl = theme.banner_url?.startsWith("https://") ? theme.banner_url : null;
-  const brandName = theme.brand_name?.trim() || "Eternal";
-  return (
-    <section aria-label={"Evento " + theme.name}
-      className={"event-announcement " + (bannerUrl ? "event-announcement--banner" : "")}
-      style={{ background: "linear-gradient(100deg, " + theme.secondary_color + ", " + theme.primary_color + ")", borderColor: theme.accent_color + "55" }}>
-      {bannerUrl ? <img src={bannerUrl} alt="" aria-hidden="true" className="event-announcement__image" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : null}
-      <div className="event-announcement__veil" />
-      <div className="event-announcement__content">
-        <span className="event-announcement__brand" style={{ color: theme.accent_color }}>{brandName}</span>
-        <span className="event-announcement__event">{theme.announcement_text?.trim() || theme.name}</span>
-        {theme.brand_tagline?.trim() ? <span className="event-announcement__tagline">{theme.brand_tagline}</span> :
-          theme.description ? <span className="event-announcement__tagline">{theme.description}</span> : null}
-      </div>
-      <span className="event-announcement__ornament" aria-hidden="true">
-        {theme.decoration === "snow" ? "❄" : theme.decoration === "hearts" ? "♡" : theme.decoration === "petals" || theme.decoration === "flowers" ? "✿" : "✦"}
-      </span>
-    </section>
   );
 }
 
@@ -116,9 +124,10 @@ export function GlobalEventTheme({ children }: { children: ReactNode }) {
     document.title = parts.join(" — ");
   }, [theme?.brand_name, pathname]);
 
-  return <>
-    {theme && !isReader ? <EventAtmosphere theme={theme} /> : null}
-    {theme && !isReader ? <EventAnnouncement theme={theme} /> : null}
-    {children}
-  </>;
+  return (
+    <>
+      {theme && !isReader ? <EventPresentation theme={theme} /> : null}
+      {children}
+    </>
+  );
 }
