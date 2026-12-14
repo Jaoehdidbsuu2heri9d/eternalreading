@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, FileText, ShieldAlert } from "lucide-react";
 
 export const Route = createFileRoute("/termos")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Termos de Uso — Eternal Reading" },

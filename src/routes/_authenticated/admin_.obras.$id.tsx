@@ -18,6 +18,7 @@ import { type AdminChapter, deleteChapter, listChapters, saveChapter, setChapter
 import { formatChapterNumber, formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin_/obras/$id")({
+  staticData: { sitemap: false },
   beforeLoad: async ({ context }) => {
     const userId = (context as { user?: { id: string } }).user?.id;
     if (!userId) throw redirect({ to: "/login" });

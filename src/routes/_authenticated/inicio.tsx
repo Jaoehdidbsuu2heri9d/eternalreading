@@ -19,6 +19,7 @@ import { fetchRadar, radarKey } from "@/lib/radar-api";
 import { brazilDay, monthOf } from "@/lib/radar";
 
 export const Route = createFileRoute("/_authenticated/inicio")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Início — Eternal Reading" },
     { name: "description", content: "Continue suas leituras, descubra novas obras e acompanhe as atualizações da Eternal Reading." },

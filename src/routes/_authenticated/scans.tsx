@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { fetchScans } from "@/lib/api";
 
 export const Route = createFileRoute("/_authenticated/scans")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Scans parceiras — Eternal" },

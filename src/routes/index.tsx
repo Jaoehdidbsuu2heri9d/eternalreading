@@ -4,6 +4,7 @@ import { Button } from "@/components/common/EButton";
 import { Logo } from "@/components/Logo";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Eternal — Comunidade de leitura de manhwas" },

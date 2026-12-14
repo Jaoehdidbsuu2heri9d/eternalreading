@@ -22,3 +22,5 @@
 - Community SELECT RLS: `profiles`, `user_achievements`, `user_factions` and `faction_season_members` restrict direct SELECT to owner/admin; cross-member views read minimal public fields via SECURITY DEFINER RPCs (`public_profile_by_username`, `public_profiles_by_ids`, `profile_faction`, `faction_roster_overview`, `faction_top_members`, `faction_season_member_counts`).
 - Event theme SELECT policies expose only active/scheduled rows within their display window to visitors and members, with a separate owner-role SELECT policy for the full library; this preserves public styling without exposing unpublished campaigns or blocking owner edits.
 - Faction season SELECT exposes active/completed seasons to authenticated readers and drafts only to admin/owner, preserving rankings and reward history without leaking unpublished seasons.
+
+- Sitemap URLs derive from required staticData.sitemap decisions on every route; exclude the authenticated subtree and auth/API flows, use the public origin, and omit lastmod without authoritative page-specific change dates. This avoids exposing private destinations or misleading crawlers.

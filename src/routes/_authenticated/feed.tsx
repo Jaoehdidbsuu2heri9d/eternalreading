@@ -19,6 +19,7 @@ import { friendlyError } from "@/lib/social";
 import type { Manga } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/feed")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Eternal Feed — Eternal Reading" },

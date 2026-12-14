@@ -7,6 +7,7 @@ import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
 import { useSession } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/historico")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Histórico de leitura — Eternal" },

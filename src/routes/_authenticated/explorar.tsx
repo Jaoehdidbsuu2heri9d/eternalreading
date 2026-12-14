@@ -19,6 +19,7 @@ const searchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_authenticated/explorar")({
+  staticData: { sitemap: false },
   validateSearch: searchSchema,
   head: () => ({
     meta: [

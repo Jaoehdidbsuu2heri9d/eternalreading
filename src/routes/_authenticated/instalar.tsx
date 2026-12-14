@@ -4,6 +4,7 @@ import { Button } from "@/components/common/EButton";
 import { usePwaInstall } from "@/components/PwaProvider";
 
 export const Route = createFileRoute("/_authenticated/instalar")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Instalar aplicativo — Eternal Reading" }, { name: "description", content: "Leve a Eternal Reading para sua tela inicial." }] }),
   component: InstallPage,
 });

@@ -16,6 +16,7 @@ import { startCheckout } from "@/lib/billing.functions";
 import { subscriptionCheckoutDestination } from "@/lib/billing-ui";
 
 export const Route = createFileRoute("/_authenticated/planos")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Planos Eternal — Eternal" },

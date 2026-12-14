@@ -7,6 +7,7 @@ import { AwardCrest } from "@/components/awards/AwardCrest";
 import "@/components/awards/awards.css";
 
 export const Route = createFileRoute("/_authenticated/awards")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "The Eternal Awards — Eternal Reading" }] }),
   component: AwardsPage,
 });

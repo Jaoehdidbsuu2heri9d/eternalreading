@@ -7,8 +7,10 @@ import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/redefinir-senha")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Redefinir senha — Eternal" },
       { name: "description", content: "Crie uma senha nova para sua conta Eternal." },
       { property: "og:title", content: "Redefinir senha — Eternal" },

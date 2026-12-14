@@ -49,6 +49,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export const Route = createFileRoute("/_authenticated/conquistas")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Conquistas — Eternal" },

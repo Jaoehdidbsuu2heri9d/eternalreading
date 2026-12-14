@@ -17,6 +17,7 @@ import { STATUS_LABEL, TYPE_LABEL } from "@/lib/types";
 import { useSession } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/obra/$slug")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Obra — Eternal" },

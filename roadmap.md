@@ -1,4 +1,5 @@
 # Tasks
+- [x] Create and verify the public-only router-derived sitemap and robots reference without publishing.
 - [x] Verify the selected faction season read-policy fix with reader/owner access tests and preview; leave other findings unchanged.
 - [ ] Activate real Asaas subscriptions only after publishing with authorization, registering/verifying the production webhook and daily reconciliation, and explicitly enabling live billing; notification email pending. Never create a test charge.
 - [ ] Complete GitHub verification and diagnose the manual recognition indicator 403 (GitHub access authorization pending).

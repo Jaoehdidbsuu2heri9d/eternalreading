@@ -27,6 +27,7 @@ import { formatDate } from "@/lib/format";
 import { PLAN_LABEL } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/assinatura")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Minha assinatura — Eternal" },

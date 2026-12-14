@@ -6,6 +6,7 @@ import { MangaGrid } from "@/components/MangaGrid";
 import { fetchCatalog, fetchScans } from "@/lib/api";
 
 export const Route = createFileRoute("/_authenticated/scan/$slug")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Scan parceira — Eternal" },

@@ -19,6 +19,7 @@ import { PLAN_LABEL, type PlanTier } from "@/lib/types";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/loja_/molduras")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Molduras — Loja Eternal" },

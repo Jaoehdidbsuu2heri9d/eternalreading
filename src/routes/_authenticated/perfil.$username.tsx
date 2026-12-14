@@ -53,6 +53,7 @@ type ProfilePublicStats = {
 };
 
 export const Route = createFileRoute("/_authenticated/perfil/$username")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Perfil — Eternal" },

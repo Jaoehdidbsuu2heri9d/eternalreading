@@ -29,6 +29,7 @@ import { useSession } from "@/hooks/useAuth";
 import { useRoles } from "@/hooks/useRoles";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     area: typeof search["area"] === "string" ? search["area"] : undefined,
     view: typeof search["view"] === "string" ? search["view"] : undefined,

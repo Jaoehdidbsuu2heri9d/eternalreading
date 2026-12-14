@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/seja-parceiro")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Seja parceiro — Eternal" },

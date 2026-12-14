@@ -10,6 +10,7 @@ import { brazilDay, dayLabel, monthCells, monthLabel, monthOf, radarMigrationMis
 import { fetchRadar, radarKey } from "@/lib/radar-api";
 
 export const Route = createFileRoute("/_authenticated/atualizacoes")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Eternal Radar — Lançamentos" },
     { name: "description", content: "Calendário real de lançamentos, obras acompanhadas e capítulos pendentes." },

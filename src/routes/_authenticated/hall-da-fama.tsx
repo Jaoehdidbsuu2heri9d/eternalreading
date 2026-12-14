@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/hall-da-fama")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Hall da Fama dos Apoiadores — Eternal" },

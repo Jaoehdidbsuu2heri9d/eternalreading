@@ -7,8 +7,10 @@ import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/esqueci-senha")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Esqueci minha senha — Eternal" },
       { name: "description", content: "Receba um link por e-mail para criar uma senha nova na Eternal." },
       { property: "og:title", content: "Esqueci minha senha — Eternal" },

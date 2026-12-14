@@ -104,6 +104,7 @@ function matchesImageSignature(bytes: Uint8Array, mime: string) {
  * R2 credentials are read only on the server; the bucket remains private.
  */
 export const Route = createFileRoute("/api/public/media/$")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params, request }) => {

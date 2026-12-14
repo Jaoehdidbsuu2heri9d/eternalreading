@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 const searchSchema = z.object({ code: z.string().optional() });
 
 export const Route = createFileRoute("/cadastro")({
+  staticData: { sitemap: false },
   validateSearch: searchSchema,
   head: () => ({
     meta: [

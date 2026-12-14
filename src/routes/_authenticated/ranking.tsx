@@ -46,6 +46,7 @@ async function fetchLeaderboard(): Promise<Row[]> {
 }
 
 export const Route = createFileRoute("/_authenticated/ranking")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Ranking de leitores — Eternal Reading" },

@@ -13,6 +13,7 @@ import { createLibraryCollection, libraryError, libraryKey, removeLibraryCollect
 import type { Manga } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/favoritos")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Minha biblioteca — Eternal" },
     { name: "description", content: "Organize suas leituras, favoritos e coleções pessoais." },

@@ -9,6 +9,7 @@ import { InviteCommunityCTA } from "@/components/InviteCommunityCTA";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/convite")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Convite — Eternal" },

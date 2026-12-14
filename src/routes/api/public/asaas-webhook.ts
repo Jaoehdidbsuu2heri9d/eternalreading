@@ -4,6 +4,7 @@ import { z } from "zod";
 const eventSchema = z.object({ id: z.string().min(1), event: z.string(), payment: z.object({ id: z.string().min(1) }).optional(), subscription: z.object({ id: z.string().min(1) }).optional() });
 
 export const Route = createFileRoute("/api/public/asaas-webhook")({
+  staticData: { sitemap: false },
   server: { handlers: { POST: async ({ request }) => {
     const { verifyConnectionWebhook, confirmConnectionPayment } = await import("@/lib/billing/asaas-connection.server");
     if (!verifyConnectionWebhook(request)) return new Response("unauthorized", { status: 401 });

@@ -9,6 +9,7 @@ import { SecretDiscovery } from "@/components/SecretDiscovery";
 import { useProfile, useSession } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Configurações — Eternal" },

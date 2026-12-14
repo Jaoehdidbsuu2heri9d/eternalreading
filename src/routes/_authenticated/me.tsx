@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useProfile, useSession } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/me")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Meu perfil — Eternal" },

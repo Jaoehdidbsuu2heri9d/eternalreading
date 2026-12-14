@@ -20,6 +20,7 @@ import {
 import { PLAN_LABEL, type PlanTier } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/personalizar")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Personalizar — Eternal" },

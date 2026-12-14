@@ -13,6 +13,7 @@ import { formatBRL } from "@/lib/billing-ui";
 import { startDonationCheckout } from "@/lib/donations.functions";
 
 export const Route = createFileRoute("/_authenticated/apoiar")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Apoiar a Eternal — Hall da Fama" },

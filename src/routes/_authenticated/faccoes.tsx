@@ -8,6 +8,7 @@ import { useSession } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/faccoes")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Facções — Eternal Reading" },

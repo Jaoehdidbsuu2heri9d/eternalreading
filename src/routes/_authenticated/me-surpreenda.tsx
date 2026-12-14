@@ -14,6 +14,7 @@ import { buildTaste, EMPTY_PREFERENCES, historyMangaIds, rankRecommendations, ty
 import { STATUS_LABEL, TYPE_LABEL, type Genre } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/me-surpreenda")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Me Surpreenda — Eternal" },
     { name: "description", content: "Descubra sua próxima leitura com recomendações baseadas nos seus gostos." },
