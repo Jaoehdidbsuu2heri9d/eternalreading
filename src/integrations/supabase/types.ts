@@ -822,6 +822,58 @@ export type Database = {
         }
         Relationships: []
       }
+      eternal_award_results: {
+        Row: {
+          closed_at: string
+          edition: string
+          podium: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string
+          edition: string
+          podium: NonNullable<Json>
+        }
+        Update: {
+          closed_at?: string
+          edition?: string
+          podium?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      eternal_award_votes: {
+        Row: {
+          cast_at: string
+          edition: string
+          manga_id: string
+          team: boolean
+          voter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cast_at: string
+          edition: string
+          manga_id: string
+          team: boolean
+          voter_id: string
+        }
+        Update: {
+          cast_at?: string
+          edition?: string
+          manga_id?: string
+          team?: boolean
+          voter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eternal_award_votes_manga_id_fkey"
+            columns: ["manga_id"]
+            isOneToOne: false
+            referencedRelation: "manga"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_participations: {
         Row: {
           created_at: string
@@ -2071,6 +2123,277 @@ export type Database = {
           },
         ]
       }
+      premium_benefit_versions: {
+        Row: {
+          effective_at: string
+          eternal_choices: number
+          eternal_coins: number
+          id: number
+          sunshine_choices: number
+          sunshine_coins: number
+        }
+        ComputedFields: never
+        Insert: {
+          effective_at: string
+          eternal_choices: number
+          eternal_coins: number
+          id?: never
+          sunshine_choices: number
+          sunshine_coins: number
+        }
+        Update: {
+          effective_at?: string
+          eternal_choices?: number
+          eternal_coins?: number
+          id?: never
+          sunshine_choices?: number
+          sunshine_coins?: number
+        }
+        Relationships: []
+      }
+      premium_catalog: {
+        Row: {
+          active: boolean
+          cosmetic_id: string
+          required_plan: Database["public"]["Enums"]["plan_tier"]
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          cosmetic_id: string
+          required_plan: Database["public"]["Enums"]["plan_tier"]
+          sort?: number
+        }
+        Update: {
+          active?: boolean
+          cosmetic_id?: string
+          required_plan?: Database["public"]["Enums"]["plan_tier"]
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "premium_catalog_cosmetic_id_fkey"
+            columns: ["cosmetic_id"]
+            isOneToOne: true
+            referencedRelation: "cosmetics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      premium_cosmetic_claims: {
+        Row: {
+          cosmetic_id: string
+          created_at: string
+          cycle_id: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cosmetic_id: string
+          created_at?: string
+          cycle_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          cosmetic_id?: string
+          created_at?: string
+          cycle_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "premium_cosmetic_claims_cosmetic_id_fkey"
+            columns: ["cosmetic_id"]
+            isOneToOne: false
+            referencedRelation: "cosmetics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "premium_cosmetic_claims_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "premium_cycles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      premium_cycles: {
+        Row: {
+          activation_credit: number
+          activation_credit_ref: string | null
+          choices: number
+          coins: number
+          coins_claimed_at: string | null
+          created_at: string
+          cycle_month: string
+          ends_at: string
+          id: string
+          plan: Database["public"]["Enums"]["plan_tier"]
+          starts_at: string
+          subscription_id: string
+          user_id: string
+          premium_cycle_available: boolean | null
+        }
+        ComputedFields: "premium_cycle_available"
+        Insert: {
+          activation_credit?: number
+          activation_credit_ref?: string | null
+          choices: number
+          coins: number
+          coins_claimed_at?: string | null
+          created_at?: string
+          cycle_month: string
+          ends_at: string
+          id: string
+          plan: Database["public"]["Enums"]["plan_tier"]
+          starts_at: string
+          subscription_id: string
+          user_id: string
+        }
+        Update: {
+          activation_credit?: number
+          activation_credit_ref?: string | null
+          choices?: number
+          coins?: number
+          coins_claimed_at?: string | null
+          created_at?: string
+          cycle_month?: string
+          ends_at?: string
+          id?: string
+          plan?: Database["public"]["Enums"]["plan_tier"]
+          starts_at?: string
+          subscription_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "premium_cycles_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "premium_cycles_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      premium_loyalty: {
+        Row: {
+          cosmetic_id: string
+          months: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          cosmetic_id: string
+          months: number
+          title: string
+        }
+        Update: {
+          cosmetic_id?: string
+          months?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "premium_loyalty_cosmetic_id_fkey"
+            columns: ["cosmetic_id"]
+            isOneToOne: true
+            referencedRelation: "cosmetics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      premium_preferences: {
+        Row: {
+          skin_id: string | null
+          theme_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          skin_id?: string | null
+          theme_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          skin_id?: string | null
+          theme_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      premium_presets: {
+        Row: {
+          cosmetic_ids: string[]
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cosmetic_ids?: string[]
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cosmetic_ids?: string[]
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      premium_settings: {
+        Row: {
+          enabled: boolean
+          eternal_choices: number
+          eternal_coins: number
+          id: number
+          sunshine_choices: number
+          sunshine_coins: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          eternal_choices?: number
+          eternal_coins?: number
+          id: number
+          sunshine_choices?: number
+          sunshine_coins?: number
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          eternal_choices?: number
+          eternal_coins?: number
+          id?: number
+          sunshine_choices?: number
+          sunshine_coins?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           achievement_animations: boolean
@@ -2991,6 +3314,10 @@ export type Database = {
         Args: { p_action: string; p_comment: string }
         Returns: undefined
       }
+      admin_premium_dashboard: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_record_event: {
         Args: {
           p_name: string
@@ -3065,6 +3392,25 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_save_premium_catalog: {
+        Args: {
+          p_active: boolean
+          p_cosmetic: string
+          p_plan: Database["public"]["Enums"]["plan_tier"]
+          p_sort: number
+        }
+        Returns: undefined
+      }
+      admin_save_premium_settings: {
+        Args: {
+          p_enabled: boolean
+          p_eternal_choices: number
+          p_eternal_coins: number
+          p_sunshine_choices: number
+          p_sunshine_coins: number
+        }
+        Returns: undefined
+      }
       admin_set_chapter_pages: {
         Args: { p_chapter: string; p_urls: string[] }
         Returns: undefined
@@ -3116,6 +3462,10 @@ export type Database = {
         Returns: boolean
       }
       buy_cosmetic: { Args: { p_cosmetic: string }; Returns: number }
+      buy_cosmetic_quoted: {
+        Args: { p_cosmetic: string; p_expected_price: number }
+        Returns: number
+      }
       buy_loot_crate: {
         Args: { p_crate: string; p_request: string }
         Returns: string
@@ -3158,6 +3508,17 @@ export type Database = {
       }
       ensure_profile: { Args: { p_username?: string }; Returns: undefined }
       equip_cosmetic: { Args: { p_cosmetic: string }; Returns: undefined }
+      eternal_award_standings: {
+        Args: { p_edition: string }
+        Returns: {
+          place: number
+          points: number
+          readers: number
+          staff: number
+          work_id: string
+        }[]
+      }
+      eternal_awards: { Args: { p_work?: string }; Returns: Json }
       evaluate_achievements: {
         Args: { p_categories: string[]; p_user: string }
         Returns: number
@@ -3303,6 +3664,10 @@ export type Database = {
           xp_reward: number
         }[]
       }
+      nominate_eternal_work: {
+        Args: { p_edition: string; p_work: string }
+        Returns: undefined
+      }
       open_loot_crate: { Args: { p_crate: string }; Returns: Json }
       owner_activate_site_event_theme: {
         Args: { p_theme: string }
@@ -3310,6 +3675,55 @@ export type Database = {
       }
       owner_add_admin: { Args: { p_user: string }; Returns: undefined }
       owner_remove_admin: { Args: { p_user: string }; Returns: undefined }
+      premium_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      premium_access_for: { Args: { p_user: string }; Returns: Json }
+      premium_appearance: { Args: Record<PropertyKey, never>; Returns: Json }
+      premium_apply_preset: { Args: { p_preset: string }; Returns: undefined }
+      premium_availability: { Args: Record<PropertyKey, never>; Returns: Json }
+      premium_claim_coins: { Args: { p_cycle: string }; Returns: Json }
+      premium_claim_cosmetic: {
+        Args: { p_cosmetic: string; p_cycle: string }
+        Returns: Json
+      }
+      premium_cycle_available: {
+        Args: {
+          p_cycle: Omit<
+            Database["public"]["Tables"]["premium_cycles"]["Row"],
+            Database["public"]["Tables"]["premium_cycles"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      premium_delete_preset: { Args: { p_preset: string }; Returns: undefined }
+      premium_hub: { Args: Record<PropertyKey, never>; Returns: Json }
+      premium_public_identity: {
+        Args: { p_ids: string[] }
+        Returns: {
+          loyalty_months: number
+          loyalty_name: string
+          plan: string
+          user_id: string
+        }[]
+      }
+      premium_save_preferences: {
+        Args: { p_skin: string; p_theme: string }
+        Returns: undefined
+      }
+      premium_save_preset: { Args: { p_name: string }; Returns: string }
+      premium_sync_user: { Args: { p_user: string }; Returns: undefined }
+      premium_verified_payments: {
+        Args: { p_user: string }
+        Returns: {
+          due_date: string
+          ends_at: string
+          paid_at: string
+          payment_id: string
+          plan: Database["public"]["Enums"]["plan_tier"]
+          starts_at: string
+          subscription_id: string
+          verified_at: string
+        }[]
+      }
       profile_achievements: {
         Args: { p_user: string }
         Returns: {
