@@ -1,10 +1,11 @@
 /** Funções da Administração para obras, capítulos e páginas. O banco confere o cargo em cada ação. */
 import { supabase } from "@/integrations/supabase/client";
 import { signMediaUrls } from "@/lib/api";
+import { CHAPTER_FORMATS, chapterImageType, IMAGE_EXTENSIONS, IMAGE_MAX_BYTES } from "@/lib/chapter-images";
 import type { MangaStatus, MangaType } from "@/lib/types";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+export { IMAGE_MAX_BYTES };
 
 export function validateImage(f: File): string | null {
   if (!IMAGE_TYPES.includes(f.type)) return "Use JPG, PNG ou WEBP.";
@@ -14,8 +15,10 @@ export function validateImage(f: File): string | null {
 
 /** Envia a imagem e devolve o endereço usado pelo site. */
 export async function uploadImage(folder: string, f: File): Promise<string> {
-  const err = validateImage(f);
+  const chapter = folder.startsWith("chapters/");
+  const err = chapter ? null : validateImage(f);
   if (err) throw new Error(err);
+  const pageType = chapter ? await chapterImageType(f) : null;
 
   const { data, error: sessionError } = await supabase.auth.getSession();
   if (sessionError || !data.session?.access_token) {
@@ -23,7 +26,10 @@ export async function uploadImage(folder: string, f: File): Promise<string> {
   }
 
   const form = new FormData();
-  form.append("file", f, f.name);
+  // Some multipart parsers derive the MIME type from the filename.
+  const filename = pageType ? `${f.name.replace(/\.[^.]*$/, "")}.${IMAGE_EXTENSIONS[pageType]}` : f.name;
+  const image = pageType && pageType !== f.type ? f.slice(0, f.size, pageType) : f;
+  form.append("file", image, filename);
   form.append("folder", folder);
   let response: Response;
   try {
@@ -45,7 +51,7 @@ export async function uploadImage(folder: string, f: File): Promise<string> {
     }
     if (response.status === 403) throw new Error("Somente administradores autorizados podem enviar arquivos de obras.");
     if (response.status === 413) throw new Error("A imagem deve ter no máximo 10 MB.");
-    if (response.status === 415) throw new Error(result?.message ?? "Formato inválido. Use JPG, PNG ou WebP.");
+    if (response.status === 415) throw new Error(result?.message ?? (chapter ? CHAPTER_FORMATS : "Formato inválido. Use JPG, PNG ou WebP."));
     throw new Error(result?.message ?? "Falha ao enviar imagem para o Cloudflare R2.");
   }
   return result.url;
@@ -55,7 +61,7 @@ export async function uploadImage(folder: string, f: File): Promise<string> {
 export async function uploadImagesInParallel(
   folder: string,
   files: File[],
-  onProgress?: (completed: number, total: number) => void,
+  onProgress?: (completed: number, total: number, uploaded: number) => void,
   concurrency = 4,
 ): Promise<Array<{ url: string | null; error: string | null }>> {
   const results: Array<{ url: string | null; error: string | null }> = files.map(() => ({ url: null, error: null }));
@@ -63,6 +69,7 @@ export async function uploadImagesInParallel(
 
   let nextIndex = 0;
   let completed = 0;
+  let uploaded = 0;
   const workerCount = Math.min(files.length, Math.max(1, Math.floor(concurrency)));
 
   await Promise.all(Array.from({ length: workerCount }, async () => {
@@ -72,6 +79,7 @@ export async function uploadImagesInParallel(
       const file = files[index]!;
       try {
         results[index] = { url: await uploadImage(folder, file), error: null };
+        uploaded += 1;
       } catch (error) {
         results[index] = {
           url: null,
@@ -79,7 +87,7 @@ export async function uploadImagesInParallel(
         };
       } finally {
         completed += 1;
-        onProgress?.(completed, files.length);
+        onProgress?.(completed, files.length, uploaded);
       }
     }
   }));
@@ -163,21 +171,53 @@ export async function listChapters(mangaId: string): Promise<AdminChapter[]> {
 
 export type ChapterInput = { number: number; title: string | null; volume: string | null; scan_id: string | null; status: "draft" | "published"; published_at: string };
 
-export async function saveChapter(mangaId: string, id: string | null, c: ChapterInput, pageUrls: string[]) {
-  let chapterId = id;
+/** Include drafts and scheduled releases, even for series larger than the API row limit. */
+export async function listChapterNumbers(mangaId: string) {
+  const chapters = new Map<number, { id: string; status: string }>();
+  const pageSize = 500;
+  let after: number | undefined;
+  while (true) {
+    let query = supabase.from("chapters").select("id, number, status")
+      .eq("manga_id", mangaId).is("deleted_at", null)
+      .order("number", { ascending: true }).limit(pageSize);
+    if (after !== undefined) query = query.gt("number", after);
+    const { data, error } = await query;
+    if (error) throw error;
+    for (const row of data) chapters.set(Number(row.number), row);
+    if (data.length < pageSize) return chapters;
+    after = Number(data[data.length - 1]!.number);
+  }
+}
+
+export async function saveChapter(mangaId: string, id: string | null, c: ChapterInput, pageUrls: string[], resumeDraftId?: string) {
+  let chapterId = id ?? resumeDraftId;
   try {
     if (id) {
       const { error } = await supabase.from("chapters").update(c).eq("id", id);
       if (error) throw error;
+    } else if (resumeDraftId) {
+      const { error } = await supabase.from("chapters").update({ ...c, status: "draft" })
+        .eq("id", resumeDraftId).eq("manga_id", mangaId).eq("status", "draft")
+        .is("deleted_at", null).select("id").single();
+      if (error) throw error;
     } else {
-      const { data, error } = await supabase.from("chapters").insert({ ...c, manga_id: mangaId }).select("id").single();
+      // A failed page write must never expose an empty chapter to readers.
+      const { data, error } = await supabase.from("chapters").insert({ ...c, status: "draft", manga_id: mangaId }).select("id").single();
       if (error) throw error;
       chapterId = data.id;
     }
-    const { error } = await supabase.rpc("admin_set_chapter_pages", { p_chapter: chapterId!, p_urls: pageUrls });
+    // Store permanent media paths, never the editor's expiring preview signatures.
+    const paths = pageUrls.map((url) => url.startsWith("/api/public/media/") ? url.split("?")[0]! : url);
+    const { error } = await supabase.rpc("admin_set_chapter_pages", { p_chapter: chapterId!, p_urls: paths });
     if (error) throw error;
     const { error: mangaError } = await supabase.from("manga").update({ updated_at: new Date().toISOString() }).eq("id", mangaId);
     if (mangaError) throw mangaError;
+    if (!id && c.status === "published") {
+      const { error: publishError } = await supabase.from("chapters").update({ status: "published" })
+        .eq("id", chapterId!).eq("manga_id", mangaId).eq("status", "draft")
+        .is("deleted_at", null).select("id").single();
+      if (publishError) throw publishError;
+    }
   } catch (error) {
     // If a new chapter was inserted before a later step failed, preserve its ID so batch retries update it instead of creating a duplicate.
     if (!id && chapterId) {

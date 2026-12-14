@@ -1,12 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-const MAX_BYTES = 10 * 1024 * 1024;
-const MIME_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+import { CHAPTER_FORMATS, detectImageType, IMAGE_EXTENSIONS, IMAGE_MAX_BYTES as MAX_BYTES } from "@/lib/chapter-images";
 
 async function authorizeAdmin(request: Request) {
   const value = request.headers.get("authorization") ?? "";
@@ -41,7 +36,7 @@ function mediaSigningSecret() {
 
 function validMediaKey(key: string) {
   return key.length <= 512
-    && /^(?:r2\/)?(?:covers|banners|chapters\/[0-9a-f-]{36})\/[a-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(key)
+    && /^(?:r2\/)?(?:(?:covers|banners)\/[a-z0-9_-]+\.(?:jpe?g|png|webp)|chapters\/[0-9a-f-]{36}\/[a-z0-9_-]+\.(?:jpe?g|png|webp|avif|gif|bmp))$/i.test(key)
     && !key.includes("..");
 }
 
@@ -88,17 +83,6 @@ async function authorizeMember(request: Request) {
   return { user: data.user };
 }
 
-function matchesImageSignature(bytes: Uint8Array, mime: string) {
-  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  if (mime === "image/png") return bytes.length >= 8 &&
-    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
-    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
-  if (mime === "image/webp") return bytes.length >= 12 &&
-    String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
-    String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
-  return false;
-}
-
 /**
  * Serves catalog images and handles protected upload/status actions.
  * R2 credentials are read only on the server; the bucket remains private.
@@ -141,7 +125,7 @@ export const Route = createFileRoute("/api/public/media/$")({
           });
         }
 
-        if (!/^[a-zA-Z0-9/_.-]+\.(jpg|jpeg|png|webp)$/i.test(path) || path.includes("..")) {
+        if (!validMediaKey(path)) {
           return new Response("Not found", { status: 404 });
         }
         if (!verifyMediaSignature(path, new URL(request.url).searchParams.get("expires"), new URL(request.url).searchParams.get("signature"))) {
@@ -251,14 +235,17 @@ export const Route = createFileRoute("/api/public/media/$")({
           /^chapters\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(folder);
         if (!allowedFolder) return Response.json({ error: "invalid_folder" }, { status: 400 });
 
-        const mime = file.type.toLowerCase();
-        const ext = MIME_EXT[mime];
-        if (!ext) return Response.json({ error: "unsupported_image", message: "Use uma imagem JPG, PNG ou WebP." }, { status: 415 });
-
+        const chapter = folder.startsWith("chapters/");
         const bytes = new Uint8Array(await file.arrayBuffer());
-        if (!matchesImageSignature(bytes, mime)) {
+        const mime = detectImageType(bytes);
+        if (!mime || (!chapter && !["image/jpeg", "image/png", "image/webp"].includes(mime))) {
+          const formats = chapter ? CHAPTER_FORMATS : "JPG, PNG ou WebP";
+          return Response.json({ error: "unsupported_image", message: "Imagem inválida. Formatos aceitos: " + formats + "." }, { status: 415 });
+        }
+        if (mime !== file.type.toLowerCase()) {
           return Response.json({ error: "invalid_image_signature", message: "O arquivo não parece ser uma imagem válida deste formato." }, { status: 415 });
         }
+        const ext = IMAGE_EXTENSIONS[mime];
 
         const { getR2Config, putR2Object } = await import("@/lib/cloudflare-r2.server");
         const configuredR2 = getR2Config();

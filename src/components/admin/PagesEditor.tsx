@@ -2,12 +2,16 @@ import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, RefreshCw, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
-import { uploadImagesInParallel, uploadImage, validateImage } from "@/lib/catalog-admin";
+import { signMediaUrls } from "@/lib/api";
+import { uploadImagesInParallel, uploadImage } from "@/lib/catalog-admin";
+import { CHAPTER_ACCEPT, CHAPTER_FORMATS, checkChapterPages } from "@/lib/chapter-images";
 
 type PendingPage = { file: File; url: string | null };
 
 /** Páginas do capítulo: envio paralelo com retomada, miniaturas, reordenação e substituição. */
-export function PagesEditor({ pages, onChange, folder }: { pages: string[]; onChange: (p: string[]) => void; folder: string }) {
+export function PagesEditor({ pages, onChange, onPendingChange, folder }: {
+  pages: string[]; onChange: (p: string[]) => void; onPendingChange: (pending: boolean) => void; folder: string;
+}) {
   const addInput = useRef<HTMLInputElement>(null);
   const replInput = useRef<HTMLInputElement>(null);
   const [replIdx, setReplIdx] = useState<number | null>(null);
@@ -17,20 +21,13 @@ export function PagesEditor({ pages, onChange, folder }: { pages: string[]; onCh
 
   async function uploadBatch(initial: PendingPage[]) {
     const missing = initial.flatMap((item, index) => item.url ? [] : [{ item, index }]);
-    if (!missing.length) {
-      onChange([...pages, ...initial.map((item) => item.url!)]);
-      setPendingBatch([]);
-      setErr(null);
-      return;
-    }
-
+    const updated = initial.map((item) => ({ ...item }));
     setErr(null);
     setBusy(`Preparando ${missing.length} página(s)…`);
     try {
       const results = await uploadImagesInParallel(folder, missing.map(({ item }) => item.file), (done, total) => {
         setBusy(`Enviando páginas: ${done} de ${total}…`);
       }, 4);
-      const updated = initial.map((item) => ({ ...item }));
       missing.forEach(({ index }, resultIndex) => {
         if (results[resultIndex]?.url) updated[index]!.url = results[resultIndex]!.url;
       });
@@ -39,14 +36,19 @@ export function PagesEditor({ pages, onChange, folder }: { pages: string[]; onCh
 
       if (failures.length) {
         setPendingBatch(updated);
-        setErr(`${failures.length} página(s) falharam: ${failures.slice(0, 3).map((f) => f.name).join(", ")}${failures.length > 3 ? ", …" : ""}. As páginas enviadas foram preservadas. Use “Tentar novamente” para reenviar somente as que faltaram, mantendo a ordem correta.`);
+        setErr(`${failures.length} página(s) falharam. ${failures[0]!.name}: ${failures[0]!.message} Tente novamente para enviar só as páginas pendentes.`);
         return;
       }
 
-      onChange([...pages, ...updated.map((item) => item.url!)]);
+      setBusy("Carregando prévias…");
+      const uploaded = updated.map((item) => item.url!);
+      const previews = await signMediaUrls(uploaded);
+      onChange([...pages, ...uploaded.map((url, index) => previews[index] ?? url)]);
       setPendingBatch([]);
+      onPendingChange(false);
       setErr(null);
     } catch (error) {
+      setPendingBatch(updated);
       setErr(error instanceof Error ? error.message : "Falha ao enviar algumas páginas.");
     } finally {
       setBusy(null);
@@ -59,8 +61,15 @@ export function PagesEditor({ pages, onChange, folder }: { pages: string[]; onCh
     e.target.value = "";
     if (!files.length) return;
     if (pendingBatch.length) return setErr("Termine o envio pendente antes de adicionar outro lote.");
-    const bad = files.find((f) => validateImage(f));
-    if (bad) return setErr(`${bad.name}: ${validateImage(bad)}`);
+    onPendingChange(true);
+    setBusy("Conferindo páginas…");
+    const issues = await checkChapterPages(files);
+    const bad = files.find((file) => issues.has(file));
+    if (bad) {
+      setBusy(null);
+      onPendingChange(false);
+      return setErr(`${bad.name}: ${issues.get(bad)} Corrija o arquivo e selecione as páginas novamente.`);
+    }
     await uploadBatch(files.map((file) => ({ file, url: null })));
   }
 
@@ -68,15 +77,15 @@ export function PagesEditor({ pages, onChange, folder }: { pages: string[]; onCh
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f || replIdx === null) return;
-    const v = validateImage(f);
-    if (v) return setErr(v);
+    onPendingChange(true);
     setErr(null);
     setBusy("Substituindo…");
     try {
       const url = await uploadImage(folder, f);
-      onChange(pages.map((p, i) => (i === replIdx ? url : p)));
+      const [preview] = await signMediaUrls([url]);
+      onChange(pages.map((p, i) => (i === replIdx ? preview ?? url : p)));
     } catch (error) { setErr(error instanceof Error ? error.message : "Falha ao substituir."); }
-    finally { setBusy(null); }
+    finally { setBusy(null); onPendingChange(false); }
   }
 
   const move = (i: number, d: number) => {
@@ -95,13 +104,13 @@ export function PagesEditor({ pages, onChange, folder }: { pages: string[]; onCh
         <Button type="button" size="sm" variant="secondary" disabled={!!busy || pendingBatch.length > 0} onClick={() => addInput.current?.click()}>Adicionar páginas</Button>
         {pendingBatch.length > 0 && (
           <Button type="button" size="sm" disabled={!!busy} onClick={() => void uploadBatch(pendingBatch)}>
-            Tentar novamente ({pendingCount} pendente(s))
+            {pendingCount ? `Tentar novamente (${pendingCount} pendente(s))` : "Recarregar prévias"}
           </Button>
         )}
-        <span className="text-xs text-muted-foreground">{busy ?? `${pages.length} página(s) · JPG, PNG ou WEBP até 10 MB · até 4 envios simultâneos`}</span>
+        <span className="text-xs text-muted-foreground">{busy ?? `${pages.length} página(s) · ${CHAPTER_FORMATS} · até 10 MB por página`}</span>
       </div>
-      <input ref={addInput} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={add} aria-label="Escolher páginas" />
-      <input ref={replInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={replace} aria-label="Substituir página" />
+      <input ref={addInput} type="file" multiple accept={CHAPTER_ACCEPT} className="sr-only" onChange={add} aria-label="Escolher páginas" />
+      <input ref={replInput} type="file" accept={CHAPTER_ACCEPT} className="sr-only" onChange={replace} aria-label="Substituir página" />
       {err && <p role="alert" className="text-xs text-destructive">{err}</p>}
       <ol className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {pages.map((p, i) => (
@@ -111,7 +120,7 @@ export function PagesEditor({ pages, onChange, folder }: { pages: string[]; onCh
             <div className="flex justify-center gap-0.5">
               <button type="button" disabled={!!busy} className="rounded p-1 hover:bg-secondary disabled:opacity-40" aria-label="Mover para cima" onClick={() => move(i, -1)}><ArrowUp className="h-3.5 w-3.5" /></button>
               <button type="button" disabled={!!busy} className="rounded p-1 hover:bg-secondary disabled:opacity-40" aria-label="Mover para baixo" onClick={() => move(i, 1)}><ArrowDown className="h-3.5 w-3.5" /></button>
-              <button type="button" disabled={!!busy} className="rounded p-1 hover:bg-secondary disabled:opacity-40" aria-label="Substituir" onClick={() => { setReplIdx(i); replInput.current?.click(); }}><RefreshCw className="h-3.5 w-3.5" /></button>
+              <button type="button" disabled={!!busy || !!pendingBatch.length} className="rounded p-1 hover:bg-secondary disabled:opacity-40" aria-label="Substituir" onClick={() => { setReplIdx(i); replInput.current?.click(); }}><RefreshCw className="h-3.5 w-3.5" /></button>
               <button type="button" disabled={!!busy} className="rounded p-1 text-destructive hover:bg-secondary disabled:opacity-40" aria-label="Remover" onClick={() => onChange(pages.filter((_, k) => k !== i))}><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
           </li>

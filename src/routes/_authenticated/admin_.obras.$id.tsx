@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchChapterPages, fetchScans } from "@/lib/api";
 import { type AdminChapter, deleteChapter, listChapters, saveChapter, setChapterStatus } from "@/lib/catalog-admin";
 import { formatChapterNumber, formatDate } from "@/lib/format";
+import { parseChapterNumber } from "@/lib/chapter-import";
 
 export const Route = createFileRoute("/_authenticated/admin_/obras/$id")({
   staticData: { sitemap: false },
@@ -48,6 +49,7 @@ function ChaptersAdmin() {
   const scans = useQuery({ queryKey: ["scans"], queryFn: fetchScans });
   const [editing, setEditing] = useState<AdminChapter | null | undefined>(undefined);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [toDelete, setToDelete] = useState<AdminChapter | null>(null);
 
   const refresh = () => {
@@ -97,17 +99,16 @@ function ChaptersAdmin() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={bulkOpen} onOpenChange={(open) => !open && setBulkOpen(false)}>
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <Dialog open={bulkOpen} onOpenChange={(open) => !open && !bulkBusy && setBulkOpen(false)}>
+        <DialogContent className="max-h-[90dvh] max-w-3xl grid-cols-[minmax(0,1fr)] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Publicação de capítulos em lote</DialogTitle>
+            <DialogTitle className="px-4">Publicação de capítulos em lote</DialogTitle>
           </DialogHeader>
           {w && (
             <BulkChapterPublisher
               key={id}
-              mangaId={id}
-              defaultScan={w.scan_id}
-              nextNumber={Math.floor(Math.max(0, ...(chapters.data ?? []).map((c) => c.number))) + 1}
+              work={w}
+              onBusyChange={setBulkBusy}
               onDone={() => { setBulkOpen(false); refresh(); }}
             />
           )}
@@ -142,6 +143,8 @@ function ChapterForm({ mangaId, chapter, defaultScan, scans, nextNumber, onDone 
   const [pages, setPages] = useState<string[] | null>(chapter ? null : []);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pagesPending, setPagesPending] = useState(false);
+  const [draftId, setDraftId] = useState<string>();
 
   useQuery({
     queryKey: ["admin-pages", chapter?.id],
@@ -150,8 +153,8 @@ function ChapterForm({ mangaId, chapter, defaultScan, scans, nextNumber, onDone 
   });
 
   async function submit(status: "draft" | "published") {
-    const n = Number(num.replace(",", "."));
-    if (!Number.isFinite(n) || n < 0 || n > 100000) return setErr("Número de capítulo inválido.");
+    const n = parseChapterNumber(num);
+    if (n === null) return setErr("Use um número de 0 a 100000 com até duas casas decimais.");
     if (title.length > 150 || volume.length > 20) return setErr("Título ou volume muito longo.");
     if (status === "published" && !pages?.length) return setErr("Adicione ao menos uma página para publicar.");
     setBusy(true);
@@ -160,9 +163,11 @@ function ChapterForm({ mangaId, chapter, defaultScan, scans, nextNumber, onDone 
       await saveChapter(mangaId, chapter?.id ?? null, {
         number: n, title: title.trim() || null, volume: volume.trim() || null, scan_id: scan || null, status,
         published_at: new Date(date).toISOString(),
-      }, pages ?? []);
+      }, pages ?? [], draftId);
       onDone();
     } catch (e) {
+      const recovered = (e as { chapterId?: string }).chapterId;
+      if (recovered) setDraftId(recovered);
       setErr((e as { code?: string }).code === "23505" ? "Já existe um capítulo com esse número." : "Não foi possível salvar.");
     } finally { setBusy(false); }
   }
@@ -179,11 +184,11 @@ function ChapterForm({ mangaId, chapter, defaultScan, scans, nextNumber, onDone 
           </select></label>
         <label className="space-y-1 text-sm"><span>Data de publicação</span><input type="datetime-local" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></label>
       </div>
-      {pages === null ? <p className="text-sm text-muted-foreground">Carregando páginas…</p> : <PagesEditor pages={pages} onChange={setPages} folder={`chapters/${mangaId}`} />}
+      {pages === null ? <p className="text-sm text-muted-foreground">Carregando páginas…</p> : <PagesEditor pages={pages} onChange={setPages} onPendingChange={setPagesPending} folder={`chapters/${mangaId}`} />}
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="secondary" disabled={busy || pages === null} onClick={() => submit("draft")}>Salvar como rascunho</Button>
-        <Button type="button" disabled={busy || pages === null} onClick={() => submit("published")}>{busy ? "Salvando…" : "Publicar capítulo"}</Button>
+        <Button type="button" variant="secondary" disabled={busy || pagesPending || pages === null} onClick={() => submit("draft")}>Salvar como rascunho</Button>
+        <Button type="button" disabled={busy || pagesPending || pages === null} onClick={() => submit("published")}>{busy ? "Salvando…" : "Publicar capítulo"}</Button>
       </div>
     </div>
   );
