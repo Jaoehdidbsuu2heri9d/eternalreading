@@ -1,10 +1,17 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { z } from "zod";
 
 import { Button } from "@/components/common/EButton";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { type AdminWork, saveWork } from "@/lib/catalog-admin";
-import { STATUS_LABEL, TYPE_LABEL, type Genre, type MangaStatus, type MangaType } from "@/lib/types";
+import {
+  isAdultRating,
+  STATUS_LABEL,
+  TYPE_LABEL,
+  type Genre,
+  type MangaStatus,
+  type MangaType,
+} from "@/lib/types";
 
 export const field = "w-full rounded-xl border border-border bg-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
@@ -34,6 +41,7 @@ export function WorkForm({ work, genres, scans, onDone }: {
   const [status, setStatus] = useState<MangaStatus>(work?.status ?? "ongoing");
   const [scan, setScan] = useState(work?.scan_id ?? "");
   const [featured, setFeatured] = useState(work?.featured ?? false);
+  const previousRating = useRef("");
   const [gids, setGids] = useState<string[]>(work?.manga_genres.map((g) => g.genre_id) ?? []);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,6 +98,24 @@ export function WorkForm({ work, genres, scans, onDone }: {
           <label className="space-y-1 text-sm"><span>Classificação</span><input className={field} placeholder="Ex.: 14+" value={f.age_rating} onChange={set("age_rating")} /></label>
         </div>
       </div>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-muted/30 p-3">
+        <input
+          type="checkbox"
+          className="h-5 w-5 shrink-0 accent-primary"
+          checked={isAdultRating(f.age_rating)}
+          onChange={(event) => {
+            const enabled = event.target.checked;
+            if (enabled) previousRating.current = f.age_rating;
+            setF({ ...f, age_rating: enabled ? "18+" : previousRating.current });
+          }}
+        />
+        <span>
+          <span className="block text-sm font-semibold">Exibir aviso 18+</span>
+          <span className="block text-xs text-muted-foreground">
+            Marca a obra no catálogo e pede confirmação de idade antes da leitura.
+          </span>
+        </span>
+      </label>
       <label className="block space-y-1 text-sm"><span>Sinopse</span><textarea rows={4} className={field} value={f.synopsis} onChange={set("synopsis")} /></label>
       <label className="block space-y-1 text-sm"><span>Tags (separadas por vírgula)</span><input className={field} value={f.tags} onChange={set("tags")} /></label>
       <fieldset className="text-sm">

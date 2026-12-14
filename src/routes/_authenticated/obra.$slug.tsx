@@ -13,7 +13,7 @@ import { RadarWatchButton } from "@/components/RadarWatchButton";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapters, fetchCompletedChapterIds, fetchWorkReadingHistory, fetchMangaBySlug, isFavorite, toggleFavorite } from "@/lib/api";
 import { formatChapterNumber, formatNumber } from "@/lib/format";
-import { STATUS_LABEL, TYPE_LABEL } from "@/lib/types";
+import { isAdultRating, STATUS_LABEL, TYPE_LABEL } from "@/lib/types";
 import { useSession } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/obra/$slug")({
@@ -159,6 +159,11 @@ function MangaPage() {
               <Badge>{STATUS_LABEL[m.status]}</Badge>
             </div>
             <h1 className="break-words text-3xl font-black leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">{m.title}</h1>
+            {isAdultRating(m.age_rating) && (
+              <p className="mt-3 flex items-center gap-2 text-sm font-medium text-rose-200">
+                <Badge tone="danger">18+</Badge> Conteúdo para maiores de 18 anos.
+              </p>
+            )}
             {m.alt_title && <p className="mt-2 break-words text-sm text-muted-foreground">{m.alt_title}</p>}
             <p className="work-credits mt-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
               {m.author && <>Autor: <span className="text-foreground/85">{m.author}</span> <span className="px-1 text-white/20">·</span> </>}

@@ -1,11 +1,12 @@
 import { cn } from "@/lib/utils";
 
-type Tone = "default" | "primary" | "success" | "muted" | "eternal";
+type Tone = "default" | "primary" | "success" | "muted" | "eternal" | "danger";
 
 const tones: Record<Tone, string> = {
   default: "bg-secondary text-secondary-foreground",
   primary: "bg-primary/20 text-primary-foreground ring-1 ring-primary/40",
   success: "bg-success/15 text-success",
+  danger: "rounded-md bg-rose-950 px-2 font-bold text-rose-100 ring-1 ring-inset ring-rose-400/50",
   muted: "bg-muted text-muted-foreground",
   eternal: "gradient-eternal text-primary-foreground",
 };

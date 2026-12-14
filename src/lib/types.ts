@@ -36,6 +36,7 @@ export interface Manga {
   synopsis: string | null;
   author: string | null;
   artist: string | null;
+  age_rating?: string | null;
   cover_url: string | null;
   banner_url: string | null;
   status: MangaStatus;
@@ -62,6 +63,11 @@ export interface Profile {
   level: number;
   plan: PlanTier;
   created_at: string;
+}
+
+/** A classificação das obras antigas era preenchida em texto livre. */
+export function isAdultRating(rating: string | null | undefined) {
+  return /^(?:\+?18(?:\+|anos)?|r-?18\+?|adult[oa])$/i.test((rating ?? "").replace(/\s+/g, ""));
 }
 
 export const STATUS_LABEL: Record<MangaStatus, string> = {

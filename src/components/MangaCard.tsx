@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, BookOpen, Eye } from "lucide-react";
 
-import { STATUS_LABEL, TYPE_LABEL, type Manga } from "@/lib/types";
+import { Badge } from "@/components/common/EBadge";
+import { isAdultRating, STATUS_LABEL, TYPE_LABEL, type Manga } from "@/lib/types";
 import { formatChapterNumber, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -81,6 +82,11 @@ export function MangaCard({ manga, latestChapter, className }: MangaCardProps) {
 
       <div className="relative flex min-h-[6.1rem] flex-1 flex-col gap-1.5 p-3">
         <h3 className="line-clamp-2 text-[13px] font-bold leading-snug tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-primary sm:text-sm">
+          {isAdultRating(manga.age_rating) && (
+            <Badge tone="danger" className="mr-1.5 px-1.5 py-0.5 align-middle">
+              18+
+            </Badge>
+          )}
           {manga.title}
         </h3>
         <p className="line-clamp-1 text-[11px] font-medium text-muted-foreground">

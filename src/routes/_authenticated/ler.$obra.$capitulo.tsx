@@ -4,12 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, CloudOff, Expand, List, Loader2, Maximize, Minimize, RefreshCw, Settings2, WifiOff } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
+import { Badge } from "@/components/common/EBadge";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapterPages, fetchChapters, fetchMangaBySlug, fetchReadingCheckpoint, saveProgress } from "@/lib/api";
 import { ReaderImage } from "@/components/ReaderImage";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { atChapterEnd, chooseResume, clamp, locatePage, percentFromPosition, readLocalCheckpoint, writeLocalCheckpoint, type CloudCheckpoint, type ReadingCheckpoint } from "@/lib/reader-progress";
-import type { Chapter, Manga } from "@/lib/types";
+import { isAdultRating, type Chapter, type Manga } from "@/lib/types";
 import { formatChapterNumber } from "@/lib/format";
 import { useSession } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,7 +33,11 @@ type Page = Awaited<ReturnType<typeof fetchChapterPages>>[number];
 function ReaderPage() {
   const { obra, capitulo } = Route.useParams();
   const { user, loading } = useSession();
+  const [confirmedWork, setConfirmedWork] = useState<string | null>(null);
   const manga = useQuery({ queryKey: ["manga", obra], queryFn: () => fetchMangaBySlug(obra) });
+  const workKey = user && manga.data ? `${user.id}:${manga.data.id}` : null;
+  const needsConfirmation =
+    isAdultRating(manga.data?.age_rating) && (!workKey || confirmedWork !== workKey);
   const chapters = useQuery({
     queryKey: ["chapters", manga.data?.id], enabled: !!manga.data,
     queryFn: () => fetchChapters(manga.data!.id),
@@ -40,13 +45,14 @@ function ReaderPage() {
   const list = [...(chapters.data ?? [])].sort((a, b) => a.number - b.number);
   const chapter = list.find((item) => item.number === Number(capitulo));
   const pages = useQuery({
-    queryKey: ["pages", chapter?.id], enabled: !!chapter,
+    queryKey: ["pages", chapter?.id],
+    enabled: !!chapter && !needsConfirmation,
     queryFn: () => fetchChapterPages(chapter!.id), staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
   const checkpoint = useQuery({
     queryKey: ["reader-checkpoint", user?.id, manga.data?.id, chapter?.id],
-    enabled: !!user && !!manga.data && !!chapter,
+    enabled: !!user && !!manga.data && !!chapter && !needsConfirmation,
     queryFn: () => fetchReadingCheckpoint(user!.id, manga.data!.id, chapter!.id),
     retry: 1, networkMode: "always", refetchOnWindowFocus: false,
   });
@@ -60,6 +66,34 @@ function ReaderPage() {
     return page.image_url;
   }, [refetchPages]);
 
+  if (needsConfirmation && workKey && chapter && manga.data) {
+    return (
+      <main className="grid min-h-dvh place-items-center px-4 py-8" aria-labelledby="adult-notice">
+        <section className="w-full min-w-0 max-w-md rounded-2xl border border-border bg-card p-6 text-center sm:p-8">
+          <Badge tone="danger" className="rounded-xl px-4 py-3 text-2xl">
+            18+
+          </Badge>
+          <h1 id="adult-notice" className="mt-4 text-xl font-bold">
+            Conteúdo adulto
+          </h1>
+          <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">
+            <strong className="text-foreground">{manga.data.title}</strong> contém material
+            destinado a pessoas com 18 anos ou mais.
+          </p>
+          <Button type="button" className="mt-6 w-full" onClick={() => setConfirmedWork(workKey)}>
+            Tenho 18 anos ou mais
+          </Button>
+          <Link
+            to="/explorar"
+            replace
+            className="mt-2 flex min-h-11 items-center justify-center rounded-xl text-sm font-semibold hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Voltar ao catálogo
+          </Link>
+        </section>
+      </main>
+    );
+  }
   const error = (manga.isError && !manga.data) || (chapters.isError && !chapters.data) || (pages.isError && !pages.data);
   const missing = (manga.isSuccess && !manga.data) || (chapters.isSuccess && !chapter);
   if (error || missing || (pages.isSuccess && !pages.data.length)) {
@@ -72,7 +106,15 @@ function ReaderPage() {
       </div>
     </main>;
   }
-  if (loading || !user || !manga.data || !chapter || !pages.data || checkpoint.isPending) {
+  if (
+    loading ||
+    !user ||
+    !manga.data ||
+    !chapter ||
+    needsConfirmation ||
+    !pages.data ||
+    checkpoint.isPending
+  ) {
     return <main role="status" className="grid min-h-[65dvh] place-items-center text-sm text-muted-foreground"><span className="flex items-center gap-2"><Loader2 className="h-5 w-5 animate-spin" aria-hidden /> Preparando leitura...</span></main>;
   }
 

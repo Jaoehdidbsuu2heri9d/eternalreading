@@ -15,7 +15,7 @@ import { fetchGenres, fetchScans } from "@/lib/api";
 import { type AdminWork, deleteWork, listWorks } from "@/lib/catalog-admin";
 import { formatDate } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
-import { STATUS_LABEL, TYPE_LABEL } from "@/lib/types";
+import { isAdultRating, STATUS_LABEL, TYPE_LABEL } from "@/lib/types";
 
 type Sort = "recent" | "oldest" | "chapters";
 
@@ -136,7 +136,14 @@ export function AdminWorks() {
               {w.cover_url && <img src={w.cover_url} alt={`Capa de ${w.title}`} loading="lazy" className="h-full w-full object-cover" />}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{w.title} {!w.published && <Badge tone="muted">Rascunho</Badge>}</p>
+              <p className="truncate font-medium">
+                {isAdultRating(w.age_rating) && (
+                  <Badge tone="danger" className="mr-2 align-middle">
+                    18+
+                  </Badge>
+                )}
+                {w.title} {!w.published && <Badge tone="muted">Rascunho</Badge>}
+              </p>
               {w.alt_title && <p className="truncate text-xs text-muted-foreground">{w.alt_title}</p>}
               <p className="text-xs text-muted-foreground">
                 {TYPE_LABEL[w.type]} · {STATUS_LABEL[w.status]} · {w.scan?.name ?? "Sem scan"} · {count(w)} capítulo(s) · atualizada {formatDate(w.updated_at)}

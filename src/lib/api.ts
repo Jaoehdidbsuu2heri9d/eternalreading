@@ -8,7 +8,7 @@ import type { Chapter, Genre, Manga, MangaStatus, MangaType } from "@/lib/types"
 
 const MANGA_SELECT = `
   id, slug, title, alt_title, synopsis, author, artist, cover_url, banner_url,
-  status, type, featured, views, updated_at,
+  status, type, age_rating, featured, views, updated_at,
   scan:scans ( id, name, slug ),
   manga_genres ( genres ( id, slug, name ) )
 `;
