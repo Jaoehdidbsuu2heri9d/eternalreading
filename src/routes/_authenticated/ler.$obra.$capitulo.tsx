@@ -311,6 +311,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           void queryClient.invalidateQueries({ queryKey: ["radar", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["library", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
+          if (data.chapter_added)
+            void queryClient.invalidateQueries({ queryKey: ["season-pass", user.id] });
           if (data.loot_drop)
             void queryClient.invalidateQueries({ queryKey: ["loot-center", user.id] });
           if (!disposed) {
@@ -493,8 +495,27 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
             </span>
           </div>
           <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-live="polite">
-            {confirmation === "confirmed" ? <div className="flex items-center gap-3"><CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-400" /><div><p className="font-bold">Leitura registrada!</p><p className="text-xs text-muted-foreground">{newRead ? "+10 XP · capítulo contabilizado no ranking." : "Capítulo validado pelo servidor."}</p></div></div>
-              : confirmation === "checking" ? <p className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Confirmando leitura com o servidor...</p>
+            {confirmation === "confirmed" ? (
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-400" />
+                <div>
+                  <p className="font-bold">Leitura registrada!</p>
+                  <p className="text-xs text-muted-foreground">
+                    {newRead
+                      ? "+10 XP · capítulo contabilizado no ranking."
+                      : "Capítulo validado pelo servidor."}
+                  </p>
+                  {newRead && (
+                    <Link
+                      to="/passe"
+                      className="inline-flex min-h-11 items-center text-sm font-semibold text-violet-300 hover:underline"
+                    >
+                      Ver passe de temporada →
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ) : confirmation === "checking" ? <p className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Confirmando leitura com o servidor...</p>
               : confirmation === "retry" ? <div><p className="text-sm text-amber-300">A leitura ainda não foi confirmada.</p><Button type="button" size="sm" variant="secondary" className="mt-2" onClick={() => controls.current?.retry()}><RefreshCw className="h-4 w-4" /> Tentar confirmar</Button></div>
               : <div><p className="text-sm font-semibold">Fim do capítulo</p><p className="mt-1 text-xs text-muted-foreground">A confirmação acontece ao chegar ao fim das páginas.</p>{canFinish && <Button type="button" size="sm" className="mt-3" onClick={() => controls.current?.finish()}>Confirmar leitura</Button>}</div>}
           </div>

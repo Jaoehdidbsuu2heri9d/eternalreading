@@ -1,7 +1,28 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
-import { BookOpen, Radar, Compass, CreditCard, Crown, Medal, Flame, Gem, LibraryBig, HeartHandshake, Home, MessageSquare, MoreHorizontal, Package, Sparkles, Swords, Trophy, User, X } from "lucide-react";
+import {
+  BookOpen,
+  Radar,
+  Compass,
+  CreditCard,
+  Crown,
+  Ticket,
+  Medal,
+  Flame,
+  Gem,
+  LibraryBig,
+  HeartHandshake,
+  Home,
+  MessageSquare,
+  MoreHorizontal,
+  Package,
+  Sparkles,
+  Swords,
+  Trophy,
+  User,
+  X,
+} from "lucide-react";
 
 const primary = [
   { to: "/inicio", label: "Início", Icon: Home },
@@ -13,6 +34,7 @@ const primary = [
 const secondary = [
   { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
   { to: "/conquistas", label: "Conquistas", Icon: Trophy },
+  { to: "/passe", label: "Passe de temporada", Icon: Ticket },
   { to: "/atualizacoes", label: "Eternal Radar", Icon: Radar },
   { to: "/ranking", label: "Ranking", Icon: Trophy },
   { to: "/awards", label: "The Eternal Awards", Icon: Medal },

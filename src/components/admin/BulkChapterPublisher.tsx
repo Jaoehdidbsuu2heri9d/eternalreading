@@ -3,7 +3,7 @@ import { FolderUp, LoaderCircle, Upload, CheckCircle2 } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { field } from "@/components/admin/WorkForm";
-import { CHAPTER_FORMATS } from "@/lib/chapter-images";
+import { CHAPTER_FORMATS, CHAPTER_SIZE_HINT } from "@/lib/chapter-images";
 import { ChapterImportReport } from "./ChapterImportReport";
 import { useChapterQueue, type QueueMode, type WorkOption } from "./useChapterQueue";
 
@@ -63,7 +63,9 @@ export function BulkChapterPublisher({ work, onDone, onBusyChange }: {
           <div className="hidden rounded-xl bg-primary/10 p-2 text-primary sm:block"><FolderUp className="h-5 w-5" /></div>
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm text-muted-foreground">Escolha um capítulo ou uma pasta com subpastas numeradas. A fila pula números já cadastrados, inclusive rascunhos.</p>
-            <p className="text-xs text-muted-foreground">{CHAPTER_FORMATS} · até 10 MB por página.</p>
+            <p className="text-xs text-muted-foreground">
+              {CHAPTER_FORMATS} · {CHAPTER_SIZE_HINT}.
+            </p>
             <div className="flex flex-wrap gap-2 pt-2">
               <Button type="button" size="sm" variant="secondary" disabled={!!preparing} onClick={() => pickFolder(false)}>
                 <FolderUp className="h-4 w-4" /> {groups.length ? "Adicionar outra pasta" : "Escolher pasta"}

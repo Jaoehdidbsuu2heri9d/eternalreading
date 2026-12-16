@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { CHAPTER_FORMATS, detectImageType, IMAGE_EXTENSIONS, IMAGE_MAX_BYTES as MAX_BYTES } from "@/lib/chapter-images";
+import {
+  CHAPTER_FORMATS,
+  CHAPTER_PAGE_MAX_BYTES,
+  CHAPTER_SIZE_HINT,
+  detectImageType,
+  IMAGE_EXTENSIONS,
+  IMAGE_MAX_BYTES as MAX_BYTES,
+} from "@/lib/chapter-images";
 
 async function authorizeAdmin(request: Request) {
   const value = request.headers.get("authorization") ?? "";
@@ -209,40 +216,65 @@ export const Route = createFileRoute("/api/public/media/$")({
         const access = await authorizeAdmin(request);
         if ("response" in access) return access.response;
 
+        const directFolder = new URL(request.url).searchParams.get("folder");
         const contentLength = Number(request.headers.get("content-length") ?? "0");
-        if (contentLength > MAX_BYTES + 128 * 1024) {
-          return Response.json({ error: "file_too_large", message: "A imagem deve ter no máximo 10 MB." }, { status: 413 });
+        const tooLarge = (chapter: boolean) =>
+          Response.json(
+            {
+              error: "file_too_large",
+              message: chapter
+                ? `Envie ${CHAPTER_SIZE_HINT}.`
+                : "A imagem deve ter no máximo 10 MB.",
+            },
+            { status: 413 },
+          );
+        if (contentLength > CHAPTER_PAGE_MAX_BYTES + (directFolder === null ? 128 * 1024 : 0)) {
+          return tooLarge(true);
         }
 
-        let form: FormData;
-        try {
-          form = await request.formData();
-        } catch {
-          return Response.json({ error: "invalid_form_data" }, { status: 400 });
+        let folder: string;
+        let file: File | null = null;
+        if (directFolder !== null) {
+          folder = directFolder;
+          if (!folder.startsWith("chapters/"))
+            return Response.json({ error: "invalid_folder" }, { status: 400 });
+          // Proxies may forward a chunked body without Content-Length. Check the actual size below.
+        } else {
+          let form: FormData;
+          try {
+            form = await request.formData();
+          } catch {
+            return Response.json({ error: "invalid_form_data" }, { status: 400 });
+          }
+          const value = form.get("file");
+          const folderValue = form.get("folder");
+          if (!(value instanceof File) || typeof folderValue !== "string") {
+            return Response.json({ error: "file_required" }, { status: 400 });
+          }
+          file = value;
+          folder = folderValue.trim();
         }
-
-        const file = form.get("file");
-        const folderValue = form.get("folder");
-        if (!(file instanceof File) || typeof folderValue !== "string") {
-          return Response.json({ error: "file_required" }, { status: 400 });
-        }
-        if (file.size < 1 || file.size > MAX_BYTES) {
-          return Response.json({ error: "file_too_large", message: "A imagem deve ter no máximo 10 MB." }, { status: 413 });
-        }
-
-        const folder = folderValue.trim();
-        const allowedFolder = folder === "covers" || folder === "banners" ||
-          /^chapters\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(folder);
+        const allowedFolder =
+          folder === "covers" ||
+          folder === "banners" ||
+          /^chapters\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+            folder,
+          );
         if (!allowedFolder) return Response.json({ error: "invalid_folder" }, { status: 400 });
 
         const chapter = folder.startsWith("chapters/");
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const mime = detectImageType(bytes);
+        const limit = chapter ? CHAPTER_PAGE_MAX_BYTES : MAX_BYTES;
+        if (file && file.size > limit) return tooLarge(chapter);
+        const body = await (file ?? request).arrayBuffer();
+        if (body.byteLength > limit) return tooLarge(chapter);
+        if (!body.byteLength) return Response.json({ error: "file_required" }, { status: 400 });
+        const mime = detectImageType(new Uint8Array(body));
         if (!mime || (!chapter && !["image/jpeg", "image/png", "image/webp"].includes(mime))) {
           const formats = chapter ? CHAPTER_FORMATS : "JPG, PNG ou WebP";
           return Response.json({ error: "unsupported_image", message: "Imagem inválida. Formatos aceitos: " + formats + "." }, { status: 415 });
         }
-        if (mime !== file.type.toLowerCase()) {
+        const declaredType = file?.type ?? request.headers.get("content-type") ?? "";
+        if (mime !== declaredType.toLowerCase()) {
           return Response.json({ error: "invalid_image_signature", message: "O arquivo não parece ser uma imagem válida deste formato." }, { status: 415 });
         }
         const ext = IMAGE_EXTENSIONS[mime];
@@ -250,7 +282,6 @@ export const Route = createFileRoute("/api/public/media/$")({
         const { getR2Config, putR2Object } = await import("@/lib/cloudflare-r2.server");
         const configuredR2 = getR2Config();
         const legacyKey = `${folder}/${crypto.randomUUID()}.${ext}`;
-        const body = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 
         if (!configuredR2) {
           // Keep administration uploads working until R2 secrets are configured.

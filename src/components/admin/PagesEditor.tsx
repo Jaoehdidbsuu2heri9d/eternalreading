@@ -4,7 +4,12 @@ import { ArrowDown, ArrowUp, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/common/EButton";
 import { signMediaUrls } from "@/lib/api";
 import { uploadImagesInParallel, uploadImage } from "@/lib/catalog-admin";
-import { CHAPTER_ACCEPT, CHAPTER_FORMATS, checkChapterPages } from "@/lib/chapter-images";
+import {
+  CHAPTER_ACCEPT,
+  CHAPTER_FORMATS,
+  CHAPTER_SIZE_HINT,
+  checkChapterPages,
+} from "@/lib/chapter-images";
 
 type PendingPage = { file: File; url: string | null };
 
@@ -107,7 +112,9 @@ export function PagesEditor({ pages, onChange, onPendingChange, folder }: {
             {pendingCount ? `Tentar novamente (${pendingCount} pendente(s))` : "Recarregar prévias"}
           </Button>
         )}
-        <span className="text-xs text-muted-foreground">{busy ?? `${pages.length} página(s) · ${CHAPTER_FORMATS} · até 10 MB por página`}</span>
+        <span className="text-xs text-muted-foreground">
+          {busy ?? `${pages.length} página(s) · ${CHAPTER_FORMATS} · ${CHAPTER_SIZE_HINT}`}
+        </span>
       </div>
       <input ref={addInput} type="file" multiple accept={CHAPTER_ACCEPT} className="sr-only" onChange={add} aria-label="Escolher páginas" />
       <input ref={replInput} type="file" accept={CHAPTER_ACCEPT} className="sr-only" onChange={replace} aria-label="Substituir página" />

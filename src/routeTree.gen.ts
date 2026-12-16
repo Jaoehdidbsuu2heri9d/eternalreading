@@ -39,6 +39,7 @@ import { Route as AuthenticatedInstalarRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedLojaRouteImport } from './routes/_authenticated/loja'
 import { Route as AuthenticatedMeRouteImport } from './routes/_authenticated/me'
 import { Route as AuthenticatedMeSurpreendaRouteImport } from './routes/_authenticated/me-surpreenda'
+import { Route as AuthenticatedPasseRouteImport } from './routes/_authenticated/passe'
 import { Route as AuthenticatedPersonalizarRouteImport } from './routes/_authenticated/personalizar'
 import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
 import { Route as AuthenticatedRankingRouteImport } from './routes/_authenticated/ranking'
@@ -207,6 +208,11 @@ const AuthenticatedMeSurpreendaRoute =
     path: '/me-surpreenda',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPasseRoute = AuthenticatedPasseRouteImport.update({
+  id: '/passe',
+  path: '/passe',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPersonalizarRoute =
   AuthenticatedPersonalizarRouteImport.update({
     id: '/personalizar',
@@ -319,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/loja': typeof AuthenticatedLojaRoute
   '/me': typeof AuthenticatedMeRoute
   '/me-surpreenda': typeof AuthenticatedMeSurpreendaRoute
+  '/passe': typeof AuthenticatedPasseRoute
   '/personalizar': typeof AuthenticatedPersonalizarRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/ranking': typeof AuthenticatedRankingRoute
@@ -365,6 +372,7 @@ export interface FileRoutesByTo {
   '/loja': typeof AuthenticatedLojaRoute
   '/me': typeof AuthenticatedMeRoute
   '/me-surpreenda': typeof AuthenticatedMeSurpreendaRoute
+  '/passe': typeof AuthenticatedPasseRoute
   '/personalizar': typeof AuthenticatedPersonalizarRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/ranking': typeof AuthenticatedRankingRoute
@@ -413,6 +421,7 @@ export interface FileRoutesById {
   '/_authenticated/loja': typeof AuthenticatedLojaRoute
   '/_authenticated/me': typeof AuthenticatedMeRoute
   '/_authenticated/me-surpreenda': typeof AuthenticatedMeSurpreendaRoute
+  '/_authenticated/passe': typeof AuthenticatedPasseRoute
   '/_authenticated/personalizar': typeof AuthenticatedPersonalizarRoute
   '/_authenticated/planos': typeof AuthenticatedPlanosRoute
   '/_authenticated/ranking': typeof AuthenticatedRankingRoute
@@ -461,6 +470,7 @@ export interface FileRouteTypes {
     | '/loja'
     | '/me'
     | '/me-surpreenda'
+    | '/passe'
     | '/personalizar'
     | '/planos'
     | '/ranking'
@@ -507,6 +517,7 @@ export interface FileRouteTypes {
     | '/loja'
     | '/me'
     | '/me-surpreenda'
+    | '/passe'
     | '/personalizar'
     | '/planos'
     | '/ranking'
@@ -554,6 +565,7 @@ export interface FileRouteTypes {
     | '/_authenticated/loja'
     | '/_authenticated/me'
     | '/_authenticated/me-surpreenda'
+    | '/_authenticated/passe'
     | '/_authenticated/personalizar'
     | '/_authenticated/planos'
     | '/_authenticated/ranking'
@@ -799,6 +811,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMeSurpreendaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/passe': {
+      id: '/_authenticated/passe'
+      path: '/passe'
+      fullPath: '/passe'
+      preLoaderRoute: typeof AuthenticatedPasseRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/personalizar': {
       id: '/_authenticated/personalizar'
       path: '/personalizar'
@@ -928,6 +947,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLojaRoute: typeof AuthenticatedLojaRoute
   AuthenticatedMeRoute: typeof AuthenticatedMeRoute
   AuthenticatedMeSurpreendaRoute: typeof AuthenticatedMeSurpreendaRoute
+  AuthenticatedPasseRoute: typeof AuthenticatedPasseRoute
   AuthenticatedPersonalizarRoute: typeof AuthenticatedPersonalizarRoute
   AuthenticatedPlanosRoute: typeof AuthenticatedPlanosRoute
   AuthenticatedRankingRoute: typeof AuthenticatedRankingRoute
@@ -963,6 +983,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLojaRoute: AuthenticatedLojaRoute,
   AuthenticatedMeRoute: AuthenticatedMeRoute,
   AuthenticatedMeSurpreendaRoute: AuthenticatedMeSurpreendaRoute,
+  AuthenticatedPasseRoute: AuthenticatedPasseRoute,
   AuthenticatedPersonalizarRoute: AuthenticatedPersonalizarRoute,
   AuthenticatedPlanosRoute: AuthenticatedPlanosRoute,
   AuthenticatedRankingRoute: AuthenticatedRankingRoute,

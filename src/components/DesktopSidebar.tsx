@@ -1,8 +1,26 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  BookOpen, ChevronLeft, ChevronRight, Clock3, Compass, CreditCard, Crown, Package,
-  Medal, Flame, Gem, LibraryBig, Home, MessageSquare, Radar, Sparkles, Swords, Trophy, HeartHandshake,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Compass,
+  CreditCard,
+  Crown,
+  Ticket,
+  Package,
+  Medal,
+  Flame,
+  Gem,
+  LibraryBig,
+  Home,
+  MessageSquare,
+  Radar,
+  Sparkles,
+  Swords,
+  Trophy,
+  HeartHandshake,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
@@ -26,6 +44,7 @@ const groups = [
       { to: "/ranking", label: "Ranking", Icon: Trophy },
       { to: "/awards", label: "The Eternal Awards", Icon: Medal },
       { to: "/conquistas", label: "Conquistas", Icon: Crown },
+      { to: "/passe", label: "Passe de temporada", Icon: Ticket },
       { to: "/sequencia", label: "Sequência", Icon: Flame },
       { to: "/hall-da-fama", label: "Hall da Fama", Icon: Crown },
       { to: "/apoiar", label: "Apoiar Eternal", Icon: HeartHandshake },

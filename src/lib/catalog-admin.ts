@@ -1,7 +1,12 @@
 /** Funções da Administração para obras, capítulos e páginas. O banco confere o cargo em cada ação. */
 import { supabase } from "@/integrations/supabase/client";
 import { signMediaUrls } from "@/lib/api";
-import { CHAPTER_FORMATS, chapterImageType, IMAGE_EXTENSIONS, IMAGE_MAX_BYTES } from "@/lib/chapter-images";
+import {
+  CHAPTER_FORMATS,
+  chapterImageType,
+  IMAGE_EXTENSIONS,
+  IMAGE_MAX_BYTES,
+} from "@/lib/chapter-images";
 import type { MangaStatus, MangaType } from "@/lib/types";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -25,18 +30,23 @@ export async function uploadImage(folder: string, f: File): Promise<string> {
     throw new Error("Sua sessão expirou. Entre novamente para enviar arquivos.");
   }
 
+  // Avoid buffering a second multipart copy of a large page on the server.
+  const direct = chapter && f.size > IMAGE_MAX_BYTES;
   const form = new FormData();
   // Some multipart parsers derive the MIME type from the filename.
   const filename = pageType ? `${f.name.replace(/\.[^.]*$/, "")}.${IMAGE_EXTENSIONS[pageType]}` : f.name;
   const image = pageType && pageType !== f.type ? f.slice(0, f.size, pageType) : f;
-  form.append("file", image, filename);
-  form.append("folder", folder);
+  if (!direct) {
+    form.append("file", image, filename);
+    form.append("folder", folder);
+  }
   let response: Response;
   try {
-    response = await fetch("/api/public/media/upload", {
+    const query = direct ? `?folder=${encodeURIComponent(folder)}` : "";
+    response = await fetch(`/api/public/media/upload${query}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${data.session.access_token}` },
-      body: form,
+      body: direct ? image : form,
     });
   } catch {
     throw new Error("Não foi possível conectar ao servidor de armazenamento. Tente novamente.");
@@ -50,7 +60,11 @@ export async function uploadImage(folder: string, f: File): Promise<string> {
       throw new Error("O servidor não reconheceu a configuração do Cloudflare R2. Confira se os secrets estão disponíveis no ambiente publicado e se a aplicação foi republicada. Não envie as credenciais pelo chat.");
     }
     if (response.status === 403) throw new Error("Somente administradores autorizados podem enviar arquivos de obras.");
-    if (response.status === 413) throw new Error("A imagem deve ter no máximo 10 MB.");
+    if (response.status === 413)
+      throw new Error(
+        result?.message ??
+          "O servidor recusou o tamanho deste arquivo. Reduza a imagem e tente novamente.",
+      );
     if (response.status === 415) throw new Error(result?.message ?? (chapter ? CHAPTER_FORMATS : "Formato inválido. Use JPG, PNG ou WebP."));
     throw new Error(result?.message ?? "Falha ao enviar imagem para o Cloudflare R2.");
   }
@@ -70,7 +84,9 @@ export async function uploadImagesInParallel(
   let nextIndex = 0;
   let completed = 0;
   let uploaded = 0;
-  const workerCount = Math.min(files.length, Math.max(1, Math.floor(concurrency)));
+  const workerCount = files.some((file) => file.size > IMAGE_MAX_BYTES)
+    ? 1
+    : Math.min(files.length, Math.max(1, Math.floor(concurrency)));
 
   await Promise.all(Array.from({ length: workerCount }, async () => {
     while (true) {

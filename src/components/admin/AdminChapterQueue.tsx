@@ -6,7 +6,7 @@ import { Badge } from "@/components/common/EBadge";
 import { Button } from "@/components/common/EButton";
 import { field } from "@/components/admin/WorkForm";
 import { supabase } from "@/integrations/supabase/client";
-import { CHAPTER_FORMATS } from "@/lib/chapter-images";
+import { CHAPTER_FORMATS, CHAPTER_SIZE_HINT } from "@/lib/chapter-images";
 import { ChapterImportReport } from "./ChapterImportReport";
 import { useChapterQueue, type QueueMode, type WorkOption } from "./useChapterQueue";
 
@@ -47,7 +47,7 @@ export function AdminChapterQueue() {
           Adicione mais pastas desta ou de outra obra durante o envio. A fila pula capítulos já cadastrados e rascunhos pelo número.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {CHAPTER_FORMATS} · até 10 MB por página. Mantenha esta tela aberta até terminar.
+          {CHAPTER_FORMATS} · {CHAPTER_SIZE_HINT}. Mantenha esta tela aberta até terminar.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">

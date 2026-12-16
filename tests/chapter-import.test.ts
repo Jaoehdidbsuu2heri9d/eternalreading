@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { chapterImageType, detectImageType, IMAGE_MAX_BYTES } from "../src/lib/chapter-images";
+import {
+  chapterImageType,
+  detectImageType,
+  CHAPTER_PAGE_MAX_BYTES,
+  IMAGE_MAX_BYTES,
+} from "../src/lib/chapter-images";
 import {
   numberConflict,
   parseChapterNumber,
@@ -41,9 +46,26 @@ test("assinaturas dos formatos de página e limite por arquivo", async () => {
   bmp.writeUInt32LE(54, 10);
   bmp.writeUInt32LE(40, 14);
   expect(detectImageType(bmp)).toBe("image/bmp");
-  await expect(
-    chapterImageType(page("01/2.jpg", new Uint8Array(IMAGE_MAX_BYTES + 1))),
-  ).rejects.toThrow("10 MB");
+});
+
+test("o limite de 50 MB vale por página e não pela soma do capítulo", async () => {
+  const sized = (name: string, size: number) => {
+    const file = page(name);
+    Object.defineProperty(file, "size", { value: size });
+    return file;
+  };
+  expect(IMAGE_MAX_BYTES).toBe(10 * 1024 * 1024);
+  expect(CHAPTER_PAGE_MAX_BYTES).toBe(50 * 1024 * 1024);
+  const files = [
+    sized("01/1.avif", IMAGE_MAX_BYTES + 1),
+    sized("01/2.avif", CHAPTER_PAGE_MAX_BYTES),
+  ];
+  const { chapters, report } = await prepareChapterFolder(files, new Map(), new Set());
+  expect(report.issues).toHaveLength(0);
+  expect(chapters[0]?.files).toHaveLength(2);
+  await expect(chapterImageType(sized("01/3.avif", CHAPTER_PAGE_MAX_BYTES + 1))).rejects.toThrow(
+    "50 MB",
+  );
 });
 
 test("2.654 páginas AVIF em ordem natural sem depender do MIME nem da extensão", async () => {

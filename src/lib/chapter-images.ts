@@ -1,4 +1,7 @@
 export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+export const CHAPTER_PAGE_MAX_MB = 50;
+export const CHAPTER_PAGE_MAX_BYTES = CHAPTER_PAGE_MAX_MB * 1024 * 1024;
+export const CHAPTER_SIZE_HINT = `até ${CHAPTER_PAGE_MAX_MB} MB por página`;
 export const CHAPTER_FORMATS = "JPG, JPEG, JFIF, PNG, APNG, WebP, AVIF, GIF e BMP";
 export const CHAPTER_ACCEPT =
   "image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,.jfif,.jpe,.apng,.avif,.bmp";
@@ -55,7 +58,8 @@ export async function chapterImageType(file: File): Promise<ImageType> {
   const cached = checked.get(file);
   if (cached) return cached;
   if (!file.size) throw new Error("Arquivo vazio.");
-  if (file.size > IMAGE_MAX_BYTES) throw new Error("Imagem acima de 10 MB.");
+  if (file.size > CHAPTER_PAGE_MAX_BYTES)
+    throw new Error(`Página acima de ${CHAPTER_PAGE_MAX_MB} MB.`);
   const bytes = new Uint8Array(await file.slice(0, 128).arrayBuffer());
   const type = detectImageType(bytes, file.size);
   if (!type) throw new Error("Formato incompatível ou imagem inválida.");
