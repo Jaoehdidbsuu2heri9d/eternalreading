@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { groupCrates, lootDayStart, lootPercent, readingDrops } from "../src/lib/loot-vault";
 
 const migration = readFileSync("drizzle/migrations/0043_loot_crates.sql", "utf8");
 const reader = readFileSync("src/routes/_authenticated/ler.$obra.$capitulo.tsx", "utf8");
@@ -107,8 +108,9 @@ test("loja, inventário, administração e menus ficam integrados sem duplicar C
   expect(lootUi).toContain("Sons não são reproduzidos");
   expect(lootServer).toContain("requireSupabaseAuth");
   expect(lootServer).toContain("supabaseAdmin");
-  expect(lootServer).toContain('.in("crate_id", allOwned.map((crate) => crate.id))');
-  expect(lootServer).toContain("inventoryOpenings.data");
+  expect(lootServer).toContain('.is("loot_openings", null)');
+  expect(lootServer).toContain('.eq("source", "reading")');
+  expect(lootServer).toContain('.gte("created_at", today)');
   expect(adminNavigation).toContain('id:"baus",label:"Baús & Drops"');
   expect(adminPage).toContain("<AdminLootCrates />");
   expect(adminUi).toContain("Baús distribuídos");
@@ -116,6 +118,44 @@ test("loja, inventário, administração e menus ficam integrados sem duplicar C
   expect(mobile).toContain('label: "Loja & Baús"');
   expect(styles).toContain("@keyframes loot-chest-mythic");
   expect(styles).toContain("prefers-reduced-motion");
+});
+
+test("a notificação do leitor abre o inventário diretamente", () => {
+  expect(reader).toContain('search={{ aba: "baus" }}');
+  expect(shopPage).toContain('aba === "baus" ? "crates"');
+  expect(lootUi).toContain('["loot-center", userId, page]');
+});
+
+test("a contagem muda à meia-noite de Brasília e respeita limite, pausa e pool vazio", () => {
+  expect(lootDayStart(new Date("2026-03-01T02:59:59Z"))).toBe("2026-02-28T00:00:00-03:00");
+  expect(lootDayStart(new Date("2026-03-01T03:00:00Z"))).toBe("2026-03-01T00:00:00-03:00");
+  expect(readingDrops(true, 3.5, 2, 1, 10)).toMatchObject({ chance: 3.5, progress: 50 });
+  expect(readingDrops(true, 3, 2, 3, 10)).toMatchObject({
+    chance: 0,
+    reached: true,
+    progress: 100,
+  });
+  expect(readingDrops(true, 3, 0, 1, 10).chance).toBe(0);
+  expect(readingDrops(false, 3, 2, 1, 10).chance).toBe(0);
+  expect(readingDrops(true, 3, 2, 1, 0).chance).toBe(0);
+  expect(lootPercent(0.00001)).toBe("<0,001%");
+  expect(lootPercent(99.99999)).toBe(">99,999%");
+  expect(lootPercent(100)).toBe("100%");
+});
+
+test("baús iguais preservam a origem, a ordem e o identificador individual na abertura", () => {
+  const items = [
+    { id: "a", source: "reading", crate_type_id: "rare" },
+    { id: "b", source: "shop", crate_type_id: "rare" },
+    { id: "c", source: "reading", crate_type_id: "rare" },
+    { id: "d", source: "reading", crate_type_id: "epic" },
+  ];
+  expect(groupCrates(items).map((stack) => stack.map((item) => item.id))).toEqual([
+    ["a", "c"],
+    ["b"],
+    ["d"],
+  ]);
+  expect(groupCrates([])).toEqual([]);
 });
 
 test("CI executa o contrato de baús e valida a sintaxe PostgreSQL da migration 0043", () => {

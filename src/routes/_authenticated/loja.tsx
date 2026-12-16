@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
+import { z } from "zod";
 import { Coins, Eye, Lock, Pause, Play, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
@@ -22,6 +23,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/loja")({
   staticData: { sitemap: false },
+  validateSearch: z.object({ aba: z.enum(["baus", "historico"]).optional().catch(undefined) }),
   head: () => ({
     meta: [
       { title: "Loja de Cosméticos — Eternal" },
@@ -43,7 +45,16 @@ function ShopPage() {
   const qc = useQueryClient();
   const wallet = useWallet(user?.id);
   const history = useCoinHistory(user?.id);
-  const [tab, setTab] = useState<"shop" | "history" | "crates">("shop");
+  const { aba } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const tab = aba === "baus" ? "crates" : aba === "historico" ? "history" : "shop";
+  const setTab = (next: "shop" | "history" | "crates") => {
+    void navigate({
+      search: next === "shop" ? {} : { aba: next === "crates" ? "baus" : "historico" },
+      replace: true,
+      resetScroll: next === "crates",
+    });
+  };
   const [kind, setKind] = useState("all");
   const [rarity, setRarity] = useState("all");
   const [price, setPrice] = useState("all");
@@ -152,51 +163,61 @@ function ShopPage() {
 
   return (
     <div className="cosmetic-shop-page mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      <div className="eternal-shop-hero relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/80 via-background to-slate-950 p-5 shadow-[0_20px_70px_-35px_rgba(168,85,247,.6)] sm:p-7">
-        <div>
-        <span className="eternal-shop-hero__eyebrow">Ateliê Eternal</span>
-        <PageHeader title="Loja de Cosméticos" subtitle="Uma nova presença, do avatar ao perfil inteiro. Experimente a arte em movimento antes de escolher a sua." />
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm"><Coins className="h-4 w-4 text-amber-300" aria-hidden /><span className="text-muted-foreground">Sua carteira</span><strong className="text-amber-200">{formatCoins(balance)} EC</strong></div>
-          <Link to="/loja/molduras" className="eternal-shop-hero__link">Explorar molduras animadas <span aria-hidden="true">↗</span></Link>
-        </div>
-        </div>
-        {animeEffects.length > 0 ? (
-          <ProfileEffectShowcase
-            items={animeEffects}
-            profile={profile ?? null}
-            suspended={!!selected || tab !== "shop"}
-            onPreview={openPreview}
-          />
-        ) : (
-          featured && (
-            <div className="cosmetic-shop-hero__feature">
-              <button
-                type="button"
-                onClick={(event) => openPreview(featured, event.currentTarget)}
-                aria-label={`Experimentar ${featured.name}`}
-              >
-                <CosmeticStudioPreview item={featured} compact />
-              </button>
-              <p>{featured.name} · experimente no seu perfil</p>
+      {tab !== "crates" && (
+        <>
+          <div className="eternal-shop-hero relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/80 via-background to-slate-950 p-5 shadow-[0_20px_70px_-35px_rgba(168,85,247,.6)] sm:p-7">
+            <div>
+              <span className="eternal-shop-hero__eyebrow">Ateliê Eternal</span>
+              <PageHeader title="Loja de Cosméticos" subtitle="Uma nova presença, do avatar ao perfil inteiro. Experimente a arte em movimento antes de escolher a sua." />
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm"><Coins className="h-4 w-4 text-amber-300" aria-hidden /><span className="text-muted-foreground">Sua carteira</span><strong className="text-amber-200">{formatCoins(balance)} EC</strong></div>
+                <Link to="/loja/molduras" className="eternal-shop-hero__link">Explorar molduras animadas <span aria-hidden="true">↗</span></Link>
+              </div>
             </div>
-          )
-        )}
-      </div>
+            {animeEffects.length > 0 ? (
+              <ProfileEffectShowcase
+                items={animeEffects}
+                profile={profile ?? null}
+                suspended={!!selected || tab !== "shop"}
+                onPreview={openPreview}
+              />
+            ) : (
+              featured && (
+                <div className="cosmetic-shop-hero__feature">
+                  <button
+                    type="button"
+                    onClick={(event) => openPreview(featured, event.currentTarget)}
+                    aria-label={`Experimentar ${featured.name}`}
+                  >
+                    <CosmeticStudioPreview item={featured} compact />
+                  </button>
+                  <p>{featured.name} · experimente no seu perfil</p>
+                </div>
+              )
+            )}
+          </div>
 
-      <div className="surface-panel mb-6 grid gap-3 rounded-2xl p-4 sm:grid-cols-3">
-        <div className="flex items-center gap-3">
-          <span className="gradient-eternal flex h-11 w-11 items-center justify-center rounded-full"><Coins className="h-5 w-5 text-primary-foreground" aria-hidden /></span>
-          <div><p className="text-xs text-muted-foreground">Saldo atual</p><p className="text-2xl font-bold">{formatCoins(balance)}</p></div>
-        </div>
-        <div><p className="text-xs text-muted-foreground">Recebidas</p><p className="text-lg font-semibold text-success">+{formatCoins(wallet.data?.earned ?? 0)}</p></div>
-        <div><p className="text-xs text-muted-foreground">Gastas</p><p className="text-lg font-semibold">−{formatCoins(wallet.data?.spent ?? 0)}</p></div>
-        {profile?.plan === "free" && (
-          <p className="text-sm text-muted-foreground sm:col-span-3">Consulte os benefícios de Coins e personalização de cada assinatura. <Link to="/planos" className="text-primary hover:underline">Ver planos</Link></p>
-        )}
-      </div>
-
-      {msg && <p role={msg.ok ? "status" : "alert"} className={`mb-4 text-sm ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
+          <div className="surface-panel mb-6 grid gap-3 rounded-2xl p-4 sm:grid-cols-3">
+            <div className="flex items-center gap-3">
+              <span className="gradient-eternal flex h-11 w-11 items-center justify-center rounded-full"><Coins className="h-5 w-5 text-primary-foreground" aria-hidden /></span>
+              <div><p className="text-xs text-muted-foreground">Saldo atual</p><p className="text-2xl font-bold">{formatCoins(balance)}</p></div>
+            </div>
+            <div><p className="text-xs text-muted-foreground">Recebidas</p><p className="text-lg font-semibold text-success">+{formatCoins(wallet.data?.earned ?? 0)}</p></div>
+            <div><p className="text-xs text-muted-foreground">Gastas</p><p className="text-lg font-semibold">−{formatCoins(wallet.data?.spent ?? 0)}</p></div>
+            {profile?.plan === "free" && (
+              <p className="text-sm text-muted-foreground sm:col-span-3">Consulte os benefícios de Coins e personalização de cada assinatura. <Link to="/planos" className="text-primary hover:underline">Ver planos</Link></p>
+            )}
+          </div>
+        </>
+      )}
+      {msg && tab !== "crates" && (
+        <p
+          role={msg.ok ? "status" : "alert"}
+          className={`mb-4 text-sm ${msg.ok ? "text-success" : "text-destructive"}`}
+        >
+          {msg.text}
+        </p>
+      )}
 
       <div role="tablist" aria-label="Áreas da loja" className="cosmetic-shop-tabs mb-4">
         {([["shop", "Loja"], ["crates", "Baús & Drops"], ["history", "Histórico de Coins"]] as const).map(([k, l]) => (

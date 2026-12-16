@@ -311,6 +311,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           void queryClient.invalidateQueries({ queryKey: ["radar", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["library", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
+          if (data.loot_drop)
+            void queryClient.invalidateQueries({ queryKey: ["loot-center", user.id] });
           if (!disposed) {
             setConfirmation("confirmed");
             setNewRead(data.chapter_added === true);
@@ -469,7 +471,13 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
             <div className="min-w-0 flex-1"><p className="font-semibold text-white">Você encontrou um baú!</p><p className="text-sm text-white/60">{lootDrop.name}</p></div>
             <button type="button" aria-label="Fechar aviso" onClick={() => setLootDrop(null)} className="min-h-11 rounded-lg px-3 text-white/70">×</button>
           </div>
-          <Link to="/loja" className="mt-3 inline-flex text-sm font-semibold text-amber-200 hover:underline">Ver meus baús e abrir →</Link>
+          <Link
+            to="/loja"
+            search={{ aba: "baus" }}
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-amber-200 hover:underline"
+          >
+            Ver meus baús e abrir →
+          </Link>
         </div>
       )}
       <main className={`mx-auto w-full min-w-0 ${width === "compact" ? "max-w-xl" : width === "wide" ? "max-w-5xl" : "max-w-3xl"}`}>

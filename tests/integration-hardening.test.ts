@@ -33,9 +33,17 @@ test("favoritos de outro perfil usam uma função limitada sem liberar a tabela 
   expect(profile).toContain("favs.data?.items ?? []");
 });
 
-test("o inventário consulta a abertura de todos os baús carregados, não apenas o histórico recente", () => {
-  expect(lootServer).toContain('.in("crate_id", allOwned.map((crate) => crate.id))');
-  expect(lootServer).toContain("new Set((inventoryOpenings.data ?? [])");
+test("o inventário exclui qualquer abertura antes de paginar os baús do leitor", () => {
+  const inventory = lootServer.slice(
+    lootServer.indexOf('.from("user_loot_crates")'),
+    lootServer.indexOf('.from("loot_openings")'),
+  );
+  expect(inventory).toContain("loot_openings()");
+  expect(inventory).toContain('.eq("user_id", context.userId)');
+  expect(inventory).toContain('.is("loot_openings", null)');
+  expect(inventory).toContain(".range(start, start + INVENTORY_PAGE_SIZE - 1)");
+  expect(inventory).not.toContain(".limit(300)");
+  expect(lootServer).toContain("opening.user_loot_crates?.crate_type_id");
 });
 
 test("todas as chamadas RPC dos baús preservam o contexto do cliente autenticado", () => {

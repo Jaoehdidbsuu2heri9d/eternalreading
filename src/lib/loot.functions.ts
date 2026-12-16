@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { INVENTORY_PAGE_SIZE, lootDayStart } from "@/lib/loot-vault";
 
 type LootDb = SupabaseClient;
 
@@ -18,25 +19,53 @@ const CrateIdInput = z.object({ crateId: z.string().uuid() });
 
 export const getLootCenter = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const db = context.supabase as LootDb;
-    const [settings, crates, owned, openings, wallet, rewards] = await Promise.all([
+  .validator((value) => z.object({ page: z.number().int().min(0).max(100000) }).parse(value))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const start = data.page * INVENTORY_PAGE_SIZE;
+    const today = lootDayStart();
+    const [settings, crates, owned, openings, wallet, rewards, daily] = await Promise.all([
       db.from("loot_settings").select("*").eq("id", 1).maybeSingle(),
       db.from("loot_crate_types").select("*").order("sort_order"),
-      db.from("user_loot_crates").select("id, crate_type_id, source, source_chapter_id, created_at")
-        .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(300),
-      db.from("loot_openings").select("*").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(100),
+      // PostgREST anti-join: filter opened crates before paginating, independently of history.
+      db
+        .from("user_loot_crates")
+        .select("id, crate_type_id, source, source_chapter_id, created_at, loot_openings()", {
+          count: "exact",
+        })
+        .eq("user_id", context.userId)
+        .is("loot_openings", null)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(start, start + INVENTORY_PAGE_SIZE - 1),
+      db
+        .from("loot_openings")
+        .select(
+          "id, reward_name, reward_rarity, created_at, duplicate_converted, coins_awarded, user_loot_crates(crate_type_id)",
+        )
+        .eq("user_id", context.userId)
+        .order("created_at", { ascending: false })
+        .limit(100),
       db.from("coin_wallets").select("balance").eq("user_id", context.userId).maybeSingle(),
       db.from("loot_crate_rewards").select("id, crate_type_id, reward_type, cosmetic_id, coin_amount, weight")
         .eq("active", true),
+      db
+        .from("user_loot_crates")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", context.userId)
+        .eq("source", "reading")
+        .gte("created_at", today),
     ]);
-    const results = [settings, crates, owned, openings, wallet, rewards];
+    const results = [settings, crates, owned, openings, wallet, rewards, daily];
     const schemaNotReady = results.some((result) =>
       result.error && (result.error.code === "PGRST205" || result.error.code === "42P01"),
     );
     if (schemaNotReady) {
       return {
         settings: null,
+        dailyDrops: 0,
+        inventoryCount: 0,
+        resetAt: null,
         crates: [],
         inventory: [],
         history: [],
@@ -45,25 +74,29 @@ export const getLootCenter = createServerFn({ method: "GET" })
       };
     }
     for (const result of results) {
+      // Another tab can empty the last inventory page between requests.
+      if (result === owned && start > 0 && result.error?.code === "PGRST103") continue;
       if (result.error) throw result.error;
     }
-
-    const allOwned = owned.data ?? [];
-    // The recent history is intentionally capped, but opened state must cover the
-    // whole inventory page or an old opened crate could become available again.
-    const inventoryOpenings = allOwned.length
-      ? await db.from("loot_openings").select("crate_id").in("crate_id", allOwned.map((crate) => crate.id)).limit(300)
-      : { data: [], error: null };
-    if (inventoryOpenings.error) throw inventoryOpenings.error;
 
     const cosmeticIds = [...new Set((rewards.data ?? [])
       .map((reward) => reward.cosmetic_id).filter((id): id is string => !!id))];
     const cosmeticResult = cosmeticIds.length
-      ? await db.from("cosmetics").select("id, name, description, rarity, preview, kind").in("id", cosmeticIds).eq("active", true)
+      ? await db
+          .from("cosmetics")
+          .select("id, name, description, rarity, preview, kind, user_cosmetics(cosmetic_id)")
+          .in("id", cosmeticIds)
+          .eq("active", true)
+          .eq("user_cosmetics.user_id", context.userId)
       : { data: [], error: null };
     if (cosmeticResult.error) throw cosmeticResult.error;
 
-    const cosmetics = new Map((cosmeticResult.data ?? []).map((item) => [item.id, item]));
+    const cosmetics = new Map(
+      (cosmeticResult.data ?? []).map(({ user_cosmetics, ...item }) => [
+        item.id,
+        { ...item, owned: !!user_cosmetics?.length },
+      ]),
+    );
     const rewardRows = (rewards.data ?? [])
       .map((reward) => ({
         ...reward,
@@ -75,17 +108,20 @@ export const getLootCenter = createServerFn({ method: "GET" })
       rewards: rewardRows.filter((reward) => reward.crate_type_id === crate.id),
     }));
     const crateMap = new Map(crateRows.map((crate) => [crate.id, crate]));
-    const openedIds = new Set((inventoryOpenings.data ?? []).map((opening) => opening.crate_id));
-    const inventory = allOwned
-      .filter((crate) => !openedIds.has(crate.id))
-      .map((crate) => ({ ...crate, crate: crateMap.get(crate.crate_type_id) ?? null }));
+    const inventory = (owned.data ?? []).map((crate) => ({
+      ...crate,
+      crate: crateMap.get(crate.crate_type_id) ?? null,
+    }));
     const history = (openings.data ?? []).map((opening) => ({
       ...opening,
-      crate: crateMap.get(allOwned.find((crate) => crate.id === opening.crate_id)?.crate_type_id ?? "") ?? null,
+      crate: crateMap.get(opening.user_loot_crates?.crate_type_id) ?? null,
     }));
 
     return {
       settings: settings.data,
+      dailyDrops: daily.count ?? 0,
+      inventoryCount: owned.count ?? inventory.length,
+      resetAt: Date.parse(today) + 86_400_000,
       crates: crateRows,
       inventory,
       history,
@@ -96,11 +132,25 @@ export const getLootCenter = createServerFn({ method: "GET" })
 
 export const buyLootCrate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((value) => z.object({
-    crateId: z.string().uuid(),
-    requestId: z.string().uuid(),
-  }).parse(value))
+  .validator((value) =>
+    z
+      .object({
+        crateId: z.string().uuid(),
+        requestId: z.string().uuid(),
+        expectedPrice: z.number().int().positive(),
+      })
+      .parse(value),
+  )
   .handler(async ({ data, context }) => {
+    const { data: offer, error: offerError } = await context.supabase
+      .from("loot_crate_types")
+      .select("coin_price")
+      .eq("id", data.crateId)
+      .eq("active", true)
+      .eq("in_shop", true)
+      .maybeSingle();
+    if (offerError) throw offerError;
+    if (offer?.coin_price !== data.expectedPrice) throw new Error("crate price changed");
     const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
       name: string, args: Record<string, unknown>,
     ) => Promise<{ data: unknown; error: { message: string } | null }>;
