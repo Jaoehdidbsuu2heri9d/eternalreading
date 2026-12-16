@@ -1,0 +1,118 @@
+.frame-accents {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: none;
+  stroke-width: 0.55;
+  fill: none;
+  pointer-events: none;
+}
+.frame-comet {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: frame-comet-track var(--trail-period) linear var(--trail-delay) infinite;
+}
+.frame-mote {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: frame-rise 2.8s ease-in-out infinite;
+}
+.frame-accents[data-fall="true"] .frame-mote {
+  animation: frame-fall 3.4s ease-in-out infinite;
+}
+.frame-accents:is([data-particle="star"], [data-particle="bolt"], [data-particle="crystal"])
+  .frame-mote {
+  animation: frame-twinkle 2.4s ease-in-out infinite;
+}
+.frame-accents[data-particle="ember"] .frame-mote {
+  animation-duration: 1.9s;
+}
+.frame-accents[data-particle="butterfly"] .frame-mote {
+  animation: frame-float 4s ease-in-out infinite;
+}
+.frame-wings {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: frame-flutter 0.85s ease-in-out infinite;
+}
+@keyframes frame-flutter {
+  50% {
+    transform: scaleX(0.35);
+  }
+}
+@keyframes frame-comet-track {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes frame-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-2px, 6px) scale(0.35) rotate(-20deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(1px, 0) scale(1);
+  }
+  70% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-2px, -15px) scale(0.25) rotate(25deg);
+  }
+}
+@keyframes frame-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, -13px) scale(0.4) rotate(-65deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-3px, -2px) scale(1) rotate(-10deg);
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, 16px) scale(0.6) rotate(105deg);
+  }
+}
+@keyframes frame-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.25) rotate(-25deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.2) rotate(10deg);
+  }
+  65% {
+    opacity: 0.72;
+    transform: scale(0.82) rotate(25deg);
+  }
+}
+@keyframes frame-float {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: translate(-3px, 4px) rotate(-25deg) scale(0.65);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(2px, -5px) rotate(10deg) scale(1.12);
+  }
+  75% {
+    opacity: 0.85;
+    transform: translate(-2px, -2px) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame-accents {
+    display: none;
+  }
+  .frame-accents * {
+    animation: none !important;
+  }
+}

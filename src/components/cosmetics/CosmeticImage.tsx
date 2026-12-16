@@ -1,7 +1,9 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 import { observeNearViewport } from "@/hooks/use-near-viewport";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { cosmeticMotion } from "@/lib/cosmetic-art";
+import { FrameAccents } from "./FrameAccents";
+import { BannerVideo } from "./BannerVideo";
 import "./cosmetic-image.css";
 
 export function CosmeticImage({
@@ -17,7 +19,7 @@ export function CosmeticImage({
   const still =
     (paused || mode === "light" || reducedMotion) &&
     /\.(gif|apng|png|webp)(?:$|[?#])/i.test(src) &&
-    !src.startsWith("/collections/");
+    !/^\/collections\/[^/]+\.png$/i.test(src);
   const canvas = useRef<HTMLCanvasElement>(null);
   // A still poster also preserves transparent WebP/PNG artwork. The image
   // never needs readback, so signed and cross-origin sources work alike.
@@ -51,31 +53,47 @@ export function FrameMedia({
   size,
   animation,
   color,
+  slug,
+  video,
+  accentOnly,
   paused = false,
 }: {
   src: string;
   size: number;
   animation: string;
   color: string;
+  slug?: string | null | undefined;
+  video?: boolean;
+  accentOnly?: boolean;
   paused?: boolean;
 }) {
-  const { mode, reducedMotion } = usePerformance();
-  const motion = paused || mode === "light" || reducedMotion ? "none" : cosmeticMotion(animation);
+  const { ready, mode, reducedMotion, hidden } = usePerformance();
+  const still = paused || !ready || hidden || mode === "light" || reducedMotion;
+  const motion = still ? "none" : cosmeticMotion(animation);
   const pad = Math.round(size * 0.18);
   return (
     <span
       aria-hidden
       className="cosmetic-ring-art"
-      data-motion={motion}
-      style={{ inset: -pad, color, "--spark-size": Math.max(2, size / 16) + "px" } as CSSProperties}
+      data-motion={size < 48 ? "none" : motion}
+      style={{ inset: -pad, color }}
     >
-      <CosmeticImage src={src} className="size-full object-contain" paused={paused} />
-      {motion !== "none" && (
-        <span className="cosmetic-ring-sparks">
-          <i />
-          <i />
-          <i />
-        </span>
+      {video ? (
+        <BannerVideo src={src} className="size-full object-contain" />
+      ) : (
+        <CosmeticImage src={src} className="size-full object-contain" paused={still} />
+      )}
+      {!still && (motion !== "none" || accentOnly) && (
+        <svg viewBox="0 0 100 100" className="cosmetic-ring-sparks">
+          <FrameAccents
+            theme="star"
+            slug={slug}
+            motion={motion}
+            radius={41}
+            compact={size < 48}
+            limited={mode !== "full" || size < 80}
+          />
+        </svg>
       )}
     </span>
   );

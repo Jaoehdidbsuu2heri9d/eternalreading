@@ -1,11 +1,11 @@
-import { CosmeticImage, FrameMedia } from "./CosmeticImage";
+import { CosmeticImage } from "./CosmeticImage";
 import { AuraEffect } from "@/components/cosmetics/AuraEffect";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { cosmeticText, hasEffect, useVisibleAnim, type CosmeticEffect } from "@/lib/cosmetics";
 import { useSignedUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
-import { FrameArtwork } from "@/components/cosmetics/FrameArtwork";
+import { FrameLayer } from "./FrameLayer";
 import { ProfileEffect } from "@/components/cosmetics/ProfileEffect";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
 import { Gem } from "lucide-react";
@@ -52,9 +52,6 @@ export function CosmeticPreview({
 }) {
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const resolvedMedia = useCosmeticMedia(mediaPath, mediaUrl);
-  const { mode, reducedMotion } = usePerformance();
-  const animatedMedia = mediaType === "video";
-  const frameMedia = kind === "frame" && !(animatedMedia && (mode === "light" || reducedMotion)) ? resolvedMedia : null;
 
   if (kind === "banner" || kind === "background") {
     return <CosmeticSurface preview={preview} animation={animation} mediaUrl={mediaUrl} mediaPath={mediaPath} mediaType={mediaType} className={cn("h-24 w-full", className)} />;
@@ -72,7 +69,19 @@ export function CosmeticPreview({
     inner = (
       <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-full">
         <span className="gradient-eternal relative h-14 w-14 rounded-full border-2 border-background" />
-        {frameMedia ? (mediaType === "video" ? <BannerVideo src={frameMedia} className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" /> : <FrameMedia src={frameMedia} size={56} animation={animation} color={cosmeticPalette(preview).base} />) : hasEffect(effect) ? <><AuraEffect effect={effect} color={preview} avatarSize={56} animation={animation} /><FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} /></> : <FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} />}
+        <FrameLayer
+          size={56}
+          media={resolvedMedia}
+          frame={{
+            preview,
+            animation,
+            slug,
+            rarity,
+            effect,
+            frame_category: frameCategory,
+            media_type: mediaType,
+          }}
+        />
       </span>
     );
   } else if (kind === "border") {

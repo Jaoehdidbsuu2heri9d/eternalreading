@@ -134,9 +134,10 @@ export async function installCosmeticShopFixture(
     catalogReads: 0,
     catalogError: !!options.catalogError,
   };
-  await page.addInitScript(() =>
-    window.localStorage.setItem("eternal-performance-preference", "full"),
-  );
+  await page.addInitScript(() => {
+    const key = "eternal-performance-preference";
+    if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, "full");
+  });
   await page.route("**/rest/v1/**", async (route) => {
     const url = new URL(route.request().url());
     const table = url.pathname.split("/").at(-1)!;

@@ -1,8 +1,9 @@
-import { useId, type CSSProperties } from "react";
+import { useId } from "react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { cn } from "@/lib/utils";
 import { RARITY_COLOR, useVisibleAnim } from "@/lib/cosmetics";
 import { cosmeticGeometry, cosmeticMotion, cosmeticPalette } from "@/lib/cosmetic-art";
+import { FrameAccents } from "./FrameAccents";
 import "./avatar-effects.css";
 
 type FrameTheme = "fire" | "ice" | "galaxy" | "dark" | "nature" | "electric" | "magic" | "cat" | "bunny" | "halloween" | "christmas" | "easter" | "royal" | "dragon" | "phoenix" | "kitsune" | "moonlit" | "sakura" | "phantom";
@@ -23,12 +24,12 @@ function getTheme(slug = "", category = ""): FrameTheme {
   if (/easter|pascoa|bunny|coelh/.test(s)) return "easter";
   if (/kitty|kitten|cat|gatinh|paws|patinhas|fofinh/.test(s)) return "cat";
   if (/bunny|coelh/.test(s)) return "bunny";
-  if (/chamas|flame|oni|ambar|fire/.test(s)) return "fire";
+  if (/chama|flame|oni|ambar|fire/.test(s)) return "fire";
   if (/gelo|cristal|ice|frost/.test(s)) return "ice";
-  if (/galax|orbita|eclipse|cosmic|aurora-prism/.test(s)) return "galaxy";
+  if (/galax|orbita|eclipse|cosmic|aurora-prism|ordem-lunar|verao/.test(s)) return "galaxy";
   if (/sombra|void|dark|phantom|entidade/.test(s)) return "dark";
-  if (/circuit|energia|neon/.test(s)) return "electric";
-  if (/runas|celestial|tempestade|magic/.test(s)) return "magic";
+  if (/circuit|energia|neon|carnaval|ano-novo/.test(s)) return "electric";
+  if (/runas|celestial|tempestade|magic|portal/.test(s)) return "magic";
   if (/eternal|coroa|solar|royal/.test(s)) return "royal";
   if (/aurora|aura|nature|flor/.test(s)) return "nature";
   if (category === "anime") return "fire";
@@ -40,10 +41,10 @@ function getTheme(slug = "", category = ""): FrameTheme {
 
 /** Aro de metal, ornamentos temáticos e mascotes. O retrato permanece sempre livre. */
 export function FrameArtwork({
-  size, rarity = "common", color, animation = "none", slug, category,
+  size, rarity = "common", color, animation = "none", slug, category, accentOnly = false,
 }: {
   size: number; rarity?: string | null | undefined; color?: string | null | undefined; animation?: string | null | undefined;
-  slug?: string | null | undefined; category?: string | null | undefined;
+  accentOnly?: boolean; slug?: string | null | undefined; category?: string | null | undefined;
 }) {
   const instanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const { ref, pausedClass } = useVisibleAnim<HTMLSpanElement>();
@@ -61,12 +62,13 @@ export function FrameArtwork({
   const metal = "url(#" + metalId + ")";
   const isPet = ["cat", "bunny", "easter", "kitsune"].includes(theme);
   const motion = cosmeticMotion(animation);
-  const canAnimate = ready && mode !== "light" && !hidden && !reducedMotion && !compact && motion !== "none";
+  const canAnimate = ready && mode !== "light" && !hidden && !reducedMotion && (motion !== "none" || accentOnly);
+  const detail = canAnimate && !compact && motion !== "none";
 
   return (
     <span ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute z-[2] frame-artwork avatar-frame", pausedClass)}
-      data-theme={theme} data-animation={motion} data-motion={canAnimate ? "active" : "static"} data-detail={compact ? "compact" : "full"}
-      style={{ inset: -pad, width: outer, height: outer, color: tone, "--avatar-cycle": motion === "spin" ? "24s" : "32s", "--avatar-glint": "12s" } as CSSProperties}>
+      data-theme={theme} data-ornaments={detail} data-animation={motion} data-motion={canAnimate ? "active" : "static"} data-detail={compact ? "compact" : "full"}
+      style={{ inset: -pad, width: outer, height: outer, color: tone }}>
       <svg viewBox="0 0 100 100" className="avatar-effect__canvas" fill="none" strokeLinecap="round" strokeLinejoin="round">
         <defs>
           <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -82,7 +84,7 @@ export function FrameArtwork({
         </defs>
 
         <g mask={`url(#${maskId})`}>
-          {/* The metal stays still while a single narrow reflection travels along its edge. */}
+          {/* Keep the portrait and metal fixed, including during spin. */}
           <circle cx="50" cy="50" r={r} stroke={palette.dark} strokeWidth="3.5" />
           <circle cx="50" cy="50" r={r} stroke={metal} strokeWidth={rarity === "common" ? "1.8" : "2.3"} />
           <circle cx="50" cy="50" r={r - .9} stroke={accent} strokeWidth=".35" opacity=".65" />
@@ -97,9 +99,9 @@ export function FrameArtwork({
 
         {/* Fire, ice, galaxy and elemental ornaments. */}
         {theme === "fire" && <g className="avatar-frame__flames" stroke={accent} strokeWidth=".85" fill={metal}>
-          <path d="M17 42C11 35 20 30 19 23C28 31 28 36 24 42C31 38 33 33 32 29C41 39 35 48 27 49C21 49 17 47 17 42Z" />
-          <path d="M72 75C66 68 75 63 74 56C83 64 83 69 79 75C86 71 88 66 87 62C96 72 90 81 82 82C76 82 72 80 72 75Z" />
-          <path d="M19 42Q18 36 22 32 M75 75Q74 69 78 65" stroke="#ffe0af" strokeWidth=".7" fill="none" />
+          <path d="M12 54C-1 47 13 39 5 28Q13 31 12 38C19 33 10 28 24 15Q20 22 24 28Q29 36 17 48Z" />
+          <path d="M76 83C66 73 84 69 76 55Q84 58 84 66Q93 57 88 44C105 57 89 79 76 83Z" />
+          <path d="M11 49Q11 44 17 38L19 31 M79 79Q90 70 91 59" stroke="#ffe0af" strokeWidth=".7" fill="none" />
         </g>}
         {theme === "ice" && <g stroke={accent} strokeWidth=".85" strokeLinecap="round" className="avatar-frame__snow">
           <path d="M42 12L46 2 50-3 54 5 53 12 48 15Z M47 88l-1 8 4 7 5-8-2-7Z" fill={paint} fillOpacity=".65" strokeWidth=".7" />
@@ -115,8 +117,8 @@ export function FrameArtwork({
           <path d="M24 10h4 M26 8v4 M36 5h4 M38 3v4 M66 89h4 M68 87v4" strokeWidth=".6" />
         </g>}
         {theme === "electric" && <g className="avatar-frame__lightning" stroke={accent} strokeWidth=".8" strokeLinejoin="round">
-          <path d="M21 13l-7 12h7l-3 9 11-15h-7l3-6Z" fill={metal} />
-          <path d="M79 66l-6 10h6l-2 8 10-13h-6l2-5Z" fill={metal} />
+          <path d="M23 10 8 28h8L10 42 29 20h-9l9-10Z" fill={metal} />
+          <path d="M85 58 71 80h9l-8 11 20-19h-8l9-14Z" fill={metal} />
           <path d="M29 10h8l4-4h8 M71 90h-8l-4 4h-8" opacity=".7" strokeWidth=".55" />
         </g>}
         {theme === "magic" && <g className="avatar-frame__runes" stroke={accent} strokeWidth=".8" fill={metal}>
@@ -200,7 +202,7 @@ export function FrameArtwork({
         {theme === "christmas" && <g className="avatar-frame__christmas" transform="translate(73 13)">
           <path d="M-10 1Q-8 -8 0 -10Q7 -9 10 1Z" fill="#dc2626" stroke="#fecaca" strokeWidth="1.3" />
           <circle cx="0" cy="-10" r="3" fill="#fff" /><path d="M-11 1H11" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
-          <circle cx="-7" cy="10" r="2.2" fill="#ef4444" /><circle cx="0" cy="12" r="2.2" fill="#22c55e" /><circle cx="7" cy="10" r="2.2" fill="#facc15" />
+          <circle cx="-5" cy="5" r="2.2" fill="#ef4444" /><circle cx="2" cy="7" r="2.2" fill="#22c55e" /><circle cx="9" cy="6" r="2.2" fill="#facc15" />
         </g>}
         {theme === "easter" && <g className="avatar-frame__egg" transform="translate(73 13)">
           <ellipse cx="-3" cy="0" rx="4" ry="7" fill="#f9a8d4" stroke="#fdf2f8" strokeWidth="1" transform="rotate(-12 -3 0)" />
@@ -232,6 +234,16 @@ export function FrameArtwork({
           </g>
         </g>}
           </>}
+          {canAnimate && (
+            <FrameAccents
+              theme={theme}
+              slug={slug}
+              motion={motion}
+              radius={r + 0.6}
+              compact={compact}
+              limited={mode !== "full" || size < 80}
+            />
+          )}
         </g>
       </svg>
     </span>

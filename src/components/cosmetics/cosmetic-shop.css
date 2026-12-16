@@ -74,6 +74,7 @@
 .cosmetic-studio--compact { --studio-banner-height: 65px; }
 .cosmetic-studio--compact .cosmetic-studio__body { padding: 0 18px 18px; }
 .cosmetic-studio--compact .cosmetic-studio__avatar { margin-top: -22px; margin-bottom: 8px; padding: 3px; }
+.cosmetic-studio--compact[data-kind="frame"] .cosmetic-studio__avatar { margin-top: -37px; margin-bottom: 13px; }
 .cosmetic-studio--compact .cosmetic-studio__name { font-size: 14px; }
 .cosmetic-studio--compact .cosmetic-studio__chapter-lines { margin-top: 12px; }
 .cosmetic-studio--compact .cosmetic-studio__plan { font-size: 8px; right: 12px; top: 10px; }

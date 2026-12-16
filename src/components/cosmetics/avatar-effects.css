@@ -14,6 +14,7 @@
 }
 
 .avatar-effect__orbit,
+.avatar-frame__galaxy,
 .avatar-frame__pet-orbit,
 .avatar-frame__runes {
   transform-box: view-box;
@@ -25,8 +26,7 @@
   transform-origin: 0 0;
 }
 
-.avatar-aura[data-motion="active"] .avatar-effect__trace,
-.avatar-frame[data-motion="active"] .avatar-frame__highlight {
+.avatar-aura[data-motion="active"] .avatar-effect__trace {
   animation: avatar-art-trace var(--avatar-cycle, 28s) linear infinite;
 }
 
@@ -39,34 +39,93 @@
 }
 
 .avatar-aura[data-animation="pulse"][data-motion="active"] .avatar-effect__trace,
-.avatar-aura[data-animation="pulse"][data-motion="active"] .avatar-effect__orbit,
-.avatar-frame[data-animation="pulse"][data-motion="active"] .avatar-frame__highlight,
-.avatar-frame[data-animation="glow"][data-motion="active"] .avatar-frame__highlight {
+.avatar-aura[data-animation="pulse"][data-motion="active"] .avatar-effect__orbit {
   animation: avatar-art-lustre var(--avatar-glint, 12s) ease-in-out infinite;
 }
 
-.avatar-frame[data-motion="active"] .avatar-frame__pet-orbit {
-  animation: avatar-art-orbit 36s linear infinite;
+/* The item, never the portrait, owns the motion. Keep SVG positioning
+   transforms on outer groups, animate the children in their local space. */
+.avatar-frame[data-ornaments="true"] .avatar-frame__pet-orbit {
+  animation: avatar-art-orbit 13s linear infinite;
+}
+.avatar-frame[data-ornaments="true"] .avatar-frame__pet-upright {
+  animation: avatar-art-orbit 13s linear reverse infinite;
+}
+.avatar-frame[data-ornaments="true"] .avatar-frame__pet-upright > ellipse {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: frame-ear 2.6s ease-in-out infinite;
+}
+.avatar-frame[data-ornaments="true"] .avatar-frame__pet-upright > ellipse:nth-child(2) {
+  animation-direction: reverse;
+  animation-delay: -.7s;
+}
+.avatar-frame[data-ornaments="true"] .avatar-frame__runes {
+  animation: avatar-art-orbit 12s linear infinite reverse;
+}
+.avatar-frame[data-ornaments="true"] .avatar-frame__galaxy {
+  animation: avatar-art-orbit 17s linear infinite;
+}
+.avatar-frame[data-ornaments="true"] :is(.avatar-frame__flames, .avatar-frame__phoenix) {
+  transform-origin: 50px 50px;
+  animation: frame-flame 1.65s ease-in-out infinite;
+}
+.avatar-frame[data-ornaments="true"] :is(.avatar-frame__leaves, .avatar-frame__sakura, .avatar-frame__moonlit, .avatar-frame__shadow) {
+  transform-origin: 50px 50px;
+  animation: frame-breeze 4.2s ease-in-out infinite;
+}
+.avatar-frame[data-ornaments="true"] :is(.avatar-frame__snow, .avatar-frame__highlight) {
+  animation: frame-light 2.1s ease-in-out infinite;
+}
+.avatar-frame[data-ornaments="true"] :is(.avatar-frame__crown, .avatar-frame__dragon, .avatar-frame__phantom, .avatar-frame__kitsune) {
+  animation: frame-hover 3.2s ease-in-out infinite;
+}
+.avatar-frame[data-ornaments="true"] :is(.avatar-frame__pumpkin, .avatar-frame__egg) {
+  animation: frame-sway 2.7s ease-in-out infinite;
+}
+.avatar-frame[data-ornaments="true"] .avatar-frame__lightning path {
+  animation: frame-charge 2.2s ease-in-out infinite;
+}
+.avatar-frame__lightning path:nth-child(2) { animation-delay: -1.1s; }
+@keyframes frame-charge {
+  0%, 100% { opacity: .55; transform: translateY(-1px); }
+  35% { opacity: .95; transform: translateY(1px); }
+  48% { opacity: .6; transform: translateY(-1px); }
+  62% { opacity: 1; transform: translateY(3px); }
+}
+.avatar-frame[data-ornaments="true"] .avatar-frame__christmas circle {
+  animation: frame-light 1.8s ease-in-out infinite;
+}
+.avatar-frame__christmas circle:nth-of-type(2) { animation-delay: -.6s; }
+.avatar-frame__christmas circle:nth-of-type(3) { animation-delay: -1.2s; }
+.avatar-frame:is([data-animation="pulse"],[data-animation="glow"])[data-ornaments="true"] .frame-comet circle {
+  animation: frame-light 2.8s ease-in-out infinite;
 }
 
-.avatar-frame[data-motion="active"] .avatar-frame__pet-upright {
-  animation: avatar-art-orbit 36s linear infinite reverse;
+@keyframes frame-light {
+  0%, 100% { opacity: .44; }
+  42% { opacity: 1; }
 }
-
-.avatar-frame[data-motion="active"] .avatar-frame__runes {
-  animation: avatar-art-orbit 48s linear infinite reverse;
+@keyframes frame-ear {
+  0%, 48%, 85%, 100% { transform: rotate(-12deg); }
+  65% { transform: rotate(18deg); }
 }
-
-.avatar-frame[data-motion="active"] :is(.avatar-frame__flames, .avatar-frame__phoenix, .avatar-frame__mist) {
-  animation: avatar-art-lift 13s ease-in-out infinite;
+@keyframes frame-flame {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  35% { transform: scale(1.065,1.025) rotate(3deg); }
+  76% { transform: scale(.98,1.04); }
 }
-
-.avatar-frame[data-motion="active"] :is(.avatar-frame__leaves, .avatar-frame__sakura, .avatar-frame__moonlit) {
-  animation: avatar-art-lift 17s ease-in-out infinite;
+@keyframes frame-breeze {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(6deg); }
 }
-
-.avatar-frame[data-motion="active"] :is(.avatar-frame__snow, .avatar-frame__crown, .avatar-frame__dragon, .avatar-frame__lightning, .avatar-frame__facet) {
-  animation: avatar-art-lustre 14s ease-in-out infinite;
+@keyframes frame-hover {
+  0%, 100% { transform: translateY(1px); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes frame-sway {
+  0%, 100% { transform: translate(73px,13px) rotate(-9deg); }
+  50% { transform: translate(73px,10px) rotate(10deg); }
 }
 
 @keyframes avatar-art-trace {
@@ -83,15 +142,9 @@
   50% { opacity: 1; }
 }
 
-@keyframes avatar-art-lift {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-.75px); }
-}
-
 .avatar-aura[data-motion="static"] *,
 .avatar-frame[data-motion="static"] *,
-.avatar-aura[data-detail="compact"] *,
-.avatar-frame[data-detail="compact"] * {
+.avatar-aura[data-detail="compact"] * {
   animation: none !important;
 }
 

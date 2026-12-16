@@ -52,6 +52,11 @@ test("decorative video lifecycle and shared observer avoid permanent work offscr
   expect(video).toContain('video.removeAttribute("src"); video.load()');
   expect(observers).toContain("pools.get(margin)");
   expect(observers).toContain("pool.observer.disconnect()");
-  expect(avatar).toContain("<BannerVideo");
+  const frame = readFileSync("src/components/cosmetics/FrameLayer.tsx", "utf8");
+  const media = readFileSync("src/components/cosmetics/CosmeticImage.tsx", "utf8");
+  expect(avatar).toContain("<FrameLayer");
+  expect(preview).toContain("<FrameLayer");
+  expect(frame).toContain("<FrameMedia");
+  expect(media).toContain("<BannerVideo");
   expect(preview).toContain("<BannerVideo");
 });

@@ -14,7 +14,15 @@ import "./cosmetic-shop.css";
 export type StudioProfile = Pick<Profile, "id" | "username" | "display_name" | "avatar_path" | "avatar_url" | "bio" | "level" | "plan"> & Partial<Pick<Profile,"gif_banner_path"|"gif_banner_equipped">>;
 
 /** A visual try-on only: never purchases, equips or changes the saved profile. */
-export function CosmeticStudioPreview({ item, outfit, showPersonalBanner = !outfit, profile = null, useOwnProfile = true, compact = false, paused = compact }: {
+export function CosmeticStudioPreview({
+  item,
+  outfit,
+  showPersonalBanner = !outfit,
+  profile = null,
+  useOwnProfile = true,
+  compact = false,
+  paused = compact && item?.kind !== "frame",
+}: {
   item?: CosmeticRow;
   outfit?: CosmeticRow[];
   showPersonalBanner?: boolean;
@@ -52,7 +60,7 @@ export function CosmeticStudioPreview({ item, outfit, showPersonalBanner = !outf
       <div className="cosmetic-studio__body">
         <div className={`cosmetic-studio__avatar ${legacyBorder ? "cosmetic-studio__avatar--border" : ""}`} style={legacyBorder ? { background: border.preview } : undefined}>
           <UserAvatar userId={realProfile?.id} username={realProfile?.username ?? "Eternal"} avatarPath={realProfile?.avatar_path} avatarUrl={realProfile?.avatar_url}
-            size={compact ? 60 : 88} showFrame={false} previewIcon={icon ?? null} motionPaused={paused}
+            size={compact ? (item?.kind === "frame" ? 78 : 60) : 88} showFrame={false} previewIcon={icon ?? null} motionPaused={paused}
             previewFrame={selectedFrame ? freeze(selectedFrame) : null}
             previewAura={border && hasEffect(border.effect) ? { effect: border.effect, color: border.preview, animation: freeze(border).animation } : null} />
         </div>

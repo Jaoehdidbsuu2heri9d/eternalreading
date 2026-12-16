@@ -1,6 +1,7 @@
 import { Gauge } from "lucide-react";
 import { usePerformance } from "@/components/PerformanceProvider";
-import type { PerformancePreference } from "@/lib/performance";
+import { Select } from "@/components/common/EInput";
+import { frameMotionHint, parseFrameMotion, type PerformancePreference } from "@/lib/performance";
 
 const options: { value: PerformancePreference; label: string; detail: string }[] = [
   { value: "auto", label: "Automático", detail: "Ajusta os efeitos conforme o aparelho e a economia de dados." },
@@ -22,6 +23,33 @@ export function PerformanceSettings() {
         <strong className="block text-sm">{option.label}</strong><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{option.detail}</span>
       </button>)}
     </div>
+    <FrameMotionSetting />
     <p role="status" className="text-xs text-muted-foreground">Modo ativo: {ready ? labels[mode] : "Detectando..."} · Preferência salva neste aparelho.</p>
   </section>;
+}
+
+function FrameMotionSetting() {
+  const performance = usePerformance();
+  const { ready, frameMotion, setFrameMotion } = performance;
+  return (
+    <div className="space-y-2 border-t border-border pt-3">
+      <label className="text-sm font-semibold" htmlFor="frame-motion">
+        Movimento das molduras
+      </label>
+      <Select
+        id="frame-motion"
+        aria-describedby="frame-motion-hint"
+        value={frameMotion}
+        disabled={!ready}
+        onChange={(event) => setFrameMotion(parseFrameMotion(event.target.value))}
+      >
+        <option value="all">Todas as molduras</option>
+        <option value="original">Só as animadas</option>
+        <option value="off">Sem movimento</option>
+      </Select>
+      <p id="frame-motion-hint" className="text-xs leading-relaxed text-muted-foreground">
+        {frameMotionHint(performance)}
+      </p>
+    </div>
+  );
 }

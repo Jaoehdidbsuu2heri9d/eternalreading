@@ -5,6 +5,8 @@ import { CalendarDays, Coins, Crown, Eye, Flame, Lock, Pause, Play, Sparkles, Za
 
 import { Button } from "@/components/common/EButton";
 import { Input, Select } from "@/components/common/EInput";
+import { frameMotionHint } from "@/lib/performance";
+import { usePerformance } from "@/components/PerformanceProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { CosmeticStudioPreview, CosmeticPurchaseConfirmation, CosmeticStudioHeader } from "@/components/cosmetics/CosmeticStudioPreview";
 import { COSMETIC_PRICE_FILTERS, matchesCosmeticPrice, createCosmeticQuote, assertCurrentCosmeticQuote, buyQuotedCosmetic, isCosmeticQuoteError, type CosmeticQuote } from "@/lib/cosmetic-shop";
@@ -46,6 +48,7 @@ const HIGHLIGHTS = [
 
 function FramesShop() {
   const { user } = useSession();
+  const motionHint = frameMotionHint(usePerformance());
   const { data: profile } = useProfile(user);
   const qc = useQueryClient();
   const wallet = useWallet(user?.id);
@@ -215,13 +218,21 @@ function FramesShop() {
       <nav className="mb-3 text-sm text-muted-foreground"><Link to="/loja" className="hover:text-primary">Loja</Link> / Molduras</nav>
       <section className="eternal-shop-hero eternal-shop-hero--frames mb-6 overflow-hidden rounded-3xl border border-primary/20 p-5 sm:p-7">
         <div>
-        <span className="eternal-shop-hero__eyebrow">Ateliê Eternal · coleção de molduras</span>
-        <PageHeader title="Molduras" subtitle="Seu avatar, com outra presença. Veja a arte de perto e experimente no seu perfil antes de escolher." />
-        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm">
-          <Coins className="h-4 w-4 text-amber-300" aria-hidden />
-          <span className="text-muted-foreground">Saldo disponível</span>
-          <strong className="text-amber-200">{formatCoins(balance)} EC</strong>
-        </div>
+          <span className="eternal-shop-hero__eyebrow">Ateliê Eternal · coleção de molduras</span>
+          <PageHeader title="Molduras" subtitle={motionHint} />
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm">
+            <Coins className="h-4 w-4 text-amber-300" aria-hidden />
+            <span className="text-muted-foreground">Saldo disponível</span>
+            <strong className="text-amber-200">{formatCoins(balance)} EC</strong>
+          </div>
+          <Link
+            to="/configuracoes"
+            hash="frame-motion"
+            hashScrollIntoView={{ block: "center" }}
+            className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-violet-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Ajustar movimento
+          </Link>
         </div>
         {featured && <div className="cosmetic-shop-hero__feature"><button type="button" onClick={event => openPreview(featured, event.currentTarget)} aria-label={`Experimentar ${featured.name}`}><CosmeticStudioPreview item={featured} compact /></button><p>{featured.name} · experimente no seu perfil</p></div>}
       </section>

@@ -1,17 +1,43 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { parsePerformancePreference, PERFORMANCE_KEY, resolvePerformance, type DeviceSignals, type PerformanceMode, type PerformancePreference } from "@/lib/performance";
+import {
+  FRAME_MOTION_KEY,
+  parseFrameMotion,
+  type FrameMotionPreference,
+  parsePerformancePreference,
+  PERFORMANCE_KEY,
+  resolvePerformance,
+  type DeviceSignals,
+  type PerformanceMode,
+  type PerformancePreference,
+} from "@/lib/performance";
 
 type PerformanceState = {
-  ready: boolean; mode: PerformanceMode; preference: PerformancePreference;
-  hidden: boolean; reducedMotion: boolean; setPreference: (value: PerformancePreference) => void;
+  frameMotion: FrameMotionPreference;
+  setFrameMotion: (value: FrameMotionPreference) => void;
+  ready: boolean;
+  mode: PerformanceMode;
+  preference: PerformancePreference;
+  hidden: boolean;
+  reducedMotion: boolean;
+  setPreference: (value: PerformancePreference) => void;
 };
 const desktop: DeviceSignals = { mobile: false, saveData: false, reducedMotion: false };
-const defaults: PerformanceState = { ready: true, mode: "full", preference: "auto", hidden: false, reducedMotion: false, setPreference: () => undefined };
+const defaults: PerformanceState = {
+  frameMotion: "all",
+  setFrameMotion: () => undefined,
+  ready: true,
+  mode: "full",
+  preference: "auto",
+  hidden: false,
+  reducedMotion: false,
+  setPreference: () => undefined,
+};
 const PerformanceContext = createContext<PerformanceState>(defaults);
 
 export function PerformanceProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [preference, setPreferenceState] = useState<PerformancePreference>("auto");
+  const [frameMotion, setFrameMotionState] = useState<FrameMotionPreference>("all");
   const [device, setDevice] = useState<DeviceSignals>(desktop);
   const [hidden, setHidden] = useState(false);
   const mode = resolvePerformance(preference, device);
@@ -27,7 +53,10 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
       reducedMotion: motion.matches,
     });
     const visibility = () => setHidden(document.visibilityState === "hidden");
-    try { setPreferenceState(parsePerformancePreference(window.localStorage.getItem(PERFORMANCE_KEY))); } catch { /* Optional device preference. */ }
+    try {
+      setPreferenceState(parsePerformancePreference(window.localStorage.getItem(PERFORMANCE_KEY)));
+      setFrameMotionState(parseFrameMotion(window.localStorage.getItem(FRAME_MOTION_KEY)));
+    } catch { /* Optional device preferences. */ }
     update(); visibility(); setReady(true);
     mobile.addEventListener?.("change", update);
     motion.addEventListener?.("change", update);
@@ -54,7 +83,28 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
     setPreferenceState(safe);
     try { window.localStorage.setItem(PERFORMANCE_KEY, safe); } catch { /* In-memory preference still works. */ }
   }, []);
-  const value = useMemo(() => ({ ready, preference, mode, hidden, reducedMotion: device.reducedMotion, setPreference }), [ready, preference, mode, hidden, device.reducedMotion, setPreference]);
+  const setFrameMotion = useCallback((value: FrameMotionPreference) => {
+    const safe = parseFrameMotion(value);
+    setFrameMotionState(safe);
+    try {
+      window.localStorage.setItem(FRAME_MOTION_KEY, safe);
+    } catch {
+      /* In-memory preference still works. */
+    }
+  }, []);
+  const value = useMemo(
+    () => ({
+      ready,
+      mode,
+      preference,
+      hidden,
+      reducedMotion: device.reducedMotion,
+      setPreference,
+      frameMotion,
+      setFrameMotion,
+    }),
+    [ready, mode, preference, hidden, device.reducedMotion, setPreference, frameMotion, setFrameMotion],
+  );
   return <PerformanceContext.Provider value={value}>{children}</PerformanceContext.Provider>;
 }
 export const usePerformance = () => useContext(PerformanceContext);

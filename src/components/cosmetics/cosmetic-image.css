@@ -5,52 +5,21 @@
   display: block;
 }
 .cosmetic-ring-sparks {
-  inset: 7%;
-}
-.cosmetic-ring-sparks i {
-  position: absolute;
-  width: var(--spark-size);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: white;
-  box-shadow:
-    0 0 4px currentColor,
-    0 0 8px currentColor;
-}
-.cosmetic-ring-sparks i:first-child {
-  top: 1%;
-  left: 51%;
-}
-.cosmetic-ring-sparks i:nth-child(2) {
-  bottom: 16%;
-  right: 12%;
-}
-.cosmetic-ring-sparks i:last-child {
-  bottom: 20%;
-  left: 5%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: radial-gradient(circle closest-side, transparent 73%, black 75%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cosmetic-ring-sparks {
-    animation: celestial-orbit 14s linear infinite;
-  }
-  .cosmetic-ring-sparks i {
-    animation: celestial-light 2.7s ease-in-out infinite alternate;
-  }
-  .cosmetic-ring-sparks i:nth-child(2) {
-    animation-delay: -1.4s;
-  }
   .cosmetic-ring-art[data-motion="spin"] > img {
-    animation: celestial-orbit 22s linear infinite;
+    animation: celestial-orbit 12s linear infinite;
   }
   .cosmetic-ring-art[data-motion="glow"],
   .cosmetic-ring-art[data-motion="pulse"] {
-    animation: celestial-breath 3.2s ease-in-out infinite alternate;
+    animation: celestial-breath 1.9s ease-in-out infinite alternate;
   }
   .cosmetic-ring-art[data-motion="drift"] {
-    animation: celestial-rock 6s ease-in-out infinite alternate;
-  }
-  .cosmetic-ring-art[data-motion="shimmer"] .cosmetic-ring-sparks {
-    animation-duration: 6s;
+    animation: celestial-rock 3s ease-in-out infinite alternate;
   }
 }
 @keyframes celestial-orbit {
@@ -64,16 +33,6 @@
   }
   to {
     transform: rotate(4deg);
-  }
-}
-@keyframes celestial-light {
-  from {
-    opacity: 0.2;
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1.2);
   }
 }
 @keyframes celestial-breath {

@@ -1,20 +1,12 @@
-import { usePerformance } from "@/components/PerformanceProvider";
-import { CosmeticImage, FrameMedia } from "@/components/cosmetics/CosmeticImage";
-import { BannerVideo } from "@/components/cosmetics/BannerVideo";
+import { CosmeticImage } from "@/components/cosmetics/CosmeticImage";
+import { FrameLayer, type FrameLike } from "@/components/cosmetics/FrameLayer";
 
 import { useSignedUrl, useEquipped } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { hasEffect, useVisibleAnim, type CosmeticEffect } from "@/lib/cosmetics";
 import { AuraEffect } from "@/components/cosmetics/AuraEffect";
-import { FrameArtwork } from "@/components/cosmetics/FrameArtwork";
 import { useCosmeticMedia } from "@/components/cosmetics/CosmeticPreview";
-import { cosmeticPalette } from "@/lib/cosmetic-art";
-
-/** Moldura mínima usada para desenhar/visualizar (equipada ou em prévia). */
-export interface FrameLike {
-  preview: string; animation: string; rarity?: string | null; slug?: string | null; frame_category?: string | null; effect?: CosmeticEffect | null;
-  media_url?: string | null; media_path?: string | null; media_type?: string | null;
-}
+export type { FrameLike } from "@/components/cosmetics/FrameLayer";
 
 /**
  * Avatar com camadas fixas, usado em todo o site:
@@ -44,7 +36,6 @@ export function UserAvatar({
 }) {
   const signed = useSignedUrl("avatars", avatarPath);
   const { ref: avatarRef, pausedClass } = useVisibleAnim<HTMLSpanElement>();
-  const { reducedMotion, mode } = usePerformance();
   const { data: equipped } = useEquipped(showFrame ? userId : undefined);
   const icon = previewIcon ?? (showFrame ? equipped?.["badge"] : undefined);
   const iconSrc = useCosmeticMedia(icon?.media_path, icon?.media_url);
@@ -65,7 +56,7 @@ export function UserAvatar({
           </span>
         )}
       </span>
-      {frameItem && <FrameLayer frame={motionPaused ? { ...frameItem, animation: "none" } : frameItem} size={size} reducedMotion={reducedMotion || mode === "light" || motionPaused} />}
+      {frameItem && <AvatarFrame frame={frameItem} size={size} paused={motionPaused} />}
       {iconSrc && icon?.media_type !== "video" && <span aria-hidden className="pointer-events-none absolute -bottom-[7%] -left-[7%] z-[2] aspect-square rounded-full bg-slate-950/95 p-[2%] shadow-md ring-1 ring-white/25" style={{ width: Math.max(14, size * .37) }}>
         <CosmeticImage src={iconSrc} className="size-full object-contain" paused={motionPaused} />
       </span>}
@@ -74,35 +65,7 @@ export function UserAvatar({
   );
 }
 
-/** Camada da moldura: arte enviada (imagem/vídeo leve), efeito desenhado, ou anel colorido. */
-function FrameLayer({ frame, size, reducedMotion }: { frame: FrameLike; size: number; reducedMotion: boolean }) {
+function AvatarFrame({ frame, size, paused }: { frame: FrameLike; size: number; paused: boolean }) {
   const media = useCosmeticMedia(frame.media_path, frame.media_url);
-  const ring = Math.max(2, Math.round(size / 20));
-  const color = cosmeticPalette(frame.preview).base;
-  if (media) {
-    const pad = Math.round(size * 0.18);
-    const st = { inset: -pad, width: size + pad * 2, height: size + pad * 2 };
-    if (reducedMotion && frame.media_type === "video") {
-      return <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ inset: -ring, boxShadow: `0 0 0 ${ring}px ${color}` }} />;
-    }
-    return frame.media_type === "video"
-      ? <BannerVideo src={media} className="pointer-events-none absolute max-w-none object-contain" style={st} />
-      : <FrameMedia src={media} size={size} animation={frame.animation} color={color} paused={reducedMotion} />;
-  }
-  if (hasEffect(frame.effect)) {
-    return (
-      <>
-        <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ inset: -ring, boxShadow: `0 0 0 ${Math.max(1, ring - 1)}px ${color}` }} />
-        <AuraEffect effect={frame.effect} color={frame.preview} avatarSize={size} animation={frame.animation} />
-        <FrameArtwork size={size} rarity={frame.rarity} color={frame.preview} animation={frame.animation} slug={frame.slug} category={frame.frame_category} />
-      </>
-    );
-  }
-  return (
-    <>
-      <span aria-hidden className="pointer-events-none absolute rounded-full"
-        style={{ inset: -ring, boxShadow: `0 0 0 ${ring}px ${color}` }} />
-      <FrameArtwork size={size} rarity={frame.rarity} color={frame.preview} animation={frame.animation} slug={frame.slug} category={frame.frame_category} />
-    </>
-  );
+  return <FrameLayer frame={frame} media={media} size={size} paused={paused} solidRing />;
 }
