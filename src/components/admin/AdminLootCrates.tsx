@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Package, Save, ShieldCheck } from "lucide-react";
 
+import { eventChestStyle, eventKindOf } from "@/lib/event-chests";
+import { VaultChest } from "@/components/loot/VaultChest";
 import { Button } from "@/components/common/EButton";
 import { Input, Select } from "@/components/common/EInput";
 import {
@@ -24,6 +26,7 @@ const rarityLabel: Record<string, string> = { common: "Comum", rare: "Raro", epi
 export function AdminLootCrates() {
   const queryClient = useQueryClient();
   const dashboard = useQuery({ queryKey: ["admin-loot-dashboard"], queryFn: () => getAdminLootDashboard() });
+  const [specialId, setSpecialId] = useState("");
   const [enabled, setEnabled] = useState(false);
   const [dropChance, setDropChance] = useState(6);
   const [dailyLimit, setDailyLimit] = useState(3);
@@ -51,6 +54,7 @@ export function AdminLootCrates() {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin-loot-dashboard"] });
     void queryClient.invalidateQueries({ queryKey: ["loot-center"] });
+    void queryClient.invalidateQueries({ queryKey: ["event-chest"] });
   };
 
   const settingsMutation = useMutation({
@@ -84,6 +88,11 @@ export function AdminLootCrates() {
 
   const crates = dashboard.data.crates;
   const cosmetics = dashboard.data.cosmetics;
+  const specials = crates.filter((crate) => eventKindOf(crate));
+  const selected = specials.find((crate) => crate.id === specialId);
+  const visible = selected ? [selected] : crates.filter((crate) => !eventKindOf(crate));
+  const visibleIds = new Set(visible.map((crate) => crate.id));
+  const eventKind = eventKindOf(selected);
 
   return (
     <section className="mt-8 space-y-7">
@@ -116,8 +125,38 @@ export function AdminLootCrates() {
 
       <div className="surface-panel rounded-2xl p-5">
         <div className="mb-4 flex items-center gap-2"><Package className="h-5 w-5 text-primary" /><h3 className="font-semibold">Tipos de baú</h3></div>
+        {specials.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-violet-300/20 bg-violet-400/5 p-3">
+            {eventKind && (
+              <div className="mx-auto w-28">
+                <VaultChest rarity={selected?.rarity ?? "legendary"} eventKind={eventKind} color="#bf95ff" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1 basis-56">
+              <label className="grid gap-2 text-sm font-semibold">
+                Gerenciar baús e recompensas
+                <Select value={selected?.id ?? ""} onChange={(event) => {
+                  setSpecialId(event.target.value);
+                  setNewReward((draft) => ({ ...draft, crateTypeId: event.target.value }));
+                }}>
+                  <option value="">Baús comuns e da loja</option>
+                  <optgroup label="Baús especiais de eventos">
+                    {specials.map((crate) => (
+                      <option key={crate.id} value={crate.id}>
+                        {eventChestStyle(eventKindOf(crate)!).label} · {crate.active ? "Ativo" : "Pausado"}
+                      </option>
+                    ))}
+                  </optgroup>
+                </Select>
+              </label>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                Com os drops ativos, o tema exibido no site entrega um baú no 1º, 5º e 10º capítulos novos de cada leitor. O limite diário vale apenas para os sorteios comuns.
+              </p>
+            </div>
+          </div>
+        )}
         <div className="space-y-3">
-          {crates.map((crate) => (
+          {visible.map((crate) => (
             <CrateEditor key={crate.id} crate={crate} onSave={(draft) => crateMutation.mutate(draft)} saving={crateMutation.isPending} />
           ))}
         </div>
@@ -132,7 +171,7 @@ export function AdminLootCrates() {
         <h3 className="mb-1 font-semibold">Recompensas possíveis</h3>
         <p className="mb-4 text-xs text-muted-foreground">Escolha cosméticos já cadastrados ou Eternal Coins. Pesos maiores representam maior chance dentro daquele baú.</p>
         <div className="space-y-3">
-          {dashboard.data.rewards.map((reward) => (
+          {dashboard.data.rewards.filter((reward) => visibleIds.has(reward.crate_type_id)).map((reward) => (
             <RewardEditor key={reward.id} reward={reward} crates={crates} cosmetics={cosmetics}
               onSave={(draft) => rewardMutation.mutate(draft)} saving={rewardMutation.isPending} />
           ))}
@@ -178,23 +217,23 @@ function CrateEditor({ crate, onSave, saving }: {
   }));
   return (
     <div className="rounded-xl border border-border p-4">
-      <CrateFields draft={draft} onChange={setDraft} />
+      <CrateFields draft={draft} onChange={setDraft} special={!!eventKindOf(crate)} />
       <Button className="mt-3" size="sm" onClick={() => onSave(draft)} disabled={saving}>Salvar {draft.name}</Button>
     </div>
   );
 }
 
-function CrateFields({ draft, onChange }: { draft: CrateDraft; onChange: (draft: CrateDraft) => void }) {
+function CrateFields({ draft, onChange, special = false }: { special?: boolean; draft: CrateDraft; onChange: (draft: CrateDraft) => void }) {
   return (
     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="space-y-1 text-xs"><span>Identificador</span><Input value={draft.slug} onChange={(event) => onChange({ ...draft, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} /></label>
       <label className="space-y-1 text-xs"><span>Nome</span><Input value={draft.name} onChange={(event) => onChange({ ...draft, name: event.target.value })} /></label>
       <label className="space-y-1 text-xs"><span>Raridade</span><Select value={draft.rarity} onChange={(event) => onChange({ ...draft, rarity: event.target.value as CrateDraft["rarity"] })}>{RARITIES.map((rarity) => <option key={rarity} value={rarity}>{rarityLabel[rarity]}</option>)}</Select></label>
-      <label className="space-y-1 text-xs"><span>Peso do drop</span><Input type="number" min={0} max={100000} value={draft.dropWeight} onChange={(event) => onChange({ ...draft, dropWeight: Math.floor(Number(event.target.value)) })} /></label>
+      {!special && <label className="space-y-1 text-xs"><span>Peso do drop</span><Input type="number" min={0} max={100000} value={draft.dropWeight} onChange={(event) => onChange({ ...draft, dropWeight: Math.floor(Number(event.target.value)) })} /></label>}
       <label className="space-y-1 text-xs sm:col-span-2"><span>Descrição</span><Input value={draft.description} onChange={(event) => onChange({ ...draft, description: event.target.value })} /></label>
-      <label className="space-y-1 text-xs"><span>Preço na loja (EC; vazio = não vender)</span><Input type="number" min={1} value={draft.coinPrice ?? ""} onChange={(event) => onChange({ ...draft, coinPrice: event.target.value ? Math.floor(Number(event.target.value)) : null, inShop: !!event.target.value })} /></label>
+      {!special && <label className="space-y-1 text-xs"><span>Preço na loja (EC; vazio = não vender)</span><Input type="number" min={1} value={draft.coinPrice ?? ""} onChange={(event) => onChange({ ...draft, coinPrice: event.target.value ? Math.floor(Number(event.target.value)) : null, inShop: !!event.target.value })} /></label>}
       <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={draft.active} onChange={(event) => onChange({ ...draft, active: event.target.checked })} />Ativo no sistema</label>
-      <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={draft.inShop} onChange={(event) => onChange({ ...draft, inShop: event.target.checked })} />À venda</label>
+      {!special && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={draft.inShop} onChange={(event) => onChange({ ...draft, inShop: event.target.checked })} />À venda</label>}
       <label className="space-y-1 text-xs"><span>Ordem</span><Input type="number" value={draft.sortOrder} onChange={(event) => onChange({ ...draft, sortOrder: Math.floor(Number(event.target.value)) })} /></label>
     </div>
   );

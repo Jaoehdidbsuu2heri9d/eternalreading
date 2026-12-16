@@ -26,7 +26,7 @@ const EVENT_COLUMNS = LEGACY_COLUMNS + ",brand_name,brand_tagline,announcement_t
 
 async function fetchGlobalEventTheme(): Promise<PublicEventTheme | null> {
   const baseQuery = (columns: string) => (supabase as any).from("site_event_themes")
-    .select(columns).in("status", ["active", "scheduled"]).order("priority", { ascending: false }).limit(30);
+    .select(columns).in("status", ["active", "scheduled"]).order("priority", { ascending: false }).order("id").limit(30);
   let result = await baseQuery(EVENT_COLUMNS);
   // Keep old campaigns visible while migration 0041 is being applied.
   if (result.error) result = await baseQuery(LEGACY_COLUMNS);

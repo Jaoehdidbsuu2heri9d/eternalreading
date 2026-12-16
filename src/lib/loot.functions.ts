@@ -84,7 +84,7 @@ export const getLootCenter = createServerFn({ method: "GET" })
     const cosmeticResult = cosmeticIds.length
       ? await db
           .from("cosmetics")
-          .select("id, name, description, rarity, preview, kind, user_cosmetics(cosmetic_id)")
+          .select("id, slug, name, description, rarity, preview, kind, user_cosmetics(cosmetic_id)")
           .in("id", cosmeticIds)
           .eq("active", true)
           .eq("user_cosmetics.user_id", context.userId)

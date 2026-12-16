@@ -7,6 +7,7 @@ import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapterPages, fetchChapters, fetchMangaBySlug, fetchReadingCheckpoint, saveProgress } from "@/lib/api";
+import { EventReadReward } from "@/components/loot/EventChestPanel";
 import { ReaderImage } from "@/components/ReaderImage";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { atChapterEnd, chooseResume, clamp, locatePage, percentFromPosition, readLocalCheckpoint, writeLocalCheckpoint, type CloudCheckpoint, type ReadingCheckpoint } from "@/lib/reader-progress";
@@ -313,7 +314,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
           if (data.chapter_added)
             void queryClient.invalidateQueries({ queryKey: ["season-pass", user.id] });
-          if (data.loot_drop)
+          void queryClient.invalidateQueries({ queryKey: ["event-chest", user.id] });
+          if (data.loot_drop || data.chapter_added)
             void queryClient.invalidateQueries({ queryKey: ["loot-center", user.id] });
           if (!disposed) {
             setConfirmation("confirmed");
@@ -519,6 +521,9 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               : confirmation === "retry" ? <div><p className="text-sm text-amber-300">A leitura ainda não foi confirmada.</p><Button type="button" size="sm" variant="secondary" className="mt-2" onClick={() => controls.current?.retry()}><RefreshCw className="h-4 w-4" /> Tentar confirmar</Button></div>
               : <div><p className="text-sm font-semibold">Fim do capítulo</p><p className="mt-1 text-xs text-muted-foreground">A confirmação acontece ao chegar ao fim das páginas.</p>{canFinish && <Button type="button" size="sm" className="mt-3" onClick={() => controls.current?.finish()}>Confirmar leitura</Button>}</div>}
           </div>
+          {confirmation === "confirmed" && newRead && (
+            <EventReadReward userId={user.id} chapterId={chapter.id} />
+          )}
           {(sync === "local" || sync === "error") && <Button type="button" size="sm" variant="outline" onClick={() => controls.current?.flush()}>Sincronizar progresso</Button>}
           {confirmation === "checking" ? <p role="status" className="rounded-xl border border-border p-3 text-center text-xs text-muted-foreground">Aguarde a confirmação para avançar. A leitura está sendo registrada.</p> : nav}
         </div>

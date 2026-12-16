@@ -6,6 +6,9 @@ import { BookOpen, Coins, PackageOpen, Sparkles } from "lucide-react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { useSession } from "@/hooks/useAuth";
 import { groupCrates, INVENTORY_PAGE_SIZE, lootPercent, readingDrops } from "@/lib/loot-vault";
+import { useEventChest } from "@/hooks/useEventChest";
+import { eventKindOf } from "@/lib/event-chests";
+import { EventChestPanel } from "./EventChestPanel";
 import { VaultChest } from "./VaultChest";
 
 import { Button } from "@/components/common/EButton";
@@ -78,6 +81,7 @@ function RewardOdds({ crate, compensation }: { crate: Crate; compensation: numbe
 type OpeningResult = Awaited<ReturnType<typeof openLootCrate>>;
 
 function sourceLabel(source: string) {
+  if (source === "event") return "Especial de evento";
   return source === "reading"
     ? "Capítulo lido"
     : source === "shop"
@@ -92,12 +96,18 @@ export function LootCratesShop() {
 
 function Vault({ userId }: { userId: string }) {
   const { reducedMotion, mode } = usePerformance();
+  const event = useEventChest(userId);
   const [page, setPage] = useState(0);
   const [quote, setQuote] = useState<{ id: string; price: number; name: string } | null>(null);
   const activeOpening = useRef<Owned | null>(null);
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<"inventory" | "shop" | "history">("inventory");
-  const [opening, setOpening] = useState<{ id: string; name: string; rarity: string } | null>(null);
+  const [opening, setOpening] = useState<{
+    id: string;
+    name: string;
+    rarity: string;
+    eventKind: string | null;
+  } | null>(null);
   const [result, setResult] = useState<(OpeningResult & { item: Owned }) | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [skipAnimation, setSkipAnimation] = useState(false);
@@ -117,6 +127,7 @@ function Vault({ userId }: { userId: string }) {
     () => crates.filter((crate) => crate.active && (crate.rewards?.length ?? 0) > 0),
     [crates],
   );
+  const special = event && availableCrates.find((crate) => crate.id === event.crateId);
   const dropCrates = useMemo(
     () => availableCrates.filter((crate) => Number(crate.drop_weight) > 0),
     [availableCrates],
@@ -204,6 +215,7 @@ function Vault({ userId }: { userId: string }) {
         id: item.id,
         name: item.crate?.name ?? "Baú",
         rarity: item.crate?.rarity ?? "common",
+        eventKind: eventKindOf(item.crate),
       });
       setSkipAnimation(false);
       setResult(null);
@@ -336,6 +348,12 @@ function Vault({ userId }: { userId: string }) {
         </div>
       </div>
 
+      {event && special && (
+        <EventChestPanel event={event} name={special.name}>
+          <RewardOdds crate={special} compensation={compensation} />
+        </EventChestPanel>
+      )}
+
       {message && (
         <p
           role="status"
@@ -419,7 +437,7 @@ function Vault({ userId }: { userId: string }) {
                       <span className="text-xs text-white/65">{sourceLabel(item.source)}</span>
                     </div>
                     <div className="relative my-2">
-                      <VaultChest rarity={crate?.rarity ?? "common"} color={meta.color} />
+                      <VaultChest rarity={crate?.rarity ?? "common"} color={meta.color} eventKind={eventKindOf(crate)} />
                       {stack.length > 1 && (
                         <span className="absolute bottom-0 right-0 rounded-lg border border-white/15 bg-black/50 px-2.5 py-1 text-sm font-bold text-white">
                           ×{stack.length}
@@ -660,6 +678,7 @@ function Vault({ userId }: { userId: string }) {
                 </DialogHeader>
                 <div className="my-7">
                   <VaultChest
+                    eventKind={opening.eventKind}
                     rarity={opening.rarity}
                     color={RARITY[opening.rarity]?.color ?? "#a78bfa"}
                     phase={instant ? "idle" : result ? "reveal" : "waiting"}
@@ -694,6 +713,7 @@ function Vault({ userId }: { userId: string }) {
                     <div className="relative w-full">
                       <CosmeticPreview
                         kind={result.reward_metadata?.kind ?? "frame"}
+                        slug={result.item.crate?.rewards.find((r) => r.cosmetic_id === result.cosmetic_id)?.cosmetic?.slug}
                         name={result.reward_name}
                         rarity={result.reward_rarity}
                         preview={result.reward_preview ?? "#8b5cf6"}

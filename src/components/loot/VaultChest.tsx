@@ -1,18 +1,23 @@
 import { useId, type CSSProperties } from "react";
+import { eventChestStyle } from "@/lib/event-chests";
 
 const levels = ["common", "rare", "epic", "legendary", "mythic"];
 
 /** The lid and the light only move into the reveal pose after the server replies. */
 export function VaultChest({
   rarity,
-  color,
+  color: rarityColor,
+  eventKind,
   phase = "idle",
 }: {
   rarity: string;
   color: string;
+  eventKind?: string | null;
   phase?: "idle" | "waiting" | "reveal";
 }) {
   const id = useId();
+  const { color: eventColor, Icon } = eventChestStyle(eventKind ?? "custom");
+  const color = eventKind ? eventColor : rarityColor;
   const tier = Math.max(0, levels.indexOf(rarity));
   const gold = tier >= 3;
   const trim = `url(#${id}-metal)`;
@@ -115,8 +120,27 @@ export function VaultChest({
       ))}
       <path d="M110 54 137 80 110 115 83 80Z" fill={trim} stroke="#221531" strokeWidth="2" />
       <path d="M110 64 127 81 110 104 93 81Z" fill={color} stroke="#170e29" strokeWidth="4" />
-      <path d="M110 67 110 85 95 81Z" fill="white" opacity=".74" />
-      <path d="M110 102V85L125 81Z" fill="#190d37" opacity=".55" />
+      {eventKind ? (
+        <g>
+          <circle cx="110" cy="83" r="20" fill="#151329" stroke={trim} strokeWidth="3" />
+          <Icon x={97} y={70} width={26} height={26} color={color} strokeWidth={2} />
+          {[1, -1].map((side) => (
+            <g key={side} transform={`translate(110 0) scale(${side} 1)`}>
+              <path d="M19 119Q43 120 61 93" stroke={trim} strokeWidth="2.5" fill="none" />
+              <path
+                d="M29 118 20 109 33 112ZM41 113 34 102 46 105ZM52 105 48 94 59 97ZM34 119 41 125 48 115ZM49 112 60 116 60 104Z"
+                fill={trim}
+              />
+              <path d="M75 9 78 19 87 22 78 25 75 35 72 25 63 22 72 19Z" fill={color} />
+            </g>
+          ))}
+        </g>
+      ) : (
+        <>
+          <path d="M110 67 110 85 95 81Z" fill="white" opacity=".74" />
+          <path d="M110 102V85L125 81Z" fill="#190d37" opacity=".55" />
+        </>
+      )}
       {tier >= 1 && (
         <path
           d="M26 40Q26 51 18 52Q26 52 26 64Q26 52 34 52Q26 51 26 40M192 90Q192 100 185 101Q192 101 192 112Q192 101 199 101Q192 100 192 90"
