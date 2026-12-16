@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ShinobiProfileArtwork } from "./ShinobiProfileArtwork";
 import { ManhwaProfileArtwork } from "./ManhwaProfileArtwork";
+import { BallroomEffect } from "./BallroomEffect";
 import "./profile-effects.css";
 
 const stars = [[8, 18, 3], [27, 9, 2], [63, 12, 3], [83, 28, 2], [95, 62, 3], [76, 81, 2], [15, 88, 3], [4, 56, 2]] as const;
@@ -38,14 +39,18 @@ export function ProfileEffect({ effect, color, compact = false, animation, class
   const glow = `url(#${id}-glow)`;
 
   const artworkProps = { id, palette, limited, compact, still };
+  let artwork = null;
+  if (style === "butterflies") {
+    artwork = <BallroomEffect id={id} limited={limited} />;
+  } else if (isShinobiProfileStyle(style)) {
+    artwork = <ShinobiProfileArtwork variant={style} {...artworkProps} />;
+  } else if (isManhwaProfileStyle(style)) {
+    artwork = <ManhwaProfileArtwork variant={style} {...artworkProps} />;
+  }
 
   return <div ref={ref} aria-hidden="true" data-profile-effect={style} data-effect-static={still || undefined}
     className={cn("profile-effects", `profile-effects--${style}`, compact && "profile-effects--compact", limited && "profile-effects--light", still && "profile-effects--still", pausedClass, className)} style={variables}>
-    {isShinobiProfileStyle(style) ? (
-      <ShinobiProfileArtwork variant={style} {...artworkProps} />
-    ) : isManhwaProfileStyle(style) ? (
-      <ManhwaProfileArtwork variant={style} {...artworkProps} />
-    ) : (
+    {artwork ?? (
     <svg className="profile-effects__scene" viewBox="0 0 640 320" preserveAspectRatio="none" fill="none">
       <defs>
         <linearGradient id={`${id}-color`} x1="0" y1="0" x2="1" y2="1">

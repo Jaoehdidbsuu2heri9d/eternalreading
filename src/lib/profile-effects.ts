@@ -10,6 +10,7 @@ export const PROFILE_EFFECT_STYLES = [
   "embers",
   "prism",
   "sakura",
+  "butterflies",
   ...ANIME_PROFILE_STYLES,
 ] as const;
 export type ProfileEffectStyle = (typeof PROFILE_EFFECT_STYLES)[number];
@@ -20,6 +21,7 @@ export const PROFILE_EFFECT_LABEL: Record<ProfileEffectStyle, string> = {
   embers: "Brasas do Monarca",
   prism: "Prisma Arcano",
   sakura: "Jardim de Sakura",
+  butterflies: "Valsa das borboletas",
   storm: "Raio Shinobi",
   chakra: "Espiral de Chakra",
   kitsune: "Manto da Raposa",
@@ -35,6 +37,7 @@ export const PROFILE_EFFECT_COLOR: Record<ProfileEffectStyle, string> = {
   eclipse: "linear-gradient(120deg,#ad6886,#e6bb78,#f5dec0)",
   embers: "linear-gradient(120deg,#ac4058,#e79d65,#f7d299)",
   prism: "linear-gradient(120deg,#87dce0,#a5a5e5,#e4b5de)",
+  butterflies: "linear-gradient(135deg,#7248ce,#bc94ff,#fff0bd)",
   sakura: "linear-gradient(120deg,#ad6c91,#e0afc1,#f3d5df)",
   storm: "linear-gradient(135deg,#2776d9,#51cfff,#c9f5ff)",
   chakra: "linear-gradient(135deg,#3669ed,#53bfff,#a8f5ff)",

@@ -414,6 +414,13 @@
       "when": 1797430469515,
       "tag": "0058_cosmetic_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797452742112,
+      "tag": "0059_eclipse_ball",
+      "breakpoints": true
     }
   ]
 }

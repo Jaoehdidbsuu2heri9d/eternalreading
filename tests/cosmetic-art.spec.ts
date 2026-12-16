@@ -6,13 +6,13 @@ async function openAtlas(page: Page, query = "") {
   await expect(page.locator("html")).toHaveAttribute("data-performance", query.includes("performance=light") ? "light" : "full");
 }
 
-test("all ten auras, nineteen frame themes and fourteen profile effects have unique, self-contained SVG definitions", async ({ page }) => {
+test("all ten auras, nineteen frame themes and fifteen profile effects have unique, self-contained SVG definitions", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await openAtlas(page, "?animation=none");
   await expect(page.locator('section[aria-label="Auras"] .avatar-aura')).toHaveCount(10);
   await expect(page.locator('section[aria-label="Molduras"] .avatar-frame')).toHaveCount(19);
-  await expect(page.locator('section[aria-label="Efeitos de perfil"] [data-profile-effect]')).toHaveCount(14);
+  await expect(page.locator('section[aria-label="Efeitos de perfil"] [data-profile-effect]')).toHaveCount(15);
   expect(await page.locator('section[aria-label="Auras"] .avatar-aura').evaluateAll(nodes => new Set(nodes.map(node => node.getAttribute("data-style"))).size)).toBe(10);
   expect(await page.locator('section[aria-label="Molduras"] .avatar-frame').evaluateAll(nodes => new Set(nodes.map(node => node.getAttribute("data-theme"))).size)).toBe(19);
   expect(await page.locator("svg [id]").evaluateAll(nodes => {
@@ -66,6 +66,59 @@ test("explicit none stays static and decorative profile layers cannot intercept 
   await page.getByTestId("profile-aurora").getByRole("button", { name: "Seguir teste" }).click();
   await expect(page.getByTestId("follow-count")).toHaveText("1");
   expect(await page.locator(".profile-effects").evaluateAll(nodes => nodes.every(node => getComputedStyle(node).pointerEvents === "none"))).toBe(true);
+});
+
+test("Baile do Eclipse frames keep the center transparent and paint all four sides", async ({
+  page,
+}) => {
+  await openAtlas(page, "?animation=none");
+  for (const name of ["tiara", "safira", "renda", "eclipse"]) {
+    const result = await page.evaluate(async (name) => {
+      const img = new Image();
+      img.src = "/collections/" + name + ".png";
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 200;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, 200, 200);
+      const rgba = ctx.getImageData(0, 0, 200, 200).data;
+      const quadrants = [0, 0, 0, 0];
+      let center = 0;
+      for (let y = 0; y < 200; y++)
+        for (let x = 0; x < 200; x++) {
+          const alpha = rgba[4 * (200 * y + x) + 3]!;
+          if ((x - 100) ** 2 + (y - 100) ** 2 < 40 ** 2) center = Math.max(center, alpha);
+          if (alpha > 50) quadrants[Number(x >= 100) + 2 * Number(y >= 100)]!++;
+        }
+      return { center, minimum: Math.min(...quadrants) };
+    }, name);
+    expect(result.center, name).toBe(0);
+    expect(result.minimum, name).toBeGreaterThan(200);
+  }
+});
+
+test("butterfly wings fold in full mode and remain visible with reduced motion", async ({
+  page,
+}) => {
+  await openAtlas(page);
+  const effect = page.getByTestId("profile-butterflies");
+  await effect.scrollIntoViewIfNeeded();
+  const wings = effect.locator(".ballroom-wing");
+  await expect(wings).toHaveCount(6);
+  await expect
+    .poll(() =>
+      wings.evaluateAll((nodes) =>
+        nodes.every((node) =>
+          node.getAnimations().some((animation) => animation.playState === "running"),
+        ),
+      ),
+    )
+    .toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(wings.first()).toBeVisible();
+  await expect
+    .poll(() => effect.evaluate((node) => node.getAnimations({ subtree: true }).length))
+    .toBe(0);
 });
 
 test("reduced motion preserves all artwork without running decorative animations", async ({ page }) => {

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 720" width="1080" height="720">
+  <defs>
+    <linearGradient id="velvet" x1="0" y1="0" x2="1" y2=".55">
+      <stop stop-color="#10142b"/><stop offset=".26" stop-color="#1c2855"/>
+      <stop offset=".57" stop-color="#121325"/><stop offset=".82" stop-color="#431629"/>
+      <stop offset="1" stop-color="#270c19"/>
+    </linearGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#070410" stop-opacity=".78"/><stop offset="1" stop-color="#060512" stop-opacity=".12"/>
+    </radialGradient>
+    <path id="leaf" d="M0-5C-8-15-13-27 0-39Q12-23 0-5ZM0-2Q-30-7-25-28C-11-28-8-13 0-2ZM0-2Q30-7 25-28C11-28 8-13 0-2Z"/>
+    <pattern id="lace" patternUnits="userSpaceOnUse" width="120" height="160">
+      <g fill="none" stroke="#ecc275" stroke-width="1">
+        <path d="M0 0Q4 46 60 80Q116 46 120 0M0 160Q4 114 60 80Q116 114 120 160"/>
+        <path d="M0 12Q6 48 53 80Q6 112 0 148M120 12Q114 48 67 80Q114 112 120 148" stroke-dasharray="1 4" stroke-linecap="round" stroke-width="2"/>
+        <g transform="translate(60 80)">
+          <use href="#leaf" y="-10"/><use href="#leaf" y="-10" transform="rotate(180)"/>
+          <path d="M-4-27Q0-51 0-65Q0-51 4-27M-4 27Q0 51 0 65Q0 51 4 27"/>
+          <path d="M0-9 4-2 11 0 4 2 0 9-4 2-11 0-4-2Z" fill="#ffdfa2"/>
+          <path d="M-60-38C-60-16-23-18-23 0S-60 16-60 38M60-38C60-16 23-18 23 0S60 16 60 38"/>
+          <circle cx="-32" r="3"/><circle cx="32" r="3"/>
+        </g>
+      </g>
+    </pattern>
+  </defs>
+  <path fill="url(#velvet)" d="M0 0h1080v720H0z"/>
+  <path fill="url(#lace)" opacity=".36" d="M0 0h1080v720H0z"/>
+  <path fill="url(#shade)" d="M0 0h1080v720H0z"/>
+</svg>

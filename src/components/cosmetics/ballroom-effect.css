@@ -1,0 +1,171 @@
+.ballroom {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 36% 50% at 64% 50%,
+    color-mix(in srgb, var(--fx-tone) 18%, transparent),
+    transparent 100%
+  );
+}
+/* Keep bright wings beside the portrait and away from the biography. */
+.cosmetic-studio__effect .ballroom {
+  top: var(--studio-banner-height);
+  max-height: 165px;
+}
+.cosmetic-studio__effect .ballroom-jewels {
+  width: min(46%, 186px);
+}
+.cosmetic-studio__effect .ballroom-flight--pearl {
+  width: calc(min(12%, 52px) * var(--fx-size));
+  right: 4%;
+  top: 42%;
+}
+.cosmetic-studio__effect .ballroom-flight--violet {
+  right: 21%;
+  width: calc(min(9%, 35px) * var(--fx-size));
+}
+.profile-effects--profile .ballroom {
+  max-height: 180px;
+}
+.profile-effects--profile .ballroom-jewels {
+  width: min(54%, 218px);
+}
+.profile-effects--profile .ballroom-flight--distant {
+  right: 33%;
+  top: 30%;
+}
+.profile-effects--profile .ballroom-flight--violet {
+  right: 24%;
+}
+@media (min-width: 640px) {
+  .profile-art-stage .profile-effects--profile .ballroom {
+    left: auto;
+    right: calc(var(--art-edge) + 40px);
+    width: min(48cqw, 416px);
+  }
+}
+@media (max-width: 639px) {
+  .profile-effects--profile .ballroom {
+    max-height: 145px;
+  }
+}
+.reader-cinema .ballroom {
+  background: radial-gradient(ellipse at 50% 48%, #52327666, transparent 65%);
+}
+.reader-cinema .ballroom-jewels {
+  right: 20%;
+  width: 60%;
+}
+.reader-cinema .ballroom-flight--pearl {
+  right: 37%;
+  width: calc(min(21%, 124px) * var(--fx-size));
+}
+.reader-cinema .ballroom-flight--violet {
+  right: 54%;
+  width: calc(min(15%, 94px) * var(--fx-size));
+}
+.reader-cinema .ballroom-flight--distant {
+  right: 22%;
+  top: 65%;
+  width: calc(min(10%, 55px) * var(--fx-size));
+}
+.ballroom-jewels {
+  position: absolute;
+  right: -2%;
+  top: -1px;
+  width: min(46%, 300px);
+  opacity: 0.84;
+}
+.ballroom-flight {
+  position: absolute;
+  display: block;
+  width: calc(clamp(28px, 12%, 66px) * var(--fx-size));
+  transform: rotate(var(--tilt));
+}
+.ballroom-flight--pearl {
+  top: 36%;
+  right: 6%;
+  --tilt: -26deg;
+  --offset: -1.4s;
+}
+.ballroom-flight--violet {
+  top: 61%;
+  right: 16%;
+  --tilt: 25deg;
+  --offset: -4.2s;
+  width: calc(clamp(23px, 9%, 50px) * var(--fx-size));
+}
+.ballroom-flight--distant {
+  top: 22%;
+  right: 24%;
+  --tilt: 31deg;
+  --offset: -6s;
+  width: calc(clamp(14px, 5%, 30px) * var(--fx-size));
+  opacity: 0.78;
+}
+.ballroom-butterfly {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.profile-effects:not(.profile-effects--light) .ballroom-butterfly {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fx-tone) 66%, transparent));
+}
+.ballroom-wing {
+  transform-origin: 50% 52%;
+  transform-box: view-box;
+}
+.ballroom-sparkle {
+  position: absolute;
+  width: calc(9px * var(--fx-size));
+  height: calc(13px * var(--fx-size));
+  background: var(--fx-light);
+  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ballroom-flight {
+    animation: ballroom-glide calc(8.4s / var(--fx-speed)) ease-in-out var(--offset) infinite;
+  }
+  .ballroom-wing {
+    animation: ballroom-fold calc(1.15s / var(--fx-speed)) ease-in-out var(--offset) infinite;
+  }
+  .ballroom-sparkle {
+    animation: ballroom-glint calc(3.6s / var(--fx-speed)) ease-in-out infinite;
+  }
+}
+@keyframes ballroom-fold {
+  0%,
+  55%,
+  100% {
+    transform: perspective(160px) rotateY(9deg);
+  }
+  24% {
+    transform: perspective(160px) rotateY(64deg);
+  }
+  77% {
+    transform: perspective(160px) rotateY(48deg);
+  }
+}
+@keyframes ballroom-glide {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(var(--tilt));
+  }
+  31% {
+    transform: translate(-69%, -40%) rotate(calc(var(--tilt) - 15deg));
+  }
+  66% {
+    transform: translate(-23%, -82%) rotate(calc(var(--tilt) + 16deg));
+  }
+}
+@keyframes ballroom-glint {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.38);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}

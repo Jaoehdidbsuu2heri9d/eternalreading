@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { buildCollectionsEditorSql, editorFile } from "../scripts/export-collections-editor.mjs";
+import {
+  buildEclipseEditorSql,
+  editorFile as eclipseFile,
+} from "../scripts/export-eclipse-editor.mjs";
 import { installProfileEffectsFixture } from "./profile-anime-effects.fixture.mjs";
 
 const modulePath = process.env.PREMIUM_PGLITE_MODULE;
@@ -62,19 +66,22 @@ try {
   );
   await assert.rejects(db.exec(sql), /já está registrada/);
   await db.exec("ROLLBACK");
-  for (const art of (
-    await db.query(
-      "select media_url from cosmetics where collection_slug is not null and media_url is not null",
-    )
-  ).rows) {
-    assert.match(art.media_url, /^\/collections\/[a-z]+\.(jpg|png|svg)$/);
-    const source = await readFile(new URL("../public" + art.media_url, import.meta.url));
-    assert.ok(source.byteLength > 0);
-    if (art.media_url.endsWith(".png")) {
-      assert.equal(source.readUInt32BE(16), source.readUInt32BE(20));
-      assert.equal(source[25], 6, "Frame requires an alpha channel");
+  const verifyAssets = async () => {
+    for (const art of (
+      await db.query(
+        "select media_url from cosmetics where collection_slug is not null and media_url is not null",
+      )
+    ).rows) {
+      assert.match(art.media_url, /^\/collections\/[a-z]+\.(jpg|png|svg)$/);
+      const source = await readFile(new URL("../public" + art.media_url, import.meta.url));
+      assert.ok(source.byteLength > 0);
+      if (art.media_url.endsWith(".png")) {
+        assert.equal(source.readUInt32BE(16), source.readUInt32BE(20));
+        assert.equal(source[25], 6, "Frame requires an alpha channel");
+      }
     }
-  }
+  };
+  await verifyAssets();
   const a = await createReader();
   const b = await createReader();
   await db.query("INSERT INTO user_roles VALUES($1,'admin')", [b]);
@@ -144,6 +151,67 @@ try {
   assert.equal(await scalar("SELECT count(*)::int FROM coin_transactions"), 2);
   console.log(
     "OK — instalação, permissões, resgate, preço, compra, editor atômico e banner pessoal",
+  );
+
+  await db.exec("RESET ROLE");
+  const eclipse = await buildEclipseEditorSql();
+  assert.equal(await readFile(eclipseFile, "utf8"), eclipse.sql);
+  await db.exec(eclipse.sql);
+  await assert.rejects(db.exec(eclipse.sql), /já está registrada/);
+  await db.exec("ROLLBACK");
+  await verifyAssets();
+  const guest = await createReader();
+  await db.query("INSERT INTO coin_wallets(user_id,balance) VALUES($1,6000)", [guest]);
+  await login(a);
+  const balance = () => scalar("SELECT balance::int FROM coin_wallets WHERE user_id=auth.uid()");
+  assert.equal(await balance(), 400);
+  assert.equal(
+    await scalar("SELECT count(*)::int FROM user_cosmetics WHERE user_id=auth.uid()"),
+    4,
+  );
+  await login(guest);
+  const pieces = (
+    await db.query(`
+    SELECT c.id, c.kind, c.coin_price, c.effect->>'style' AS style
+    FROM cosmetics c JOIN cosmetic_collections g ON g.slug=c.collection_slug
+    WHERE g.slug='baile-do-eclipse' AND g.active AND g.category='manhwa'
+      AND c.active AND c.in_shop AND c.availability='shop' ORDER BY c.sort
+  `)
+  ).rows;
+  assert.deepEqual(
+    pieces.map((c) => c.kind),
+    [
+      "frame",
+      "frame",
+      "frame",
+      "frame",
+      "banner",
+      "banner",
+      "effect",
+      "border",
+      "background",
+      "badge",
+    ],
+  );
+  assert.equal(pieces.find((c) => c.kind === "effect").style, "butterflies");
+  assert.equal(pieces.filter((c) => c.coin_price === 0).length, 1);
+  const invitation = await id("baile-insignia");
+  await buy(invitation, 0);
+  assert.equal(await balance(), 6000);
+  await save([], [invitation]);
+  const outfit = [invitation];
+  for (const kind of ["frame", "banner", "effect", "border", "background"]) {
+    const piece = pieces.find((c) => c.kind === kind);
+    await buy(piece.id, piece.coin_price);
+    outfit.push(piece.id);
+  }
+  await save([invitation], outfit);
+  assert.deepEqual(await equipped(), outfit.sort());
+  assert.equal(await balance(), 0);
+  await save(outfit, []);
+  assert.equal(await equipped(), null);
+  console.log(
+    "OK — Baile do Eclipse, 10 peças, resgate, compra, aplicação e remoção do visual completo",
   );
 } finally {
   await db.close();

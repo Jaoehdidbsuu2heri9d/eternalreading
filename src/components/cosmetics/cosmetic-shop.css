@@ -45,11 +45,11 @@
 .cosmetic-shop-card__actions > button { min-height: 44px; font-size: 12px; border-radius: 10px; }
 .cosmetic-shop-page .eternal-shop-toolbar { box-shadow: none; background: var(--card); border-color: var(--border); }
 .cosmetic-shop-page .eternal-shop-highlight { min-height: 44px; }
-.cosmetic-studio { position: relative; isolation: isolate; min-width: 0; width: 100%; }
+.cosmetic-studio { --studio-banner-height: 113px; position: relative; isolation: isolate; min-width: 0; width: 100%; }
 .cosmetic-studio__profile { position: relative; isolation: isolate; overflow: hidden; border: 1px solid color-mix(in srgb,var(--studio-accent,#c4b5fd) 28%,var(--border)); border-radius: 17px; background: #14121c; }
 .cosmetic-studio__background { position: absolute !important; inset: 0; width: 100%; height: 100%; opacity: .65; z-index: -2; }
 .cosmetic-studio__backdrop { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg,transparent,#14121c28 25%,#14121cf2 83%); }
-.cosmetic-studio__banner { position: relative; height: 113px; overflow: hidden; background: linear-gradient(125deg,#2c2840,#40314d 55%,#242737); }
+.cosmetic-studio__banner { position: relative; height: var(--studio-banner-height); overflow: hidden; background: linear-gradient(125deg,#2c2840,#40314d 55%,#242737); }
 .cosmetic-studio__banner-art { width: 100%; height: 100%; }
 .cosmetic-studio__banner-placeholder { position: absolute; inset: 0; overflow: hidden; }
 .cosmetic-studio__banner-placeholder i { position: absolute; width: 200px; height: 200px; border: 1px solid color-mix(in srgb,var(--studio-accent) 23%,transparent); border-radius: 50%; top: -110px; right: -25px; }
@@ -71,7 +71,7 @@
 .cosmetic-studio__reading-mark { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding-top: 19px; margin-top: 18px; border-top: 1px solid #ffffff0b; }
 .cosmetic-studio__reading-mark span { height: 39px; border-radius: 5px; background: linear-gradient(130deg,#ffffff08,#ffffff02); }
 .cosmetic-studio__effect { z-index: 0; }
-.cosmetic-studio--compact .cosmetic-studio__banner { height: 65px; }
+.cosmetic-studio--compact { --studio-banner-height: 65px; }
 .cosmetic-studio--compact .cosmetic-studio__body { padding: 0 18px 18px; }
 .cosmetic-studio--compact .cosmetic-studio__avatar { margin-top: -22px; margin-bottom: 8px; padding: 3px; }
 .cosmetic-studio--compact .cosmetic-studio__name { font-size: 14px; }
@@ -149,12 +149,12 @@
   .cosmetic-studio-dialog__details { padding: 22px; }
   .cosmetic-studio-dialog__facts { margin-top: 15px; }
   .cosmetic-shop-page .eternal-shop-card__visual { padding-inline: 32px; }
-  .cosmetic-studio-dialog__scene .cosmetic-studio__banner { height: 86px; }
+  .cosmetic-studio-dialog__scene .cosmetic-studio { --studio-banner-height: 86px; }
   .cosmetic-studio-dialog__scene .cosmetic-studio__reading-mark { display: none; }
 }
 
 @media (max-width: 767px) {
-  .outfit-dialog .cosmetic-studio__banner { height: 90px; }
+  .outfit-dialog .cosmetic-studio { --studio-banner-height: 90px; }
   .outfit-dialog .cosmetic-studio__avatar { margin-bottom: 7px; }
   .outfit-dialog .cosmetic-studio__body { padding-bottom: 16px; }
   .outfit-dialog .cosmetic-studio__chapter-lines,

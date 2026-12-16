@@ -104,12 +104,13 @@ test("server artwork is deterministic and keeps SVG IDs isolated between avatars
   expect(ids.length).toBeGreaterThan(10);
   expect(new Set(ids).size).toBe(ids.length);
   expect(first).not.toContain('data-motion="active"');
-  expect((first.match(/data-profile-effect=/g) ?? []).length).toBe(14);
-  expect((first.match(/data-effect-static="true"/g) ?? []).length).toBe(14);
+  expect((first.match(/data-profile-effect=/g) ?? []).length).toBe(15);
+  expect((first.match(/data-effect-static="true"/g) ?? []).length).toBe(15);
 });
 
 test("legacy profile effects remain renderable while unknown and prototype names fail closed", () => {
   expect(profileEffectStyle("magic")).toBe("aurora");
+  expect(profileEffectStyle("butterflies")).toBe("butterflies");
   expect(profileEffectStyle("galaxy")).toBe("starfall");
   expect(profileEffectStyle("dark")).toBe("eclipse");
   expect(profileEffectStyle("fire")).toBe("embers");

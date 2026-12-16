@@ -82,3 +82,11 @@
     filter: drop-shadow(0 0 3px currentColor);
   }
 }
+
+/* Preserve the illustrated focal points in wide profiles and narrow shop tiles. */
+.cosmetic-surface__art img[src="/collections/baile.jpg"] {
+  object-position: 63% 40%;
+}
+.cosmetic-surface__art img[src="/collections/rubi.jpg"] {
+  object-position: 51% 38%;
+}

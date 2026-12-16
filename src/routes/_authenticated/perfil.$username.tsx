@@ -227,6 +227,8 @@ function ProfilePage() {
   const bgItem = equipped?.["background"] ?? equipped?.["theme"];
   const borderItem = equipped?.["border"];
   const profileEffect = equipped?.["effect"];
+  const effectStyle = profileEffect?.effect?.style;
+  const reserveArtSpace = isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies";
   const profileTheme = {
     ...(bgItem ? { background: bgItem.preview } : {}),
     "--reader-ink": profileEffect ? cosmeticPalette(profileEffect.preview).base : accountRank.color,
@@ -291,7 +293,7 @@ function ProfilePage() {
       </div>
       <div className="relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
         <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined}>
-          <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${isAnimeProfileStyle(profileEffect?.effect?.style) ? "profile-art-stage" : ""}`}>
+          <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
               <div className="relative m-2 shrink-0 self-start sm:m-0">
