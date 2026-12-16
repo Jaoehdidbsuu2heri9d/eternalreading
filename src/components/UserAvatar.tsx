@@ -1,4 +1,5 @@
 import { usePerformance } from "@/components/PerformanceProvider";
+import { CosmeticImage, FrameMedia } from "@/components/cosmetics/CosmeticImage";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
 
 import { useSignedUrl, useEquipped } from "@/lib/media";
@@ -22,7 +23,7 @@ export interface FrameLike {
  */
 export function UserAvatar({
   userId, username, avatarPath, avatarUrl, size = 40, showFrame = true, className,
-  previewSrc, previewAura, previewFrame, badge, motionPaused = false,
+  previewSrc, previewAura, previewFrame, previewIcon, badge, motionPaused = false,
 }: {
   userId?: string | undefined;
   username: string;
@@ -38,12 +39,15 @@ export function UserAvatar({
   previewAura?: { effect: CosmeticEffect; color: string; animation?: string } | null;
   /** Mostra uma moldura específica no lugar da equipada (prévia "Testar no meu perfil"). */
   previewFrame?: FrameLike | null;
+  previewIcon?: FrameLike | null;
   badge?: React.ReactNode;
 }) {
   const signed = useSignedUrl("avatars", avatarPath);
   const { ref: avatarRef, pausedClass } = useVisibleAnim<HTMLSpanElement>();
   const { reducedMotion, mode } = usePerformance();
-  const { data: equipped } = useEquipped(showFrame || previewFrame ? userId : undefined);
+  const { data: equipped } = useEquipped(showFrame ? userId : undefined);
+  const icon = previewIcon ?? (showFrame ? equipped?.["badge"] : undefined);
+  const iconSrc = useCosmeticMedia(icon?.media_path, icon?.media_url);
   const frameItem: FrameLike | undefined = previewFrame ?? (showFrame ? equipped?.["frame"] : undefined);
   const src = previewSrc ?? signed ?? avatarUrl ?? null;
   const borderItem = showFrame ? equipped?.["border"] : undefined;
@@ -62,6 +66,9 @@ export function UserAvatar({
         )}
       </span>
       {frameItem && <FrameLayer frame={motionPaused ? { ...frameItem, animation: "none" } : frameItem} size={size} reducedMotion={reducedMotion || mode === "light" || motionPaused} />}
+      {iconSrc && icon?.media_type !== "video" && <span aria-hidden className="pointer-events-none absolute -bottom-[7%] -left-[7%] z-[2] aspect-square rounded-full bg-slate-950/95 p-[2%] shadow-md ring-1 ring-white/25" style={{ width: Math.max(14, size * .37) }}>
+        <CosmeticImage src={iconSrc} className="size-full object-contain" paused={motionPaused} />
+      </span>}
       {badge && <span className="absolute -bottom-1 -right-1 z-10">{badge}</span>}
     </span>
   );
@@ -75,14 +82,12 @@ function FrameLayer({ frame, size, reducedMotion }: { frame: FrameLike; size: nu
   if (media) {
     const pad = Math.round(size * 0.18);
     const st = { inset: -pad, width: size + pad * 2, height: size + pad * 2 };
-    const animatedImage = /\.(gif|apng|webp)(?:$|[?#])/i.test(frame.media_path ?? frame.media_url ?? "");
-    // If there is no separate still asset, prefer a static CSS ring over animated media for reduced-motion users.
-    if (reducedMotion && (frame.media_type === "video" || animatedImage)) {
+    if (reducedMotion && frame.media_type === "video") {
       return <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ inset: -ring, boxShadow: `0 0 0 ${ring}px ${color}` }} />;
     }
     return frame.media_type === "video"
-      ? <BannerVideo src={media} className="pointer-events-none absolute object-contain" style={st} />
-      : <img aria-hidden src={media} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute object-contain" style={st} />;
+      ? <BannerVideo src={media} className="pointer-events-none absolute max-w-none object-contain" style={st} />
+      : <FrameMedia src={media} size={size} animation={frame.animation} color={color} paused={reducedMotion} />;
   }
   if (hasEffect(frame.effect)) {
     return (

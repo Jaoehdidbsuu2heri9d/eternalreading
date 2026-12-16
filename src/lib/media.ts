@@ -12,7 +12,7 @@ export const GIF_MAX_BYTES = 8 * 1024 * 1024;
 
 /** Some device file pickers omit MIME types; recover only supported extensions. */
 export function normalizeMediaFile(file: File): File {
-  const types: Record<string, string> = { gif: "image/gif", mp4: "video/mp4", webm: "video/webm", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+  const types: Record<string, string> = { gif: "image/gif", mp4: "video/mp4", webm: "video/webm", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", apng: "image/apng", webp: "image/webp" };
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   const inferred = types[ext];
   return inferred && (!file.type || file.type === "application/octet-stream" || file.type === "video/x-matroska")

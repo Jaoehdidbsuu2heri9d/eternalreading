@@ -2,13 +2,14 @@
  * Cosméticos: rótulos, raridades e hook que pausa animações fora da tela.
  * Toda concessão/equipamento é validada no banco (equip_cosmetic / admin_grant_cosmetic).
  */
+import { useEffect, useState } from "react";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { PROFILE_EFFECT_LABEL } from "@/lib/profile-effects";
 
 export const KIND_LABEL: Record<string, string> = {
   border: "Bordas", frame: "Molduras", background: "Fundos", banner: "Banners",
-  title: "Títulos", badge: "Selos", effect: "Efeitos de perfil", theme: "Temas",
+  title: "Títulos", badge: "Selos e ícones", effect: "Efeitos de perfil", theme: "Temas",
 };
 export const MAIN_KINDS = ["border", "frame", "effect", "background", "banner"] as const;
 
@@ -40,6 +41,16 @@ export function useVisibleAnim<T extends Element>() {
   return { ref, pausedClass: near && !hidden && !reducedMotion ? "" : "cos-paused" };
 }
 
+/** Keep date-sensitive catalog labels current while a shop tab stays open. */
+export function useCatalogTime() {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
 export interface CosmeticRow {
   id: string; slug: string; name: string; description: string; kind: string; rarity: string;
   preview: string; animation: string; media_url: string | null; required_level: number;
@@ -47,6 +58,7 @@ export interface CosmeticRow {
   availability: string; event_slug: string | null; starts_at: string | null; ends_at: string | null;
   in_shop?: boolean; stock?: number | null; sold?: number; effect?: CosmeticEffect | null;
   media_path?: string | null; media_type?: string;
+  collection_slug?: string | null;
   frame_category?: string | null; required_achievement_id?: string | null; featured?: boolean;
   released_at?: string; after_event?: string; exclusive_tag?: string | null; keep_after_plan?: boolean; sort?: number;
 }

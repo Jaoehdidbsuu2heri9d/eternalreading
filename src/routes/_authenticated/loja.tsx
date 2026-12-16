@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useMatch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { z } from "zod";
@@ -8,6 +8,8 @@ import { Button } from "@/components/common/EButton";
 import { Input, Select } from "@/components/common/EInput";
 import { PageHeader } from "@/components/PageHeader";
 import { CosmeticStudioPreview, CosmeticPurchaseConfirmation, CosmeticStudioHeader } from "@/components/cosmetics/CosmeticStudioPreview";
+import { CollectionGallery } from "@/components/cosmetics/CollectionGallery";
+import { equipBanner, useCollections } from "@/lib/cosmetic-collections";
 import { ProfileEffectShowcase } from "@/components/cosmetics/ProfileEffectShowcase";
 import { ANIME_PROFILE_STYLES } from "@/lib/profile-effects";
 import { COSMETIC_PRICE_FILTERS, matchesCosmeticPrice, createCosmeticQuote, assertCurrentCosmeticQuote, buyQuotedCosmetic, isCosmeticQuoteError, type CosmeticQuote } from "@/lib/cosmetic-shop";
@@ -15,7 +17,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import { formatCoins, shopError, SOURCE_LABEL, useCoinHistory, useWallet } from "@/lib/coins";
-import { KIND_LABEL, RARITIES, RARITY_COLOR, RARITY_LABEL, type CosmeticRow } from "@/lib/cosmetics";
+import { useCatalogTime, KIND_LABEL, RARITIES, RARITY_COLOR, RARITY_LABEL, type CosmeticRow } from "@/lib/cosmetics";
 import { formatDate } from "@/lib/format";
 import { LootCratesShop } from "@/components/loot/LootCratesShop";
 import { PLAN_LABEL, type PlanTier } from "@/lib/types";
@@ -23,7 +25,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/loja")({
   staticData: { sitemap: false },
-  validateSearch: z.object({ aba: z.enum(["baus", "historico"]).optional().catch(undefined) }),
+  validateSearch: z.object({ aba: z.enum(["baus", "historico", "colecoes"]).optional().catch(undefined) }),
   head: () => ({
     meta: [
       { title: "Loja de Cosméticos — Eternal" },
@@ -40,6 +42,11 @@ export const Route = createFileRoute("/_authenticated/loja")({
 const PLAN_RANK: Record<PlanTier, number> = { free: 0, eternal: 1, eternal_sunshine: 2 };
 
 function ShopPage() {
+  const collection = useMatch({ from: "/_authenticated/loja/colecoes/$slug", shouldThrow: false });
+  return <ShopContent key={collection?.params.slug ?? "store"} collectionSlug={collection?.params.slug} />;
+}
+
+function ShopContent({ collectionSlug }: { collectionSlug: string | undefined }) {
   const { user } = useSession();
   const { data: profile } = useProfile(user);
   const qc = useQueryClient();
@@ -47,12 +54,14 @@ function ShopPage() {
   const history = useCoinHistory(user?.id);
   const { aba } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const tab = aba === "baus" ? "crates" : aba === "historico" ? "history" : "shop";
-  const setTab = (next: "shop" | "history" | "crates") => {
+  const tab = collectionSlug || aba === "colecoes" ? "collections" : aba === "baus" ? "crates" : aba === "historico" ? "history" : "shop";
+  const collections = useCollections(false, !!user && tab === "shop");
+  const setTab = (next: "shop" | "history" | "crates" | "collections") => {
     void navigate({
-      search: next === "shop" ? {} : { aba: next === "crates" ? "baus" : "historico" },
-      replace: true,
-      resetScroll: next === "crates",
+      to: "/loja",
+      search: next === "shop" ? {} : { aba: next === "collections" ? "colecoes" : next === "crates" ? "baus" : "historico" },
+      replace: !collectionSlug,
+      resetScroll: true,
     });
   };
   const [kind, setKind] = useState("all");
@@ -87,7 +96,7 @@ function ShopPage() {
     },
   });
 
-  const refresh = () => Promise.all(["shop", "shop-frames", "wallet", "coin-history", "cosmetics", "equipped", "premium-hub"].map(k => qc.invalidateQueries({ queryKey: [k] })));
+  const refresh = () => Promise.all(["shop", "shop-frames", "wallet", "coin-history", "cosmetics", "equipped", "premium-hub", "profile", "profile-by-username"].map(k => qc.invalidateQueries({ queryKey: [k] })));
 
   const buy = useMutation({
     mutationFn: ({ quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote),
@@ -96,20 +105,23 @@ function ShopPage() {
   });
   const equip = useMutation({
     mutationFn: async ({ c, on }: { c: CosmeticRow; on: boolean }) => {
+      if (!on && c.kind === "banner" && c.collection_slug !== undefined && profile?.gif_banner_equipped) return equipBanner(profile.id,c);
       const { error } = on ? await supabase.rpc("unequip_cosmetic", { p_cosmetic: c.id }) : await supabase.rpc("equip_cosmetic", { p_cosmetic: c.id });
       if (error) throw error;
     },
-    onSuccess: (_d, { on }) => { setMsg({ ok: true, text: on ? "Item desequipado." : "Item equipado!" }); refresh(); },
+    onSuccess: async (_d, { on }) => { setMsg({ ok: true, text: on ? "Item desequipado." : "Item equipado!" }); await refresh(); },
     onError: () => setMsg({ ok: false, text: "Este item está bloqueado para você agora." }),
   });
 
   const balance = wallet.data?.balance ?? 0;
+  const now = useCatalogTime();
   const status = (c: CosmeticRow) => {
     const owned = !!items.data?.owned.has(c.id);
     const plan = PLAN_RANK[(profile?.plan ?? "free") as PlanTier] < PLAN_RANK[c.required_plan];
     const level = (profile?.level ?? 1) < c.required_level;
     const soldOut = c.stock != null && c.stock <= 0;
-    const reason = plan ? `Exclusivo ${PLAN_LABEL[c.required_plan]}` : level ? `Requer nível ${c.required_level}` : soldOut ? "Esgotado" : null;
+    const outside = (c.starts_at && Date.parse(c.starts_at) > now) || (c.ends_at && Date.parse(c.ends_at) < now && !["keep", "rare"].includes(c.after_event ?? ""));
+    const reason = outside ? "Fora do período" : plan ? `Exclusivo ${PLAN_LABEL[c.required_plan]}` : level ? `Requer nível ${c.required_level}` : soldOut ? "Esgotado" : null;
     return { owned, on: !!items.data?.equipped.has(c.id), reason, cantAfford: (c.coin_price ?? 0) > balance };
   };
 
@@ -158,12 +170,12 @@ function ShopPage() {
     if (itemStatus.owned) return <Button size="sm" className="min-h-11" variant={itemStatus.on ? "secondary" : "primary"} onClick={() => equip.mutate({ c: item, on: itemStatus.on })} disabled={busy}>{itemStatus.on ? "Desequipar" : "Equipar"}</Button>;
     if (itemStatus.reason) return <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{itemStatus.reason}</p>;
     const hasPrice = item.coin_price !== null && Number.isSafeInteger(item.coin_price) && item.coin_price >= 0;
-    return <Button size="sm" className="min-h-11" onClick={event => requestPurchase(item, inStudio ? undefined : event.currentTarget)} disabled={!hasPrice || itemStatus.cantAfford || busy}>{!hasPrice ? "Preço indisponível" : itemStatus.cantAfford ? "Saldo insuficiente" : `Comprar · ${formatCoins(item.coin_price!)} EC`}</Button>;
+    return <Button size="sm" className="min-h-11" onClick={event => requestPurchase(item, inStudio ? undefined : event.currentTarget)} disabled={!hasPrice || itemStatus.cantAfford || busy}>{!hasPrice ? "Preço indisponível" : itemStatus.cantAfford ? "Saldo insuficiente" : item.coin_price === 0 ? "Resgatar grátis" : `Comprar · ${formatCoins(item.coin_price!)} EC`}</Button>;
   };
 
   return (
     <div className="cosmetic-shop-page mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      {tab !== "crates" && (
+      {tab !== "crates" && tab !== "collections" && (
         <>
           <div className="eternal-shop-hero relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/80 via-background to-slate-950 p-5 shadow-[0_20px_70px_-35px_rgba(168,85,247,.6)] sm:p-7">
             <div>
@@ -171,6 +183,7 @@ function ShopPage() {
               <PageHeader title="Loja de Cosméticos" subtitle="Uma nova presença, do avatar ao perfil inteiro. Experimente a arte em movimento antes de escolher a sua." />
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm"><Coins className="h-4 w-4 text-amber-300" aria-hidden /><span className="text-muted-foreground">Sua carteira</span><strong className="text-amber-200">{formatCoins(balance)} EC</strong></div>
+                {!!collections.data?.length && <Link to="/loja" search={{aba:"colecoes"}} className="eternal-shop-hero__link">Explorar coleções <span aria-hidden="true">↗</span></Link>}
                 <Link to="/loja/molduras" className="eternal-shop-hero__link">Explorar molduras animadas <span aria-hidden="true">↗</span></Link>
               </div>
             </div>
@@ -220,10 +233,10 @@ function ShopPage() {
       )}
 
       <div role="tablist" aria-label="Áreas da loja" className="cosmetic-shop-tabs mb-4">
-        {([["shop", "Loja"], ["crates", "Baús & Drops"], ["history", "Histórico de Coins"]] as const).map(([k, l]) => (
+        {([["shop", "Loja"], ["collections", "Coleções"], ["crates", "Baús & Drops"], ["history", "Histórico de Coins"]] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" id={`cosmetic-tab-${k}`} aria-controls="cosmetic-shop-panel" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}
             onKeyDown={event => {
-              const tabs = ["shop", "crates", "history"] as const;
+              const tabs = ["shop", "collections", "crates", "history"] as const;
               const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
               if (!direction && event.key !== "Home" && event.key !== "End") return;
               event.preventDefault();
@@ -231,13 +244,15 @@ function ShopPage() {
               setTab(next);
               document.getElementById(`cosmetic-tab-${next}`)?.focus();
             }}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${tab === k ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>{l}</button>
+            className={`rounded-full px-4 py-2 text-sm font-medium transition ${tab === k ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>{k === "history" ? <><span className="sm:hidden">Histórico</span><span className="hidden sm:inline">{l}</span></> : l}</button>
         ))}
         <Link to="/personalizar" className="ml-auto self-center text-sm text-primary hover:underline">Meus Cosméticos</Link>
       </div>
 
       <div id="cosmetic-shop-panel" role="tabpanel" aria-labelledby={`cosmetic-tab-${tab}`}>
-      {tab === "history" ? (
+      {tab === "collections" ? (
+        <CollectionGallery slug={collectionSlug} profile={profile ?? null} data={items.data} balance={balance} failed={items.isError} retry={()=>void items.refetch()} preview={openPreview} action={renderActionButtons} />
+      ) : tab === "history" ? (
         <div className="surface-panel overflow-hidden rounded-2xl">
           {history.isLoading ? <p className="p-4 text-sm text-muted-foreground">Carregando histórico…</p> : history.isError ? (
             <div role="alert" className="p-5 text-sm text-destructive">
@@ -321,6 +336,7 @@ function ShopPage() {
                       </div>
                       <p className="cosmetic-shop-card__description">{c.description}</p>
                       <p className="text-xs text-muted-foreground">
+                        {c.collection_slug && collections.data?.some(group=>group.slug===c.collection_slug) && <Link className="mr-2 text-primary hover:underline" to="/loja/colecoes/$slug" params={{slug:c.collection_slug}}>{collections.data.find(group=>group.slug===c.collection_slug)?.name}</Link>}
                         {KIND_LABEL[c.kind]}{c.required_plan !== "free" ? ` • ${PLAN_LABEL[c.required_plan]}` : ""}{c.stock != null ? ` • ${c.stock} restantes` : ""}
                       </p>
                       <div className="cosmetic-shop-card__actions">

@@ -1,0 +1,177 @@
+.collection-cover-card,
+.collection-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(150deg, var(--shade-art), #0a0b14);
+  display: flex;
+  align-items: end;
+  border: 1px solid color-mix(in srgb, var(--accent-art) 28%, transparent);
+  padding: clamp(20px, 3vw, 36px);
+  overflow-wrap: anywhere;
+}
+.collection-hero {
+  min-height: clamp(320px, 30vw, 400px);
+  align-items: center;
+}
+.collection-cover-card {
+  min-height: 380px;
+  transition: border-color 0.3s;
+}
+.collection-cover-card > div:last-child {
+  width: 100%;
+}
+.collection-cover {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  transition: transform 0.65s ease-out;
+}
+.collection-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #080914 1%, #080914ed 26%, #090b1666 58%, transparent 90%);
+}
+.collection-hero .collection-cover::after {
+  background:
+    linear-gradient(90deg, #080912f9, #080912bf 31%, transparent 69%),
+    linear-gradient(0deg, #08091266, transparent);
+}
+.collection-hero > div:last-child {
+  max-width: 47%;
+}
+.collection-kicker {
+  color: color-mix(in srgb, var(--accent-art) 65%, white);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.collection-cover-card h2,
+.collection-hero h1 {
+  margin: 12px 0;
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+  line-height: 1.04;
+  font-size: clamp(36px, 4vw, 52px);
+  text-shadow: 0 2px 15px #0007;
+}
+.collection-hero h1 {
+  font-size: clamp(44px, 5vw, 70px);
+}
+.collection-cover-card p,
+.collection-hero p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #ececf2;
+  max-width: 45ch;
+}
+.collection-cover-card strong {
+  color: color-mix(in srgb, var(--accent-art) 65%, white);
+}
+.collection-cover-card:hover,
+.collection-piece:hover {
+  border-color: var(--accent-art);
+}
+.collection-piece {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  background: var(--card);
+  border: 1px solid var(--border);
+  transition:
+    border-color 0.3s,
+    transform 0.3s;
+  border-radius: 18px;
+}
+.collection-piece-art {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  background: radial-gradient(
+    ellipse at 50% 56%,
+    color-mix(in srgb, var(--shade-art) 70%, #171a23),
+    #0a0914 86%
+  );
+  border-bottom: 1px solid var(--border);
+}
+.collection-piece-art > span:last-child {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  background: #050610d9;
+  color: #fff;
+  font-size: 11px;
+  border: 1px solid #ffffff20;
+  border-radius: 99px;
+}
+.collection-piece > div > button {
+  width: 100%;
+}
+.cosmetic-shop-page .collection-piece-art:focus-visible {
+  outline-offset: -4px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .collection-cover-card:hover .collection-cover {
+    transform: scale(1.045);
+  }
+  .collection-piece:hover {
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 767px) {
+  .collection-cover-card,
+  .collection-hero {
+    align-items: end;
+    min-height: 350px;
+    padding: 22px 18px;
+  }
+  .collection-hero {
+    min-height: 432px;
+  }
+  .collection-hero > div:last-child {
+    max-width: 100%;
+  }
+  .collection-cover-card .collection-cover,
+  .collection-hero .collection-cover {
+    bottom: 25%;
+  }
+  .collection-hero .collection-cover::after,
+  .collection-cover-card .collection-cover::after {
+    background: linear-gradient(0deg, #080914 0%, #080914c7 26%, transparent 74%);
+  }
+  .collection-cover img {
+    object-position: 66% center;
+  }
+  .collection-cover-card,
+  .collection-hero {
+    background: #080914;
+  }
+}
+
+@media (max-width: 440px) {
+  .collection-filters select {
+    padding-inline: 10px 20px;
+    font-size: 13px;
+  }
+  .cosmetic-shop-page .cosmetic-shop-tabs {
+    gap: 5px;
+  }
+  .cosmetic-shop-page .cosmetic-shop-tabs [role="tab"] {
+    padding-inline: 9px;
+  }
+}

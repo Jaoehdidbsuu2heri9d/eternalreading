@@ -152,3 +152,11 @@
   .cosmetic-studio-dialog__scene .cosmetic-studio__banner { height: 86px; }
   .cosmetic-studio-dialog__scene .cosmetic-studio__reading-mark { display: none; }
 }
+
+@media (max-width: 767px) {
+  .outfit-dialog .cosmetic-studio__banner { height: 90px; }
+  .outfit-dialog .cosmetic-studio__avatar { margin-bottom: 7px; }
+  .outfit-dialog .cosmetic-studio__body { padding-bottom: 16px; }
+  .outfit-dialog .cosmetic-studio__chapter-lines,
+  .outfit-dialog .cosmetic-studio__reading-mark { display: none; }
+}

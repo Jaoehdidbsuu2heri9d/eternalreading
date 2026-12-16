@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import { formatCoins, shopError, useWallet } from "@/lib/coins";
 import {
-  ANIMATION_LABEL, EFFECT_LABEL, EXCLUSIVE_LABEL, hasEffect, RARITIES, RARITY_COLOR, RARITY_LABEL, type CosmeticRow,
+  useCatalogTime, ANIMATION_LABEL, EFFECT_LABEL, EXCLUSIVE_LABEL, hasEffect, RARITIES, RARITY_COLOR, RARITY_LABEL, type CosmeticRow,
 } from "@/lib/cosmetics";
 import { PLAN_LABEL, type PlanTier } from "@/lib/types";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/loja_/molduras")({
 
 const PLAN_RANK: Record<PlanTier, number> = { free: 0, eternal: 1, eternal_sunshine: 2 };
 const RARITY_RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5, secret: 6 };
-const isAnimated = (c: CosmeticRow) => hasEffect(c.effect) || c.animation !== "none" || c.media_type === "video" || /\.(gif|apng|webp)(?:$|[?#])/i.test(c.media_path ?? c.media_url ?? "");
+const isAnimated = (c: CosmeticRow) => hasEffect(c.effect) || c.animation !== "none" || c.media_type === "video" || /\.(gif|apng(?:\.png)?|webp)(?:$|[?#])/i.test(c.media_path ?? c.media_url ?? "");
 const HIGHLIGHTS = [
   { id: "hot", label: "Em alta", Icon: Flame },
   { id: "new", label: "Lançamentos", Icon: Sparkles },
@@ -112,7 +112,7 @@ function FramesShop() {
 
   const balance = wallet.data?.balance ?? 0;
   const d = data.data;
-  const now = Date.now();
+  const now = useCatalogTime();
   const eventLive = (c: CosmeticRow) => !!c.ends_at && (!c.starts_at || now >= +new Date(c.starts_at)) && now <= +new Date(c.ends_at);
 
   const status = (c: CosmeticRow) => {
@@ -165,7 +165,7 @@ function FramesShop() {
     };
     rows = [...rows].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || by[sort]!(a, b));
     return rows;
-  }, [d, q, cat, rarity, price, type, avail, sort, hl, profile, balance]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d, q, cat, rarity, price, type, avail, sort, hl, profile, balance, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const catName = (s?: string | null) => d?.cats.find((c) => c.slug === s)?.name ?? "—";
 
@@ -208,7 +208,7 @@ function FramesShop() {
     return <Button size="sm" className="min-h-11" onClick={event => requestPurchase(item, inStudio ? undefined : event.currentTarget)} disabled={!hasPrice || itemStatus.cantAfford || busy}>{!hasPrice ? "Preço indisponível" : itemStatus.cantAfford ? "Saldo insuficiente" : `Comprar · ${formatCoins(item.coin_price!)} EC`}</Button>;
   };
 
-  const kindLabel = (c: CosmeticRow) => hasEffect(c.effect) ? EFFECT_LABEL[c.effect.style!] ?? "Animada" : c.media_type === "video" ? "Vídeo" : ANIMATION_LABEL[c.animation] ?? "Estática";
+  const kindLabel = (c: CosmeticRow) => hasEffect(c.effect) ? EFFECT_LABEL[c.effect.style!] ?? "Animada" : c.media_type === "video" ? "Vídeo" : c.animation === "none" && isAnimated(c) ? "Animada" : ANIMATION_LABEL[c.animation] ?? "Estática";
 
   return (
     <div className="cosmetic-shop-page mx-auto max-w-6xl px-4 py-6 sm:py-8">

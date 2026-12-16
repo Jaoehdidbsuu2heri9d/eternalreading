@@ -53,6 +53,7 @@ import { Route as AuthenticatedScanSlugRouteImport } from './routes/_authenticat
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
 import { Route as AuthenticatedAdminObrasIdRouteImport } from './routes/_authenticated/admin_.obras.$id'
 import { Route as AuthenticatedLerObraCapituloRouteImport } from './routes/_authenticated/ler.$obra.$capitulo'
+import { Route as AuthenticatedLojaColecoesSlugRouteImport } from './routes/_authenticated/loja.colecoes.$slug'
 import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media/$'
 import { Route as ApiPublicWebhooksAsaasRouteImport } from './routes/api/public/webhooks/asaas'
 
@@ -284,6 +285,12 @@ const AuthenticatedLerObraCapituloRoute =
     path: '/ler/$obra/$capitulo',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedLojaColecoesSlugRoute =
+  AuthenticatedLojaColecoesSlugRouteImport.update({
+    id: '/colecoes/$slug',
+    path: '/colecoes/$slug',
+    getParentRoute: () => AuthenticatedLojaRoute,
+  } as any)
 const ApiPublicMediaSplatRoute = ApiPublicMediaSplatRouteImport.update({
   id: '/api/public/media/$',
   path: '/api/public/media/$',
@@ -322,7 +329,7 @@ export interface FileRoutesByFullPath {
   '/imortais': typeof AuthenticatedImortaisRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/instalar': typeof AuthenticatedInstalarRoute
-  '/loja': typeof AuthenticatedLojaRoute
+  '/loja': typeof AuthenticatedLojaRouteWithChildren
   '/me': typeof AuthenticatedMeRoute
   '/me-surpreenda': typeof AuthenticatedMeSurpreendaRoute
   '/passe': typeof AuthenticatedPasseRoute
@@ -339,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/admin/obras/$id': typeof AuthenticatedAdminObrasIdRoute
   '/ler/$obra/$capitulo': typeof AuthenticatedLerObraCapituloRoute
+  '/loja/colecoes/$slug': typeof AuthenticatedLojaColecoesSlugRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
   '/api/public/webhooks/asaas': typeof ApiPublicWebhooksAsaasRoute
 }
@@ -369,7 +377,7 @@ export interface FileRoutesByTo {
   '/imortais': typeof AuthenticatedImortaisRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/instalar': typeof AuthenticatedInstalarRoute
-  '/loja': typeof AuthenticatedLojaRoute
+  '/loja': typeof AuthenticatedLojaRouteWithChildren
   '/me': typeof AuthenticatedMeRoute
   '/me-surpreenda': typeof AuthenticatedMeSurpreendaRoute
   '/passe': typeof AuthenticatedPasseRoute
@@ -386,6 +394,7 @@ export interface FileRoutesByTo {
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/admin/obras/$id': typeof AuthenticatedAdminObrasIdRoute
   '/ler/$obra/$capitulo': typeof AuthenticatedLerObraCapituloRoute
+  '/loja/colecoes/$slug': typeof AuthenticatedLojaColecoesSlugRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
   '/api/public/webhooks/asaas': typeof ApiPublicWebhooksAsaasRoute
 }
@@ -418,7 +427,7 @@ export interface FileRoutesById {
   '/_authenticated/imortais': typeof AuthenticatedImortaisRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/instalar': typeof AuthenticatedInstalarRoute
-  '/_authenticated/loja': typeof AuthenticatedLojaRoute
+  '/_authenticated/loja': typeof AuthenticatedLojaRouteWithChildren
   '/_authenticated/me': typeof AuthenticatedMeRoute
   '/_authenticated/me-surpreenda': typeof AuthenticatedMeSurpreendaRoute
   '/_authenticated/passe': typeof AuthenticatedPasseRoute
@@ -435,6 +444,7 @@ export interface FileRoutesById {
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
   '/_authenticated/admin_/obras/$id': typeof AuthenticatedAdminObrasIdRoute
   '/_authenticated/ler/$obra/$capitulo': typeof AuthenticatedLerObraCapituloRoute
+  '/_authenticated/loja/colecoes/$slug': typeof AuthenticatedLojaColecoesSlugRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
   '/api/public/webhooks/asaas': typeof ApiPublicWebhooksAsaasRoute
 }
@@ -484,6 +494,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas-webhook'
     | '/admin/obras/$id'
     | '/ler/$obra/$capitulo'
+    | '/loja/colecoes/$slug'
     | '/api/public/media/$'
     | '/api/public/webhooks/asaas'
   fileRoutesByTo: FileRoutesByTo
@@ -531,6 +542,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas-webhook'
     | '/admin/obras/$id'
     | '/ler/$obra/$capitulo'
+    | '/loja/colecoes/$slug'
     | '/api/public/media/$'
     | '/api/public/webhooks/asaas'
   id:
@@ -579,6 +591,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas-webhook'
     | '/_authenticated/admin_/obras/$id'
     | '/_authenticated/ler/$obra/$capitulo'
+    | '/_authenticated/loja/colecoes/$slug'
     | '/api/public/media/$'
     | '/api/public/webhooks/asaas'
   fileRoutesById: FileRoutesById
@@ -909,6 +922,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLerObraCapituloRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/loja/colecoes/$slug': {
+      id: '/_authenticated/loja/colecoes/$slug'
+      path: '/colecoes/$slug'
+      fullPath: '/loja/colecoes/$slug'
+      preLoaderRoute: typeof AuthenticatedLojaColecoesSlugRouteImport
+      parentRoute: typeof AuthenticatedLojaRoute
+    }
     '/api/public/media/$': {
       id: '/api/public/media/$'
       path: '/api/public/media/$'
@@ -925,6 +945,17 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthenticatedLojaRouteChildren {
+  AuthenticatedLojaColecoesSlugRoute: typeof AuthenticatedLojaColecoesSlugRoute
+}
+
+const AuthenticatedLojaRouteChildren: AuthenticatedLojaRouteChildren = {
+  AuthenticatedLojaColecoesSlugRoute: AuthenticatedLojaColecoesSlugRoute,
+}
+
+const AuthenticatedLojaRouteWithChildren =
+  AuthenticatedLojaRoute._addFileChildren(AuthenticatedLojaRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
@@ -944,7 +975,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedImortaisRoute: typeof AuthenticatedImortaisRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedInstalarRoute: typeof AuthenticatedInstalarRoute
-  AuthenticatedLojaRoute: typeof AuthenticatedLojaRoute
+  AuthenticatedLojaRoute: typeof AuthenticatedLojaRouteWithChildren
   AuthenticatedMeRoute: typeof AuthenticatedMeRoute
   AuthenticatedMeSurpreendaRoute: typeof AuthenticatedMeSurpreendaRoute
   AuthenticatedPasseRoute: typeof AuthenticatedPasseRoute
@@ -980,7 +1011,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedImortaisRoute: AuthenticatedImortaisRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedInstalarRoute: AuthenticatedInstalarRoute,
-  AuthenticatedLojaRoute: AuthenticatedLojaRoute,
+  AuthenticatedLojaRoute: AuthenticatedLojaRouteWithChildren,
   AuthenticatedMeRoute: AuthenticatedMeRoute,
   AuthenticatedMeSurpreendaRoute: AuthenticatedMeSurpreendaRoute,
   AuthenticatedPasseRoute: AuthenticatedPasseRoute,

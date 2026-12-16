@@ -1,3 +1,4 @@
+import { CosmeticImage, FrameMedia } from "./CosmeticImage";
 import { AuraEffect } from "@/components/cosmetics/AuraEffect";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
 import { usePerformance } from "@/components/PerformanceProvider";
@@ -23,19 +24,19 @@ export function useCosmeticMedia(mediaPath?: string | null, mediaUrl?: string | 
 
 /** Banner/fundo de cosmético: vídeo em loop ou imagem/gradiente, com animação opcional. */
 export function CosmeticSurface({
-  preview, animation, mediaUrl, mediaPath, mediaType, className, children,
-}: { preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined; mediaType?: string | null | undefined; className?: string; children?: React.ReactNode }) {
+  preview, animation, mediaUrl, mediaPath, mediaType, className, children, paused = false,
+}: { preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined; mediaType?: string | null | undefined; className?: string; children?: React.ReactNode; paused?: boolean }) {
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const src = useCosmeticMedia(mediaPath, mediaUrl);
   const { reducedMotion, mode } = usePerformance();
   const video = mediaType === "video" && src;
-  const still = reducedMotion || mode === "light" || animation === "none";
+  const still = paused || reducedMotion || mode === "light" || animation === "none";
   const movement = ["drift", "spin", "pulse", "glow"].includes(animation) ? animation : "none";
   return (
     <div ref={ref} className={cn("relative isolate overflow-hidden", still && "cosmetic-surface--still", pausedClass, className)}
       style={{ background: preview }}>
-      {!video && <span aria-hidden className={cn("cosmetic-surface__art", `cosmetic-surface__art--${movement}`)} style={{ background: cosmeticBackground(preview, src) }} />}
-      {video && <BannerVideo src={src} className="absolute inset-0" />}
+      {!video && <span aria-hidden className={cn("cosmetic-surface__art", `cosmetic-surface__art--${movement}`)} style={{ background: preview }}>{src && <CosmeticImage src={src} className="size-full object-cover" paused={paused} />}</span>}
+      {video && !paused && <BannerVideo src={src} className="absolute inset-0" />}
       {!video && animation === "shimmer" && <span aria-hidden className="cosmetic-surface__sheen" />}
       {children && <div className="relative z-[1] h-full">{children}</div>}
     </div>
@@ -52,7 +53,7 @@ export function CosmeticPreview({
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const resolvedMedia = useCosmeticMedia(mediaPath, mediaUrl);
   const { mode, reducedMotion } = usePerformance();
-  const animatedMedia = mediaType === "video" || /\.(gif|apng|webp)(?:$|[?#])/i.test(mediaPath ?? mediaUrl ?? "");
+  const animatedMedia = mediaType === "video";
   const frameMedia = kind === "frame" && !(animatedMedia && (mode === "light" || reducedMotion)) ? resolvedMedia : null;
 
   if (kind === "banner" || kind === "background") {
@@ -71,7 +72,7 @@ export function CosmeticPreview({
     inner = (
       <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-full">
         <span className="gradient-eternal relative h-14 w-14 rounded-full border-2 border-background" />
-        {frameMedia ? (mediaType === "video" ? <BannerVideo src={frameMedia} className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" /> : <img aria-hidden src={frameMedia} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" />) : hasEffect(effect) ? <><AuraEffect effect={effect} color={preview} avatarSize={56} animation={animation} /><FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} /></> : <FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} />}
+        {frameMedia ? (mediaType === "video" ? <BannerVideo src={frameMedia} className="pointer-events-none absolute -inset-[11px] h-[78px] w-[78px] object-contain" /> : <FrameMedia src={frameMedia} size={56} animation={animation} color={cosmeticPalette(preview).base} />) : hasEffect(effect) ? <><AuraEffect effect={effect} color={preview} avatarSize={56} animation={animation} /><FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} /></> : <FrameArtwork size={56} rarity={rarity} color={preview} animation={animation} slug={slug} category={frameCategory} />}
       </span>
     );
   } else if (kind === "border") {
@@ -91,7 +92,7 @@ export function CosmeticPreview({
   } else if (kind === "badge") {
     const tone = cosmeticPalette(preview);
     inner = <span className="flex max-w-full items-center gap-3 px-4" style={{ color: tone.light }}>
-      <span className="relative flex h-12 w-12 shrink-0 rotate-45 items-center justify-center rounded-xl border" style={{ borderColor: tone.base, background: `linear-gradient(145deg, ${tone.dark}, #151622)` }}><Gem className="h-6 w-6 -rotate-45" aria-hidden /></span>
+      {resolvedMedia && mediaType !== "video" ? <CosmeticImage src={resolvedMedia} className="size-12 object-contain" /> : <span className="relative flex h-12 w-12 shrink-0 rotate-45 items-center justify-center rounded-xl border" style={{ borderColor: tone.base, background: `linear-gradient(145deg, ${tone.dark}, #151622)` }}><Gem className="h-6 w-6 -rotate-45" aria-hidden /></span>}
       <span className="min-w-0 text-sm font-semibold">{cosmeticText({ preview, name })}</span>
     </span>;
   } else {

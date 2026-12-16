@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<defs>
+  <radialGradient id="flame"><stop stop-color="#fffad1"/><stop offset=".46" stop-color="#ffac34"/><stop offset="1" stop-color="#bc1426"/></radialGradient>
+</defs>
+<g stroke="#ffdb80" stroke-width="3" fill="#7b2321">
+  <path d="M48 0V10M31 10H65V20H31ZM31 65H65V75H31ZM48 75V96M43 80L41 93M53 80L55 93"/>
+  <rect x="15" y="17" width="66" height="51" rx="22" fill="url(#flame)"/>
+  <path d="M29 19Q13 43 29 65M67 19Q83 43 67 65" fill="none"/>
+  <path d="M48 23L53 36L63 42L53 47L48 60L43 47L33 42L43 36Z" fill="#fffad4"/>
+</g></svg>

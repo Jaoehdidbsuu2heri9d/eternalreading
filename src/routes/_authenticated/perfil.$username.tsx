@@ -22,7 +22,8 @@ import { ACCOUNT_RANKS, getAccountRank, getAccountRankProgress } from "@/lib/acc
 import { nextTitle, useTitles } from "@/lib/titles";
 import { useSession } from "@/hooks/useAuth";
 import { cosmeticText } from "@/lib/cosmetics";
-import { cosmeticBackground, CosmeticSurface, useCosmeticMedia } from "@/components/cosmetics/CosmeticPreview";
+import { CosmeticImage } from "@/components/cosmetics/CosmeticImage";
+import { CosmeticSurface } from "@/components/cosmetics/CosmeticPreview";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
 import { isAnimeProfileStyle } from "@/lib/profile-effects";
 import { ProfileTheater, ReaderSky } from "@/components/cosmetics/ProfileTheater";
@@ -215,7 +216,6 @@ function ProfilePage() {
     },
   });
 
-  const bgMedia = useCosmeticMedia(equipped?.["background"]?.media_path, equipped?.["background"]?.media_url);
   const titlesQ = useTitles();
   if (profile.isLoading) return <div className="p-8 text-muted-foreground">Carregando…</div>;
   if (!p) return <div className="p-8">Perfil não encontrado.</div>;
@@ -224,11 +224,11 @@ function ProfilePage() {
   const accountRankProgress = getAccountRankProgress(p.xp, p.level);
   const nextT = nextTitle(titlesQ.data, p.level);
   const bannerItem = equipped?.["banner"];
-  const bgItem = equipped?.["background"];
+  const bgItem = equipped?.["background"] ?? equipped?.["theme"];
   const borderItem = equipped?.["border"];
   const profileEffect = equipped?.["effect"];
   const profileTheme = {
-    ...(bgItem ? { background: cosmeticBackground(bgItem.preview, bgMedia) } : {}),
+    ...(bgItem ? { background: bgItem.preview } : {}),
     "--reader-ink": profileEffect ? cosmeticPalette(profileEffect.preview).base : accountRank.color,
   } as CSSProperties;
   const title = cosmeticText(equipped?.["title"]);
@@ -276,10 +276,10 @@ function ProfilePage() {
 
   return (
     <div style={profileTheme} className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip">
-      {bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgMedia} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
+      {bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
       <div className="relative h-48 overflow-hidden sm:h-64">
         {gifUrl ? (
-          customIsVideo ? <BannerVideo src={gifUrl} /> : <img src={gifUrl} alt="" className="h-full w-full object-cover" />
+          customIsVideo ? <BannerVideo src={gifUrl} /> : <CosmeticImage src={gifUrl} className="h-full w-full object-cover" />
         ) : bannerItem ? (
           <CosmeticSurface preview={bannerItem.preview} animation={bannerItem.animation} mediaUrl={bannerItem.media_url} mediaPath={bannerItem.media_path} mediaType={bannerItem.media_type} className="h-full w-full" />
         ) : (

@@ -9,13 +9,15 @@ import { Input, Select } from "@/components/common/EInput";
 import { Link } from "@tanstack/react-router";
 import { GifBannerManager } from "@/components/GifBannerManager";
 import { PageHeader } from "@/components/PageHeader";
+import { OutfitEditor } from "@/components/cosmetics/OutfitEditor";
+import { refreshCosmetics,equipBanner,useCollections } from "@/lib/cosmetic-collections";
 import { CosmeticPreview } from "@/components/cosmetics/CosmeticPreview";
 import { CosmeticStudioHeader, CosmeticStudioPreview } from "@/components/cosmetics/CosmeticStudioPreview";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import {
-  ANIMATION_LABEL, AVAILABILITY_LABEL, EFFECT_LABEL, hasEffect, KIND_LABEL, RARITIES, RARITY_COLOR, RARITY_LABEL, needsOwnership, type CosmeticRow,
+  useCatalogTime, ANIMATION_LABEL, AVAILABILITY_LABEL, EFFECT_LABEL, hasEffect, KIND_LABEL, RARITIES, RARITY_COLOR, RARITY_LABEL, needsOwnership, type CosmeticRow,
 } from "@/lib/cosmetics";
 import { PLAN_LABEL, type PlanTier } from "@/lib/types";
 
@@ -43,6 +45,8 @@ function CustomizePage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<"catalog" | "inventory">("catalog");
   const [kind, setKind] = useState("all");
+  const groups = useCollections(false,!!user);
+  const [collection,setCollection] = useState("all");
   const [rarity, setRarity] = useState("all");
   const [q, setQ] = useState("");
   const [preview, setPreview] = useState<CosmeticRow | null>(null);
@@ -75,6 +79,8 @@ function CustomizePage() {
 
   const toggle = useMutation({
     mutationFn: async ({ id, on }: { id: string; on: boolean }) => {
+      const item = items.data?.all.find(c=>c.id===id);
+      if (!on && item?.kind === "banner" && item.collection_slug !== undefined && profile?.gif_banner_equipped) return equipBanner(profile.id,item);
       const { error } = on
         ? await supabase.rpc("unequip_cosmetic", { p_cosmetic: id })
         : await supabase.rpc("equip_cosmetic", { p_cosmetic: id });
@@ -82,41 +88,46 @@ function CustomizePage() {
     },
     onSuccess: () => {
       setErr(null); setPreview(null);
-      qc.invalidateQueries({ queryKey: ["cosmetics"] });
-      qc.invalidateQueries({ queryKey: ["equipped"] });
+      return refreshCosmetics(qc);
     },
     onError: () => setErr("Não foi possível alterar o item equipado. Confira os requisitos e tente novamente."),
   });
 
+  const now = useCatalogTime();
   const status = (c: CosmeticRow) => {
     const d = items.data;
     const owned = !!d?.owned.has(c.id);
     const lockedLevel = (profile?.level ?? 1) < c.required_level;
     const lockedPlan = !(owned && c.keep_after_plan) && PLAN_RANK[(profile?.plan ?? "free") as PlanTier] < PLAN_RANK[c.required_plan];
     const lockedOwn = !owned && (needsOwnership(c.availability) || !!c.in_shop);
-    const now = Date.now();
-    const lockedDate = !owned && ((c.starts_at && now < +new Date(c.starts_at)) || (c.ends_at && now > +new Date(c.ends_at)));
+    const lockedDate = !owned && ((c.starts_at && now < +new Date(c.starts_at)) || (c.ends_at && now > +new Date(c.ends_at) && !["keep", "rare"].includes(c.after_event ?? "")));
     const reason = lockedPlan ? `Exclusivo ${PLAN_LABEL[c.required_plan]}`
       : lockedLevel ? `Requer nível ${c.required_level}`
-      : lockedOwn ? (c.in_shop ? `À venda na Loja • ${c.coin_price ?? 0} Coins` : c.availability === "event" ? "Item de evento" : "Item exclusivo")
+      : lockedOwn ? (c.in_shop ? c.coin_price === 0 ? "Resgate gratuito na Loja" : `À venda na Loja • ${c.coin_price ?? 0} Coins` : c.availability === "event" ? "Item de evento" : "Item exclusivo")
       : lockedDate ? "Fora do período" : null;
     return { on: !!d?.equipped.has(c.id), locked: !!reason, reason, acquired: owned || !reason };
   };
 
   const list = useMemo(() => (items.data?.all ?? []).filter((c) => {
+    if (collection !== "all" && c.collection_slug !== collection) return false;
     if (kind !== "all" && c.kind !== kind) return false;
     if (rarity !== "all" && c.rarity !== rarity) return false;
     if (tab === "inventory" && !status(c).acquired) return false;
     if (q.trim() && !c.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
     return true;
-  }), [items.data, kind, rarity, tab, profile, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [items.data, kind, rarity, tab, profile, q, collection, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const equippedList = (items.data?.all ?? []).filter((c) => items.data?.equipped.has(c.id));
+
+  const shopLink = (c: CosmeticRow) => c.collection_slug && groups.data?.some(g=>g.slug===c.collection_slug)
+    ? <Link to="/loja/colecoes/$slug" params={{slug:c.collection_slug}} className="ml-1 text-primary hover:underline">Ver coleção</Link>
+    : <Link to="/loja" className="ml-1 text-primary hover:underline">Ir à Loja</Link>;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
       <PageHeader title="Personalizar" subtitle="Experimente suas molduras, auras e efeitos no perfil antes de equipar." />
       {err && <p role="alert" className="mb-4 text-sm text-destructive">{err}</p>}
+      {profile && items.data?.all.some(c=>c.collection_slug !== undefined) && <OutfitEditor profile={profile} equipped={equippedList} options={items.data.all.filter(c=>items.data?.equipped.has(c.id) || (items.data?.owned.has(c.id) && !status(c).locked))} />}
       {profile && <GifBannerManager profile={profile} />}
 
       <div role="tablist" className="mb-4 flex gap-2">
@@ -139,7 +150,8 @@ function CustomizePage() {
         </div>
       )}
 
-      <div className="mb-6 grid gap-3 sm:max-w-2xl sm:grid-cols-3">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {!!groups.data?.length && <Select aria-label="Filtrar por coleção" value={collection} onChange={event=>setCollection(event.target.value)}><option value="all">Todas as coleções</option>{groups.data.map(c=><option key={c.slug} value={c.slug}>{c.name}</option>)}</Select>}
         <Input placeholder="Pesquisar…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar cosmético" />
         <label className="text-sm">
           <span className="sr-only">Categoria</span>
@@ -180,7 +192,7 @@ function CustomizePage() {
                     {s.on ? <span className="text-success">Equipado</span> : s.locked ? <span className="text-muted-foreground">Bloqueado</span> : <span className="text-primary">Desbloqueado</span>}
                   </p>
                   {s.locked ? (
-                    <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{s.reason}{c.in_shop && <Link to="/loja" className="ml-1 text-primary hover:underline">Ir à Loja</Link>}</p>
+                    <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{s.reason}{c.in_shop && shopLink(c)}</p>
                   ) : (
                     <div className="flex gap-2">
                       <Button size="sm" className="min-h-11" disabled={toggle.isPending} variant={s.on ? "secondary" : "primary"} onClick={() => toggle.mutate({ id: c.id, on: s.on })}>
@@ -203,7 +215,7 @@ function CustomizePage() {
           <CosmeticStudioPreview item={preview} profile={profile ?? null} paused={paused} />
           <Button type="button" variant="ghost" className="min-h-11 justify-self-start" aria-pressed={!paused} onClick={() => setPaused((value) => !value)}>{paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}{paused ? "Ativar animação" : "Pausar animação"}</Button>
           {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
-          {status(preview).locked && <p className="text-sm text-muted-foreground">{status(preview).reason}{preview.in_shop && <Link to="/loja" className="ml-2 text-primary underline">Ir à loja</Link>}</p>}
+          {status(preview).locked && <p className="text-sm text-muted-foreground">{status(preview).reason}{preview.in_shop && shopLink(preview)}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" disabled={toggle.isPending} onClick={() => setPreview(null)}>Fechar</Button>
             {!status(preview).locked && <Button disabled={toggle.isPending} onClick={() => toggle.mutate({ id: preview.id, on: status(preview).on })}>{toggle.isPending ? "Salvando…" : status(preview).on ? "Desequipar" : "Equipar"}</Button>}

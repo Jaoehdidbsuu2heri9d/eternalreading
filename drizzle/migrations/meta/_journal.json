@@ -407,6 +407,13 @@
       "when": 1797391199000,
       "tag": "0057_event_chests",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797430469515,
+      "tag": "0058_cosmetic_collections",
+      "breakpoints": true
     }
   ]
 }
