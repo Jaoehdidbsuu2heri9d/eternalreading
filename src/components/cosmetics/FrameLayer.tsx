@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { styleFor, type Tuning } from "@/lib/frame-style";
+import { AscendantArt } from "./AscendantArt";
+import { auraFor, styleFor, type Tuning } from "@/lib/frame-style";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { hasEffect, type CosmeticEffect } from "@/lib/cosmetics";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
@@ -60,6 +61,13 @@ export function FrameLayer({
       </Tuned>
     );
   }
+  const kind = auraFor(frame.slug);
+  if (kind)
+    return (
+      <Tuned tuning={frame.frame_tuning}>
+        <AscendantArt kind={kind} level={frame.stage} size={size} color={color} active={!still} />
+      </Tuned>
+    );
   const thickness = hasEffect(frame.effect) ? Math.max(1, ring - 1) : ring;
   return (
     <Tuned tuning={frame.frame_tuning}>
@@ -98,16 +106,25 @@ function Tuned({ tuning, children }: { tuning: Tuning | null | undefined; childr
     if (!element) return;
     function update() {
       for (const animation of element?.getAnimations?.({ subtree: true }) ?? []) {
-        if (animation.playbackRate !== speed) animation.updatePlaybackRate(speed);
+        if (animation.playbackRate !== speed) animation.updatePlaybackRate?.(speed);
       }
       const video = element?.querySelector("video");
       if (video) video.playbackRate = speed;
     }
+    let tick = 0;
+    const schedule = () => {
+      if (!tick)
+        tick = requestAnimationFrame(() => {
+          tick = 0;
+          update();
+        });
+    };
     update();
-    element.addEventListener("animationstart", update);
+    element.addEventListener("animationstart", schedule);
     element.addEventListener("loadedmetadata", update, true);
     return () => {
-      element.removeEventListener("animationstart", update);
+      cancelAnimationFrame(tick);
+      element.removeEventListener("animationstart", schedule);
       element.removeEventListener("loadedmetadata", update, true);
     };
   }, [speed, tuned]);

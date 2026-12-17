@@ -1,0 +1,381 @@
+.ascendant {
+  position: absolute;
+  pointer-events: none;
+  inset: -30%;
+  width: 160%;
+  height: 160%;
+  overflow: visible;
+  z-index: 2;
+  stroke-linejoin: round;
+}
+.ascendant [class^="aa-"] {
+  transform-origin: center;
+  transform-box: view-box;
+}
+.ascendant
+  :is(
+    .aa-eye,
+    .aa-spark,
+    .aa-feather,
+    .aa-arc,
+    .aa-coil,
+    .aa-rebirth,
+    .aa-blade,
+    .aa-smoke,
+    .aa-flame,
+    .aa-petal
+  ) {
+  transform-box: fill-box;
+}
+.ascendant .aa-open {
+  transform-origin: 0 0;
+}
+.aa-arc,
+.aa-cut {
+  opacity: 0.34;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ascendant[data-live="true"] {
+    .aa-breathe {
+      animation: aa-pulse 5s ease-in-out infinite alternate;
+    }
+    .aa-hunt {
+      animation: aa-hunt 17s linear infinite;
+    }
+    .aa-coil {
+      animation: aa-coil 3s ease-in-out infinite;
+    }
+    .aa-smoke {
+      animation: aa-smoke 3s ease-out infinite;
+    }
+    .aa-eye,
+    .aa-arc {
+      animation: aa-wake 17s ease-out infinite;
+    }
+    .aa-crack {
+      animation: aa-crack 13s ease-in-out infinite;
+    }
+    .aa-wave {
+      animation: aa-wave 13s ease-out infinite;
+    }
+    .aa-serpent {
+      animation: aa-pass 13s ease-in-out infinite;
+    }
+    .aa-spin {
+      animation: aa-spin 23s linear infinite;
+    }
+    .aa-open {
+      animation: aa-open 9s ease-in-out infinite;
+    }
+    .aa-feather {
+      animation: aa-feather 4.5s ease-in-out infinite;
+    }
+    .aa-fall {
+      animation: aa-fall 5s ease-in infinite;
+    }
+    .aa-flame {
+      animation: aa-flame 2.6s ease-in-out infinite alternate;
+    }
+    .aa-flight {
+      animation: aa-flight 18s ease-in-out infinite;
+    }
+    .aa-rebirth {
+      animation: aa-rebirth 18s ease-in-out infinite;
+    }
+    .aa-blade {
+      animation: aa-blade 10s ease-in-out infinite;
+    }
+    .aa-petal {
+      animation: aa-petal 6s ease-in-out infinite;
+    }
+    .aa-cut {
+      animation: aa-cut 10s ease-out infinite;
+    }
+    .aa-spark {
+      animation: aa-rise 4s ease-out infinite;
+    }
+    .aa-corona {
+      animation: aa-corona 14s ease-in-out infinite;
+    }
+  }
+  .ascendant:not([data-running="true"]) * {
+    animation-play-state: paused !important;
+  }
+  button:is(:hover, :focus-visible) .ascendant[data-live="true"] .aa-breathe {
+    opacity: 1;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+}
+@keyframes aa-pulse {
+  from {
+    opacity: 0.38;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes aa-hunt {
+  0% {
+    transform: rotate(-35deg);
+  }
+  50% {
+    transform: rotate(40deg);
+  }
+  60% {
+    transform: rotate(60deg);
+  }
+  72% {
+    transform: rotate(254deg);
+  }
+  81% {
+    transform: rotate(295deg);
+  }
+  100% {
+    transform: rotate(325deg);
+  }
+}
+@keyframes aa-coil {
+  0%,
+  100% {
+    translate: 0 -3px;
+    rotate: -5deg;
+  }
+  50% {
+    translate: 0 4px;
+    rotate: 8deg;
+  }
+}
+@keyframes aa-smoke {
+  from {
+    scale: 0.5;
+    opacity: 0.8;
+  }
+  to {
+    translate: -9px -7px;
+    scale: 1.5;
+    opacity: 0;
+  }
+}
+@keyframes aa-wake {
+  0%,
+  51%,
+  84%,
+  100% {
+    opacity: 0.12;
+  }
+  60%,
+  71% {
+    opacity: 1;
+    scale: 1.06;
+  }
+}
+@keyframes aa-crack {
+  0%,
+  40%,
+  90%,
+  100% {
+    stroke-dashoffset: 110;
+  }
+  56%,
+  69% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes aa-wave {
+  0%,
+  54%,
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+  57% {
+    opacity: 0.86;
+  }
+  72% {
+    scale: 1.42;
+    opacity: 0;
+  }
+}
+@keyframes aa-pass {
+  0% {
+    rotate: -18deg;
+  }
+  48% {
+    rotate: 14deg;
+  }
+  69% {
+    rotate: 314deg;
+  }
+  100% {
+    rotate: 342deg;
+  }
+}
+@keyframes aa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes aa-open {
+  0%,
+  100% {
+    rotate: 7deg;
+  }
+  40% {
+    rotate: 0deg;
+  }
+  65% {
+    rotate: -14deg;
+  }
+  80% {
+    rotate: -6deg;
+  }
+}
+@keyframes aa-feather {
+  0%,
+  100% {
+    rotate: 4deg;
+    scale: 0.93 1;
+  }
+  50% {
+    rotate: -7deg;
+    scale: 1 1.06;
+  }
+}
+@keyframes aa-fall {
+  0% {
+    transform: rotate(0) translateY(-70px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(460deg) translateY(-41px);
+    opacity: 0.1;
+  }
+}
+@keyframes aa-flame {
+  from {
+    scale: 0.95 0.85;
+  }
+  to {
+    scale: 1 1.08;
+  }
+}
+@keyframes aa-flight {
+  0% {
+    rotate: -12deg;
+  }
+  48% {
+    rotate: 18deg;
+  }
+  77% {
+    rotate: 320deg;
+  }
+  100% {
+    rotate: 348deg;
+  }
+}
+@keyframes aa-rebirth {
+  0%,
+  47%,
+  94%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  55% {
+    scale: 1.2;
+  }
+  77% {
+    opacity: 0.92;
+  }
+  82% {
+    opacity: 0.12;
+    scale: 0.65;
+  }
+  90% {
+    opacity: 0.9;
+    scale: 1.1;
+  }
+}
+@keyframes aa-blade {
+  0%,
+  100% {
+    rotate: var(--angle);
+    translate: -5px 1px;
+  }
+  33% {
+    rotate: calc(-1 * var(--angle));
+    translate: 6px -7px;
+  }
+  54%,
+  64% {
+    rotate: 0deg;
+    translate: -4px 0;
+  }
+  69% {
+    translate: 9px -2px;
+  }
+}
+@keyframes aa-cut {
+  0%,
+  63% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  67% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  74%,
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+@keyframes aa-petal {
+  0%,
+  100% {
+    opacity: 0.1;
+    translate: -9px 0;
+  }
+  40% {
+    opacity: 1;
+    translate: 0 -9px;
+    rotate: 65deg;
+  }
+  78% {
+    translate: 16px 2px;
+    rotate: 160deg;
+    opacity: 0;
+  }
+}
+@keyframes aa-rise {
+  0%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  85% {
+    translate: 6px -25px;
+    opacity: 0;
+  }
+}
+@keyframes aa-corona {
+  0%,
+  65%,
+  100% {
+    scale: 0.9;
+    opacity: 0.5;
+  }
+  78% {
+    scale: 1;
+    opacity: 1;
+    rotate: 30deg;
+  }
+}

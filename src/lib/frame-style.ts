@@ -1,4 +1,22 @@
-export type Tuning = { speed: number; intensity: number; color: string | null };
+export const auraKinds = ["shadow", "ruby", "divine", "void", "phoenix", "swords"] as const;
+export type Aura = (typeof auraKinds)[number];
+export function auraFor(slug?: string | null) {
+  return auraKinds.find((k) => slug === "aura-" + k);
+}
+export const auraNames = [
+  "Latente",
+  "Despertar",
+  "Ascensão",
+  "Soberano",
+  "Monarca",
+  "Divindade",
+] as const;
+export type Tuning = {
+  stage?: number | undefined;
+  speed: number;
+  intensity: number;
+  color: string | null;
+};
 export const normalTuning: Tuning = { speed: 1, intensity: 1, color: null };
 export const milestones = [0, 10, 100, 500, 1000] as const;
 export const stageNames = ["Ovo", "Filhote", "Guardião", "Ascendente", "Lendário"] as const;
@@ -6,13 +24,14 @@ export function stageFor(reads: number) {
   return milestones.reduce<number>((level, min, i) => (reads >= min ? i : level), 0);
 }
 export function evolves(slug?: string | null) {
-  return slug === "ascensao-dragon" || slug === "ascensao-phoenix";
+  return !!auraFor(slug) || slug === "ascensao-dragon" || slug === "ascensao-phoenix";
 }
 export function styleFor(tuning?: Tuning | null): Tuning {
   const t = tuning ?? normalTuning;
   return {
+    ...(t.stage === undefined ? {} : { stage: t.stage }),
     speed: t.speed >= 0.5 && t.speed <= 2 ? t.speed : 1,
-    intensity: t.intensity >= 0.25 && t.intensity <= 1.5 ? t.intensity : 1,
+    intensity: t.intensity >= 0 && t.intensity <= 1.5 ? t.intensity : 1,
     color: t.color && /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : null,
   };
 }
@@ -36,4 +55,13 @@ export function setStatus(sets: SetInfo[], pieces: Piece[]) {
 }
 export function serial(n: number, size: number) {
   return "Nº " + String(n).padStart(String(size).length, "0") + " / " + size;
+}
+
+export function progression(slug: string, reads: number, thresholds?: number[], choice?: number) {
+  const aura = !!auraFor(slug);
+  const levels = aura ? (thresholds ?? [0]) : milestones;
+  const names = aura ? auraNames : stageNames;
+  const unlocked = levels.reduce<number>((n, limit, i) => (reads >= limit ? i : n), 0);
+  const active = choice !== undefined && choice >= 0 && choice <= unlocked ? choice : unlocked;
+  return { levels, names, unlocked, active, next: levels[unlocked + 1] };
 }
