@@ -1,3 +1,5 @@
+import { useWishes, withFrameData } from "@/lib/atelier";
+import { FrameDetails, WishFilter, WishToggle } from "@/components/cosmetics/AtelierShelf";
 import { createFileRoute, Link, useMatch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
@@ -69,6 +71,9 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   const [price, setPrice] = useState("all");
   const [theme, setTheme] = useState("all");
   const [q, setQ] = useState("");
+  const wishes = useWishes(user?.id);
+  const atelier = wishes.entry.data;
+  const [wished, setWished] = useState(false);
   const [sel, setSel] = useState<CosmeticRow | null>(null);
   const [quote, setQuote] = useState<CosmeticQuote | null>(null);
   const [checkingQuote, setCheckingQuote] = useState(false);
@@ -96,7 +101,21 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
     },
   });
 
-  const refresh = () => Promise.all(["shop", "shop-frames", "wallet", "coin-history", "cosmetics", "equipped", "premium-hub", "profile", "profile-by-username"].map(k => qc.invalidateQueries({ queryKey: [k] })));
+  const refresh = () =>
+    Promise.all(
+      [
+        "atelier",
+        "shop",
+        "shop-frames",
+        "wallet",
+        "coin-history",
+        "cosmetics",
+        "equipped",
+        "premium-hub",
+        "profile",
+        "profile-by-username",
+      ].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+    );
 
   const buy = useMutation({
     mutationFn: ({ quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote),
@@ -126,10 +145,16 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   };
 
   const list = useMemo(() => (items.data?.all ?? []).filter((c) =>
+          (!wished || !atelier || atelier.wishes.includes(c.id)) &&
     (kind === "all" || c.kind === kind) && (rarity === "all" || c.rarity === rarity) &&
     (theme === "all" || c.frame_category === theme) &&
     matchesCosmeticPrice(c.coin_price, price) &&
-    (!q.trim() || c.name.toLowerCase().includes(q.trim().toLowerCase()) || c.description.toLowerCase().includes(q.trim().toLowerCase()))), [items.data, kind, rarity, price, theme, q]);
+          (!q.trim() ||
+            c.name.toLowerCase().includes(q.trim().toLowerCase()) ||
+            c.description.toLowerCase().includes(q.trim().toLowerCase())),
+      ),
+    [items.data, kind, rarity, price, theme, q, atelier, wished],
+  );
 
   const selected = items.data?.all.find(item => item.id === sel?.id) ?? sel;
   const featured = items.data?.all.find(item => item.featured) ?? items.data?.all.find(item => item.kind === "effect") ?? items.data?.all[0];
@@ -202,7 +227,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                     onClick={(event) => openPreview(featured, event.currentTarget)}
                     aria-label={`Experimentar ${featured.name}`}
                   >
-                    <CosmeticStudioPreview item={featured} compact />
+                    <CosmeticStudioPreview item={withFrameData(featured, atelier)} compact />
                   </button>
                   <p>{featured.name} · experimente no seu perfil</p>
                 </div>
@@ -251,7 +276,21 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
 
       <div id="cosmetic-shop-panel" role="tabpanel" aria-labelledby={`cosmetic-tab-${tab}`}>
       {tab === "collections" ? (
-        <CollectionGallery slug={collectionSlug} profile={profile ?? null} data={items.data} balance={balance} failed={items.isError} retry={()=>void items.refetch()} preview={openPreview} action={renderActionButtons} />
+          <CollectionGallery
+            slug={collectionSlug}
+            profile={profile ?? null}
+            data={items.data}
+            balance={balance}
+            failed={items.isError}
+            retry={() => void items.refetch()}
+            preview={openPreview}
+            action={(item) => (
+              <>
+                <WishToggle item={item} wishes={wishes} />
+                {renderActionButtons(item)}
+              </>
+            )}
+          />
       ) : tab === "history" ? (
         <div className="surface-panel overflow-hidden rounded-2xl">
           {history.isLoading ? <p className="p-4 text-sm text-muted-foreground">Carregando histórico…</p> : history.isError ? (
@@ -283,6 +322,9 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
             <p className="text-xs text-muted-foreground" aria-live="polite">{items.isLoading ? "Carregando catálogo…" : `${list.length} ${list.length === 1 ? "item disponível" : "itens disponíveis"}`}</p>
             <Link to="/loja/molduras" className="text-xs font-semibold text-primary transition-colors hover:text-primary/80">Coleção de molduras <span aria-hidden="true">↗</span></Link>
           </div>
+            <div className="mb-3">
+              <WishFilter wishes={wishes} active={wished} onChange={setWished} />
+            </div>
           <div className="cosmetic-shop-category-shortcuts" role="group" aria-label="Categorias em destaque">
             <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")}>Todos os cosméticos</button>
             <button type="button" aria-pressed={kind === "effect"} onClick={() => setKind("effect")}><Sparkles size={15} aria-hidden="true" /> Efeitos de perfil</button>
@@ -326,7 +368,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                   <div key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                     style={{ ["--cosmetic-rarity" as string]: color }}>
                     <button type="button" className="eternal-shop-card__visual block w-full" onClick={event => openPreview(c, event.currentTarget)} aria-label={`Prévia de ${c.name}`} aria-haspopup="dialog">
-                      <CosmeticStudioPreview item={c} compact />
+                        <CosmeticStudioPreview item={withFrameData(c, atelier)} compact />
                       <span className="cosmetic-shop-card__preview-label"><Eye size={12} aria-hidden="true" /> Ver no perfil</span>
                     </button>
                     <div className="cosmetic-shop-card__details">
@@ -339,6 +381,8 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                         {c.collection_slug && collections.data?.some(group=>group.slug===c.collection_slug) && <Link className="mr-2 text-primary hover:underline" to="/loja/colecoes/$slug" params={{slug:c.collection_slug}}>{collections.data.find(group=>group.slug===c.collection_slug)?.name}</Link>}
                         {KIND_LABEL[c.kind]}{c.required_plan !== "free" ? ` • ${PLAN_LABEL[c.required_plan]}` : ""}{c.stock != null ? ` • ${c.stock} restantes` : ""}
                       </p>
+                        <FrameDetails item={c} atelier={atelier} />
+                        <WishToggle item={c} wishes={wishes} />
                       <div className="cosmetic-shop-card__actions">
                         <span className="cosmetic-shop-card__price"><Coins className="h-4 w-4" aria-hidden />{s.owned ? "Adquirido" : c.coin_price === null ? "—" : `${formatCoins(c.coin_price)} EC`}</span>
                         {renderActionButtons(c)}
@@ -357,10 +401,18 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
         {selected && <DialogContent onCloseAutoFocus={event => { event.preventDefault(); previewTriggerRef.current?.focus(); previewTriggerRef.current = null; }} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onInteractOutside={event => { if (busy) event.preventDefault(); }} className="cosmetic-studio-dialog surface-panel max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-3xl overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl [&>button:last-child]:hidden">
           <CosmeticStudioHeader title={selected.name} description={`${KIND_LABEL[selected.kind]} · ${RARITY_LABEL[selected.rarity]} · Estúdio de personalização`} busy={busy} />
           <div className="cosmetic-studio-dialog__layout">
-            <div className="cosmetic-studio-dialog__scene"><CosmeticStudioPreview item={selected} profile={profile ?? null} useOwnProfile={tryOn} paused={previewPaused} />
+              <div className="cosmetic-studio-dialog__scene">
+                <CosmeticStudioPreview
+                  item={withFrameData(selected, atelier)}
+                  profile={profile ?? null}
+                  useOwnProfile={tryOn}
+                  paused={previewPaused}
+                />
               <div className="cosmetic-studio-dialog__controls"><Button type="button" variant="ghost" aria-pressed={tryOn} disabled={!profile} onClick={() => setTryOn(true)}>Meu perfil</Button><Button type="button" variant="ghost" aria-pressed={!tryOn} onClick={() => setTryOn(false)}>Demonstração</Button><Button type="button" variant="ghost" aria-pressed={previewPaused} onClick={() => setPreviewPaused(value => !value)}>{previewPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}{previewPaused ? "Reproduzir" : "Pausar"}</Button></div>
             </div>
             <div className="cosmetic-studio-dialog__details"><p>{selected.description}</p>
+                <FrameDetails item={selected} atelier={atelier} />
+                {!quote && <WishToggle item={selected} wishes={wishes} />}
               <dl className="cosmetic-studio-dialog__facts"><dt>Raridade</dt><dd style={{ color: RARITY_COLOR[selected.rarity] }}>{RARITY_LABEL[selected.rarity]}</dd><dt>Preço</dt><dd>{selected.coin_price === null ? "Indisponível" : `${formatCoins(selected.coin_price)} Eternal Coins`}</dd>{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}</dl>
               {msg && <p role={msg.ok ? "status" : "alert"} className={`cosmetic-studio-dialog__notice ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
               {quote && quote.id === selected.id ? <CosmeticPurchaseConfirmation name={selected.name} price={quote.price} balance={balance} busy={busy} error={msg && !msg.ok ? msg.text : null} onCancel={() => { setQuote(null); setMsg(null); }} onConfirm={() => void confirmPurchase()} /> : <div className="cosmetic-studio-dialog__actions">{renderActionButtons(selected, true)}</div>}

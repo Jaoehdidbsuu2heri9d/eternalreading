@@ -1,3 +1,6 @@
+import { useSetStatus } from "@/lib/atelier";
+import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
+import { serial, stageNames, evolves } from "@/lib/frame-style";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
@@ -162,6 +165,9 @@ function ProfilePage() {
   });
   const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
   const { data: equipped } = useEquipped(p?.id);
+  const combination = useSetStatus(Object.values(equipped ?? {}));
+  const complete = combination && !combination.missing.length ? combination : undefined;
+  const frame = equipped?.["frame"];
   // GIF só aparece se o dono ainda tiver plano (conferido também ao salvar).
   const gifUrl = useSignedUrl("profile-banners", p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
 
@@ -288,6 +294,16 @@ function ProfilePage() {
           <ReaderSky />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/15 to-background/5" />
+        {(!isMe || complete) && (
+          <ProfileCeremony
+            key={p.id}
+            enter={!isMe}
+            set={complete}
+            color={
+              frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
+            }
+          />
+        )}
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-violet-500/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/4 h-48 w-48 rounded-full bg-fuchsia-500/15 blur-3xl" />
       </div>
@@ -306,6 +322,17 @@ function ProfilePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className={`text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}>{p.display_name ?? p.username}</h1>
                   <AccountRankEmblem rank={accountRank} size="sm" showLabel />
+                  {complete && <Badge tone="primary">Conjunto completo · {complete.name}</Badge>}
+                  {frame?.edition_no && frame.edition_size && (
+                    <Badge tone="muted">
+                      {frame.name} · {serial(frame.edition_no, frame.edition_size)}
+                    </Badge>
+                  )}
+                  {frame && evolves(frame.slug) && frame.stage !== undefined && (
+                    <Badge tone="muted">
+                      {frame.name} · {stageNames[frame.stage]}
+                    </Badge>
+                  )}
                   <PremiumLoyaltyBadge identity={premiumIdentity.data ?? undefined} />
                   {badge && <Badge tone="primary">{badge}</Badge>}
                   {betaTesterBadgeQ.data ? (

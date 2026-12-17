@@ -1,3 +1,4 @@
+import { WorkFrame } from "@/components/cosmetics/WorkFrame";
 import { useState } from "react";
 import { WorkNomination } from "@/components/awards/AwardsEntry";
 import "@/components/work-detail.css";
@@ -194,6 +195,9 @@ function MangaPage() {
               {user && <LibraryWorkEditor manga={m} userId={user.id} />}
               {user && <RadarWatchButton userId={user.id} mangaId={m.id} favorite={!!fav.data} favoriteLoading={fav.isPending || fav.isError || toggle.isPending} />}
             </div>
+            {user && m.type === "manhwa" && (
+              <WorkFrame key={"frame-" + m.id} work={m.id} user={user} />
+            )}
             {user && <WorkNomination key={m.id} uid={user.id} workId={m.id} title={m.title} />}
             {toggle.isError && <p role="alert" className="mt-3 text-xs text-destructive">Não foi possível atualizar seus favoritos. Tente novamente.</p>}
             {fav.isError && <p role="status" className="mt-3 text-xs text-muted-foreground">Não foi possível verificar o estado dos favoritos agora.</p>}

@@ -304,6 +304,11 @@ export function CollectionGallery({
           </div>
           <h1>{c.name}</h1>
           <p>{c.description}</p>
+          {new Set(group.items.map((item) => item.kind)).size > 1 && (
+            <p className="mt-2 text-sm text-amber-200">
+              Equipe uma peça de cada categoria para ativar o efeito exclusivo do conjunto.
+            </p>
+          )}
           <TryCollection group={group} profile={profile} />
         </div>
       </header>

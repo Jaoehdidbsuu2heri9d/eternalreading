@@ -1,3 +1,5 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { styleFor, type Tuning } from "@/lib/frame-style";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { hasEffect, type CosmeticEffect } from "@/lib/cosmetics";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
@@ -6,6 +8,8 @@ import { FrameArtwork } from "./FrameArtwork";
 import { FrameMedia } from "./CosmeticImage";
 
 export interface FrameLike {
+  stage?: number | undefined;
+  frame_tuning?: Tuning | null | undefined;
   preview: string;
   animation: string;
   rarity?: string | null | undefined;
@@ -37,25 +41,28 @@ export function FrameLayer({
   const animation = still ? "none" : frame.animation;
   const accentOnly = !still && frameMotion === "all" && animation === "none";
   const ring = Math.max(2, Math.round(size / 20));
-  const color = cosmeticPalette(frame.preview).base;
+  const tone = styleFor(frame.frame_tuning).color ?? frame.preview;
+  const color = cosmeticPalette(tone).base;
   const video = frame.media_type === "video";
   if (media && !(video && still)) {
     return (
-      <FrameMedia
-        src={media}
-        size={size}
-        slug={frame.slug}
-        video={video}
-        animation={animation}
-        color={color}
-        paused={still}
-        accentOnly={accentOnly}
-      />
+      <Tuned tuning={frame.frame_tuning}>
+        <FrameMedia
+          src={media}
+          size={size}
+          slug={frame.slug}
+          video={video}
+          animation={animation}
+          color={color}
+          paused={still}
+          accentOnly={accentOnly}
+        />
+      </Tuned>
     );
   }
   const thickness = hasEffect(frame.effect) ? Math.max(1, ring - 1) : ring;
   return (
-    <>
+    <Tuned tuning={frame.frame_tuning}>
       {solidRing && (
         <span
           aria-hidden
@@ -64,22 +71,62 @@ export function FrameLayer({
         />
       )}
       {hasEffect(frame.effect) && (
-        <AuraEffect
-          effect={frame.effect}
-          color={frame.preview}
-          avatarSize={size}
-          animation={animation}
-        />
+        <AuraEffect effect={frame.effect} color={tone} avatarSize={size} animation={animation} />
       )}
       <FrameArtwork
         size={size}
+        stage={frame.stage}
         rarity={frame.rarity}
-        color={frame.preview}
+        color={tone}
         animation={animation}
         accentOnly={accentOnly}
         slug={frame.slug}
         category={frame.frame_category}
       />
-    </>
+    </Tuned>
+  );
+}
+
+// Only affect the frame, never the photo, badge or a separate equipped border.
+function Tuned({ tuning, children }: { tuning: Tuning | null | undefined; children: ReactNode }) {
+  const root = useRef<HTMLSpanElement>(null);
+  const tuned = Boolean(tuning);
+  const { speed, intensity, color } = styleFor(tuning);
+  const { mode, reducedMotion } = usePerformance();
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    function update() {
+      for (const animation of element?.getAnimations?.({ subtree: true }) ?? []) {
+        if (animation.playbackRate !== speed) animation.updatePlaybackRate(speed);
+      }
+      const video = element?.querySelector("video");
+      if (video) video.playbackRate = speed;
+    }
+    update();
+    element.addEventListener("animationstart", update);
+    element.addEventListener("loadedmetadata", update, true);
+    return () => {
+      element.removeEventListener("animationstart", update);
+      element.removeEventListener("loadedmetadata", update, true);
+    };
+  }, [speed, tuned]);
+  if (!tuning) return <>{children}</>;
+  const light = mode === "light" || reducedMotion;
+  const glow =
+    light || (!color && intensity <= 1)
+      ? ""
+      : " drop-shadow(0 0 " + intensity * 2 + "px " + (color ?? "#faf0ff") + ")";
+  return (
+    <span
+      ref={root}
+      className="pointer-events-none absolute inset-0"
+      style={{
+        opacity: Math.min(1, 0.4 + 0.6 * intensity),
+        filter: "brightness(" + (0.6 + 0.4 * intensity) + ")" + glow,
+      }}
+    >
+      {children}
+    </span>
   );
 }

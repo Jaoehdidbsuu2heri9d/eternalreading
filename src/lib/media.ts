@@ -4,6 +4,8 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
+import { evolves, type Tuning } from "./frame-style";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
 export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -123,7 +125,25 @@ export async function uploadGifBanner(userId: string, file: File, oldPath: strin
 }
 
 /** Itens equipados de um usuário, agrupados por tipo. */
-export interface EquippedItem { id: string; slug: string; name: string; kind: string; preview: string; rarity: string; animation: string; frame_category: string | null; media_url: string | null; media_path: string | null; media_type: string; effect: import("@/lib/cosmetics").CosmeticEffect | null }
+export interface EquippedItem {
+  collection_slug?: string | null;
+  stage?: number;
+  frame_tuning?: Tuning | null;
+  edition_no?: number | null;
+  edition_size?: number | null;
+  id: string;
+  slug: string;
+  name: string;
+  kind: string;
+  preview: string;
+  rarity: string;
+  animation: string;
+  frame_category: string | null;
+  media_url: string | null;
+  media_path: string | null;
+  media_type: string;
+  effect: import("@/lib/cosmetics").CosmeticEffect | null;
+}
 export function useEquipped(userId: string | undefined) {
   return useQuery({
     queryKey: ["equipped", userId],
@@ -131,14 +151,26 @@ export function useEquipped(userId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_cosmetics")
-        .select("cosmetic:cosmetics ( id, slug, name, kind, preview, rarity, animation, frame_category, media_url, media_path, media_type, effect )")
+        .select("*,cosmetic:cosmetics(*)")
         .eq("user_id", userId ?? "")
         .eq("equipped", true);
       if (error) throw error;
       const map: Record<string, EquippedItem> = {};
       for (const row of data ?? []) {
         const c = row.cosmetic as EquippedItem | null;
-        if (c) map[c.kind] = c;
+        if (!c) continue;
+        if (c.kind === "frame") {
+          const details = row as { frame_tuning?: Tuning | null; edition_no?: number | null };
+          c.frame_tuning = details.frame_tuning ?? null;
+          c.edition_no = details.edition_no ?? null;
+          if (evolves(c.slug)) {
+            const stage = await (supabase as SupabaseClient).rpc("equipped_frame_stage", {
+              p_reader: userId,
+            });
+            if (!stage.error && Number.isInteger(stage.data)) c.stage = stage.data;
+          }
+        }
+        map[c.kind] = c;
       }
       return map;
     },

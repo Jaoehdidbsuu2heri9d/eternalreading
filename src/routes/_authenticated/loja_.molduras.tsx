@@ -1,3 +1,10 @@
+import { loadAtelierCatalog, useWishes, withFrameData } from "@/lib/atelier";
+import {
+  FrameComparison,
+  FrameDetails,
+  WishFilter,
+  WishToggle,
+} from "@/components/cosmetics/AtelierShelf";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
@@ -53,6 +60,9 @@ function FramesShop() {
   const qc = useQueryClient();
   const wallet = useWallet(user?.id);
   const [q, setQ] = useState("");
+  const wishes = useWishes(user?.id);
+  const atelier = wishes.entry.data;
+  const [wished, setWished] = useState(false);
   const [cat, setCat] = useState("all");
   const [rarity, setRarity] = useState("all");
   const [price, setPrice] = useState("all");
@@ -73,23 +83,18 @@ function FramesShop() {
     queryKey: ["shop-frames", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const [items, mine, cats, pop, achs, unlocked] = await Promise.all([
-        supabase.from("cosmetics").select("*").eq("active", true).eq("kind", "frame").order("sort"),
-        supabase.from("user_cosmetics").select("cosmetic_id, equipped").eq("user_id", user!.id),
+      const [catalog, cats, pop, achs, unlocked] = await Promise.all([
+        loadAtelierCatalog(user!.id, true),
         supabase.from("frame_categories").select("slug,name").eq("active", true).order("sort"),
         supabase.rpc("frame_popularity"),
         supabase.from("achievements").select("id,name"),
         supabase.from("user_achievements").select("achievement_id").eq("user_id", user!.id),
       ]);
-      if (items.error) throw items.error;
-      if (mine.error) throw mine.error;
       return {
-        all: (items.data ?? []) as unknown as CosmeticRow[],
-        owned: new Set((mine.data ?? []).map((m) => m.cosmetic_id)),
-        equipped: new Set((mine.data ?? []).filter((m) => m.equipped).map((m) => m.cosmetic_id)),
+        ...catalog,
         // Effect-only themes share this table but have no frames to show.
         cats: (cats.data ?? []).filter((category) =>
-          items.data?.some((item) => item.frame_category === category.slug),
+          catalog.all.some((item) => item.frame_category === category.slug),
         ),
         pop: new Map((pop.data ?? []).map((p) => [p.cosmetic_id, Number(p.owners)])),
         achName: new Map((achs.data ?? []).map((a) => [a.id, a.name])),
@@ -98,7 +103,19 @@ function FramesShop() {
     },
   });
 
-  const refresh = () => Promise.all(["shop-frames", "shop", "wallet", "coin-history", "cosmetics", "equipped", "premium-hub"].map(k => qc.invalidateQueries({ queryKey: [k] })));
+  const refresh = () =>
+    Promise.all(
+      [
+        "atelier",
+        "shop-frames",
+        "shop",
+        "wallet",
+        "coin-history",
+        "cosmetics",
+        "equipped",
+        "premium-hub",
+      ].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+    );
   const buy = useMutation({
     mutationFn: ({ quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote),
     retry: false,
@@ -142,6 +159,7 @@ function FramesShop() {
     const t = q.trim().toLowerCase();
     let rows = d.all.filter((c) => {
       const s = status(c);
+      if (wished && atelier && !atelier.wishes.includes(c.id)) return false;
       if (t && !c.name.toLowerCase().includes(t) && !c.description.toLowerCase().includes(t)) return false;
       if (cat !== "all" && c.frame_category !== cat) return false;
       if (rarity !== "all" && c.rarity !== rarity) return false;
@@ -168,7 +186,7 @@ function FramesShop() {
     };
     rows = [...rows].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || by[sort]!(a, b));
     return rows;
-  }, [d, q, cat, rarity, price, type, avail, sort, hl, profile, balance, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d, wished, atelier, q, cat, rarity, price, type, avail, sort, hl, profile, balance, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const catName = (s?: string | null) => d?.cats.find((c) => c.slug === s)?.name ?? "—";
 
@@ -208,7 +226,22 @@ function FramesShop() {
     if (itemStatus.state === "ADQUIRIDO") return <Button size="sm" className="min-h-11" onClick={() => equip.mutate({ c: item, on: false })} disabled={busy}>Equipar</Button>;
     if (itemStatus.reason) return <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{itemStatus.reason}</p>;
     const hasPrice = item.coin_price !== null && Number.isSafeInteger(item.coin_price) && item.coin_price >= 0;
-    return <Button size="sm" className="min-h-11" onClick={event => requestPurchase(item, inStudio ? undefined : event.currentTarget)} disabled={!hasPrice || itemStatus.cantAfford || busy}>{!hasPrice ? "Preço indisponível" : itemStatus.cantAfford ? "Saldo insuficiente" : `Comprar · ${formatCoins(item.coin_price!)} EC`}</Button>;
+    return (
+      <Button
+        size="sm"
+        className="min-h-11"
+        onClick={(event) => requestPurchase(item, inStudio ? undefined : event.currentTarget)}
+        disabled={!hasPrice || itemStatus.cantAfford || busy}
+      >
+        {!hasPrice
+          ? "Preço indisponível"
+          : itemStatus.cantAfford
+            ? "Saldo insuficiente"
+            : item.coin_price === 0
+              ? "Resgatar grátis"
+              : `Comprar · ${formatCoins(item.coin_price!)} EC`}
+      </Button>
+    );
   };
 
   const kindLabel = (c: CosmeticRow) => hasEffect(c.effect) ? EFFECT_LABEL[c.effect.style!] ?? "Animada" : c.media_type === "video" ? "Vídeo" : c.animation === "none" && isAnimated(c) ? "Animada" : ANIMATION_LABEL[c.animation] ?? "Estática";
@@ -234,12 +267,27 @@ function FramesShop() {
             Ajustar movimento
           </Link>
         </div>
-        {featured && <div className="cosmetic-shop-hero__feature"><button type="button" onClick={event => openPreview(featured, event.currentTarget)} aria-label={`Experimentar ${featured.name}`}><CosmeticStudioPreview item={featured} compact /></button><p>{featured.name} · experimente no seu perfil</p></div>}
+        {featured && (
+          <div className="cosmetic-shop-hero__feature">
+            <button
+              type="button"
+              onClick={(event) => openPreview(featured, event.currentTarget)}
+              aria-label={`Experimentar ${featured.name}`}
+            >
+              <CosmeticStudioPreview item={withFrameData(featured, atelier)} compact />
+            </button>
+            <p>{featured.name} · experimente no seu perfil</p>
+          </div>
+        )}
       </section>
 
       {msg && <p role={msg.ok ? "status" : "alert"} className={`mb-4 text-sm ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
 
       <div className="mb-4 flex flex-wrap gap-2">
+        {profile && d && (
+          <FrameComparison key={profile.id} profile={profile} items={d.all} atelier={atelier} />
+        )}
+        <WishFilter wishes={wishes} active={wished} onChange={setWished} />
         {HIGHLIGHTS.map(({ id, label, Icon }) => (
           <button type="button" key={id} onClick={() => setHl(hl === id ? null : id)} aria-pressed={hl === id}
             className={`eternal-shop-highlight inline-flex min-h-10 items-center gap-2 rounded-full px-3 py-1.5 text-sm transition ${hl === id ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>
@@ -303,7 +351,7 @@ function FramesShop() {
                 style={{ ["--cosmetic-rarity" as string]: color }}>
                 <button type="button" onClick={event => openPreview(c, event.currentTarget)} aria-label={`Ver ${c.name}`} aria-haspopup="dialog"
                   className="eternal-shop-card__visual relative block w-full">
-                  <CosmeticStudioPreview item={c} compact />
+                  <CosmeticStudioPreview item={withFrameData(c, atelier)} compact />
                   {c.featured && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/80 px-2 py-0.5 text-xs"><Sparkles className="h-3 w-3" aria-hidden />Destaque</span>}
                   <span className="absolute right-3 top-3 rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide">{s.state}</span>
                   <span className="cosmetic-shop-card__preview-label"><Eye size={12} aria-hidden="true" /> Ver no perfil</span>
@@ -316,6 +364,8 @@ function FramesShop() {
                   <p className="cosmetic-shop-card__description">{c.description}</p>
                   <p className="text-xs text-muted-foreground">{catName(c.frame_category)} · {kindLabel(c)}</p>
                   {c.exclusive_tag && <p className="text-xs font-medium text-primary">{EXCLUSIVE_LABEL[c.exclusive_tag]}</p>}
+                  <FrameDetails item={c} atelier={atelier} />
+                  <WishToggle item={c} wishes={wishes} />
                   <div className="cosmetic-shop-card__actions">
                     <span className="cosmetic-shop-card__price">{s.owned || s.state === "ADQUIRIDO" ? "Adquirido" : c.in_shop && c.coin_price !== null ? <><Coins size={16} aria-hidden="true" />{formatCoins(c.coin_price)} EC</> : "Exclusiva"}</span>
                     {renderAction(c)}
@@ -331,10 +381,18 @@ function FramesShop() {
         {selected && <DialogContent onCloseAutoFocus={event => { event.preventDefault(); previewTriggerRef.current?.focus(); previewTriggerRef.current = null; }} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onInteractOutside={event => { if (busy) event.preventDefault(); }} className="cosmetic-studio-dialog surface-panel max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-3xl overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl [&>button:last-child]:hidden">
           <CosmeticStudioHeader title={selected.name} description={`${catName(selected.frame_category)} · ${RARITY_LABEL[selected.rarity]} · Estúdio de personalização`} busy={busy} />
           <div className="cosmetic-studio-dialog__layout">
-            <div className="cosmetic-studio-dialog__scene"><CosmeticStudioPreview item={selected} profile={profile ?? null} useOwnProfile={tryOn} paused={previewPaused} />
+              <div className="cosmetic-studio-dialog__scene">
+                <CosmeticStudioPreview
+                  item={withFrameData(selected, atelier)}
+                  profile={profile ?? null}
+                  useOwnProfile={tryOn}
+                  paused={previewPaused}
+                />
               <div className="cosmetic-studio-dialog__controls"><Button type="button" variant="ghost" aria-pressed={tryOn} disabled={!profile} onClick={() => setTryOn(true)}>Meu perfil</Button><Button type="button" variant="ghost" aria-pressed={!tryOn} onClick={() => setTryOn(false)}>Demonstração</Button><Button type="button" variant="ghost" aria-pressed={previewPaused} onClick={() => setPreviewPaused(value => !value)}>{previewPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}{previewPaused ? "Reproduzir" : "Pausar"}</Button></div>
             </div>
             <div className="cosmetic-studio-dialog__details"><p>{selected.description}</p>
+                <FrameDetails item={selected} atelier={atelier} />
+                {!quote && <WishToggle item={selected} wishes={wishes} />}
               <dl className="cosmetic-studio-dialog__facts"><dt>Raridade</dt><dd style={{ color: RARITY_COLOR[selected.rarity] }}>{RARITY_LABEL[selected.rarity]}</dd><dt>Categoria</dt><dd>{catName(selected.frame_category)}</dd><dt>Tipo</dt><dd>{isAnimated(selected) ? kindLabel(selected) === "Animada" ? "Animada" : `Animada · ${kindLabel(selected)}` : "Estática"}</dd>
                 {selected.in_shop && selected.coin_price !== null && <><dt>Preço</dt><dd>{formatCoins(selected.coin_price)} Eternal Coins</dd></>}{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_achievement_id && <><dt>Conquista</dt><dd>{d?.achName.get(selected.required_achievement_id) ?? "—"}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.ends_at && <><dt>Evento até</dt><dd>{new Date(selected.ends_at).toLocaleDateString("pt-BR")}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}
               </dl>

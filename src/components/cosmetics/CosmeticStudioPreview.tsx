@@ -1,4 +1,7 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { evolves, milestones, stageNames } from "@/lib/frame-style";
+import { useSetStatus } from "@/lib/atelier";
+import { ProfileCeremony } from "./ProfileCeremony";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Check, Coins, Crown, Sparkles, X } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Button } from "@/components/common/EButton";
@@ -31,6 +34,7 @@ export function CosmeticStudioPreview({
   compact?: boolean;
   paused?: boolean;
 }) {
+  const set = useSetStatus(outfit ?? []);
   const realProfile = useOwnProfile ? profile : null;
   const equipped = useEquipped(outfit ? undefined : realProfile?.id);
   const slots = outfit ? Object.fromEntries(outfit.map(piece=>[piece.kind,piece])) : equipped.data;
@@ -40,7 +44,10 @@ export function CosmeticStudioPreview({
   const banner = slot("banner");
   const effect = slot("effect");
   const icon = slot("badge");
-  const selectedFrame = slot("frame");
+  const [previewStage, setPreviewStage] = useState<number | null>(null);
+  const showStages = !compact && item?.kind === "frame" && evolves(item.slug);
+  const selectedFrame =
+    showStages && previewStage !== null ? { ...item, stage: previewStage } : slot("frame");
   const border = slot("border");
   const personal = useSignedUrl("profile-banners",realProfile?.gif_banner_equipped && item?.kind !== "banner" && showPersonalBanner ? realProfile.gif_banner_path : null);
   const freeze = <T extends { media_type?: string; media_path?: string | null; media_url?: string | null; animation: string }>(source: T): T => {
@@ -56,7 +63,31 @@ export function CosmeticStudioPreview({
     <div className="cosmetic-studio__profile">
       {background && <CosmeticSurface {...surfaceProps(freeze(background))} paused={paused} className="cosmetic-studio__background" />}
       <div className="cosmetic-studio__backdrop" aria-hidden="true" />
-      <div className="cosmetic-studio__banner">{personal ? <CosmeticSurface preview="#201931" animation="none" mediaUrl={personal} mediaType={isVideoPath(realProfile?.gif_banner_path) ? "video" : "image"} paused={paused} className="cosmetic-studio__banner-art" /> : banner ? <CosmeticSurface {...surfaceProps(freeze(banner))} paused={paused} className="cosmetic-studio__banner-art" /> : <div className="cosmetic-studio__banner-placeholder" aria-hidden="true"><i /><i /><span /></div>}</div>
+        <div className="cosmetic-studio__banner">
+          {personal ? (
+            <CosmeticSurface
+              preview="#201931"
+              animation="none"
+              mediaUrl={personal}
+              mediaType={isVideoPath(realProfile?.gif_banner_path) ? "video" : "image"}
+              paused={paused}
+              className="cosmetic-studio__banner-art"
+            />
+          ) : banner ? (
+            <CosmeticSurface
+              {...surfaceProps(freeze(banner))}
+              paused={paused}
+              className="cosmetic-studio__banner-art"
+            />
+          ) : (
+            <div className="cosmetic-studio__banner-placeholder" aria-hidden="true">
+              <i />
+              <i />
+              <span />
+            </div>
+          )}
+          {set && !set.missing.length && <ProfileCeremony set={set} paused={paused} />}
+        </div>
       <div className="cosmetic-studio__body">
         <div className={`cosmetic-studio__avatar ${legacyBorder ? "cosmetic-studio__avatar--border" : ""}`} style={legacyBorder ? { background: border.preview } : undefined}>
           <UserAvatar userId={realProfile?.id} username={realProfile?.username ?? "Eternal"} avatarPath={realProfile?.avatar_path} avatarUrl={realProfile?.avatar_url}
@@ -74,6 +105,28 @@ export function CosmeticStudioPreview({
       </div>
       {effect && <ProfileEffect effect={effect.effect} color={effect.preview} animation={paused ? "none" : effect.animation} compact={compact} className="cosmetic-studio__effect" />}
     </div>
+      {showStages && (
+        <label className="mt-3 grid min-w-0 gap-1.5 text-xs text-violet-100">
+          Prévia da evolução
+          <select
+            className="h-11 min-w-0 rounded-xl border border-white/15 bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+            value={previewStage ?? ""}
+            onChange={(event) =>
+              setPreviewStage(event.target.value === "" ? null : Number(event.target.value))
+            }
+          >
+            <option value="">Fase atual · {stageNames[item.stage ?? 0]}</option>
+            {milestones.map((min, i) => (
+              <option key={min} value={i}>
+                {stageNames[i]} · {min} capítulos
+              </option>
+            ))}
+          </select>
+          {previewStage !== null && (
+            <span role="status">Simulação da arte. Seu progresso continua o mesmo.</span>
+          )}
+        </label>
+      )}
   </div>;
 }
 

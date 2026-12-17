@@ -59,6 +59,11 @@ export interface CosmeticRow {
   in_shop?: boolean; stock?: number | null; sold?: number; effect?: CosmeticEffect | null;
   media_path?: string | null; media_type?: string;
   collection_slug?: string | null;
+  frame_work_id?: string | null;
+  frame_tuning?: import("./frame-style").Tuning | null;
+  stage?: number;
+  edition_size?: number | null;
+  edition_no?: number | null;
   frame_category?: string | null; required_achievement_id?: string | null; featured?: boolean;
   released_at?: string; after_event?: string; exclusive_tag?: string | null; keep_after_plan?: boolean; sort?: number;
 }

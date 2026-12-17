@@ -3,6 +3,7 @@ import { usePerformance } from "@/components/PerformanceProvider";
 import { cn } from "@/lib/utils";
 import { RARITY_COLOR, useVisibleAnim } from "@/lib/cosmetics";
 import { cosmeticGeometry, cosmeticMotion, cosmeticPalette } from "@/lib/cosmetic-art";
+import { FrameGuardian } from "./FrameGuardian";
 import { FrameAccents } from "./FrameAccents";
 import "./avatar-effects.css";
 
@@ -10,6 +11,7 @@ type FrameTheme = "fire" | "ice" | "galaxy" | "dark" | "nature" | "electric" | "
 
 function getTheme(slug = "", category = ""): FrameTheme {
   const s = slug.toLowerCase();
+  if (s.startsWith("obra-") || s.startsWith("ascensao-") || s === "celeste-carpa") return "magic";
   if (/celestial-dragon/.test(s)) return "dragon";
   if (/eternal-phoenix/.test(s)) return "phoenix";
   if (/galaxy-sovereign/.test(s)) return "galaxy";
@@ -41,10 +43,20 @@ function getTheme(slug = "", category = ""): FrameTheme {
 
 /** Aro de metal, ornamentos temáticos e mascotes. O retrato permanece sempre livre. */
 export function FrameArtwork({
-  size, rarity = "common", color, animation = "none", slug, category, accentOnly = false,
+  size,
+  rarity = "common",
+  color,
+  animation = "none",
+  slug,
+  category,
+  accentOnly = false,
+  stage,
 }: {
   size: number; rarity?: string | null | undefined; color?: string | null | undefined; animation?: string | null | undefined;
-  accentOnly?: boolean; slug?: string | null | undefined; category?: string | null | undefined;
+  stage?: number | undefined;
+  accentOnly?: boolean;
+  slug?: string | null | undefined;
+  category?: string | null | undefined;
 }) {
   const instanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const { ref, pausedClass } = useVisibleAnim<HTMLSpanElement>();
@@ -234,6 +246,7 @@ export function FrameArtwork({
           </g>
         </g>}
           </>}
+          {!compact && <FrameGuardian slug={slug} stage={stage} metal={metal} animated={detail} />}
           {canAnimate && (
             <FrameAccents
               theme={theme}

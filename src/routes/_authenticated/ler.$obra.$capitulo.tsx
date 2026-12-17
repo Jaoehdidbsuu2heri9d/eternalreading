@@ -309,6 +309,9 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           void queryClient.invalidateQueries({ queryKey: ["achievement-reward-totals", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["profile-achievements", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["chapter-reads", user.id, manga.id] });
+          void queryClient.invalidateQueries({ queryKey: ["atelier", user.id] });
+          void queryClient.invalidateQueries({ queryKey: ["work-frame", user.id, manga.id] });
+          void queryClient.invalidateQueries({ queryKey: ["equipped", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["radar", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["library", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });

@@ -1,0 +1,110 @@
+.profile-ceremony {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ceremony-entrance {
+  display: none;
+  position: absolute;
+  inset: 0;
+}
+.ceremony-entrance span {
+  position: absolute;
+  inset: -160% -30%;
+  background: linear-gradient(114deg, transparent 42%, currentColor 49%, #fff 50%, transparent 55%);
+}
+.ceremony-entrance i {
+  position: absolute;
+  bottom: 8%;
+  width: 17px;
+  height: 24px;
+  background: #fffce1;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+.ceremony-arc {
+  position: absolute;
+  width: 118%;
+  height: 122%;
+  bottom: 21%;
+  left: -8%;
+  border-radius: 50%;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-6deg);
+  opacity: 0.7;
+  box-shadow: 0 8px 18px -13px currentColor;
+}
+.ceremony-arc--second {
+  transform: rotate(9deg);
+  opacity: 0.44;
+  bottom: 15%;
+}
+.ceremony-token {
+  position: absolute;
+  width: clamp(14px, 4%, 36px);
+  fill: currentColor;
+  stroke: #fffbe3;
+  stroke-width: 0.65;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .profile-ceremony[data-play="true"] .ceremony-entrance {
+    display: block;
+  }
+  .ceremony-entrance span {
+    animation: ceremony-sweep 1.85s ease-out both;
+  }
+  .ceremony-entrance i {
+    animation: ceremony-spark 1.65s ease-out both;
+  }
+  .profile-ceremony[data-play="true"] .ceremony-token {
+    animation: ceremony-flight 7s ease-in-out infinite;
+  }
+  .profile-ceremony[data-play="true"][data-set="baile-do-eclipse"] path {
+    transform-origin: center;
+    animation: ceremony-wing 1.3s ease-in-out infinite;
+  }
+}
+@keyframes ceremony-wing {
+  50% {
+    transform: scaleX(0.28);
+  }
+}
+@keyframes ceremony-flight {
+  0%,
+  100% {
+    transform: translate(-10%, 45%) rotate(var(--turn)) scale(0.6);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translate(24%, -110%) rotate(calc(var(--turn) + 42deg));
+    opacity: 1;
+  }
+}
+@keyframes ceremony-sweep {
+  from {
+    transform: translateX(-78%);
+    opacity: 0;
+  }
+  38% {
+    opacity: 0.34;
+  }
+  to {
+    transform: translateX(73%);
+    opacity: 0;
+  }
+}
+@keyframes ceremony-spark {
+  from {
+    transform: translateY(10%) scale(0.1);
+    opacity: 0;
+  }
+  38% {
+    opacity: 0.93;
+  }
+  to {
+    transform: translateY(-140px) scale(0.5) rotate(90deg);
+    opacity: 0;
+  }
+}

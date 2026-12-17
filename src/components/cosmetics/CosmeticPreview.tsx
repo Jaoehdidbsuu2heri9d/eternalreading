@@ -45,8 +45,23 @@ export function CosmeticSurface({
 
 /** Miniatura visual de um cosmético, por categoria. Animação pausa fora da tela. */
 export function CosmeticPreview({
-  kind, preview, animation, mediaUrl, mediaPath, mediaType, effect, slug, frameCategory, rarity, name, className,
+  stage,
+  frameTuning,
+  kind,
+  preview,
+  animation,
+  mediaUrl,
+  mediaPath,
+  mediaType,
+  effect,
+  slug,
+  frameCategory,
+  rarity,
+  name,
+  className,
 }: {
+  stage?: number | undefined;
+  frameTuning?: import("@/lib/frame-style").Tuning | null | undefined;
   kind: string; preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined;
   mediaType?: string | null | undefined; effect?: CosmeticEffect | null | undefined; slug?: string | null | undefined; frameCategory?: string | null | undefined; rarity?: string | null | undefined; name?: string | undefined; className?: string | undefined;
 }) {
@@ -73,6 +88,8 @@ export function CosmeticPreview({
           size={56}
           media={resolvedMedia}
           frame={{
+            stage,
+            frame_tuning: frameTuning,
             preview,
             animation,
             slug,

@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import { buildAtelierEditorSql, editorFile } from "../scripts/export-atelier-editor.mjs";
+import { installProfileEffectsFixture } from "./profile-anime-effects.fixture.mjs";
+
+const modulePath = process.env.PREMIUM_PGLITE_MODULE;
+const { PGlite } = await import(
+  modulePath ? pathToFileURL(modulePath).href : "@electric-sql/pglite"
+);
+const db = new PGlite();
+const scalar = async (sql, args = []) => Object.values((await db.query(sql, args)).rows[0])[0];
+const login = async (uid) => {
+  await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [uid]);
+  await db.exec("SET ROLE authenticated");
+};
+const createReader = async () => {
+  const id = await scalar("INSERT INTO auth.users VALUES(gen_random_uuid()) RETURNING id");
+  await db.query("INSERT INTO profiles(id) VALUES($1)", [id]);
+  return id;
+};
+try {
+  await installProfileEffectsFixture(db);
+  const loadFunction = async (file, name) => {
+    const source = await readFile(
+      new URL("../drizzle/migrations/" + file, import.meta.url),
+      "utf8",
+    );
+    const start = source.indexOf("CREATE OR REPLACE FUNCTION public." + name + "(");
+    assert.ok(start >= 0);
+    await db.exec(source.slice(start, source.indexOf("REVOKE", start)).split("DROP POLICY")[0]);
+  };
+  await db.exec(`
+    CREATE SCHEMA drizzle;
+    CREATE TABLE drizzle.__drizzle_migrations(id serial PRIMARY KEY, hash text, created_at bigint);
+    INSERT INTO frame_categories(slug,name) VALUES ('fantasia','Fantasia'),('elemental','Elemental');
+    ALTER TABLE cosmetics ADD COLUMN media_url text, ADD COLUMN media_path text, ADD COLUMN media_type text DEFAULT 'image';
+    ALTER TABLE profiles ADD COLUMN gif_banner_path text, ADD COLUMN gif_banner_equipped boolean DEFAULT false;
+    GRANT SELECT ON profiles TO authenticated;
+    ALTER TABLE cosmetics ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY visible ON cosmetics FOR SELECT TO authenticated USING (active OR public.has_role(auth.uid(),'admin'));
+    CREATE POLICY manage ON cosmetics FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
+  `);
+  await loadFunction("0002_community_features.sql", "unequip_cosmetic");
+  await loadFunction("0010_coins_shop_effects.sql", "set_gif_banner");
+
+  for (const file of ["0058_cosmetic_collections", "0059_eclipse_ball"])
+    await db.exec(
+      await readFile(new URL("../drizzle/migrations/" + file + ".sql", import.meta.url), "utf8"),
+    );
+  await db.exec(`
+    CREATE TABLE public.manga(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text,tags text[] DEFAULT '{}',type text DEFAULT 'manhwa',published boolean default true,deleted_at timestamptz);
+    CREATE TABLE public.chapter_reads(user_id uuid,chapter_id uuid DEFAULT gen_random_uuid(),manga_id uuid,PRIMARY KEY(user_id,chapter_id));
+    ALTER TABLE user_cosmetics ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY legacy_inventory ON user_cosmetics FOR SELECT TO authenticated USING(true);
+    ALTER TABLE chapter_reads ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY reads ON chapter_reads FOR SELECT TO authenticated USING(user_id=auth.uid());
+    GRANT SELECT ON chapter_reads TO authenticated;
+  `);
+  const { sql, previous } = await buildAtelierEditorSql();
+  assert.equal(await readFile(editorFile, "utf8"), sql);
+  await assert.rejects(db.exec(sql), /Histórico diferente/);
+  await db.exec("rollback");
+  for (const m of previous)
+    await db.query("insert into drizzle.__drizzle_migrations(hash,created_at) values($1,$2)", [
+      m.hash,
+      m.folderMillis,
+    ]);
+  await db.exec(sql);
+  await assert.rejects(db.exec(sql), /já está registrada/);
+  await db.exec("rollback");
+  const a = await createReader(),
+    b = await createReader();
+  const work = await scalar("insert into manga(title) values('Mar de jade') returning id");
+  const last = await scalar(
+    "insert into cosmetics(slug,name,kind,preview,rarity,animation,stock,in_shop,availability,coin_price) values('test-run','Teste','frame','#FF99CC','epic','glow',1,true,'limited',0) returning id",
+  );
+  const item = (slug) => scalar("select id from cosmetics where slug=$1", [slug]);
+  const limited = await item("celeste-carpa"),
+    dragon = await item("ascensao-dragon");
+  const self = () => scalar("select my_frame_atelier()");
+  const claim = () => scalar("select manhwa_frame($1,true)", [work]);
+  const buy = (id) => scalar("select buy_cosmetic_quoted($1,0)", [id]);
+  const progress = () => scalar("select equipped_frame_stage($1)", [a]);
+  const tuning = { speed: 1.5, intensity: 0.75, color: "#aa55cc" };
+  const apply = (from, to, t) =>
+    db.query("select apply_styled_outfit($1,$2,$3,$4)", [[from], [to], to, t]);
+  await db.exec("set role anon");
+  await assert.rejects(self(), /permission denied/);
+  await db.exec("reset role");
+  await login(a);
+  assert.equal((await self()).reads, 0);
+  assert.match((await scalar("select manhwa_frame($1)", [work])).slug, /^obra-k-/);
+  await assert.rejects(
+    db.query("insert into frame_wishes(user_id,cosmetic_id) values($1,$2)", [b, limited]),
+    /permission denied/,
+  );
+  await assert.rejects(db.query("update user_cosmetics set edition_no=100"), /permission denied/);
+  await buy(last);
+  assert.equal((await scalar("select manhwa_frame($1)", [work])).ready, false);
+  await assert.rejects(claim(), /read required/);
+  await assert.rejects(
+    db.query("select store_outfit_preset('x',$1,$2)", [[dragon], tuning]),
+    /unavailable/,
+  );
+  await db.query("insert into frame_wishes(cosmetic_id) values($1)", [limited]);
+  await buy(limited);
+  await assert.rejects(buy(limited), /already owned/);
+  await buy(dragon);
+  await db.query("select equip_cosmetic($1)", [limited]);
+  assert.equal((await self()).frames[limited].number, 1);
+  assert.equal(await progress(), null);
+  await assert.rejects(apply(limited, dragon, { ...tuning, speed: 3 }), /invalid tuning/);
+  assert.equal(await scalar("select cosmetic_id from user_cosmetics where equipped"), limited);
+  await apply(limited, dragon, tuning);
+  await assert.rejects(apply(limited, dragon, tuning), /outfit changed/);
+  assert.equal(await progress(), 0);
+  await db.query("select store_outfit_preset('Jade',$1,$2)", [[dragon], tuning]);
+  assert.deepEqual((await self()).frames[dragon].tuning, tuning);
+  assert.deepEqual((await self()).presets[0].items, [dragon]);
+  assert.equal(
+    await scalar("select cardinality(kinds) from atelier_sets() where slug='baile-do-eclipse'"),
+    6,
+  );
+  for (const [delta, stage] of [
+    [1, 0],
+    [9, 1],
+    [90, 2],
+    [400, 3],
+    [500, 4],
+  ]) {
+    await db.exec("reset role");
+    await db.query(
+      "insert into chapter_reads(user_id,manga_id) select $1,$2 from generate_series(1,$3::int)",
+      [a, work, delta],
+    );
+    await login(a);
+    assert.equal(await progress(), stage);
+  }
+  assert.equal((await claim()).owned, true);
+  assert.equal((await claim()).owned, true);
+  assert.equal(await scalar("select count(*)::int from user_cosmetics where source='manhwa'"), 1);
+  await db.exec("reset role");
+  await db.query("update manga set published=false where id=$1", [work]);
+  await login(b);
+  assert.equal(await claim(), null);
+  assert.equal(await progress(), 4);
+  await assert.rejects(buy(last), /sold out/);
+  assert.equal(await scalar("select count(*)::int from user_cosmetics where source='manhwa'"), 0);
+  await db.exec("delete from frame_wishes; delete from outfit_presets");
+  assert.deepEqual((await self()).presets, []);
+  assert.equal((await self()).reads, 0);
+  await assert.rejects(db.query("select tune_equipped_frame($1,null)", [dragon]), /not equipped/);
+  await buy(limited);
+  assert.equal((await self()).frames[limited].number, 2);
+  await db.exec("reset role");
+  await assert.rejects(
+    db.query("update cosmetics set stock=500 where id=$1", [limited]),
+    /check constraint/,
+  );
+  assert.equal(await scalar("select stock from cosmetics where id=$1", [limited]), 498);
+  await login(a);
+  assert.deepEqual((await self()).wishes, [limited]);
+  assert.equal((await self()).presets.length, 1);
+  for (let i = 0; i < 7; i++)
+    await db.query("select store_outfit_preset($1,$2,null)", ["Look" + i, [dragon]]);
+  await assert.rejects(
+    db.query("select store_outfit_preset('Nove',$1,null)", [[dragon]]),
+    /preset limit/,
+  );
+  await apply(dragon, limited, null);
+  assert.equal((await self()).frames[limited].number, 1);
+  assert.equal(await scalar("select count(*)::int from coin_transactions"), 0);
+  console.log(
+    "Ateliê OK • instalação, propriedade, privacidade, evolução, visuais, manhwa e séries",
+  );
+} finally {
+  await db.close();
+}

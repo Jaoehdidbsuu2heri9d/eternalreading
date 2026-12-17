@@ -88,6 +88,7 @@ export function AdminCosmetics({ framesOnly = false }: { framesOnly?: boolean })
     },
   });
   const refresh = () => refreshCosmetics(qc);
+  const numbered = data.data?.some((c) => c.id === grant.cosmetic && c.edition_size);
 
   const save = useMutation({
     mutationFn: async (d: Draft) => {
@@ -96,6 +97,10 @@ export function AdminCosmetics({ framesOnly = false }: { framesOnly?: boolean })
       const r = row as Record<string, unknown>;
       delete r["owners"]; delete r["equippedCount"]; delete r["purchases"]; delete r["coins"];
       delete r["created_at"]; delete r["updated_at"]; delete r["sold"];
+      // The shop owns serials and the remaining stock of a numbered run.
+      if (d.edition_size) delete r["stock"];
+      delete r["edition_size"];
+      delete r["frame_work_id"];
       const payload = { ...row, slug: row.slug.trim().toLowerCase(), media_url: row.media_url || null, event_slug: row.event_slug || null } as never;
       const { error } = id ? await supabase.from("cosmetics").update(payload).eq("id", id) : await supabase.from("cosmetics").insert(payload);
       if (error) throw error;
@@ -197,10 +202,43 @@ export function AdminCosmetics({ framesOnly = false }: { framesOnly?: boolean })
               ))}
             </div>
           )}
-          <Field label="Disponibilidade" htmlFor="c-av"><Select id="c-av" value={draft.availability} onChange={(e) => set("availability", e.target.value)}>{Object.entries(AVAILABILITY_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
+          <Field label="Disponibilidade" htmlFor="c-av">
+            <Select
+              id="c-av"
+              disabled={!!draft.edition_size}
+              value={draft.availability}
+              onChange={(e) => set("availability", e.target.value)}
+            >
+              {Object.entries(AVAILABILITY_LABEL).map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Field label="Nível exigido" htmlFor="c-lv"><Input id="c-lv" type="number" min={1} max={100} value={draft.required_level} onChange={(e) => set("required_level", Number(e.target.value))} /></Field>
           <Field label="Assinatura exigida" htmlFor="c-plan"><Select id="c-plan" value={draft.required_plan} onChange={(e) => set("required_plan", e.target.value as Draft["required_plan"])}>{Object.entries(PLAN_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
-          <Field label="Estoque (vazio = ilimitado)" htmlFor="c-stock"><Input id="c-stock" type="number" min={0} value={draft.stock ?? ""} onChange={(e) => set("stock", e.target.value === "" ? null : Number(e.target.value))} /></Field>
+          {draft.kind === "frame" && draft.availability === "limited" && (
+            <p className="text-xs leading-relaxed text-amber-200 sm:col-span-2">
+              {draft.edition_size
+                ? "Série numerada de " +
+                  draft.edition_size +
+                  " exemplares. A loja controla o estoque e os números."
+                : !draft.id
+                  ? "Para criar uma série numerada, defina o estoque inicial acima de zero e disponibilize na loja. A tiragem será permanente."
+                  : "Crie uma nova moldura para iniciar uma série numerada."}
+            </p>
+          )}
+          <Field label="Estoque (vazio = ilimitado)" htmlFor="c-stock">
+            <Input
+              id="c-stock"
+              disabled={!!draft.edition_size}
+              type="number"
+              min={0}
+              value={draft.stock ?? ""}
+              onChange={(e) => set("stock", e.target.value === "" ? null : Number(e.target.value))}
+            />
+          </Field>
           <Field label="Preço em Eternal Coins" htmlFor="c-coin"><Input id="c-coin" type="number" min={0} required={draft.in_shop} value={draft.coin_price ?? ""} onChange={(e) => set("coin_price", e.target.value === "" ? null : Number(e.target.value))} /></Field>
           <Field label="Evento relacionado" htmlFor="c-ev"><Input id="c-ev" maxLength={60} value={draft.event_slug ?? ""} onChange={(e) => set("event_slug", e.target.value)} /></Field>
           <Field label="Data de lançamento" htmlFor="c-release"><Input id="c-release" type="datetime-local" value={toLocal(draft.released_at ?? null)} onChange={(e) => set("released_at", e.target.value ? new Date(e.target.value).toISOString() : undefined)} /></Field>
@@ -239,8 +277,20 @@ export function AdminCosmetics({ framesOnly = false }: { framesOnly?: boolean })
             {(data.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </Field>
-        <Button size="sm" disabled={!grant.user || !grant.cosmetic} onClick={() => doGrant.mutate(true)}>Conceder</Button>
+        <Button
+          size="sm"
+          disabled={!grant.user || !grant.cosmetic || numbered}
+          onClick={() => doGrant.mutate(true)}
+        >
+          Conceder
+        </Button>
         <Button size="sm" variant="secondary" disabled={!grant.user || !grant.cosmetic} onClick={() => doGrant.mutate(false)}>Retirar</Button>
+        {numbered && (
+          <p className="w-full text-xs text-amber-200">
+            Edições numeradas são emitidas apenas pela loja. Retirar uma peça não devolve seu número
+            ao estoque.
+          </p>
+        )}
       </div>
 
       {(() => {

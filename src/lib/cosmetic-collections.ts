@@ -61,6 +61,8 @@ export function refreshCosmetics(qc: QueryClient) {
   return Promise.all(
     [
       "cosmetics",
+      "atelier",
+      "atelier-sets",
       "equipped",
       "shop",
       "shop-frames",

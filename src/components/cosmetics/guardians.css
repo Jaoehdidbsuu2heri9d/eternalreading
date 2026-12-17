@@ -1,0 +1,52 @@
+.guardian-track {
+  transform-origin: 50px 50px;
+  transform-box: view-box;
+}
+.guardian-egg,
+.guardian-fin {
+  transform-box: fill-box;
+  transform-origin: right center;
+}
+.guardian-egg {
+  transform-origin: center bottom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-travel="true"]:not([data-stage="0"]) .guardian-track {
+    animation: guardian-orbit 8s linear infinite;
+  }
+  [data-guardian="carp"][data-travel="true"] .guardian-track {
+    animation-duration: 11s;
+  }
+  [data-travel="true"] .guardian-egg {
+    animation: guardian-rock 3s ease-in-out infinite;
+  }
+  [data-travel="true"] .guardian-fin {
+    animation: guardian-wave 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes guardian-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes guardian-wave {
+  from {
+    transform: rotate(-9deg) scaleY(0.72);
+  }
+  to {
+    transform: rotate(12deg) scaleY(1.09);
+  }
+}
+@keyframes guardian-rock {
+  0%,
+  62%,
+  100% {
+    transform: rotate(0);
+  }
+  74% {
+    transform: rotate(12deg);
+  }
+  85% {
+    transform: rotate(-9deg);
+  }
+}
