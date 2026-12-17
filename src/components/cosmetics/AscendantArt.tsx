@@ -11,9 +11,9 @@ function prioritize() {
   for (const el of visible) {
     const detail =
       el.closest('[role="dialog"]') ||
-      el.matches(":hover") ||
+      el.closest("button:hover") ||
       el.parentElement?.closest("button:focus-visible");
-    el.dataset.running = String(Boolean(detail) || count++ < (window.innerWidth < 640 ? 3 : 6));
+    el.dataset["running"] = String(Boolean(detail) || count++ < (window.innerWidth < 640 ? 3 : 6));
   }
 }
 const sequence = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -28,6 +28,7 @@ function Wyrm({ metal, light, level, small }: Paint) {
         d="M-64 32Q-50 10-69-5L-55-2Q-68-28-37-52L-40-30L-15-45L-39 19Z"
       />
       <g className="aa-hunt">
+        <path d="M8-52A52 52 0 0 0 -12 51L-13 49A49 49 0 0 1 8-46Z" fill={metal} />
         {sequence(small ? 8 : 17)
           .reverse()
           .map((i) => {
@@ -329,15 +330,26 @@ export function AscendantArt({
   useEffect(() => {
     const el = ref.current;
     if (!live || !el) return;
+    const owner = el.closest("button");
+    function react() {
+      if (el && visible.delete(el)) {
+        visible.add(el);
+        prioritize();
+      }
+    }
+    owner?.addEventListener("focus", react);
+    owner?.addEventListener("pointerenter", react);
     const release = observeNearViewport(el, "0px", (near) => {
       if (near) visible.add(el);
       else {
         visible.delete(el);
-        el.dataset.running = "false";
+        el.dataset["running"] = "false";
       }
       prioritize();
     });
     return () => {
+      owner?.removeEventListener("focus", react);
+      owner?.removeEventListener("pointerenter", react);
       release();
       visible.delete(el);
       prioritize();
@@ -353,6 +365,7 @@ export function AscendantArt({
       aria-hidden="true"
       className="ascendant"
       data-aura={kind}
+      data-quality={mode}
       data-live={live}
       data-level={level}
       viewBox="-72 -72 144 144"
@@ -360,8 +373,8 @@ export function AscendantArt({
       style={{ color }}
     >
       <defs>
-        <mask id={id} maskUnits="userSpaceOnUse" x="-75" y="-75" width="150" height="150">
-          <rect x="-75" y="-75" width="150" height="150" fill="white" />
+        <mask id={id} maskUnits="userSpaceOnUse" x="-92" y="-92" width="184" height="184">
+          <rect x="-92" y="-92" width="184" height="184" fill="white" />
           <circle r="44.6" fill="black" />
         </mask>
         <linearGradient id={id + "m"} x1="0" y1="0" x2=".7" y2="1">

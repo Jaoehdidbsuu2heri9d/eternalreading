@@ -1,5 +1,12 @@
+import { useLinkedWorks } from "@/lib/cosmetic-collections";
 import { useWishes, withFrameData } from "@/lib/atelier";
-import { FrameDetails, WishFilter, WishToggle } from "@/components/cosmetics/AtelierShelf";
+import {
+  MissingWishes,
+  WorkLink,
+  FrameDetails,
+  WishFilter,
+  WishToggle,
+} from "@/components/cosmetics/AtelierShelf";
 import { createFileRoute, Link, useMatch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
@@ -136,11 +143,22 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   const now = useCatalogTime();
   const status = (c: CosmeticRow) => {
     const owned = !!items.data?.owned.has(c.id);
-    const plan = PLAN_RANK[(profile?.plan ?? "free") as PlanTier] < PLAN_RANK[c.required_plan];
+    const plan =
+      !(owned && c.keep_after_plan) &&
+      PLAN_RANK[(profile?.plan ?? "free") as PlanTier] < PLAN_RANK[c.required_plan];
     const level = (profile?.level ?? 1) < c.required_level;
-    const soldOut = c.stock != null && c.stock <= 0;
+    const soldOut = !owned && c.stock != null && c.stock <= 0;
     const outside = (c.starts_at && Date.parse(c.starts_at) > now) || (c.ends_at && Date.parse(c.ends_at) < now && !["keep", "rare"].includes(c.after_event ?? ""));
-    const reason = outside ? "Fora do período" : plan ? `Exclusivo ${PLAN_LABEL[c.required_plan]}` : level ? `Requer nível ${c.required_level}` : soldOut ? "Esgotado" : null;
+    const reason =
+      !owned && outside
+        ? "Fora do período"
+        : plan
+          ? `Exclusivo ${PLAN_LABEL[c.required_plan]}`
+          : level
+            ? `Requer nível ${c.required_level}`
+            : soldOut
+              ? "Esgotado"
+              : null;
     return { owned, on: !!items.data?.equipped.has(c.id), reason, cantAfford: (c.coin_price ?? 0) > balance };
   };
 
@@ -156,6 +174,9 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
     [items.data, kind, rarity, price, theme, q, atelier, wished],
   );
 
+  const works = useLinkedWorks((collections.data ?? []).map((c) => c.work_id));
+  const workFor = (item: CosmeticRow) =>
+    works.data?.get(collections.data?.find((g) => g.slug === item.collection_slug)?.work_id ?? "");
   const selected = items.data?.all.find(item => item.id === sel?.id) ?? sel;
   const featured = items.data?.all.find(item => item.featured) ?? items.data?.all.find(item => item.kind === "effect") ?? items.data?.all[0];
   const animeEffects = useMemo(
@@ -227,7 +248,11 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                     onClick={(event) => openPreview(featured, event.currentTarget)}
                     aria-label={`Experimentar ${featured.name}`}
                   >
-                    <CosmeticStudioPreview item={withFrameData(featured, atelier)} compact />
+                    <CosmeticStudioPreview
+                      item={withFrameData(featured, atelier)}
+                      profile={featured.slug.startsWith("aura-") ? (profile ?? null) : null}
+                      compact
+                    />
                   </button>
                   <p>{featured.name} · experimente no seu perfil</p>
                 </div>
@@ -325,6 +350,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
             <div className="mb-3">
               <WishFilter wishes={wishes} active={wished} onChange={setWished} />
             </div>
+            {wished && <MissingWishes wishes={wishes} />}
           <div className="cosmetic-shop-category-shortcuts" role="group" aria-label="Categorias em destaque">
             <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")}>Todos os cosméticos</button>
             <button type="button" aria-pressed={kind === "effect"} onClick={() => setKind("effect")}><Sparkles size={15} aria-hidden="true" /> Efeitos de perfil</button>
@@ -368,7 +394,11 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                   <div key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                     style={{ ["--cosmetic-rarity" as string]: color }}>
                     <button type="button" className="eternal-shop-card__visual block w-full" onClick={event => openPreview(c, event.currentTarget)} aria-label={`Prévia de ${c.name}`} aria-haspopup="dialog">
-                        <CosmeticStudioPreview item={withFrameData(c, atelier)} compact />
+                        <CosmeticStudioPreview
+                          item={withFrameData(c, atelier)}
+                          profile={c.slug.startsWith("aura-") ? (profile ?? null) : null}
+                          compact
+                        />
                       <span className="cosmetic-shop-card__preview-label"><Eye size={12} aria-hidden="true" /> Ver no perfil</span>
                     </button>
                     <div className="cosmetic-shop-card__details">
@@ -381,6 +411,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                         {c.collection_slug && collections.data?.some(group=>group.slug===c.collection_slug) && <Link className="mr-2 text-primary hover:underline" to="/loja/colecoes/$slug" params={{slug:c.collection_slug}}>{collections.data.find(group=>group.slug===c.collection_slug)?.name}</Link>}
                         {KIND_LABEL[c.kind]}{c.required_plan !== "free" ? ` • ${PLAN_LABEL[c.required_plan]}` : ""}{c.stock != null ? ` • ${c.stock} restantes` : ""}
                       </p>
+                        <WorkLink work={workFor(c)} />
                         <FrameDetails item={c} atelier={atelier} />
                         <WishToggle item={c} wishes={wishes} />
                       <div className="cosmetic-shop-card__actions">
@@ -411,6 +442,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
               <div className="cosmetic-studio-dialog__controls"><Button type="button" variant="ghost" aria-pressed={tryOn} disabled={!profile} onClick={() => setTryOn(true)}>Meu perfil</Button><Button type="button" variant="ghost" aria-pressed={!tryOn} onClick={() => setTryOn(false)}>Demonstração</Button><Button type="button" variant="ghost" aria-pressed={previewPaused} onClick={() => setPreviewPaused(value => !value)}>{previewPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}{previewPaused ? "Reproduzir" : "Pausar"}</Button></div>
             </div>
             <div className="cosmetic-studio-dialog__details"><p>{selected.description}</p>
+                <WorkLink work={workFor(selected)} />
                 <FrameDetails item={selected} atelier={atelier} />
                 {!quote && <WishToggle item={selected} wishes={wishes} />}
               <dl className="cosmetic-studio-dialog__facts"><dt>Raridade</dt><dd style={{ color: RARITY_COLOR[selected.rarity] }}>{RARITY_LABEL[selected.rarity]}</dd><dt>Preço</dt><dd>{selected.coin_price === null ? "Indisponível" : `${formatCoins(selected.coin_price)} Eternal Coins`}</dd>{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}</dl>

@@ -5,8 +5,8 @@ import { Button } from "@/components/common/EButton";
 import { Input } from "@/components/common/EInput";
 import { KIND_LABEL, type CosmeticRow } from "@/lib/cosmetics";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
-import { styleFor, type Tuning } from "@/lib/frame-style";
-import { editPreset, type Atelier, useSetStatus } from "@/lib/atelier";
+import { evolves, progression, styleFor, type Tuning } from "@/lib/frame-style";
+import { styled, editPreset, type Atelier, useSetStatus } from "@/lib/atelier";
 import { FrameDetails } from "./AtelierShelf";
 
 export function SetHint({ pieces }: { pieces: CosmeticRow[] }) {
@@ -41,6 +41,7 @@ export function FrameControls({
   busy: boolean;
 }) {
   const t = styleFor(item.frame_tuning);
+  const { names, levels, unlocked } = progression(item.slug, atelier.reads, atelier.thresholds);
   return (
     <fieldset
       disabled={busy}
@@ -48,6 +49,51 @@ export function FrameControls({
     >
       <legend className="px-2 text-sm font-medium">Acabamento da moldura</legend>
       <FrameDetails item={item} atelier={atelier} />
+      {atelier.thresholds && evolves(item.slug) && (
+        <label className="block text-sm">
+          Fase da moldura
+          <select
+            className="w-full min-w-0 h-11 rounded-lg bg-card border border-border text-xs"
+            value={t.stage ?? ""}
+            onChange={(e) =>
+              onChange({ ...t, stage: e.target.value === "" ? undefined : Number(e.target.value) })
+            }
+          >
+            <option value="">Automática · {names[unlocked]}</option>
+            {levels.map((n, i) => (
+              <option key={n} disabled={i > unlocked} value={i}>
+                {names[i]} · {n} cap. {i > unlocked ? "🔒" : ""}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-muted-foreground">
+            Conclua capítulos diferentes para evoluir. Veja todas as fases na prévia do inventário.
+          </span>
+        </label>
+      )}
+      <div className="flex flex-wrap gap-1">
+        {Object.entries({
+          Jade: "#46efd4",
+          Solar: "#ffc562",
+          Íris: "#b799ff",
+          Gelo: "#8adaff",
+          Rubi: "#fb486a",
+        }).map(([name, value]) => (
+          <button
+            key={value}
+            type="button"
+            aria-label={"Paleta " + name}
+            aria-pressed={value === t.color}
+            className="grid size-11 place-items-center rounded-full aria-pressed:ring-2 ring-white"
+            onClick={() => onChange({ ...t, color: value })}
+          >
+            <span
+              className="size-7 rounded-full border border-white/40"
+              style={{ background: value }}
+            />
+          </button>
+        ))}
+      </div>
       <label className="flex min-h-11 items-center justify-between gap-2 text-sm">
         Cor dos efeitos
         <input
@@ -67,8 +113,8 @@ export function FrameControls({
             aria-label={field === "speed" ? "Velocidade" : "Intensidade"}
             type="range"
             className="block h-9 w-full accent-violet-400"
-            min={field === "speed" ? 0.5 : 0.25}
-            max={field === "speed" ? 2 : 1.5}
+            min={field === "speed" ? 0.5 : atelier.thresholds ? 0 : 0.25}
+            max={atelier.thresholds ? (field === "speed" ? 1.5 : 1) : field === "speed" ? 2 : 1.5}
             step={0.05}
             value={t[field]}
             onChange={(e) => onChange({ ...t, [field]: Number(e.target.value) })}
@@ -86,6 +132,7 @@ export function FrameControls({
   );
 }
 export function PresetForm({
+  editing,
   uid,
   items,
   atelier,
@@ -93,9 +140,11 @@ export function PresetForm({
 }: {
   uid: string;
   items: CosmeticRow[];
+  editing: string | null;
   atelier: Atelier;
   busy: boolean;
 }) {
+  const limit = atelier.thresholds ? 10 : 8;
   const [name, setName] = useState("");
   const qc = useQueryClient();
   const store = useMutation({
@@ -109,7 +158,7 @@ export function PresetForm({
   return (
     <section className="space-y-2 rounded-xl border border-white/10 p-3">
       <label className="text-sm font-medium" htmlFor="preset-name">
-        Guardar combinação · {atelier.presets.length}/8
+        Guardar combinação · {atelier.presets.length}/{limit}
       </label>
       <Input
         id="preset-name"
@@ -126,7 +175,11 @@ export function PresetForm({
         variant="secondary"
         className="w-full px-2 text-sm"
         disabled={
-          busy || !name.trim() || store.isPending || !items.length || atelier.presets.length >= 8
+          busy ||
+          !name.trim() ||
+          store.isPending ||
+          !items.length ||
+          atelier.presets.length >= limit
         }
         onClick={() =>
           store.mutate({
@@ -139,6 +192,24 @@ export function PresetForm({
         <Plus size={16} />
         Guardar sem equipar
       </Button>
+      {editing && (
+        <Button
+          className="w-full"
+          variant="outline"
+          disabled={!items.length || busy || store.isPending}
+          onClick={() =>
+            store.mutate({
+              old: editing,
+              name: editing,
+              copy: false,
+              items: items.map((i) => i.id),
+              tuning: items.find((i) => i.kind === "frame")?.frame_tuning ?? null,
+            })
+          }
+        >
+          Atualizar visual salvo
+        </Button>
+      )}
       {store.error && (
         <p className="text-xs text-rose-300" role="alert">
           {store.error.message}
@@ -158,19 +229,23 @@ export function SavedLooks({
   options,
   busy,
   onApply,
+  onView,
 }: {
   atelier: Atelier;
   uid: string;
   options: CosmeticRow[];
   busy: boolean;
+  onView: (name: string, items: CosmeticRow[]) => void;
   onApply: (items: CosmeticRow[]) => void;
 }) {
+  const [edit, change] = useState<{ old: string; name: string; copy: boolean } | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const qc = useQueryClient();
   const remove = useMutation({
     mutationFn: editPreset,
     retry: false,
     onSuccess: async () => {
+      change(null);
       setRemoving(null);
       await qc.invalidateQueries({ queryKey: ["atelier", uid] });
     },
@@ -183,14 +258,32 @@ export function SavedLooks({
         {atelier.presets.map((preset) => {
           const pieces = options
             .filter((c) => preset.items.includes(c.id))
-            .map((c) => (c.kind === "frame" ? { ...c, frame_tuning: preset.tuning } : c));
+            .map((c) => (c.kind === "frame" ? styled(c, atelier, preset.tuning) : c));
           const unavailable = pieces.length !== preset.items.length;
           return (
             <div
               key={preset.name}
               className="flex max-w-full min-w-0 flex-wrap items-center rounded-xl border border-violet-300/20 bg-violet-300/5"
             >
-              {removing === preset.name ? (
+              {edit?.old === preset.name ? (
+                <>
+                  <Input
+                    maxLength={32}
+                    aria-label="Novo nome do visual"
+                    value={edit.name}
+                    onChange={(e) => change({ ...edit, name: e.target.value })}
+                  />
+                  <Button variant="ghost" onClick={() => change(null)}>
+                    Cancelar
+                  </Button>
+                  <Button
+                    disabled={busy || remove.isPending || !edit.name.trim()}
+                    onClick={() => remove.mutate(edit)}
+                  >
+                    {edit.copy ? "Criar cópia" : "Renomear"}
+                  </Button>
+                </>
+              ) : removing === preset.name ? (
                 <>
                   <Button
                     variant="ghost"
@@ -221,6 +314,48 @@ export function SavedLooks({
                     {preset.name}
                     {unavailable ? " · Peça indisponível" : ""}
                   </Button>
+                  {atelier.thresholds && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        className="px-2 text-xs"
+                        disabled={busy || remove.isPending}
+                        onClick={() => onView(preset.name, pieces)}
+                      >
+                        Ver e ajustar
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="px-2 text-xs"
+                        disabled={busy || remove.isPending}
+                        onClick={() => change({ old: preset.name, name: preset.name, copy: false })}
+                      >
+                        Renomear
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="px-2 text-xs"
+                        disabled={
+                          busy || unavailable || remove.isPending || atelier.presets.length >= 10
+                        }
+                        onClick={() =>
+                          change({
+                            old: preset.name,
+                            name: preset.name.slice(0, 24) + " · cópia",
+                            copy: true,
+                          })
+                        }
+                      >
+                        Duplicar
+                      </Button>
+                      {unavailable && (
+                        <p className="p-2 basis-full text-xs text-amber-200">
+                          {preset.items.length - pieces.length} peça(s) fora do inventário ativo ou
+                          bloqueadas pelo plano ou nível. Use Ver e ajustar para substituir.
+                        </p>
+                      )}
+                    </>
+                  )}
                   <Button
                     variant="ghost"
                     className="w-11 px-0"

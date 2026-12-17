@@ -2,14 +2,15 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { setStatus, evolves, stageFor, type Tuning } from "./frame-style";
+import { setStatus, evolves, progression, type Tuning } from "./frame-style";
 import type { CosmeticRow } from "./cosmetics";
 
 export const atelierDb = supabase as SupabaseClient;
 const tuning = z
   .object({
     speed: z.number().min(0.5).max(2),
-    intensity: z.number().min(0.25).max(1.5),
+    stage: z.number().int().min(0).max(5).optional(),
+    intensity: z.number().min(0).max(1.5),
     color: z
       .string()
       .regex(/^#[\da-f]{6}$/i)
@@ -17,6 +18,8 @@ const tuning = z
   })
   .nullable();
 const workspace = z.object({
+  thresholds: z.array(z.number().int().nonnegative()).length(6).optional(),
+  unlisted: z.array(z.string()).optional(),
   reads: z.number().nonnegative(),
   wishes: z.array(z.string()),
   presets: z.array(z.object({ name: z.string(), items: z.array(z.string()), tuning })),
@@ -60,13 +63,25 @@ export function useAtelierSets(enabled: boolean) {
     },
   });
 }
+export function styled(item: CosmeticRow, a: Atelier, chosen: Tuning | null) {
+  const tuning =
+    a.thresholds && chosen
+      ? { ...chosen, speed: Math.min(1.5, chosen.speed), intensity: Math.min(1, chosen.intensity) }
+      : chosen;
+  return {
+    ...item,
+    frame_tuning: tuning,
+    aura_thresholds: a.thresholds,
+    ...(evolves(item.slug)
+      ? { stage: progression(item.slug, a.reads, a.thresholds, tuning?.stage).active }
+      : {}),
+  };
+}
 export function withFrameData(item: CosmeticRow, a: Atelier | null | undefined) {
   if (!a || item.kind !== "frame") return item;
   return {
-    ...item,
-    frame_tuning: a.frames[item.id]?.tuning ?? null,
+    ...styled(item, a, a.frames[item.id]?.tuning ?? null),
     edition_no: a.frames[item.id]?.number ?? null,
-    ...(evolves(item.slug) ? { stage: stageFor(a.reads) } : {}),
   };
 }
 export function useWishes(uid?: string) {
@@ -91,23 +106,34 @@ export async function applyStyledOutfit(
   items: string[],
   frame: string,
   tuning: Tuning | null,
+  ascended = false,
 ) {
-  const { error } = await atelierDb.rpc("apply_styled_outfit", {
-    p_expected: expected,
-    p_items: items,
-    p_frame: frame,
-    p_tuning: tuning,
-  });
+  const { error } = ascended
+    ? await atelierDb.rpc("apply_aura_outfit", {
+        p_expected: expected,
+        p_items: items,
+        p_tuning: tuning,
+      })
+    : await atelierDb.rpc("apply_styled_outfit", {
+        p_expected: expected,
+        p_items: items,
+        p_frame: frame,
+        p_tuning: tuning,
+      });
   if (error)
     throw new Error(
       error.message.includes("outfit changed")
         ? "O visual mudou em outra janela. Reabra o editor."
-        : "Confira as peças e os ajustes antes de tentar novamente.",
+        : error.message.includes("unavailable")
+          ? "Uma peça deixou de estar disponível. Confira o plano e o nível e ajuste o visual."
+          : "Confira as peças e os ajustes antes de tentar novamente.",
     );
 }
 export async function editPreset(
   input:
-    { name: string; items: string[]; tuning: Tuning | null } | { deleteName: string; uid: string },
+    | { old: string; name: string; copy: boolean; items?: string[]; tuning?: Tuning | null }
+    | { name: string; items: string[]; tuning: Tuning | null }
+    | { deleteName: string; uid: string },
 ) {
   const { error } =
     "deleteName" in input
@@ -116,17 +142,25 @@ export async function editPreset(
           .delete()
           .eq("user_id", input.uid)
           .eq("name", input.deleteName)
-      : await atelierDb.rpc("store_outfit_preset", {
-          p_name: input.name,
-          p_items: input.items,
-          p_tuning: input.tuning,
-        });
+      : "old" in input
+        ? await atelierDb.rpc("edit_aura_preset", {
+            p_old: input.old,
+            p_name: input.name,
+            p_copy: input.copy,
+            p_items: input.items ?? null,
+            p_tuning: input.tuning ?? null,
+          })
+        : await atelierDb.rpc("store_outfit_preset", {
+            p_name: input.name,
+            p_items: input.items,
+            p_tuning: input.tuning,
+          });
   if (error)
     throw new Error(
       error.code === "23505"
         ? "Esse nome já existe. Escolha outro."
         : error.message.includes("preset limit")
-          ? "Você já tem oito visuais. Exclua um para salvar outro."
+          ? "Você atingiu o limite de visuais. Exclua um para salvar outro."
           : "Não foi possível atualizar seus visuais. Confira as peças e tente novamente.",
     );
 }

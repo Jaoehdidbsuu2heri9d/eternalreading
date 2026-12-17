@@ -1,4 +1,6 @@
-import { evolves, milestones, stageNames } from "@/lib/frame-style";
+import { auraFor, evolves, progression } from "@/lib/frame-style";
+import { cosmeticPalette } from "@/lib/cosmetic-art";
+import { usePerformance } from "@/components/PerformanceProvider";
 import { useSetStatus } from "@/lib/atelier";
 import { ProfileCeremony } from "./ProfileCeremony";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -34,9 +36,10 @@ export function CosmeticStudioPreview({
   compact?: boolean;
   paused?: boolean;
 }) {
+  const perf = usePerformance();
   const set = useSetStatus(outfit ?? []);
   const realProfile = useOwnProfile ? profile : null;
-  const equipped = useEquipped(outfit ? undefined : realProfile?.id);
+  const equipped = useEquipped(outfit || compact ? undefined : realProfile?.id);
   const slots = outfit ? Object.fromEntries(outfit.map(piece=>[piece.kind,piece])) : equipped.data;
   const slot = (kind:string) => item?.kind === kind ? item : slots?.[kind];
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
@@ -44,7 +47,13 @@ export function CosmeticStudioPreview({
   const banner = slot("banner");
   const effect = slot("effect");
   const icon = slot("badge");
+  const [replay, play] = useState(0);
   const [previewStage, setPreviewStage] = useState<number | null>(null);
+  const { levels: milestones, names: stageNames } = progression(
+    item?.slug ?? "",
+    0,
+    item?.aura_thresholds,
+  );
   const showStages = !compact && item?.kind === "frame" && evolves(item.slug);
   const selectedFrame =
     showStages && previewStage !== null ? { ...item, stage: previewStage } : slot("frame");
@@ -59,6 +68,30 @@ export function CosmeticStudioPreview({
   const tone = RARITY_COLOR[item?.rarity ?? selectedFrame?.rarity ?? ""] ?? "#c4b5fd";
   const selectedTitle = cosmeticText(slot("title"));
   const legacyBorder = border && !hasEffect(border.effect);
+  if (compact && item?.kind === "frame" && auraFor(item.slug)) {
+    return (
+      <div
+        ref={ref}
+        className={"cosmetic-studio aura-portrait " + pausedClass}
+        style={
+          {
+            "--aura-ink": item.frame_tuning?.color ?? cosmeticPalette(item.preview).base,
+          } as CSSProperties
+        }
+      >
+        <i aria-hidden />
+        <UserAvatar
+          size={102}
+          showFrame={false}
+          username={realProfile?.username ?? "Eternal"}
+          avatarPath={realProfile?.avatar_path}
+          avatarUrl={realProfile?.avatar_url}
+          previewFrame={item}
+          motionPaused={paused}
+        />
+      </div>
+    );
+  }
   return <div ref={ref} className={`cosmetic-studio ${compact ? "cosmetic-studio--compact" : ""} ${pausedClass} ${paused ? "cosmetic-studio--paused" : ""}`} data-kind={item?.kind ?? "outfit"} style={{ "--studio-accent": tone } as CSSProperties}>
     <div className="cosmetic-studio__profile">
       {background && <CosmeticSurface {...surfaceProps(freeze(background))} paused={paused} className="cosmetic-studio__background" />}
@@ -86,7 +119,16 @@ export function CosmeticStudioPreview({
               <span />
             </div>
           )}
-          {set && !set.missing.length && <ProfileCeremony set={set} paused={paused} />}
+          {(replay > 0 || (set && !set.missing.length)) && (
+            <ProfileCeremony
+              key={replay}
+              enter={replay > 0}
+              kind={auraFor(selectedFrame?.slug)}
+              color={cosmeticPalette(selectedFrame?.preview).base}
+              set={set && !set.missing.length ? set : undefined}
+              paused={paused}
+            />
+          )}
         </div>
       <div className="cosmetic-studio__body">
         <div className={`cosmetic-studio__avatar ${legacyBorder ? "cosmetic-studio__avatar--border" : ""}`} style={legacyBorder ? { background: border.preview } : undefined}>
@@ -105,6 +147,16 @@ export function CosmeticStudioPreview({
       </div>
       {effect && <ProfileEffect effect={effect.effect} color={effect.preview} animation={paused ? "none" : effect.animation} compact={compact} className="cosmetic-studio__effect" />}
     </div>
+      {outfit && !perf.reducedMotion && perf.mode !== "light" && perf.frameMotion !== "off" && (
+        <button
+          type="button"
+          className="min-h-11 text-sm text-violet-200 hover:underline"
+          disabled={paused}
+          onClick={() => play((n) => n + 1)}
+        >
+          Reproduzir entrada
+        </button>
+      )}
       {showStages && (
         <label className="mt-3 grid min-w-0 gap-1.5 text-xs text-violet-100">
           Prévia da evolução

@@ -1,3 +1,6 @@
+import { Link } from "@tanstack/react-router";
+import { RARITY_LABEL } from "@/lib/cosmetics";
+import { formatCoins } from "@/lib/coins";
 import { useState } from "react";
 import { ArrowLeftRight, Heart, Pause, Play } from "lucide-react";
 import { Button } from "@/components/common/EButton";
@@ -6,7 +9,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { UserAvatar } from "@/components/UserAvatar";
 import { CosmeticStudioHeader, type StudioProfile } from "./CosmeticStudioPreview";
 import type { CosmeticRow } from "@/lib/cosmetics";
-import { evolves, milestones, stageFor, stageNames, serial } from "@/lib/frame-style";
+import { evolves, progression, serial } from "@/lib/frame-style";
 import { withFrameData, type Atelier, type useWishes } from "@/lib/atelier";
 
 type Wishes = ReturnType<typeof useWishes>;
@@ -87,34 +90,50 @@ export function FrameDetails({
       </p>
     );
   if (!evolves(item.slug) || !atelier) return null;
-  const stage = stageFor(atelier.reads);
-  const next = milestones[stage + 1];
+  const {
+    active: stage,
+    next,
+    names: stageNames,
+    unlocked,
+  } = progression(
+    item.slug,
+    atelier.reads,
+    atelier.thresholds,
+    item.frame_tuning?.stage ?? atelier.frames[item.id]?.tuning?.stage,
+  );
   return (
     <div className="my-1 space-y-1 text-xs text-violet-200">
       <p className="flex flex-wrap justify-between gap-1">
         <strong>{stageNames[stage]}</strong>
         {next ? atelier.reads + " / " + next + " capítulos" : "Evolução máxima"}
       </p>
+      {stage !== unlocked && <p>Fase máxima liberada · {stageNames[unlocked]}</p>}
       <progress
-        className="block h-1.5 w-full accent-violet-400"
+        className="aura-progress block h-1.5 w-full accent-violet-400"
+        style={{ color: item.frame_tuning?.color ?? "#bda9ff" }}
         value={next ? atelier.reads : 1}
         max={next ?? 1}
         aria-label={"Evolução de " + item.name}
       />
-      {next && <p className="text-muted-foreground">Próxima fase · {stageNames[stage + 1]}</p>}
+      {next && <p className="text-muted-foreground">Próxima fase · {stageNames[unlocked + 1]}</p>}
     </div>
   );
 }
 
 export function FrameComparison({
   items,
+  status,
+  openPreview,
   profile,
   atelier,
 }: {
   items: CosmeticRow[];
+  status: (item: CosmeticRow) => { owned: boolean; state: string; reason: string | null };
+  openPreview: (item: CosmeticRow) => void;
   profile: StudioProfile;
   atelier: Atelier | null | undefined;
 }) {
+  const [open, setOpen] = useState(false);
   const [pair, setPair] = useState<string[]>([]);
   const [paused, setPaused] = useState(false);
   if (items.length < 2) return null;
@@ -123,7 +142,7 @@ export function FrameComparison({
     items.find((item) => item.id === pair[1] && item.id !== a.id) ??
     items.find((item) => item.id !== a.id)!;
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" className="rounded-full px-4 text-sm">
           <ArrowLeftRight size={16} aria-hidden />
@@ -141,7 +160,7 @@ export function FrameComparison({
               key={i}
               className="min-w-0 rounded-2xl border border-white/10 bg-gradient-to-b from-violet-400/10 to-transparent p-2 text-center sm:p-4"
             >
-              <div className="flex min-h-40 items-center justify-center">
+              <div className="aura-compare flex min-h-40 items-center justify-center">
                 <UserAvatar
                   username={profile.username ?? "Eternal"}
                   avatarPath={profile.avatar_path}
@@ -165,7 +184,32 @@ export function FrameComparison({
                   </option>
                 ))}
               </Select>
+              <p className="text-xs mt-2 text-violet-200">
+                {RARITY_LABEL[item.rarity]} ·{" "}
+                {item.in_shop && item.coin_price != null
+                  ? item.coin_price
+                    ? formatCoins(item.coin_price) + " EC"
+                    : "Grátis"
+                  : "Exclusiva"}
+              </p>
+              <p className="text-xs mt-1">
+                {status(item).owned ? "No inventário" : (status(item).reason ?? status(item).state)}
+              </p>
               <FrameDetails item={item} atelier={atelier} />
+              <Button
+                variant="ghost"
+                className="min-h-11 px-1 text-xs"
+                onClick={() => {
+                  setOpen(false);
+                  openPreview(item);
+                }}
+              >
+                {status(item).owned
+                  ? "Ver e equipar"
+                  : status(item).state === "COMPRAR"
+                    ? "Ver oferta"
+                    : "Ver detalhes"}
+              </Button>
             </div>
           ))}
         </div>
@@ -177,5 +221,43 @@ export function FrameComparison({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function WorkLink({ work }: { work: { title: string; slug: string } | undefined }) {
+  return work ? (
+    <Link
+      className="text-sm underline underline-offset-4 text-violet-200 hover:text-white"
+      to="/obra/$slug"
+      params={{ slug: work.slug }}
+    >
+      Ler {work.title}
+    </Link>
+  ) : null;
+}
+export function MissingWishes({ wishes }: { wishes: Wishes }) {
+  const ids = wishes.entry.data?.unlisted ?? [];
+  if (!ids.length) return null;
+  return (
+    <div className="text-xs text-muted-foreground">
+      <p>
+        {ids.length} desejo(s) fora da loja. Confira as molduras exclusivas em{" "}
+        <Link className="underline" to="/loja/molduras">
+          Molduras
+        </Link>
+        .
+      </p>
+      {ids.map((id) => (
+        <Button
+          key={id}
+          variant="ghost"
+          disabled={wishes.mutation.isPending}
+          onClick={() => wishes.mutation.mutate({ id, remove: true })}
+        >
+          Remover desejo indisponível · {id.slice(-6)}
+        </Button>
+      ))}
+      {wishes.mutation.isError && <p role="alert">{wishes.mutation.error.message}</p>}
+    </div>
   );
 }

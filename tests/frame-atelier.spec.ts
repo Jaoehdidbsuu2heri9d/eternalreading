@@ -283,3 +283,191 @@ test("o catálogo anterior continua acessível antes da migração de banco", as
   await expect(page.getByRole("button", { name: "Ver Moldura Sakura", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Lista de desejos" })).toHaveCount(0);
 });
+
+async function ascension(page: Page) {
+  const stock = [
+    ["shadow", "Monarca das Sombras", "#b887ff"],
+    ["ruby", "Imperador Carmesim", "#ff335d"],
+    ["divine", "Ascensão Divina", "#ffcd77"],
+    ["void", "Devorador de Universos", "#85d8ff"],
+    ["phoenix", "Fênix Imortal", "#ff852e"],
+    ["swords", "Soberano das Espadas", "#71efd0"],
+  ].map(([slug, name, preview], i) => ({
+    ...frame,
+    id: cosmeticShopFixtures[i]!.id,
+    slug: "aura-" + slug,
+    name,
+    preview,
+    collection_slug: "ascensao-das-auras",
+    coin_price: [3600, 2400, 3400, 3600, 2600, 2500][i],
+  }));
+  const state = await installCosmeticShopFixture(page, {
+    ownedIds: stock.map((f) => f.id),
+    equippedIds: [stock[0]!.id],
+  });
+  const atelier = {
+    wishes: [],
+    frames: {},
+    presets: [{ name: "Noite", items: [stock[0]!.id], tuning: null }],
+    reads: 555,
+    thresholds: [0, 50, 150, 500, 1000, 2500],
+  };
+  await page.route("**/rest/v1/cosmetics?*", (r) => r.fulfill({ json: stock }));
+  await page.route("**/rpc/my_frame_atelier", (r) => r.fulfill({ json: atelier }));
+  await page.route("**/rpc/atelier_sets", (r) =>
+    r.fulfill({
+      json: [
+        {
+          name: "Ascensão das Auras",
+          slug: "ascensao-das-auras",
+          accent: "#bbccff",
+          kinds: ["frame", "border"],
+        },
+      ],
+    }),
+  );
+  await page.route("**/rpc/edit_aura_preset", (r) => {
+    const { p_old, p_name, p_copy } = r.request().postDataJSON();
+    const target = atelier.presets.find((p) => p.name === p_old)!;
+    if (p_copy) atelier.presets.push({ ...target, name: p_name });
+    else target.name = p_name;
+    return r.fulfill({ status: 204 });
+  });
+  const edits: Record<string, unknown>[] = [];
+  await page.route("**/rpc/apply_aura_outfit", (r) => {
+    edits.push(r.request().postDataJSON());
+    return r.fulfill({ status: 204 });
+  });
+  return { state, edits, stock };
+}
+for (const width of [360, 1440])
+  test("Ascensão • seis cenas, comparação e pausa em " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width > 1000 ? 1280 : 930 });
+    const { state } = await ascension(page);
+    await page.goto(base + "frames");
+    const grid = page.locator("article svg.ascendant");
+    await expect(grid).toHaveCount(6);
+    await grid.first().scrollIntoViewIfNeeded();
+    await expect(grid.first()).toHaveAttribute("data-running", "true");
+    await expect(grid.first()).toHaveAttribute("data-level", "3");
+    const ids = await grid.locator("defs [id]").evaluateAll((nodes) => nodes.map((n) => n.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(
+      await grid.evaluateAll(
+        (nodes) => nodes.filter((n) => n.getAttribute("data-running") === "true").length,
+      ),
+    ).toBeLessThanOrEqual(width < 640 ? 3 : 6);
+    await page
+      .locator("article")
+      .first()
+      .evaluate((el) =>
+        window.scrollBy({ top: el.getBoundingClientRect().top - 75, behavior: "instant" }),
+      );
+    await page.screenshot({ path: info.outputPath("auras-" + width + ".png") });
+    await page.getByRole("button", { name: "Comparar molduras" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.locator(".ascendant")).toHaveCount(2);
+    await expect(dialog.getByText("No inventário")).toHaveCount(2);
+    await dialog.getByLabel("Moldura 2").selectOption({ label: "Ascensão Divina" });
+    await page.screenshot({ path: info.outputPath("comparacao-" + width + ".png") });
+    await dialog.getByRole("button", { name: "Ver e equipar" }).first().click();
+    await dialog.getByLabel("Prévia da evolução").selectOption("5");
+    await expect(dialog.locator(".aa-corona")).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(dialog.locator("svg.ascendant")).toHaveAttribute("data-live", "false");
+    expect(
+      await dialog
+        .locator("svg.ascendant")
+        .evaluate((n) => n.getAnimations({ subtree: true }).length),
+    ).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(state.purchases).toEqual([]);
+    expect(state.equipment).toEqual([]);
+  });
+test("Ascensão • editar, duplicar e aplicar apenas uma fase desbloqueada", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { edits } = await ascension(page);
+  await page.goto(base + "inventory");
+  await page.getByRole("button", { name: "Duplicar" }).click();
+  await page.getByLabel("Novo nome do visual").fill("Dia");
+  await page.getByRole("button", { name: "Criar cópia" }).click();
+  await expect(page.getByRole("button", { name: "Usar visual Dia" })).toBeVisible();
+  await page.getByRole("button", { name: "Ver e ajustar" }).first().click();
+  const d = page.getByRole("dialog");
+  await d.getByRole("button", { name: "Reproduzir entrada" }).click();
+  await expect(d.locator("[data-arrival=shadow]")).toBeVisible();
+  await expect(d.locator("option[value='5']")).toBeDisabled();
+  await d.getByLabel("Fase da moldura").selectOption("1");
+  await expect(d.locator("svg.ascendant")).toHaveAttribute("data-level", "1");
+  await d.getByRole("button", { name: "Paleta Jade" }).click();
+  await d.getByLabel("Velocidade").press("End");
+  await d.getByLabel("Intensidade").press("Home");
+  expect(edits.length).toBe(0);
+  await page.screenshot({ path: info.outputPath("editor-auras.png") });
+  await d.getByRole("button", { name: "Salvar visual", exact: true }).click();
+  await expect.poll(() => edits.length).toBe(1);
+  expect(edits[0]?.["p_tuning"]).toMatchObject({
+    color: "#46efd4",
+    stage: 1,
+    speed: 1.5,
+    intensity: 0,
+  });
+});
+
+for (const own of [true, false])
+  test(
+    "Ascensão • perfil e intervalo de entrada " + (own ? "próprio" : "visitado"),
+    async ({ page }, info) => {
+      const { stock } = await ascension(page);
+      const width = own ? 768 : 360;
+      await page.setViewportSize({ width, height: 920 });
+      const id = "20000000-0000-4000-8000-00000000000" + (own ? 1 : 2);
+      await page.route("**/rpc/public_profile_by_username", (r) =>
+        r.fulfill({
+          json: [
+            {
+              id,
+              username: "leitora_teste",
+              display_name: "Leitora",
+              plan: "free",
+              xp: 0,
+              level: 1,
+              created_at: "2026-01-01T00:00:00Z",
+            },
+          ],
+        }),
+      );
+      await page.route("**/rpc/equipped_frame_stage", (r) => r.fulfill({ json: 5 }));
+      await page.route("**/rest/v1/user_cosmetics?*", (r) =>
+        r.fulfill({
+          json: [
+            { cosmetic: stock[2] },
+            {
+              cosmetic: {
+                ...stock[0],
+                kind: "border",
+                effect: { style: "orbit", speed: 1, intensity: 0.8, size: 1 },
+              },
+            },
+          ],
+        }),
+      );
+      await page.goto(base + "profile");
+      await expect(page.locator(".reader-identity .ascendant")).toHaveAttribute("data-level", "5");
+      await expect(page.locator(".ceremony-crown")).toBeVisible();
+      await expect(page.locator(".ceremony-entrance")).toHaveCount(own ? 0 : 1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await page.screenshot({ path: info.outputPath("perfil-auras-" + width + ".png") });
+      if (!own) {
+        await page.reload();
+        await expect(page.locator(".ceremony-crown")).toBeVisible();
+        await expect(page.locator(".ceremony-entrance")).toHaveCount(0);
+      }
+    },
+  );

@@ -1,3 +1,7 @@
+import { WorkLink, FrameDetails } from "./AtelierShelf";
+import { useLinkedWorks } from "@/lib/cosmetic-collections";
+import { useAtelier, withFrameData } from "@/lib/atelier";
+import { AscendantArt } from "./AscendantArt";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ArrowLeft, Coins, Eye, Sparkles, Check, Pause, Play } from "lucide-react";
@@ -48,6 +52,13 @@ function Cover({ group, hero = false }: { group: Group; hero?: boolean }) {
     group.items.find((c) => c.kind === "background");
   return (
     <div aria-hidden className="collection-cover">
+      {group.collection.slug === "ascensao-das-auras" && (
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_67%_33%,#794697,#180f32_55%,#070910)]">
+          <div className="absolute top-16 right-[17%] size-32 sm:size-44">
+            <AscendantArt kind="shadow" color="#c39bff" level={5} size={160} active={hero} />
+          </div>
+        </div>
+      )}
       {art && (
         <CosmeticSurface
           preview={art.preview}
@@ -148,6 +159,8 @@ export function CollectionGallery({
   action,
 }: Props) {
   const catalog = useCollections();
+  const atelier = useAtelier(profile?.id);
+  const works = useLinkedWorks((catalog.data ?? []).map((c) => c.work_id));
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [kind, setKind] = useState("all");
@@ -168,8 +181,9 @@ export function CollectionGallery({
           (a, b) => (a.sort ?? 0) - (b.sort ?? 0) || a.name.localeCompare(b.name, "pt-BR"),
         ),
       }))
-      .filter((g) => g.items.length);
-  }, [catalog.data, data]);
+      .filter((g) => g.items.length)
+      .map((g) => ({ ...g, items: g.items.map((i) => withFrameData(i, atelier.data)) }));
+  }, [catalog.data, data, atelier.data]);
   const group = groups.find((g) => g.collection.slug === slug);
   const phrase = collectionSearch(search);
   const match = (c: CosmeticRow) => collectionSearch(c.name + " " + c.description).includes(phrase);
@@ -287,6 +301,10 @@ export function CollectionGallery({
       </section>
     );
   const { collection: c } = group;
+  const slots = c.required_slots ?? Array.from(new Set(group.items.map((i) => i.kind)));
+  const missing = slots.filter(
+    (kind) => !group.items.some((item) => item.kind === kind && data.equipped.has(item.id)),
+  );
   return (
     <section style={theme(c)}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -304,9 +322,15 @@ export function CollectionGallery({
           </div>
           <h1>{c.name}</h1>
           <p>{c.description}</p>
-          {new Set(group.items.map((item) => item.kind)).size > 1 && (
+          <WorkLink work={works.data?.get(c.work_id ?? "")} />
+          {slots.length > 1 && (
             <p className="mt-2 text-sm text-amber-200">
-              Equipe uma peça de cada categoria para ativar o efeito exclusivo do conjunto.
+              {missing.length
+                ? "Falta equipar · " + missing.map((k) => KIND_LABEL[k]).join(" · ")
+                : "Conjunto completo · efeito ativo"}
+              <span className="block text-xs">
+                Uma peça por categoria obrigatória · {slots.map((k) => KIND_LABEL[k]).join(" · ")}
+              </span>
             </p>
           )}
           <TryCollection group={group} profile={profile} />
@@ -402,6 +426,7 @@ export function CollectionGallery({
                       : formatCoins(item.coin_price) + " EC"}
                 </span>
               )}
+              <FrameDetails item={item} atelier={atelier.data} />
               {action(item)}
             </div>
           </article>

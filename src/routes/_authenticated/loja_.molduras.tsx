@@ -1,6 +1,8 @@
+import { useCollections, useLinkedWorks } from "@/lib/cosmetic-collections";
 import { loadAtelierCatalog, useWishes, withFrameData } from "@/lib/atelier";
 import {
   FrameComparison,
+  WorkLink,
   FrameDetails,
   WishFilter,
   WishToggle,
@@ -132,6 +134,15 @@ function FramesShop() {
 
   const balance = wallet.data?.balance ?? 0;
   const d = data.data;
+  const collections = useCollections(false, !!user);
+  const works = useLinkedWorks([
+    ...(collections.data ?? []).map((g) => g.work_id),
+    ...(d?.all ?? []).map((i) => i.frame_work_id),
+  ]);
+  const workFor = (c: CosmeticRow) =>
+    works.data?.get(
+      c.frame_work_id ?? collections.data?.find((g) => g.slug === c.collection_slug)?.work_id ?? "",
+    );
   const now = useCatalogTime();
   const eventLive = (c: CosmeticRow) => !!c.ends_at && (!c.starts_at || now >= +new Date(c.starts_at)) && now <= +new Date(c.ends_at);
 
@@ -274,7 +285,11 @@ function FramesShop() {
               onClick={(event) => openPreview(featured, event.currentTarget)}
               aria-label={`Experimentar ${featured.name}`}
             >
-              <CosmeticStudioPreview item={withFrameData(featured, atelier)} compact />
+              <CosmeticStudioPreview
+                item={withFrameData(featured, atelier)}
+                profile={featured.slug.startsWith("aura-") ? (profile ?? null) : null}
+                compact
+              />
             </button>
             <p>{featured.name} · experimente no seu perfil</p>
           </div>
@@ -285,7 +300,14 @@ function FramesShop() {
 
       <div className="mb-4 flex flex-wrap gap-2">
         {profile && d && (
-          <FrameComparison key={profile.id} profile={profile} items={d.all} atelier={atelier} />
+          <FrameComparison
+            status={status}
+            openPreview={openPreview}
+            key={profile.id}
+            profile={profile}
+            items={d.all}
+            atelier={atelier}
+          />
         )}
         <WishFilter wishes={wishes} active={wished} onChange={setWished} />
         {HIGHLIGHTS.map(({ id, label, Icon }) => (
@@ -351,7 +373,11 @@ function FramesShop() {
                 style={{ ["--cosmetic-rarity" as string]: color }}>
                 <button type="button" onClick={event => openPreview(c, event.currentTarget)} aria-label={`Ver ${c.name}`} aria-haspopup="dialog"
                   className="eternal-shop-card__visual relative block w-full">
-                  <CosmeticStudioPreview item={withFrameData(c, atelier)} compact />
+                  <CosmeticStudioPreview
+                    item={withFrameData(c, atelier)}
+                    profile={c.slug.startsWith("aura-") ? (profile ?? null) : null}
+                    compact
+                  />
                   {c.featured && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/80 px-2 py-0.5 text-xs"><Sparkles className="h-3 w-3" aria-hidden />Destaque</span>}
                   <span className="absolute right-3 top-3 rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide">{s.state}</span>
                   <span className="cosmetic-shop-card__preview-label"><Eye size={12} aria-hidden="true" /> Ver no perfil</span>
@@ -364,6 +390,17 @@ function FramesShop() {
                   <p className="cosmetic-shop-card__description">{c.description}</p>
                   <p className="text-xs text-muted-foreground">{catName(c.frame_category)} · {kindLabel(c)}</p>
                   {c.exclusive_tag && <p className="text-xs font-medium text-primary">{EXCLUSIVE_LABEL[c.exclusive_tag]}</p>}
+                  {c.collection_slug &&
+                    collections.data?.some((g) => g.slug === c.collection_slug) && (
+                      <Link
+                        className="text-xs text-primary"
+                        to="/loja/colecoes/$slug"
+                        params={{ slug: c.collection_slug }}
+                      >
+                        {collections.data.find((g) => g.slug === c.collection_slug)?.name}
+                      </Link>
+                    )}
+                  <WorkLink work={workFor(c)} />
                   <FrameDetails item={c} atelier={atelier} />
                   <WishToggle item={c} wishes={wishes} />
                   <div className="cosmetic-shop-card__actions">
@@ -391,6 +428,7 @@ function FramesShop() {
               <div className="cosmetic-studio-dialog__controls"><Button type="button" variant="ghost" aria-pressed={tryOn} disabled={!profile} onClick={() => setTryOn(true)}>Meu perfil</Button><Button type="button" variant="ghost" aria-pressed={!tryOn} onClick={() => setTryOn(false)}>Demonstração</Button><Button type="button" variant="ghost" aria-pressed={previewPaused} onClick={() => setPreviewPaused(value => !value)}>{previewPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}{previewPaused ? "Reproduzir" : "Pausar"}</Button></div>
             </div>
             <div className="cosmetic-studio-dialog__details"><p>{selected.description}</p>
+                <WorkLink work={workFor(selected)} />
                 <FrameDetails item={selected} atelier={atelier} />
                 {!quote && <WishToggle item={selected} wishes={wishes} />}
               <dl className="cosmetic-studio-dialog__facts"><dt>Raridade</dt><dd style={{ color: RARITY_COLOR[selected.rarity] }}>{RARITY_LABEL[selected.rarity]}</dd><dt>Categoria</dt><dd>{catName(selected.frame_category)}</dd><dt>Tipo</dt><dd>{isAnimated(selected) ? kindLabel(selected) === "Animada" ? "Animada" : `Animada · ${kindLabel(selected)}` : "Estática"}</dd>

@@ -9,7 +9,7 @@
   stroke-linejoin: round;
 }
 .ascendant [class^="aa-"] {
-  transform-origin: center;
+  transform-origin: 0 0;
   transform-box: view-box;
 }
 .ascendant
@@ -26,6 +26,7 @@
     .aa-petal
   ) {
   transform-box: fill-box;
+  transform-origin: center;
 }
 .ascendant .aa-open {
   transform-origin: 0 0;
@@ -377,5 +378,119 @@
     scale: 1;
     opacity: 1;
     rotate: 30deg;
+  }
+}
+
+.aura-portrait {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  height: 184px;
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--aura-ink) 30%, #0b091a),
+      transparent 69%
+    ),
+    linear-gradient(145deg, #0e0d1d, #12101a);
+}
+.aura-portrait::before,
+.aura-portrait::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: 50%;
+  width: 162px;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--aura-ink) 18%, transparent);
+}
+.aura-portrait::after {
+  width: 178px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg 14deg,
+    var(--aura-ink) 14deg 15deg
+  );
+  opacity: 0.35;
+  mask: radial-gradient(closest-side, transparent 94%, #000 95%);
+  transition: transform 0.65s ease-out;
+}
+button:is(:hover, :focus-visible) .aura-portrait::after {
+  transform: rotate(48deg);
+}
+.aura-portrait > i {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--aura-ink),
+    transparent 20% 80%,
+    var(--aura-ink),
+    transparent
+  );
+  opacity: 0.45;
+}
+.aura-portrait .ascendant[data-quality="full"] {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--aura-ink) 38%, transparent));
+}
+.cosmetic-studio__avatar:has(.ascendant) {
+  margin-bottom: 26px;
+  margin-left: 8px;
+}
+@media (max-width: 640px) {
+  .aura-portrait .ascendant[data-quality="full"] {
+    filter: none;
+  }
+}
+
+.aura-progress {
+  appearance: none;
+  border-radius: 8px;
+  background: #ffffff12;
+  overflow: hidden;
+}
+.aura-progress::-webkit-progress-bar {
+  background: transparent;
+}
+.aura-progress::-webkit-progress-value {
+  background: currentColor;
+  border-radius: 8px;
+}
+.aura-progress::-moz-progress-bar {
+  background: currentColor;
+  border-radius: 8px;
+}
+.reader-identity .profile-art-content > div:first-child:has(.ascendant) {
+  margin: 14px 24px 22px;
+}
+.reader-identity .profile-art-content > div:first-child:has([data-aura="divine"]) {
+  margin: 20px 53px 22px;
+}
+.cosmetic-studio__avatar:has([data-aura="divine"]) {
+  margin-left: 26px;
+}
+@media (max-width: 639px) {
+  .aura-compare > span {
+    scale: 0.77;
+  }
+  .reader-identity .profile-art-content > div:first-child:has(.ascendant) {
+    align-self: center;
+    margin: 22px auto;
+  }
+  .cosmetic-studio__body:has(.ascendant) .cosmetic-studio__plan {
+    position: static;
+    margin-bottom: 6px;
+    max-width: 100%;
+  }
+}
+@media (max-width: 359px) {
+  .aura-compare > span {
+    scale: 0.69;
   }
 }

@@ -1,5 +1,5 @@
 import { FrameControls, PresetForm, SavedLooks, SetHint } from "./FrameControls";
-import { applyStyledOutfit, type Atelier } from "@/lib/atelier";
+import { styled, applyStyledOutfit, type Atelier } from "@/lib/atelier";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -25,11 +25,20 @@ const ids = (items: CosmeticRow[]) => items.map((item) => item.id).sort();
 export function OutfitEditor({ profile, equipped, options, atelier }: Props) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState<CosmeticRow[] | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [initial, setInitial] = useState<string[]>([]);
   const [paused, setPaused] = useState(false);
   const save = useMutation({
     mutationFn: async ({ before, items }: { before: string[]; items: CosmeticRow[] }) => {
       const frame = items.find((c) => c.kind === "frame");
+      if (atelier?.thresholds)
+        return applyStyledOutfit(
+          before,
+          ids(items),
+          frame?.id ?? "",
+          frame?.frame_tuning ?? null,
+          true,
+        );
       if (frame && atelier)
         return applyStyledOutfit(before, ids(items), frame.id, frame.frame_tuning ?? null);
       return saveOutfit(before, ids(items));
@@ -50,6 +59,7 @@ export function OutfitEditor({ profile, equipped, options, atelier }: Props) {
       JSON.stringify(frame?.frame_tuning ?? null) !==
         JSON.stringify(equipped.find((c) => c.kind === "frame")?.frame_tuning ?? null));
   const apply = (items: CosmeticRow[]) => {
+    setEditing(null);
     const before = ids(equipped);
     if (
       profile.gif_banner_equipped &&
@@ -87,6 +97,7 @@ export function OutfitEditor({ profile, equipped, options, atelier }: Props) {
           onOpenChange={(open) => {
             if (save.isPending) return;
             if (open) {
+              setEditing(null);
               setInitial(ids(equipped));
               setDraft(equipped);
               setPaused(false);
@@ -126,9 +137,7 @@ export function OutfitEditor({ profile, equipped, options, atelier }: Props) {
                       busy={save.isPending}
                       onChange={(tuning) => {
                         setDraft(
-                          draft.map((c) =>
-                            c.kind === "frame" ? { ...c, frame_tuning: tuning } : c,
-                          ),
+                          draft.map((c) => (c.kind === "frame" ? styled(c, atelier, tuning) : c)),
                         );
                         save.reset();
                       }}
@@ -172,6 +181,7 @@ export function OutfitEditor({ profile, equipped, options, atelier }: Props) {
                   ))}
                   {atelier && (
                     <PresetForm
+                      editing={editing}
                       atelier={atelier}
                       uid={profile.id}
                       busy={save.isPending}
@@ -211,6 +221,13 @@ export function OutfitEditor({ profile, equipped, options, atelier }: Props) {
           uid={profile.id}
           options={options}
           busy={save.isPending}
+          onView={(name, items) => {
+            setInitial(ids(equipped));
+            setDraft(items);
+            setEditing(name);
+            setPaused(false);
+            save.reset();
+          }}
           onApply={apply}
         />
       )}

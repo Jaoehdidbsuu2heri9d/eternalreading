@@ -1,6 +1,6 @@
 import { useSetStatus } from "@/lib/atelier";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
-import { serial, stageNames, evolves } from "@/lib/frame-style";
+import { serial, stageNames, evolves, auraNames, auraFor } from "@/lib/frame-style";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
@@ -297,7 +297,9 @@ function ProfilePage() {
         {(!isMe || complete) && (
           <ProfileCeremony
             key={p.id}
-            enter={!isMe}
+            enter={!isMe && !!equipped}
+            visitorKey={p.id}
+            kind={auraFor(frame?.slug)}
             set={complete}
             color={
               frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
@@ -330,7 +332,7 @@ function ProfilePage() {
                   )}
                   {frame && evolves(frame.slug) && frame.stage !== undefined && (
                     <Badge tone="muted">
-                      {frame.name} · {stageNames[frame.stage]}
+                      {frame.name} · {(auraFor(frame.slug) ? auraNames : stageNames)[frame.stage]}
                     </Badge>
                   )}
                   <PremiumLoyaltyBadge identity={premiumIdentity.data ?? undefined} />

@@ -119,6 +119,46 @@ export function FrameGuardian({
           </g>
         );
       })}
+      {work &&
+        [-1, 1].map((side) => (
+          <g
+            key={side}
+            transform={"translate(50 50) scale(" + side + " 1) rotate(" + ((seed % 19) - 9) + ")"}
+          >
+            {kind === "dragon" ? (
+              <g transform="translate(36 20) rotate(-20)">
+                <path
+                  d="M0-23L3-14V9L7 12H2V18H-2V12H-7L-3 9V-14Z"
+                  stroke="#251837"
+                  strokeWidth=".8"
+                  fill={metal}
+                />
+                <path d="M0-22V9H-3V-13Z" fill="#ffeede" />
+              </g>
+            ) : kind === "bird" ? (
+              <g transform="translate(36 22)">
+                {Array.from({ length: 5 }, (_, n) => (
+                  <path
+                    key={n}
+                    transform={"rotate(" + 72 * n + ")"}
+                    d="M0 1Q-8-6-2-10L0-8 2-10Q8-6 0 1"
+                    stroke="#fff1d3"
+                    strokeWidth=".7"
+                    fill={metal}
+                  />
+                ))}
+                <circle r="2.5" fill="#ffdfa3" />
+              </g>
+            ) : (
+              <path
+                d="M46-7Q47 23 14 47Q29 44 34 37C35 55 58 29 39 31Q51 17 46-7"
+                stroke="#ddffff"
+                fill={metal}
+                strokeWidth="1"
+              />
+            )}
+          </g>
+        ))}
       {level >= 3 && (
         <circle
           cx="50"

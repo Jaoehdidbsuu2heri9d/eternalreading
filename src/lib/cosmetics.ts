@@ -62,6 +62,7 @@ export interface CosmeticRow {
   frame_work_id?: string | null;
   frame_tuning?: import("./frame-style").Tuning | null;
   stage?: number;
+  aura_thresholds?: number[] | undefined;
   edition_size?: number | null;
   edition_no?: number | null;
   frame_category?: string | null; required_achievement_id?: string | null; featured?: boolean;

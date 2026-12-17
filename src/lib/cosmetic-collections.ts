@@ -21,6 +21,8 @@ const schema = z.object({
   accent: color,
   secondary: color,
   active: z.boolean(),
+  work_id: z.string().uuid().nullable().optional(),
+  required_slots: z.array(z.string()).min(2).nullable().optional(),
   sort: z.number().int().min(0).max(100000),
 });
 export type Collection = z.infer<typeof schema>;
@@ -63,6 +65,7 @@ export function refreshCosmetics(qc: QueryClient) {
       "cosmetics",
       "atelier",
       "atelier-sets",
+      "collection-works",
       "equipped",
       "shop",
       "shop-frames",
@@ -103,4 +106,28 @@ export function collectionSearch(value: string) {
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase();
+}
+
+export function useLinkedWorks(ids: (string | null | undefined)[]) {
+  const workIds = Array.from(new Set(ids.filter((id): id is string => !!id))).sort();
+  return useQuery({
+    queryKey: ["collection-works", workIds],
+    enabled: workIds.length > 0,
+    staleTime: 60000,
+    retry: false,
+    queryFn: async () => {
+      const result = new Map<string, { slug: string; title: string }>();
+      for (let i = 0; i < workIds.length; i += 80) {
+        const { data, error } = await db
+          .from("manga")
+          .select("id,title,slug")
+          .in("id", workIds.slice(i, i + 80))
+          .eq("published", true)
+          .is("deleted_at", null);
+        if (error) throw error;
+        for (const item of data ?? []) result.set(item.id, item);
+      }
+      return result;
+    },
+  });
 }

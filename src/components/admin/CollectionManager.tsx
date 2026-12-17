@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { KIND_LABEL } from "@/lib/cosmetics";
+import { atelierDb } from "@/lib/atelier";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/common/EButton";
 import { Field, Input, Select } from "@/components/common/EInput";
 import {
@@ -22,17 +24,43 @@ const blank: Collection = {
 export function CollectionManager() {
   const qc = useQueryClient();
   const list = useCollections(true);
+  const [term, setTerm] = useState("");
+  const configured = list.data?.some((c) => c.required_slots !== undefined);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<Collection | null>(null);
+  const works = useQuery({
+    queryKey: ["collection-work-search", term, form?.work_id],
+    enabled: !!form && configured === true,
+    queryFn: async () => {
+      const base = atelierDb
+        .from("manga")
+        .select("id,title")
+        .eq("published", true)
+        .is("deleted_at", null);
+      const { data, error } = await (form?.work_id
+        ? base.eq("id", form.work_id)
+        : base
+            .ilike("title", "%" + term.trim() + "%")
+            .order("title")
+            .limit(25));
+      if (error) throw error;
+      return data as { id: string; title: string }[];
+    },
+  });
   const save = useMutation({
     mutationFn: (draft: Collection) => writeCollection(draft, editing),
     onSuccess: async () => {
       setForm(null);
-      await qc.invalidateQueries({ queryKey: ["cosmetic-collections"] });
+      await Promise.all(
+        ["cosmetic-collections", "atelier-sets", "collection-works"].map((key) =>
+          qc.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
     },
   });
   function open(item?: Collection) {
     save.reset();
+    setTerm("");
     setEditing(!!item);
     setForm(item ?? blank);
   }
@@ -84,7 +112,7 @@ export function CollectionManager() {
           className="grid min-w-0 gap-3 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
-            save.mutate(form);
+            if (form.required_slots?.length !== 1) save.mutate(form);
           }}
         >
           <Field label="Nome da coleção" htmlFor="group-name">
@@ -111,6 +139,67 @@ export function CollectionManager() {
               onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })}
             />
           </Field>
+          {configured && (
+            <>
+              <Field label="Obra vinculada" htmlFor="work-link">
+                {!form.work_id && (
+                  <Input
+                    aria-label="Buscar obra publicada"
+                    value={term}
+                    placeholder="Buscar por título"
+                    onChange={(e) => setTerm(e.target.value)}
+                  />
+                )}
+                <Select
+                  id="work-link"
+                  value={form.work_id ?? ""}
+                  onChange={(e) => setForm({ ...form, work_id: e.target.value || null })}
+                >
+                  <option value="">Sem vínculo</option>
+                  {works.data?.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.title}
+                    </option>
+                  ))}
+                  {form.work_id && !works.data?.length && (
+                    <option value={form.work_id}>Vínculo atual</option>
+                  )}
+                </Select>
+                {works.isError && (
+                  <button type="button" onClick={() => void works.refetch()}>
+                    Tentar carregar obras
+                  </button>
+                )}
+              </Field>
+              <fieldset className="text-xs">
+                <legend>
+                  Conjunto · marque duas ou mais categorias obrigatórias. Nenhuma usa todas as
+                  categorias ativas.
+                </legend>
+                <div className="flex flex-wrap gap-x-3">
+                  {Object.entries(KIND_LABEL).map(([key, name]) => (
+                    <label className="inline-flex gap-1 items-center min-h-10" key={key}>
+                      <input
+                        type="checkbox"
+                        checked={form.required_slots?.includes(key) ?? false}
+                        onChange={(e) => {
+                          const current = form.required_slots ?? [];
+                          const next = e.target.checked
+                            ? [...current, key]
+                            : current.filter((x) => x !== key);
+                          setForm({ ...form, required_slots: next.length ? next : null });
+                        }}
+                      />
+                      {name}
+                    </label>
+                  ))}
+                </div>
+                {form.required_slots?.length === 1 && (
+                  <p role="alert">Escolha pelo menos mais uma categoria.</p>
+                )}
+              </fieldset>
+            </>
+          )}
           <Field label="Tema" htmlFor="group-type">
             <Select
               id="group-type"

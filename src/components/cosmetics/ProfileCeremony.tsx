@@ -1,18 +1,22 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { useVisibleAnim } from "@/lib/cosmetics";
-import { type SetInfo } from "@/lib/frame-style";
+import { type Aura, type SetInfo } from "@/lib/frame-style";
 import "./ceremony.css";
 
 // The entrance plays once per profile mount. Only the completed set loops.
 export function ProfileCeremony({
   set,
   enter = false,
+  visitorKey,
+  kind,
   paused = false,
   color,
 }: {
   set?: SetInfo | undefined;
   enter?: boolean;
+  visitorKey?: string | undefined;
+  kind?: Aura | undefined;
   paused?: boolean;
   color?: string | undefined;
 }) {
@@ -20,6 +24,28 @@ export function ProfileCeremony({
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const motion =
     ready && !paused && !hidden && !reducedMotion && mode !== "light" && frameMotion !== "off";
+  const claimed = useRef(false);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!enter || !motion || claimed.current) return;
+    claimed.current = true;
+    if (visitorKey) {
+      const key = "aura:arrival:" + visitorKey;
+      try {
+        const last = Number(sessionStorage.getItem(key));
+        if (last > 0 && Date.now() - last < 60000) return;
+        sessionStorage.setItem(key, String(Date.now()));
+      } catch {
+        /* Private browsing still plays once per mount. */
+      }
+    }
+    setShow(true);
+  }, [motion, enter, visitorKey]);
+  useEffect(() => {
+    if (!show) return;
+    const timer = setTimeout(() => setShow(false), 1950);
+    return () => clearTimeout(timer);
+  }, [show]);
   if (!set && !enter) return null;
   const motif =
     set?.slug === "baile-do-eclipse"
@@ -38,16 +64,29 @@ export function ProfileCeremony({
       data-set={set?.slug}
       data-play={motion}
     >
-      {enter && (
-        <div className="ceremony-entrance">
+      {show && (
+        <div className="ceremony-entrance" data-arrival={kind ?? "star"}>
+          <b />
+          <b />
           <span />
           {Array.from({ length: mode === "full" ? 12 : 6 }, (_, i) => (
             <i
               key={i}
-              style={{ left: ((i * 37) % 93) + 3 + "%", animationDelay: i * 0.065 + "s" }}
+              style={{ left: ((i * 37) % 93) + 3 + "%", animationDelay: i * 0.022 + "s" }}
             />
           ))}
         </div>
+      )}
+      {set?.slug === "ascensao-das-auras" && (
+        <svg viewBox="0 0 150 48" className="ceremony-crown">
+          <path
+            d="M4 7L38 22 49 6 62 22 75 1 88 22 101 6 112 22 146 7 119 35 75 44 31 35ZM24 20L75 36 126 20"
+            stroke="currentColor"
+            fill="none"
+            strokeWidth="2"
+          />
+          <path d="M75 12L81 24 75 31 69 24Z" fill="#fff6bc" />
+        </svg>
       )}
       {set && (
         <>
