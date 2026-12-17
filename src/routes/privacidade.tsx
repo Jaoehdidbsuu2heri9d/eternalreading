@@ -38,6 +38,7 @@ function PrivacyPage() {
         <section>
           <h2 className="text-lg font-bold text-foreground">1. Dados que podem ser tratados</h2>
           <p>Conforme as funções que você utiliza, a Eternal pode tratar e-mail de cadastro, nome de usuário, identificadores da conta, nome e elementos escolhidos para o perfil, avatar, molduras e outros cosméticos equipados, favoritos, histórico e progresso de leitura, sequência, conquistas, vínculo, pontuação e mensagens de guilda, comentários, publicações, reações, denúncias e registros de moderação.</p>
+          <p>Guardamos pedidos de amizade, vínculos, bloqueios e mensagens privadas. Apenas amigos podem conversar. Se você denunciar uma mensagem, a moderação recebe uma cópia dela. O casal aparece nos perfis somente com a autorização de ambos. Ao aceitar uma leitura em dupla, vocês compartilham o número da página daquele capítulo por até duas horas e podem interromper a sessão a qualquer momento.</p>
           <p>Para segurança e operação podem ser gerados registros técnicos de acesso, falhas, solicitações e ações administrativas. Não inclua senhas, chaves privadas nem dados de pagamento em comentários ou publicações.</p>
         </section>
         <section>

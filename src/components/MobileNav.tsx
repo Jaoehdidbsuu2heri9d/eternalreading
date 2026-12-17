@@ -15,6 +15,7 @@ import {
   HeartHandshake,
   Home,
   MessageSquare,
+  UsersRound,
   MoreHorizontal,
   Package,
   Sparkles,
@@ -32,6 +33,7 @@ const primary = [
 ] as const;
 
 const secondary = [
+  { to: "/amigos", label: "Amigos e mensagens", Icon: UsersRound },
   { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
   { to: "/conquistas", label: "Conquistas", Icon: Trophy },
   { to: "/passe", label: "Passe de temporada", Icon: Ticket },

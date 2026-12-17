@@ -1,3 +1,4 @@
+import { ReadTogether } from "@/components/social/ReadTogether";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -135,7 +136,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const { mode, ready: performanceReady } = usePerformance();
   const contentRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
-  const controls = useRef<{ retry: () => void; flush: () => void; finish: () => void } | null>(null);
+  const controls = useRef<{ retry: () => void; flush: () => void; finish: () => void; jump: (index: number) => void } | null>(null);
   const [resume] = useState(() => chooseResume(pages.map((page) => page.id), readLocalCheckpoint(user.id, chapter.id), cloudCheckpoint));
   const [readingProgress, setReadingProgress] = useState(() => percentFromPosition(resume, pages.length));
   const [activePage, setActivePage] = useState(resume.index);
@@ -369,16 +370,29 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       }
     };
     const schedule = () => { if (!frame && !disposed) frame = window.requestAnimationFrame(measure); };
-    const engage = () => { interacted = true; restoring = false; schedule(); };
+    const engage = (event?: Event) => {
+      if (event?.target instanceof Element && event.target.closest('[role="dialog"]')) return;
+      interacted = true; restoring = false; schedule();
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,button,[contenteditable=true]")) return;
-      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) engage();
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) engage(event);
     };
     const onOnline = () => { attempts = 0; flush(); if (reachedEnd) void confirmRead(); };
     const onOffline = () => { if (pending) setSync(savedLocally ? "local" : "error"); };
     const onVisibility = () => { if (document.visibilityState === "hidden") flush(true); };
     const onPageHide = () => flush(true);
     controls.current = {
+      jump: (index) => {
+        const target = elements[index];
+        if (!target) return;
+        flush(true);
+        // Acompanhar a dupla não confirma uma leitura.
+        restoring = false;
+        interacted = false;
+        window.scrollTo({ top: Math.max(0, window.scrollY + target.getBoundingClientRect().top - viewTop()), behavior: "auto" });
+        schedule();
+      },
       retry: () => { if (inFlight || xpGiven.current || !reachedEnd) return; attempts = 0; window.clearTimeout(retryHandle); opened = false; void confirmRead(); },
       flush: () => flush(true),
       finish: () => {
@@ -453,6 +467,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               <p className="text-xs text-muted-foreground">Cap. {formatChapterNumber(chapter.number)} · {readingProgress}%</p>
               {(sync === "local" || sync === "error") && <span className="flex items-center gap-1 text-[10px] text-amber-300"><CloudOff className="h-3 w-3" aria-hidden />{sync === "local" ? "Sincronização pendente" : "Falha ao salvar"}</span>}
             </div>
+            <ReadTogether me={user.id} chapter={chapter.id} activePage={activePage} onJump={(index) => controls.current?.jump(index)} />
             <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Modo imersivo" title="Modo imersivo" onClick={() => { setSettings(false); setFocusMode(true); }}><Expand className="h-5 w-5" /></Button>
             <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-expanded={settings} aria-label="Configurações do leitor" onClick={() => setSettings((value) => !value)}><Settings2 className="h-5 w-5" /></Button>
           </div>

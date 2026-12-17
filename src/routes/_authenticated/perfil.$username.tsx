@@ -1,3 +1,4 @@
+import { PeerControls } from "@/components/social/PeerControls";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { houseFor } from "@/lib/supreme";
 import { useSetStatus } from "@/lib/atelier";
@@ -364,6 +365,7 @@ function ProfilePage() {
                     </Link>
                   </>
                 )}
+                {user && <PeerControls key={p.id} me={user.id} id={p.id} />}
                 <button type="button" onClick={shareProfile} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border bg-background/70 px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-secondary/60">
                   {shareStatus === "done" ? <Check className="h-3.5 w-3.5 text-emerald-300" aria-hidden /> : shareStatus === "error" ? <Copy className="h-3.5 w-3.5" aria-hidden /> : <Share2 className="h-3.5 w-3.5" aria-hidden />}
                   {shareStatus === "done" ? "Link pronto" : shareStatus === "error" ? "Tentar compartilhar" : "Compartilhar perfil"}

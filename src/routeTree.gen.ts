@@ -20,6 +20,7 @@ import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAmigosRouteImport } from './routes/_authenticated/amigos'
 import { Route as AuthenticatedApoiarRouteImport } from './routes/_authenticated/apoiar'
 import { Route as AuthenticatedAssinaturaRouteImport } from './routes/_authenticated/assinatura'
 import { Route as AuthenticatedAtividadeRouteImport } from './routes/_authenticated/atividade'
@@ -109,6 +110,11 @@ const TermosRoute = TermosRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAmigosRoute = AuthenticatedAmigosRouteImport.update({
+  id: '/amigos',
+  path: '/amigos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedApoiarRoute = AuthenticatedApoiarRouteImport.update({
@@ -313,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/amigos': typeof AuthenticatedAmigosRoute
   '/apoiar': typeof AuthenticatedApoiarRoute
   '/assinatura': typeof AuthenticatedAssinaturaRoute
   '/atividade': typeof AuthenticatedAtividadeRoute
@@ -361,6 +368,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/amigos': typeof AuthenticatedAmigosRoute
   '/apoiar': typeof AuthenticatedApoiarRoute
   '/assinatura': typeof AuthenticatedAssinaturaRoute
   '/atividade': typeof AuthenticatedAtividadeRoute
@@ -411,6 +419,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/amigos': typeof AuthenticatedAmigosRoute
   '/_authenticated/apoiar': typeof AuthenticatedApoiarRoute
   '/_authenticated/assinatura': typeof AuthenticatedAssinaturaRoute
   '/_authenticated/atividade': typeof AuthenticatedAtividadeRoute
@@ -461,6 +470,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/termos'
     | '/admin'
+    | '/amigos'
     | '/apoiar'
     | '/assinatura'
     | '/atividade'
@@ -509,6 +519,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/termos'
     | '/admin'
+    | '/amigos'
     | '/apoiar'
     | '/assinatura'
     | '/atividade'
@@ -558,6 +569,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/termos'
     | '/_authenticated/admin'
+    | '/_authenticated/amigos'
     | '/_authenticated/apoiar'
     | '/_authenticated/assinatura'
     | '/_authenticated/atividade'
@@ -689,6 +701,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/amigos': {
+      id: '/_authenticated/amigos'
+      path: '/amigos'
+      fullPath: '/amigos'
+      preLoaderRoute: typeof AuthenticatedAmigosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/apoiar': {
@@ -959,6 +978,7 @@ const AuthenticatedLojaRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAmigosRoute: typeof AuthenticatedAmigosRoute
   AuthenticatedApoiarRoute: typeof AuthenticatedApoiarRoute
   AuthenticatedAssinaturaRoute: typeof AuthenticatedAssinaturaRoute
   AuthenticatedAtividadeRoute: typeof AuthenticatedAtividadeRoute
@@ -995,6 +1015,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAmigosRoute: AuthenticatedAmigosRoute,
   AuthenticatedApoiarRoute: AuthenticatedApoiarRoute,
   AuthenticatedAssinaturaRoute: AuthenticatedAssinaturaRoute,
   AuthenticatedAtividadeRoute: AuthenticatedAtividadeRoute,

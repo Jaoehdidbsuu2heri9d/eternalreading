@@ -3496,6 +3496,12 @@ export type Database = {
         Returns: string
       }
       check_achievements: { Args: Record<PropertyKey, never>; Returns: number }
+      peer_action: { Args: { p_peer: string; p_kind: string; p_data?: Json }; Returns: string | null }
+      peer_inbox: { Args: never; Returns: Json }
+      peer_chat: { Args: { p_peer: string; p_before?: string }; Returns: Json }
+      peer_couple: { Args: { p_user: string }; Returns: Json }
+      peer_position: { Args: { p_room: string; p_chapter: string; p_page: number | null }; Returns: Json }
+      peer_moderation: { Args: { p_review?: string }; Returns: Json }
       guild_center: { Args: never; Returns: Json }
       guild_action: { Args: { p_action: string; p_slug: string; p_data?: Json }; Returns: string }
       guild_badges: { Args: { p_users: string[] }; Returns: {person: string; tag: string; color: string; role_name: string; lvl: number}[] }

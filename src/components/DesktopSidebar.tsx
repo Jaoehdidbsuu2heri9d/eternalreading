@@ -16,6 +16,7 @@ import {
   LibraryBig,
   Home,
   MessageSquare,
+  UsersRound,
   Radar,
   Sparkles,
   Swords,
@@ -40,6 +41,7 @@ const groups = [
     label: "Comunidade",
     items: [
       { to: "/faccoes", label: "Guildas", Icon: Swords },
+      { to: "/amigos", label: "Amigos e mensagens", Icon: UsersRound },
       { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
       { to: "/ranking", label: "Ranking", Icon: Trophy },
       { to: "/awards", label: "The Eternal Awards", Icon: Medal },
