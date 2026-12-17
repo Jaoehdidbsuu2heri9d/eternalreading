@@ -1,0 +1,39 @@
+.guild-banner {
+  --silk: #7c59d3;
+  background:
+    linear-gradient(115deg, #0c0a18ee 5%, #120e2090 70%, #100d1ad9),
+    radial-gradient(
+      circle at 82% 45%,
+      transparent 0 38px,
+      #fff7 39px,
+      transparent 40px 50px,
+      #fff5 51px,
+      transparent 52px
+    ),
+    repeating-conic-gradient(from 20deg at 82% 45%, transparent 0deg 9deg, #fff1 10deg 10.5deg),
+    radial-gradient(ellipse at 86% 50%, var(--silk), #161424 80%);
+  color: #fff;
+}
+.guild-banner[data-banner="tide"] {
+  --silk: #067478;
+}
+.guild-banner[data-banner="dawn"] {
+  --silk: #af621e;
+}
+.guild-banner[data-banner="eclipse"] {
+  --silk: #ab2968;
+}
+.guild-banner[data-banner="inferno"] {
+  --silk: #e93812;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guild-emblem-awake svg {
+    animation: guild-crest 3.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes guild-crest {
+  to {
+    transform: translateY(-2px);
+    filter: drop-shadow(0 0 7px currentColor);
+  }
+}

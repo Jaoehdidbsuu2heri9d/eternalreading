@@ -1184,6 +1184,11 @@ export type Database = {
       }
       factions: {
         Row: {
+          guild_tag: string
+          guild_xp: number
+          banner: string
+          admission: string
+          official: boolean
           accent_color: string
           active: boolean
           created_at: string
@@ -1202,6 +1207,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          guild_tag: string
+          guild_xp?: number
+          banner?: string
+          admission?: string
+          official?: boolean
           accent_color: string
           active?: boolean
           created_at?: string
@@ -1219,6 +1229,11 @@ export type Database = {
           virtues?: string[]
         }
         Update: {
+          guild_tag?: string
+          guild_xp?: number
+          banner?: string
+          admission?: string
+          official?: boolean
           accent_color?: string
           active?: boolean
           created_at?: string
@@ -3078,6 +3093,7 @@ export type Database = {
       }
       user_factions: {
         Row: {
+          guild_role: string
           contribution_points: number
           faction_slug: string
           joined_at: string
@@ -3085,12 +3101,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          guild_role?: string
           contribution_points?: number
           faction_slug: string
           joined_at?: string
           user_id: string
         }
         Update: {
+          guild_role?: string
           contribution_points?: number
           faction_slug?: string
           joined_at?: string
@@ -3478,6 +3496,10 @@ export type Database = {
         Returns: string
       }
       check_achievements: { Args: Record<PropertyKey, never>; Returns: number }
+      guild_center: { Args: never; Returns: Json }
+      guild_action: { Args: { p_action: string; p_slug: string; p_data?: Json }; Returns: string }
+      guild_badges: { Args: { p_users: string[] }; Returns: {person: string; tag: string; color: string; role_name: string; lvl: number}[] }
+      guild_war: { Args: never; Returns: { slug: string; name: string; score: number; previous: number; opponent: string | null; last_opponent: string | null; territory: number | null }[] }
       choose_faction: { Args: { p_faction_slug: string }; Returns: boolean }
       coins_apply: {
         Args: {

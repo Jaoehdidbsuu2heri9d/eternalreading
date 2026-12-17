@@ -1,3 +1,4 @@
+import { useGuilds } from "@/lib/guilds";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,13 +12,13 @@ export const Route = createFileRoute("/_authenticated/faccoes")({
   staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Facções — Eternal Reading" },
+      { title: "Guildas — Eternal Reading" },
       {
         name: "description",
-        content: "Conheça as quatro ordens da Eternal, escolha seu estandarte e construa a história da sua facção.",
+        content: "Funde sua guilda ou junte-se a outros leitores para cumprir missões e disputar territórios.",
       },
-      { property: "og:title", content: "Facções — Eternal Reading" },
-      { property: "og:description", content: "Quatro ordens. Um só universo." },
+      { property: "og:title", content: "Guildas — Eternal Reading" },
+      { property: "og:description", content: "Uma comunidade de guildas e histórias." },
     ],
   }),
   component: FactionsPage,
@@ -49,15 +50,18 @@ function FactionCenter({ userId }: { userId: string | undefined }) {
   });
   const joinMutation = useMutation({
     mutationFn: async (slug: string) => {
-      if (!userId || !myMembershipQuery.isSuccess || myMembershipQuery.isFetching || myMembershipQuery.data) throw new Error("Confirme sua filiação antes de escolher uma ordem.");
+      if (!userId || !myMembershipQuery.isSuccess || myMembershipQuery.isFetching || myMembershipQuery.data) throw new Error("Confirme sua filiação antes de escolher uma guilda.");
       const { data, error } = await supabase.rpc("choose_faction", { p_faction_slug: slug });
       if (error) throw error;
-      if (!data) throw new Error("Sua facção já foi escolhida. Atualize sua filiação.");
+      if (!data) throw new Error("Sua guilda já foi escolhida. Atualize sua filiação.");
       return slug;
     },
     onSuccess: async (slug) => {
       setSelectedSlug(slug);
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["guild-center"] }),
+        queryClient.invalidateQueries({ queryKey: ["guild-badges"] }),
+        queryClient.invalidateQueries({ queryKey: ["eternal-factions-v2"] }),
         queryClient.invalidateQueries({ queryKey: ["eternal-faction-overview"] }),
         queryClient.invalidateQueries({ queryKey: ["eternal-my-faction", userId] }),
         queryClient.invalidateQueries({ queryKey: ["eternal-faction-top-members"] }),
@@ -71,11 +75,18 @@ function FactionCenter({ userId }: { userId: string | undefined }) {
       setView("base");
     },
   });
+  const guild = useGuilds(userId, tab === "base" || tab === "orders", action => {
+    if (action === "leave" || action === "create") {
+      setView(action === "create" ? "base" : "orders");
+      setSelectedSlug(null);
+      joinMutation.reset();
+    }
+  });
   const factions = (factionsQuery.data ?? []).map(faction => {
     const stats = overviewQuery.data?.find(row => row.faction_slug === faction.slug);
-    return { ...faction, memberCount: stats?.member_count ?? 0, points: stats?.total_points ?? 0 };
+    return { ...faction, memberCount: stats?.member_count ?? 0, points: faction.guild_xp ?? stats?.total_points ?? 0 };
   });
-  return <FactionHub factions={factions} membership={myMembership}
+  return <FactionHub guild={guild} factions={factions} membership={myMembership}
     membershipState={myMembershipQuery.isError ? "error" : myMembershipQuery.isSuccess && !myMembershipQuery.isFetching ? "ready" : "loading"}
     loading={factionsQuery.isPending} loadError={factionsQuery.isError && !factionsQuery.data} statsAvailable={overviewQuery.isSuccess}
     tab={tab} onTab={setView} selectedSlug={selectedSlug} onSelect={slug => setSelectedSlug(previous => previous === slug ? null : slug)}
@@ -83,6 +94,6 @@ function FactionCenter({ userId }: { userId: string | undefined }) {
     retry={() => { if (userId) { void factionsQuery.refetch(); void overviewQuery.refetch(); void myMembershipQuery.refetch(); } }}
     joining={joinMutation.isPending} joinError={joinMutation.isError ? joinMutation.error instanceof Error ? joinMutation.error.message : "Não foi possível entrar. Tente novamente." : null}
     resetJoinError={() => joinMutation.reset()} onJoin={slug => joinMutation.mutateAsync(slug)}
-    joinedMessage={joinMutation.isSuccess ? "Bem-vindo à " + (factions.find(f => f.slug === joinMutation.data)?.name ?? "sua nova ordem") + "!" : null}
+    joinedMessage={joinMutation.isSuccess ? "Bem-vindo à " + (factions.find(f => f.slug === joinMutation.data)?.name ?? "sua nova guilda") + "!" : null}
     warContent={tab === "missions" || tab === "season" || tab === "rewards" ? <FactionWarBoard view={tab} membershipSlug={myMembership?.faction_slug ?? null} /> : null} />;
 }

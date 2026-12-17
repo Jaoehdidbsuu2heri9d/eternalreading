@@ -1,3 +1,4 @@
+import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { houseFor } from "@/lib/supreme";
 import { useSetStatus } from "@/lib/atelier";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
@@ -343,9 +344,9 @@ function ProfilePage() {
                   ) : null}
                   {factionQ.data?.faction && (
                     <Link to="/faccoes" title={`Membro da ${factionQ.data.faction.name}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition hover:bg-secondary/70"
+                      className="inline-flex max-w-full flex-wrap items-center gap-1.5 break-all rounded-2xl border px-2.5 py-1 text-xs font-semibold transition hover:bg-secondary/70"
                       style={{ borderColor: `${factionQ.data.faction.accent_color}66`, color: factionQ.data.faction.accent_color }}>
-                      <Shield className="h-3.5 w-3.5" aria-hidden /> {factionQ.data.faction.name}
+                      <Shield className="h-3.5 w-3.5" aria-hidden /> {factionQ.data.faction.name} <GuildTags ids={[p.id]}><GuildTag id={p.id} full/></GuildTags>
                     </Link>
                   )}
                 </div>
@@ -404,7 +405,7 @@ function ProfilePage() {
               <Trophy className="h-5 w-5 text-amber-300" aria-hidden />
               <div>
                 <h2 className="font-bold">Legado da Guerra</h2>
-                <p className="text-xs text-muted-foreground">Conquistas permanentes das temporadas das facções.</p>
+                <p className="text-xs text-muted-foreground">Conquistas permanentes das temporadas das guildas.</p>
               </div>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">

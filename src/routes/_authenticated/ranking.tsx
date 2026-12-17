@@ -1,3 +1,4 @@
+import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { EquippedTrace } from "@/components/cosmetics/SupremeTrace";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -143,7 +144,7 @@ function PodiumCard({
       <div className="min-w-0 flex-1 sm:w-full sm:flex-none">
         <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{config.label}</p>
         <p className="truncate font-bold text-foreground group-hover:text-primary">{row.display_name || row.username}</p>
-        <p className="truncate text-xs text-muted-foreground">@{row.username}</p>
+        <p className="truncate text-xs text-muted-foreground"><GuildTag id={row.user_id}/>@{row.username}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2 sm:justify-center">
           <span className="rounded-full bg-background/60 px-2 py-1 text-xs font-semibold text-primary">
             {chapterLabel(row.chapters_read)}
@@ -196,7 +197,7 @@ function RankingPage() {
   const showPodium = scope === "100" && !normalizedSearch && rankedRows.length > 0;
 
   return (
-    <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 pb-28 sm:px-6 sm:py-9">
+    <GuildTags ids={rankedRows.map(r=>r.user_id)}><main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 pb-28 sm:px-6 sm:py-9">
       <section className="relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/70 via-[#171020] to-background p-5 sm:p-8">
         <div
           aria-hidden
@@ -434,7 +435,7 @@ function RankingPage() {
                             <p className="max-w-full truncate font-semibold group-hover:text-primary">{row.display_name || row.username}</p>
                             {isMe ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-primary">VOCÊ</span> : null}
                           </div>
-                          <p className="truncate text-xs text-muted-foreground">@{row.username}</p>
+                          <p className="truncate text-xs text-muted-foreground"><GuildTag id={row.user_id}/>@{row.username}</p>
                           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                             <span>Nível {row.level}</span>
                             <TitleBadge level={row.level} />
@@ -503,6 +504,6 @@ function RankingPage() {
           O ranking geral considera capítulos distintos com leitura validada pelo servidor. Releituras do mesmo capítulo não aumentam a contagem. Quando dois leitores têm a mesma quantidade, o XP é usado como desempate. A lista mostra até 100 posições, e os filtros Top 10 e Top 50 apenas limitam a visualização.
         </p>
       </section>
-    </main>
+    </main></GuildTags>
   );
 }

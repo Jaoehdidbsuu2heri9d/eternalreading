@@ -39,7 +39,7 @@ const groups = [
   {
     label: "Comunidade",
     items: [
-      { to: "/faccoes", label: "Facções", Icon: Swords },
+      { to: "/faccoes", label: "Guildas", Icon: Swords },
       { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
       { to: "/ranking", label: "Ranking", Icon: Trophy },
       { to: "/awards", label: "The Eternal Awards", Icon: Medal },

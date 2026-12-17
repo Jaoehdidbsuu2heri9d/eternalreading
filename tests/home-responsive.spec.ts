@@ -10,7 +10,7 @@ for (const width of [320, 375, 390, 768, 1024, 1440]) {
     const order = await page.locator("[data-home-section]").evaluateAll(els => els.map(el => el.getAttribute("data-home-section")));
     expect(order).toEqual(["spotlight","resume","updates","trending","discover","journey"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-    await expect(page.getByRole("navigation", { name: "Atalhos da Home" }).getByRole("link", { name: "Facções", exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Atalhos da Home" }).getByRole("link", { name: "Guildas", exact: true })).toBeVisible();
     await page.screenshot({ path: "test-results/home-" + width + ".png", fullPage: true });
   });
 }

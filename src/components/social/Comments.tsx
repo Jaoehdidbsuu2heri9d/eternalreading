@@ -1,3 +1,4 @@
+import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { EquippedTrace } from "@/components/cosmetics/SupremeTrace";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -78,6 +79,7 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
           {c.author ? <Link to="/perfil/$username" params={{ username: c.author.username }} className={`font-medium hover:underline ${premiumNameClass(c.author.premium?.plan)}`}>{name}</Link> : <span className="font-medium">{name}</span>}
+          <GuildTag id={c.user_id}/>
           {c.author?.premium && <PremiumPlanBadge plan={c.author.premium.plan} compact />}
           {c.author && <TitleBadge level={c.author.level} />}
           <span className="text-xs text-muted-foreground">{formatRelativeDate(c.created_at)}{c.edited_at ? " · editado" : ""}</span>
@@ -163,9 +165,9 @@ function LoadedComments({ mangaId, chapterId, me }: CommentProps) {
       ) : (
         <div className="surface-panel rounded-2xl p-4"><Composer placeholder="Escreva um comentário…" submitLabel="Comentar" onSubmit={post(null)} /></div>
       )}
-      <ul className="mt-6 space-y-5">
+      <GuildTags ids={list.flatMap(c=>[c.user_id,...(c.replies??[]).map(r=>r.user_id)])}><ul className="mt-6 space-y-5">
         {list.map((c) => <CommentItem key={c.id} c={c} me={me} isAdmin={isAdmin} onChange={refresh} onReply={banned.data ? undefined : post(c.id)} />)}
-      </ul>
+      </ul></GuildTags>
       {q.isSuccess && list.length === 0 && <p className="mt-4 text-sm text-muted-foreground">Seja o primeiro a comentar.</p>}
       {q.hasNextPage && <div className="mt-4 text-center"><Button size="sm" variant="secondary" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Carregar mais comentários</Button></div>}
     </section>

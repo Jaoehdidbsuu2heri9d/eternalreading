@@ -297,6 +297,9 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           void queryClient.invalidateQueries({ queryKey: ["reading-leaderboard"] });
           void queryClient.invalidateQueries({ queryKey: ["eternal-my-faction", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["eternal-faction-overview"] });
+          void queryClient.invalidateQueries({ queryKey: ["eternal-factions-v2"] });
+          void queryClient.invalidateQueries({ queryKey: ["guild-center"] });
+          void queryClient.invalidateQueries({ queryKey: ["guild-war"] });
           void queryClient.invalidateQueries({ queryKey: ["eternal-faction-top-members"] });
           void queryClient.invalidateQueries({ queryKey: ["profile-faction", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] });

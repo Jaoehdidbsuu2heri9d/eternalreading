@@ -10,7 +10,7 @@ import type { Profile } from "@/lib/types";
 
 
 /** Barra de navegação superior (desktop e tablet). */
-// Link de facções preservado na navegação desktop, agora apresentado pela sidebar: { to: "/faccoes", label: "Facções" }
+// Link de guildas preservado na navegação desktop, agora apresentado pela sidebar: { to: "/faccoes", label: "Guildas" }
 export function Navbar({ profile }: { profile?: Profile | null }) {
   const navigate = useNavigate();
   const [term, setTerm] = useState("");

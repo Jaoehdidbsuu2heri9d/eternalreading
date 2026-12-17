@@ -191,7 +191,7 @@ const quickLinks = [
   { to: "/atualizacoes", label: "Radar", icon: Radar },
   { to: "/historico", label: "Histórico", icon: History },
   { to: "/me-surpreenda", label: "Me surpreenda", icon: Sparkles },
-  { to: "/faccoes", label: "Facções", icon: Swords },
+  { to: "/faccoes", label: "Guildas", icon: Swords },
 ] as const;
 function ResumeItem({ entry }: { entry: HomeResume }) {
   const progress = entry.row ? libraryProgress(entry.row) : null;

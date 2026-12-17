@@ -57,7 +57,7 @@ export function PremiumPersonalizationView({ hub, busy, onSavePreferences, onSav
       <div className="premium-skin-studio">
         <div className="premium-skin-studio__stage" style={{ "--skin-glow": skin?.palette.glow ?? "#a78bfa" } as CSSProperties}>
           <div className="premium-skin-art"><DragonMascot stage={3} happy skinId={skinId} /></div>
-          <h3>{skin?.name ?? "Fagulha original"}</h3><p>{skin?.description ?? "Suas cores acompanham a evolução e a facção."}</p>
+          <h3>{skin?.name ?? "Fagulha original"}</h3><p>{skin?.description ?? "Suas cores acompanham a evolução e a guilda."}</p>
           <p className="!text-[11px]">Prévia no estágio 4. Seu estágio atual é preservado.</p>
         </div>
         <div className="flex min-w-0 flex-col justify-center gap-4">

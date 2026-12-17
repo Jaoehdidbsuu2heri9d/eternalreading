@@ -107,8 +107,8 @@ function dateInBrazil(value: string) {
   }).format(new Date(value));
 }
 
-function timeLeft(value: string) {
-  const distance = new Date(value).getTime() - Date.now();
+function timeLeft(value: string, now: number) {
+  const distance = new Date(value).getTime() - now;
   if (distance <= 0) return "Encerrada";
   const days = Math.floor(distance / 86_400_000);
   const hours = Math.floor((distance % 86_400_000) / 3_600_000);
@@ -139,13 +139,15 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
       return (data ?? []) as Season[];
     },
     staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 
-  const season = historyQuery.data?.find(item => item.status === "active" && new Date(item.start_at).getTime() <= Date.now() && new Date(item.end_at).getTime() > Date.now()) ?? historyQuery.data?.[0] ?? null;
+  const now = historyQuery.dataUpdatedAt;
+  const season = historyQuery.data?.find(item => item.status === "active" && new Date(item.start_at).getTime() <= now && new Date(item.end_at).getTime() > now) ?? historyQuery.data?.[0] ?? null;
   const isCurrentSeason = !!season &&
     season.status === "active" &&
-    new Date(season.start_at).getTime() <= Date.now() &&
-    new Date(season.end_at).getTime() > Date.now();
+    new Date(season.start_at).getTime() <= now &&
+    new Date(season.end_at).getTime() > now;
 
   const scoresQuery = useQuery({
     queryKey: ["faction-season-scores", season?.id],
@@ -208,7 +210,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
       if (name.length < 3) throw new Error("Escreva um nome com pelo menos 3 caracteres.");
       const { data, error } = await supabase.rpc("start_faction_season", {
         p_name: name,
-        p_description: seasonDescription.trim() || "Uma nova temporada da Guerra das Quatro Ordens.",
+        p_description: seasonDescription.trim() || "Uma nova temporada da Guerra de Guildas.",
         p_duration_days: 28,
       });
       if (error) throw error;
@@ -227,13 +229,12 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
     },
   });
 
-  const factions = factionsQuery.data ?? [];
-  const factionBySlug = useMemo(() => new Map(factions.map((faction) => [faction.slug, faction])), [factions]);
+  const factionBySlug = useMemo(() => new Map((factionsQuery.data ?? []).map((faction) => [faction.slug, faction])), [factionsQuery.data]);
   const scores = scoresQuery.data ?? [];
   const maxScore = Math.max(1, ...scores.map((item) => item.points));
   const missionRows = missionsQuery.data ?? [];
-  const myRank = myRankQuery.data;
-  const myFactionSlug = membershipSlug ?? myRank?.faction_slug ?? missionRows[0]?.my_faction_slug ?? null;
+  const myRank = membershipSlug ? myRankQuery.data : null;
+  const myFactionSlug = membershipSlug;
   const myFactionScore = scores.find((item) => item.faction_slug === myFactionSlug)?.points ?? 0;
   const factionTier = getFactionTier(myFactionScore);
   const tierProgress = factionTier.next
@@ -250,11 +251,11 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-              <Swords className="h-3.5 w-3.5" aria-hidden /> Guerra das Quatro Ordens
+              <Swords className="h-3.5 w-3.5" aria-hidden /> Guerra de Guildas
             </div>
-            <h2 className="text-xl font-black leading-tight sm:text-2xl">{view === "missions" ? "Missões da sua ordem" : view === "rewards" ? "Prêmios e legado" : "Guerra das Quatro Ordens"}</h2>
+            <h2 className="text-xl font-black leading-tight sm:text-2xl">{view === "missions" ? "Missões da sua guilda" : view === "rewards" ? "Prêmios e legado" : "Guerra de Guildas"}</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Cada leitura válida fortalece seu estandarte. Missões diárias e semanais permitem que toda a ordem contribua para a vitória.
+              Cada leitura válida fortalece seu estandarte. Missões diárias e semanais permitem que toda a guilda contribua para a vitória.
             </p>
           </div>
           {historyQuery.isPending ? <p role="status" className="text-sm text-muted-foreground">Carregando temporada...</p> : historyQuery.isError ? <p role="alert" className="text-sm text-muted-foreground">Temporada indisponível.</p> : season ? (
@@ -262,7 +263,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Temporada</p>
               <p className="mt-1 font-bold">{season.name}</p>
               <p className={`mt-1 text-xs font-semibold ${isCurrentSeason ? "text-emerald-300" : "text-amber-300"}`}>
-                {isCurrentSeason ? timeLeft(season.end_at) : season.status === "completed" ? "Temporada encerrada" : "Período encerrado"}
+                {isCurrentSeason ? timeLeft(season.end_at, now) : season.status === "completed" ? "Temporada encerrada" : "Período encerrado"}
               </p>
             </div>
           ) : (
@@ -275,7 +276,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
         {season ? (
           <div className="relative mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><CalendarClock className="h-3.5 w-3.5" aria-hidden /> {dateInBrazil(season.start_at)} — {dateInBrazil(season.end_at)}</span>
-            <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" aria-hidden /> {membersQuery.isSuccess ? totalParticipants + " participantes inscritos" : "Temporada das ordens"}</span>
+            <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" aria-hidden /> {membersQuery.isSuccess ? totalParticipants + " participantes inscritos" : "Temporada das guildas"}</span>
           </div>
         ) : null}
       </div>
@@ -285,7 +286,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
           <article className="rounded-3xl border border-primary/20 bg-card p-5 sm:p-6">
             <div className="flex items-center gap-2 text-primary">
               <Medal className="h-5 w-5" aria-hidden />
-              <p className="text-xs font-bold uppercase tracking-[.16em]">Sua posição na ordem</p>
+              <p className="text-xs font-bold uppercase tracking-[.16em]">Sua posição na guilda</p>
             </div>
             {myRankQuery.isLoading ? (
               <div className="mt-4 h-16 animate-pulse rounded-xl bg-secondary/60" />
@@ -318,8 +319,8 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
               {myFactionSlug
-                ? (scoresQuery.isSuccess ? myFactionScore.toLocaleString("pt-BR") + " pontos somados pela sua facção nesta temporada." : "O placar coletivo ainda não está disponível.")
-                : "Entre em uma das quatro ordens para acompanhar a evolução coletiva."}
+                ? (scoresQuery.isSuccess ? myFactionScore.toLocaleString("pt-BR") + " pontos somados pela sua guilda nesta temporada." : "O placar coletivo ainda não está disponível.")
+                : "Entre em uma guilda para acompanhar a evolução coletiva."}
             </p>
             {myFactionSlug && scoresQuery.isSuccess ? (
               <>
@@ -365,7 +366,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
                     <li key={score.faction_slug} className={`rounded-2xl border p-3 sm:p-4 ${style.border} ${index === 0 && isCurrentSeason ? style.bg : "bg-background/30"}`}>
                       <div className="flex min-w-0 items-center gap-3">
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black ${index === 0 ? "bg-amber-400/15 text-amber-300" : "bg-secondary text-muted-foreground"}`}>
-                          {winner ? <Crown className="h-4 w-4" aria-label="Facção campeã" /> : index === 0 ? <Trophy className="h-4 w-4" aria-label="Líder atual" /> : index === 1 ? <Medal className="h-4 w-4" aria-label="Segundo lugar" /> : index === 2 ? "3º" : "4º"}
+                          {winner ? <Crown className="h-4 w-4" aria-label="Guilda campeã" /> : index === 0 ? <Trophy className="h-4 w-4" aria-label="Líder atual" /> : index === 1 ? <Medal className="h-4 w-4" aria-label="Segundo lugar" /> : (index+1)+"º"}
                         </span>
                         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${style.border} ${style.bg} ${style.muted}`}>
                           <Icon className="h-5 w-5" aria-hidden />
@@ -373,7 +374,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="truncate font-bold">{faction.name}</p>
-                            {faction.slug === myFactionSlug ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold text-primary">SUA ORDEM</span> : null}
+                            {faction.slug === myFactionSlug ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold text-primary">SUA GUILDA</span> : null}
                             {winner ? <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[9px] font-bold text-amber-300">CAMPEÃ</span> : null}
                           </div>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">{membersQuery.isSuccess ? count + " membros · " : ""}{score.chapters_read} capítulos na temporada</p>
@@ -399,7 +400,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
           {view === "missions" && <section className="min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Objetivos da ordem</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Objetivos da guilda</p>
                 <h3 className="mt-1 text-xl font-black">Quadro de missões</h3>
               </div>
               <span className="rounded-xl bg-primary/10 p-2 text-primary"><Target className="h-5 w-5" aria-hidden /></span>
@@ -407,7 +408,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
             {!myFactionSlug ? (
               <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-3">
                 <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
-                <p className="text-xs leading-relaxed text-muted-foreground">Escolha uma facção na aba Ordens para receber recompensas de missão e fortalecer sua ordem.</p>
+                <p className="text-xs leading-relaxed text-muted-foreground">Escolha uma guilda na aba Guildas para receber recompensas de missão e fortalecer sua guilda.</p>
               </div>
             ) : null}
             {missionsQuery.isLoading ? (
@@ -417,7 +418,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
             ) : !isCurrentSeason || !missionRows.length ? (
               <div className="rounded-2xl border border-dashed border-border p-5 text-center">
                 <ScrollText className="mx-auto h-7 w-7 text-muted-foreground" aria-hidden />
-                <p className="mt-3 font-semibold">{!isCurrentSeason ? "As missões estarão disponíveis na próxima temporada ativa" : !myFactionSlug ? "Escolha sua ordem para participar das missões" : "Nenhuma missão disponível no momento"}</p>
+                <p className="mt-3 font-semibold">{!isCurrentSeason ? "As missões estarão disponíveis na próxima temporada ativa" : !myFactionSlug ? "Escolha sua guilda para participar das missões" : "Nenhuma missão disponível no momento"}</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Os resultados e vencedores das temporadas anteriores ficam preservados.</p>
               </div>
             ) : (
@@ -459,7 +460,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
               <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sua contribuição na temporada</p>
                 <p className="mt-1 text-2xl font-black tabular-nums">{missionRows[0]!.my_season_points.toLocaleString("pt-BR")} <span className="text-sm font-semibold text-muted-foreground">pts</span></p>
-                <p className="mt-1 text-xs text-muted-foreground">Os pontos pessoais alimentam o placar coletivo da sua ordem.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Os pontos pessoais alimentam o placar coletivo da sua guilda.</p>
               </div>
             ) : null}
           </section>}
@@ -472,7 +473,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
             <Sparkles className="h-5 w-5" aria-hidden />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Relíquias das Ordens</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Relíquias das Guildas</p>
             <h3 className="mt-1 text-xl font-black">Recompensas de temporada</h3>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               Sua participação fica registrada no perfil. As recompensas são liberadas quando a temporada termina e não dependem de assinatura ou compra.
@@ -485,7 +486,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
               <Shield className="h-5 w-5" aria-hidden />
             </div>
             <h4 className="mt-3 font-bold">Brasão de participação</h4>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Quem contribui com ao menos uma leitura verificada recebe o estandarte cosmético da própria facção.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Quem contribui com ao menos uma leitura verificada recebe o estandarte cosmético da própria guilda.</p>
             <span className="mt-3 inline-flex rounded-full border border-violet-400/20 bg-violet-400/5 px-2.5 py-1 text-[10px] font-semibold text-violet-200">Permanente</span>
           </article>
           <article className="rounded-2xl border border-border bg-background/40 p-4">
@@ -493,7 +494,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
               <Crown className="h-5 w-5" aria-hidden />
             </div>
             <h4 className="mt-3 font-bold">Título de campeão</h4>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Integrantes ativos da facção vencedora desbloqueiam um título lendário para exibir no perfil.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Integrantes ativos da guilda vencedora desbloqueiam um título lendário para exibir no perfil.</p>
             <span className="mt-3 inline-flex rounded-full border border-amber-400/20 bg-amber-400/5 px-2.5 py-1 text-[10px] font-semibold text-amber-200">Só para vencedores</span>
           </article>
           <article className="rounded-2xl border border-border bg-background/40 p-4">
@@ -501,7 +502,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
               <Sparkles className="h-5 w-5" aria-hidden />
             </div>
             <h4 className="mt-3 font-bold">Moldura da vitória</h4>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Uma moldura animada com as cores e a aura da facção campeã, adicionada à coleção Personalizar.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Uma moldura animada com as cores e a aura da guilda campeã, adicionada à coleção Personalizar.</p>
             <span className="mt-3 inline-flex rounded-full border border-fuchsia-400/20 bg-fuchsia-400/5 px-2.5 py-1 text-[10px] font-semibold text-fuchsia-200">Cosmético exclusivo</span>
           </article>
           <article className="rounded-2xl border border-border bg-background/40 p-4">
@@ -509,7 +510,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
               <Flame className="h-5 w-5" aria-hidden />
             </div>
             <h4 className="mt-3 font-bold">Aura campeã do Fagulha</h4>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">O Dragãozinho ganha uma aura permanente com a cor da sua ordem quando ela conquista uma temporada.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">O Dragãozinho ganha uma aura permanente com a cor da sua guilda quando ela conquista uma temporada.</p>
             <span className="mt-3 inline-flex rounded-full border border-emerald-400/20 bg-emerald-400/5 px-2.5 py-1 text-[10px] font-semibold text-emerald-200">Marca de vitória</span>
           </article>
         </div>
@@ -561,7 +562,7 @@ export function FactionWarBoard({ view, membershipSlug }: { view: "missions" | "
           <form onSubmit={(event) => { event.preventDefault(); startSeasonMutation.mutate(); }} className="grid gap-3 sm:grid-cols-2">
             <label className="min-w-0">
               <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Nome da temporada</span>
-              <input value={seasonName} onChange={(event) => setSeasonName(event.target.value)} minLength={3} maxLength={100} required placeholder="Ex.: O Eclipse das Ordens" className="h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+              <input value={seasonName} onChange={(event) => setSeasonName(event.target.value)} minLength={3} maxLength={100} required placeholder="Ex.: O Eclipse das Guildas" className="h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
             </label>
             <label className="min-w-0">
               <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Descrição da temporada</span>

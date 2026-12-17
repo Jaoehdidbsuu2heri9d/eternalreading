@@ -37,7 +37,7 @@ function PrivacyPage() {
       <div className="mt-8 space-y-7 text-sm leading-7 text-muted-foreground">
         <section>
           <h2 className="text-lg font-bold text-foreground">1. Dados que podem ser tratados</h2>
-          <p>Conforme as funções que você utiliza, a Eternal pode tratar e-mail de cadastro, nome de usuário, identificadores da conta, nome e elementos escolhidos para o perfil, avatar, molduras e outros cosméticos equipados, favoritos, histórico e progresso de leitura, sequência, conquistas, pontuação de facção, comentários, publicações, reações, denúncias e registros de moderação.</p>
+          <p>Conforme as funções que você utiliza, a Eternal pode tratar e-mail de cadastro, nome de usuário, identificadores da conta, nome e elementos escolhidos para o perfil, avatar, molduras e outros cosméticos equipados, favoritos, histórico e progresso de leitura, sequência, conquistas, vínculo, pontuação e mensagens de guilda, comentários, publicações, reações, denúncias e registros de moderação.</p>
           <p>Para segurança e operação podem ser gerados registros técnicos de acesso, falhas, solicitações e ações administrativas. Não inclua senhas, chaves privadas nem dados de pagamento em comentários ou publicações.</p>
         </section>
         <section>

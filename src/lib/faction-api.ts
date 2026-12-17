@@ -2,6 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Faction = {
+  guild_tag?: string;
+  admission?: "open" | "invite" | "request";
+  official?: boolean;
+  guild_xp?: number;
+  banner?: string;
   slug: string;
   name: string;
   short_name: string;
@@ -76,7 +81,7 @@ export function useFactionDirectory(enabled = true) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("factions")
-        .select("slug, name, short_name, founder, founder_title, motto, description, lore, virtues, emblem, accent_color, gradient_class, sort_order, active")
+        .select("*")
         .eq("active", true)
         .order("sort_order", { ascending: true });
       if (error) throw error;

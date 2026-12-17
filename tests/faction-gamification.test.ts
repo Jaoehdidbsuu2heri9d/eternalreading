@@ -27,7 +27,7 @@ test("painel mostra posição pessoal e patente coletiva a partir do placar conf
   expect(migration).toContain("CREATE OR REPLACE FUNCTION public.faction_my_season_rank()");
   expect(migration).toContain("GRANT EXECUTE ON FUNCTION public.faction_my_season_rank() TO authenticated");
   expect(board).toContain('supabase.rpc("faction_my_season_rank")');
-  expect(board).toContain("Sua posição na ordem");
+  expect(board).toContain("Sua posição na guilda");
   expect(board).toContain("Patente coletiva");
   expect(reader).toContain('invalidateQueries({ queryKey: ["faction-my-season-rank"] })');
   expect(types).toContain("faction_my_season_rank:");

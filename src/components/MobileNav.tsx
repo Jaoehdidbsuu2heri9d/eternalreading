@@ -28,7 +28,7 @@ const primary = [
   { to: "/inicio", label: "Início", Icon: Home },
   { to: "/explorar", label: "Explorar", Icon: Compass },
   { to: "/favoritos", label: "Biblioteca", Icon: LibraryBig },
-  { to: "/faccoes", label: "Facções", Icon: Swords },
+  { to: "/faccoes", label: "Guildas", Icon: Swords },
 ] as const;
 
 const secondary = [
@@ -48,7 +48,7 @@ const secondary = [
   { to: "/assinatura", label: "Minha assinatura", Icon: CreditCard },
 ] as const;
 
-/** Facções ganham acesso direto; Conquistas permanece em Mais sem aumentar a densidade da barra. */
+/** Guildas ganham acesso direto; Conquistas permanece em Mais sem aumentar a densidade da barra. */
 export function MobileNav({ username }: { username?: string }) {
   const [more, setMore] = useState(false);
   const { data: theme } = useGlobalEventTheme();
