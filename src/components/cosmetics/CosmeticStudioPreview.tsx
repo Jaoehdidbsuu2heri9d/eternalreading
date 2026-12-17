@@ -1,3 +1,4 @@
+import { houseFor } from "@/lib/supreme";
 import { entranceFor, evolves, progression } from "@/lib/frame-style";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
 import { usePerformance } from "@/components/PerformanceProvider";
@@ -47,7 +48,7 @@ export function CosmeticStudioPreview({
   const banner = slot("banner");
   const effect = slot("effect");
   const icon = slot("badge");
-  const [replay, play] = useState(0);
+  const [replay, play] = useState(() => !compact && outfit && houseFor(slot("frame")?.slug, "frame") ? 1 : 0);
   const [previewStage, setPreviewStage] = useState<number | null>(null);
   const { levels: milestones, names: stageNames } = progression(
     item?.slug ?? "",
@@ -144,13 +145,13 @@ export function CosmeticStudioPreview({
         </div>
         {realProfile && realProfile.plan !== "free" && <span className="cosmetic-studio__plan"><Crown size={12} aria-hidden="true" />{PLAN_LABEL[realProfile.plan]}</span>}
         <div className="cosmetic-studio__identity"><p className="cosmetic-studio__name">{displayName}</p>{realProfile && <p className="cosmetic-studio__username">@{realProfile.username}</p>}</div>
-        {selectedTitle && <p className="cosmetic-studio__title"><Sparkles size={12} aria-hidden="true" />{selectedTitle}</p>}
+        {selectedTitle && <p data-house={houseFor(slot("title")?.slug, "title")} className="cosmetic-studio__title supreme-name"><Sparkles size={12} aria-hidden="true" />{selectedTitle}</p>}
         {icon && <p className="cosmetic-studio__title"><Check size={13} aria-hidden="true" />{cosmeticText(icon)}</p>}
         {!compact && <p className="cosmetic-studio__bio">{realProfile?.bio || "Um novo visual para acompanhar as suas histórias."}</p>}
         <div className="cosmetic-studio__chapter-lines" aria-hidden="true"><span /><span /><span /></div>
         {!compact && <div className="cosmetic-studio__reading-mark" aria-hidden="true"><span /><span /><span /><span /></div>}
       </div>
-      {effect && <ProfileEffect effect={effect.effect} color={effect.preview} animation={paused ? "none" : effect.animation} compact={compact} className="cosmetic-studio__effect" />}
+      {effect && <ProfileEffect slug={effect.slug} effect={effect.effect} color={effect.preview} animation={paused ? "none" : effect.animation} compact={compact} className="cosmetic-studio__effect" />}
     </div>
       {showEntry && (
         <button
@@ -187,8 +188,8 @@ export function CosmeticStudioPreview({
   </div>;
 }
 
-function surfaceProps(item: { preview: string; animation: string; media_url?: string | null; media_path?: string | null; media_type?: string }) {
-  return { preview: item.preview, animation: item.animation, mediaUrl: item.media_url, mediaPath: item.media_path, mediaType: item.media_type };
+function surfaceProps(item: { slug: string; preview: string; animation: string; media_url?: string | null; media_path?: string | null; media_type?: string }) {
+  return { slug: item.slug, preview: item.preview, animation: item.animation, mediaUrl: item.media_url, mediaPath: item.media_path, mediaType: item.media_type };
 }
 
 /** Remains reachable while a long preview scrolls on a narrow screen. */

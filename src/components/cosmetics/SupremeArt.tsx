@@ -1,4 +1,6 @@
-import { useId } from "react";
+import { useId, useState, type CSSProperties } from "react";
+import { useVisibleAnim } from "@/lib/cosmetics";
+import { usePerformance } from "@/components/PerformanceProvider";
 import type { House } from "@/lib/supreme";
 import "./supreme.css";
 
@@ -46,6 +48,98 @@ export function SupremeFrame({
   color: string;
   active: boolean;
   small?: boolean;
+}) {
+  const [failed, setFailed] = useState<House | null>(null);
+  if (failed === house)
+    return <EnamelFrame house={house} small={small} color={color} active={active} />;
+  const src = "/collections/supreme/" + house + "-frame.webp";
+  return (
+    <span
+      aria-hidden
+      className="supreme-frame supreme-jewel"
+      data-house={house}
+      data-running={active}
+      data-small={small}
+      style={{ color, "--metal-mask": "url(" + src + ")" } as CSSProperties}
+    >
+      <img
+        src={src}
+        width="480"
+        height="480"
+        alt=""
+        draggable={false}
+        onError={() => setFailed(house)}
+      />
+      {active && <span className="supreme-polish" />}
+      {!small && (
+        <svg viewBox="-100 -100 200 200" fill="none">
+          <g className="supreme-orbit">
+            <circle
+              r="51"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeDasharray="1 26 9 67"
+              strokeLinecap="round"
+            />
+            <circle
+              r="52"
+              stroke="white"
+              strokeWidth=".9"
+              strokeDasharray="13 150"
+              strokeLinecap="round"
+            />
+          </g>
+          <g fill="#fffbed">
+            {(house === "sol"
+              ? [
+                  [0, -70],
+                  [-69, -52],
+                  [66, 29],
+                  [-38, 66],
+                  [0, 88],
+                ]
+              : house === "lua"
+                ? [
+                    [6, -83],
+                    [-57, -51],
+                    [67, -28],
+                    [-43, 68],
+                    [0, 87],
+                  ]
+                : [
+                    [0, -64],
+                    [-54, -73],
+                    [69, 31],
+                    [-59, 51],
+                    [0, 63],
+                  ]
+            ).map(([x, y], i) => (
+              <g key={i} transform={"translate(" + x + " " + y + ")"}>
+                <path
+                  className="supreme-flare"
+                  d={star}
+                  style={{ animationDelay: -i * 0.63 + "s" }}
+                />
+              </g>
+            ))}
+          </g>
+        </svg>
+      )}
+    </span>
+  );
+}
+
+// Keep the vector enamel as a local fallback if the artwork fails to load.
+function EnamelFrame({
+  house,
+  color,
+  active,
+  small,
+}: {
+  house: House;
+  color: string;
+  active: boolean;
+  small: boolean;
 }) {
   const id = "crest" + useId().replace(/[^a-z0-9]/gi, "");
   const metal = "url(#" + id + ")";
@@ -134,6 +228,67 @@ export function SupremeOpening({
       stroke="#fff6ed"
       strokeWidth=".7"
     >
+      {!lite &&
+        sides.map((side) => (
+          <g key={side} transform={"scale(" + side + " 1)"}>
+            {house === "sol" ? (
+              <g transform="translate(63 -10)">
+                {Array.from({ length: 9 }, (_, i) => (
+                  <g key={i} transform={"rotate(" + i * 8 + ") scale(" + (1 - i * 0.068) + ")"}>
+                    <g className="royal-plume" style={{ animationDelay: i * 35 + "ms" }}>
+                      <path
+                        d="M0 8 Q5-54 55-77 Q102-98 139-149 Q138-77 70-44 L83-44 Q62-20 19-14Z"
+                        stroke="#ffdd81"
+                        strokeWidth="1.5"
+                      />
+                      <path
+                        d="M6 0 Q24-43 77-70 Q103-85 119-110 Q92-65 47-46Z"
+                        fill="#fffae5"
+                        stroke="none"
+                      />
+                    </g>
+                  </g>
+                ))}
+              </g>
+            ) : house === "lua" ? (
+              <g className="royal-flight">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <g
+                    key={i}
+                    transform={
+                      "rotate(" +
+                      (i * 33 - 74) +
+                      ") translate(" +
+                      (113 + (i % 2) * 32) +
+                      " 0) scale(" +
+                      (i % 2 ? 0.62 : 1) +
+                      ")"
+                    }
+                  >
+                    <g className="royal-moth" style={{ animationDelay: i * 55 + "ms" }}>
+                      <path
+                        d="M0 1Q-27-8-20-25Q-5-22 0-5Q7-23 22-25Q26-7 0 1M0 1Q-25-4-12 16Q-4 15 0 4Q10 25 16 10Q18-3 0 1"
+                        fill="#75edff"
+                      />
+                      <path d="M-16-19 0 0 17-18 M0-5V9" fill="none" strokeWidth="2" />
+                    </g>
+                  </g>
+                ))}
+              </g>
+            ) : (
+              <g className="royal-crack" fill="none" strokeLinecap="round">
+                <path
+                  strokeWidth="3"
+                  d="M25-69 53-108 54-89 114-136 104-121 193-166M61 34 107 87 103 65 141 113 137 97 194 165"
+                />
+                <path
+                  strokeWidth="1.5"
+                  d="M111-132 147-136 172-154M140 109 160 140 172 141 199 194"
+                />
+              </g>
+            )}
+          </g>
+        ))}
       {house === "sol" && (
         <g className="supreme-sun">
           {Array.from({ length: count }, (_, i) => (
@@ -174,7 +329,7 @@ export function SupremeOpening({
             </g>
           </g>
         ))}
-      <g transform="translate(0 -92) scale(2)">
+      <g transform="translate(0 -113) scale(1.5)">
         <path
           d={glyph[house]}
           fillRule="evenodd"
@@ -187,8 +342,17 @@ export function SupremeOpening({
   );
 }
 export function SupremePoster({ house }: { house: House }) {
+  const { mode, ready, reducedMotion, frameMotion } = usePerformance();
+  const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
+  const active = ready && mode !== "light" && !reducedMotion && frameMotion !== "off";
   return (
-    <div aria-hidden className="supreme-poster" data-house={house}>
+    <div
+      ref={ref}
+      aria-hidden
+      className={"supreme-poster " + pausedClass}
+      data-house={house}
+      data-running={active}
+    >
       <svg viewBox="-100 -100 200 200" fill="none">
         <circle r="85" stroke="currentColor" strokeDasharray="1 6" strokeWidth="5" />
         <circle r="78" stroke="currentColor" />
@@ -200,11 +364,50 @@ export function SupremePoster({ house }: { house: House }) {
             transform={"rotate(" + i * 45 + ") translate(0 -78)"}
           />
         ))}
-        <path d={glyph[house]} transform="scale(2)" fill="currentColor" fillRule="evenodd" />
       </svg>
       <span>
-        <SupremeFrame house={house} color="var(--royal)" active={false} />
+        <SupremeFrame house={house} color="var(--royal)" active={active} />
       </span>
     </div>
+  );
+}
+
+export function SupremeAtmosphere({
+  house,
+  active,
+  compact = false,
+}: {
+  house: House;
+  active: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <span className="supreme-atmosphere" data-house={house} data-running={active} aria-hidden>
+      <span className="royal-landscape" />
+      <span className="royal-radiance" />
+      {active &&
+        Array.from({ length: compact ? 6 : 12 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: ((i * 37 + 8) % 99) + "%",
+              top: ((i * 43 + 16) % 91) + "%",
+              animationDelay: -i * 1.7 + "s",
+              animationDuration: 4 + (i % 4) + "s",
+              width: 6 + (i % 3) * 3 + "px",
+            }}
+          />
+        ))}
+    </span>
+  );
+}
+
+export function SupremeInsignia({ house }: { house: House }) {
+  return (
+    <svg className="supreme-insignia" viewBox="-32 -32 64 64" fill="none" aria-hidden>
+      <path d="M-28 0 0-28 28 0 0 28Z" fill="var(--ink)" stroke="currentColor" strokeWidth="2" />
+      <path d={glyph[house]} fill="currentColor" fillRule="evenodd" />
+      <path d="M-30 0 -8 26M30 0 8 26" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
   );
 }

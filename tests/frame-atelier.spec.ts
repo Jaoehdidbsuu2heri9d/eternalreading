@@ -656,7 +656,7 @@ test("Supremos • prévia das três casas, cobrança única, equipamento e dest
     })),
   );
   const pack = catalog.slice(0, 5);
-  const original = { ...frame, kind: "background" };
+  const original = { ...frame, kind: "background", preview: "#0f0c18" };
   const charges: unknown[] = [];
   let equipped = [original.id];
   await page.route("**/rest/v1/cosmetics?*", (r) =>
@@ -703,14 +703,34 @@ test("Supremos • prévia das três casas, cobrança única, equipamento e dest
       .getByRole("button", { name: "Prévia de " + titles[i], exact: true })
       .last()
       .click();
-    await expect(dialog.locator(".supreme-frame")).toBeVisible();
+    await expect(dialog.locator(".supreme-frame img")).toBeVisible();
+    const house = ["sol", "lua", "nox"][i]!;
+    await expect(dialog.locator(".supreme-frame img")).toHaveAttribute(
+      "src",
+      "/collections/supreme/" + house + "-frame.webp",
+    );
+    await expect(dialog.locator(".cosmetic-studio__banner .royal-landscape")).toHaveCSS(
+      "background-image",
+      new RegExp(house + "-banner.webp"),
+    );
+    await expect(dialog.locator(".cosmetic-studio__effect .supreme-atmosphere")).toHaveAttribute(
+      "data-house",
+      house,
+    );
+    await expect(dialog.locator(".supreme-insignia")).toHaveCount(2);
     await expect(dialog.locator(".supreme-trace")).toHaveCount(2);
     await dialog.getByRole("button", { name: "Reproduzir entrada" }).click();
     await expect(dialog.locator(".supreme-opening")).toHaveAttribute(
       "data-house",
       ["sol", "lua", "nox"][i]!,
     );
-    if (i === 2) await page.screenshot({ path: info.outputPath("supreme-preview.png") });
+    await dialog.locator(".ceremony-entrance").evaluate((el) =>
+      el.getAnimations({ subtree: true }).forEach((a) => {
+        a.pause();
+        a.currentTime = 520;
+      }),
+    );
+    await page.screenshot({ path: info.outputPath("supreme-" + house + ".png") });
     if (i) await page.keyboard.press("Escape");
   }
   await page.setViewportSize({ width: 360, height: 820 });
@@ -754,11 +774,23 @@ test("Supremos • prévia das três casas, cobrança única, equipamento e dest
     "data-house",
     "sol",
   );
+  const scene = page.locator(".reader-profile");
+  await expect(scene.locator(".supreme-jewel > img").first()).toHaveJSProperty("naturalWidth", 480);
+  await scene.locator(".ceremony-entrance").evaluate((el) =>
+    el.getAnimations({ subtree: true }).forEach((a) => {
+      a.pause();
+      a.currentTime = 550;
+    }),
+  );
   await page.screenshot({ path: info.outputPath("supreme-mobile.png") });
+  await page.getByRole("button", { name: "Pausar repetição" }).click();
+  await page.screenshot({ path: info.outputPath("supreme-still.png") });
   await page.goto(base + "ranking");
   const traces = page.locator('a .supreme-trace[data-surface="rank"]');
   await expect(traces).toHaveCount(4);
   await expect(traces.first()).toHaveAttribute("data-running", "true");
+  await traces.first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("supreme-rank.png") });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBeTruthy();
@@ -783,4 +815,6 @@ test("Supremos • prévia das três casas, cobrança única, equipamento e dest
   ).toHaveAttribute("data-house", "sol");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".supreme-trace")).toHaveAttribute("data-running", "false");
+  await expect(page.locator(".supreme-frame").first()).toHaveAttribute("data-running", "false");
+  await page.screenshot({ path: info.outputPath("supreme-comment.png") });
 });

@@ -1,3 +1,5 @@
+import { houseFor } from "@/lib/supreme";
+import { SupremeAtmosphere } from "./SupremeArt";
 import { useId, type CSSProperties } from "react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { cosmeticPalette, finiteArtNumber } from "@/lib/cosmetic-art";
@@ -16,14 +18,14 @@ import "./profile-effects.css";
 
 const stars = [[8, 18, 3], [27, 9, 2], [63, 12, 3], [83, 28, 2], [95, 62, 3], [76, 81, 2], [15, 88, 3], [4, 56, 2]] as const;
 
-/** Decorative layer only. It never covers controls, fetches assets or changes a profile. */
-export function ProfileEffect({ effect, color, compact = false, animation, className }: {
-  effect?: CosmeticEffect | null | undefined; color?: string | undefined; compact?: boolean;
+/** Decorative layer only. Keeps profile controls interactive. */
+export function ProfileEffect({ slug, effect, color, compact = false, animation, className }: {
+  slug?: string | null | undefined; effect?: CosmeticEffect | null | undefined; color?: string | undefined; compact?: boolean;
   animation?: string | null | undefined; className?: string | undefined;
 }) {
   const id = "profile-art-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
-  const { reducedMotion, mode, ready } = usePerformance();
+  const { reducedMotion, mode, ready, frameMotion } = usePerformance();
   const style = profileEffectStyle(effect?.style);
   if (!style) return null;
   const palette = cosmeticPalette(color || PROFILE_EFFECT_COLOR[style]);
@@ -38,6 +40,7 @@ export function ProfileEffect({ effect, color, compact = false, animation, class
   const gradient = `url(#${id}-color)`;
   const glow = `url(#${id}-glow)`;
 
+  const house = houseFor(slug, "effect");
   const artworkProps = { id, palette, limited, compact, still };
   let artwork = null;
   if (style === "butterflies") {
@@ -50,6 +53,7 @@ export function ProfileEffect({ effect, color, compact = false, animation, class
 
   return <div ref={ref} aria-hidden="true" data-profile-effect={style} data-effect-static={still || undefined}
     className={cn("profile-effects", `profile-effects--${style}`, compact && "profile-effects--compact", limited && "profile-effects--light", still && "profile-effects--still", pausedClass, className)} style={variables}>
+    {house && <SupremeAtmosphere house={house} active={!still && frameMotion !== "off"} compact={limited} />}
     {artwork ?? (
     <svg className="profile-effects__scene" viewBox="0 0 640 320" preserveAspectRatio="none" fill="none">
       <defs>

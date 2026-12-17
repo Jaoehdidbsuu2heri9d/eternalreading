@@ -1,3 +1,5 @@
+import { houseFor } from "@/lib/supreme";
+import { SupremeAtmosphere } from "./SupremeArt";
 import { CosmeticImage } from "./CosmeticImage";
 import { AuraEffect } from "@/components/cosmetics/AuraEffect";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
@@ -24,18 +26,20 @@ export function useCosmeticMedia(mediaPath?: string | null, mediaUrl?: string | 
 
 /** Banner/fundo de cosmético: vídeo em loop ou imagem/gradiente, com animação opcional. */
 export function CosmeticSurface({
-  preview, animation, mediaUrl, mediaPath, mediaType, className, children, paused = false,
-}: { preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined; mediaType?: string | null | undefined; className?: string; children?: React.ReactNode; paused?: boolean }) {
+  slug, preview, animation, mediaUrl, mediaPath, mediaType, className, children, paused = false,
+}: { slug?: string | null | undefined; preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined; mediaType?: string | null | undefined; className?: string; children?: React.ReactNode; paused?: boolean }) {
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const src = useCosmeticMedia(mediaPath, mediaUrl);
-  const { reducedMotion, mode } = usePerformance();
+  const { reducedMotion, mode, frameMotion, ready } = usePerformance();
+  const house = !mediaPath && !mediaUrl ? houseFor(slug, "banner") : undefined;
   const video = mediaType === "video" && src;
   const still = paused || reducedMotion || mode === "light" || animation === "none";
   const movement = ["drift", "spin", "pulse", "glow"].includes(animation) ? animation : "none";
   return (
     <div ref={ref} className={cn("relative isolate overflow-hidden", still && "cosmetic-surface--still", pausedClass, className)}
       style={{ background: preview }}>
-      {!video && <span aria-hidden className={cn("cosmetic-surface__art", `cosmetic-surface__art--${movement}`)} style={{ background: preview }}>{src && <CosmeticImage src={src} className="size-full object-cover" paused={paused} />}</span>}
+      {house && <SupremeAtmosphere house={house} compact active={ready && !still && frameMotion !== "off"} />}
+      {!video && !house && <span aria-hidden className={cn("cosmetic-surface__art", `cosmetic-surface__art--${movement}`)} style={{ background: preview }}>{src && <CosmeticImage src={src} className="size-full object-cover" paused={paused} />}</span>}
       {video && !paused && <BannerVideo src={src} className="absolute inset-0" />}
       {!video && animation === "shimmer" && <span aria-hidden className="cosmetic-surface__sheen" />}
       {children && <div className="relative z-[1] h-full">{children}</div>}
@@ -69,7 +73,7 @@ export function CosmeticPreview({
   const resolvedMedia = useCosmeticMedia(mediaPath, mediaUrl);
 
   if (kind === "banner" || kind === "background") {
-    return <CosmeticSurface preview={preview} animation={animation} mediaUrl={mediaUrl} mediaPath={mediaPath} mediaType={mediaType} className={cn("h-24 w-full", className)} />;
+    return <CosmeticSurface slug={slug} preview={preview} animation={animation} mediaUrl={mediaUrl} mediaPath={mediaPath} mediaType={mediaType} className={cn("h-24 w-full", className)} />;
   }
 
   let inner: React.ReactNode;
@@ -109,7 +113,7 @@ export function CosmeticPreview({
     );
   } else if (kind === "effect") {
     inner = <div className="relative isolate h-full w-full overflow-hidden bg-[#141620]">
-      <ProfileEffect effect={effect} color={preview} animation={animation} compact />
+      <ProfileEffect slug={slug} effect={effect} color={preview} animation={animation} compact />
       <div aria-hidden className="relative z-[1] flex h-full items-center gap-3 px-5">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 font-display text-white/80">E</span>
         <span className="space-y-2"><span className="block h-1.5 w-20 rounded-full bg-white/25" /><span className="block h-1 w-12 rounded-full bg-white/10" /></span>

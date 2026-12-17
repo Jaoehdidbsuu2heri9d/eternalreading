@@ -1,3 +1,4 @@
+import { houseFor } from "@/lib/supreme";
 import { useSetStatus } from "@/lib/atelier";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
 import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/lib/frame-style";
@@ -289,7 +290,7 @@ function ProfilePage() {
         {gifUrl ? (
           customIsVideo ? <BannerVideo src={gifUrl} /> : <CosmeticImage src={gifUrl} className="h-full w-full object-cover" />
         ) : bannerItem ? (
-          <CosmeticSurface preview={bannerItem.preview} animation={bannerItem.animation} mediaUrl={bannerItem.media_url} mediaPath={bannerItem.media_path} mediaType={bannerItem.media_type} className="h-full w-full" />
+          <CosmeticSurface slug={bannerItem.slug} preview={bannerItem.preview} animation={bannerItem.animation} mediaUrl={bannerItem.media_url} mediaPath={bannerItem.media_path} mediaType={bannerItem.media_type} className="h-full w-full" />
         ) : (
           <ReaderSky />
         )}
@@ -348,7 +349,7 @@ function ProfilePage() {
                     </Link>
                   )}
                 </div>
-                {title && <p className="mt-1 text-gradient-eternal text-sm font-semibold">“{title}”</p>}
+                {title && <p data-house={houseFor(equipped?.["title"]?.slug, "title")} className="supreme-name mt-1 text-gradient-eternal text-sm font-semibold">“{title}”</p>}
                 <p className="mt-2 text-xs text-muted-foreground">@{p.username} <span aria-hidden>·</span> membro desde {formatDate(p.created_at)}</p>
                 {p.bio && <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">{p.bio}</p>}
               </div>

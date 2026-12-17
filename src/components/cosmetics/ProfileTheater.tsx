@@ -97,6 +97,7 @@ export function ProfileTheater({ item }: { item: EquippedItem }) {
   return (
     <>
       <ProfileEffect
+        slug={item.slug}
         effect={item.effect}
         color={item.preview}
         animation={paused || open ? "none" : item.animation}
@@ -117,6 +118,7 @@ export function ProfileTheater({ item }: { item: EquippedItem }) {
             <DialogContent className="reader-theater max-w-3xl overflow-hidden rounded-2xl p-0">
               <div className="reader-cinema">
                 <ProfileEffect
+                  slug={item.slug}
                   effect={item.effect}
                   color={item.preview}
                   animation={paused ? "none" : item.animation}

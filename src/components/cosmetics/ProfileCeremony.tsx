@@ -74,9 +74,10 @@ export function ProfileCeremony({
   }, [allowEntry, near, enter, loop, play, visitorKey, mode, launch]);
   useEffect(() => {
     if (!play) return;
-    const timer = setTimeout(() => setPlay(null), 1150);
+    const supreme = kind === "sol" || kind === "lua" || kind === "nox";
+    const timer = setTimeout(() => setPlay(null), supreme ? 1650 : 1150);
     return () => clearTimeout(timer);
-  }, [play]);
+  }, [play, kind]);
   if (!set && !enter) return null;
   const motif =
     set?.slug === "baile-do-eclipse"

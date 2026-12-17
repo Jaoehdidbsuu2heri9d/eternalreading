@@ -68,7 +68,7 @@ export function FrameLayer({
   if (house)
     return (
       <Tuned tuning={frame.frame_tuning}>
-        <SupremeFrame house={house} active={!still} color={color} small={size < 56} />
+        <SupremeFrame house={house} active={!still} color={color} small={size < 76} />
       </Tuned>
     );
   const relic = relicFor(frame.slug);

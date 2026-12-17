@@ -74,7 +74,7 @@ function Cover({ group, hero = false }: { group: Group; hero?: boolean }) {
           </div>
         </div>
       )}
-      {art && (
+      {!house && art && (
         <CosmeticSurface
           preview={art.preview}
           animation={hero ? art.animation : "none"}

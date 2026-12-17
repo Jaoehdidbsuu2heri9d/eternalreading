@@ -1,3 +1,4 @@
+import { SupremeInsignia } from "./SupremeArt";
 import { useEquipped } from "@/lib/media";
 import { useVisibleAnim } from "@/lib/cosmetics";
 import { houseFor, type House } from "@/lib/supreme";
@@ -34,6 +35,8 @@ export function SupremeTrace({
       data-house={house}
       data-running={ready && mode !== "light" && frameMotion !== "off" && !reducedMotion && !paused}
     >
+      <span className="supreme-vista" />
+      <SupremeInsignia house={house} />
       <i />
       <b />
       <b />
