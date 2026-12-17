@@ -49,7 +49,7 @@
   opacity: 0.85;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .profile-ceremony[data-play="true"] .ceremony-entrance {
+  .profile-ceremony[data-entrance="true"] .ceremony-entrance {
     display: block;
   }
   .ceremony-entrance span {
@@ -224,4 +224,18 @@
     transform: translateY(-6%);
     opacity: 1;
   }
+}
+
+/* Keep the mobile entrance above the overlapping profile card. */
+.reader-profile .ceremony-entrance {
+  bottom: 22%;
+}
+.profile-ceremony[data-lite="true"] .ceremony-entrance b {
+  box-shadow: none;
+}
+.profile-ceremony[data-lite="true"] .ceremony-entrance b + b {
+  display: none;
+}
+.profile-ceremony[data-lite="true"] :is([data-arrival="divine"], [data-arrival="phoenix"]) b + b {
+  display: block;
 }

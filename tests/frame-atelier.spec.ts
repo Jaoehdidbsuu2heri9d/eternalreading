@@ -478,3 +478,51 @@ for (const own of [true, false])
       }
     },
   );
+
+test("entrada no modo automático leve e replay durante o intervalo", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem("eternal-performance-preference", "auto");
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 4 });
+  });
+  const { stock } = await ascension(page);
+  await page.route("**/rpc/public_profile_by_username", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: "20000000-0000-4000-8000-000000000002",
+          username: "visitada",
+          display_name: "Visitada",
+          plan: "free",
+          xp: 0,
+          level: 1,
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+    }),
+  );
+  await page.route("**/rest/v1/user_cosmetics?*", (r) =>
+    r.fulfill({ json: [{ cosmetic: stock[0] }] }),
+  );
+  await page.route("**/rpc/equipped_frame_stage", (r) => r.fulfill({ json: 1 }));
+  await page.goto(base + "profile");
+  await expect(page.locator("html")).toHaveAttribute("data-performance", "light");
+  const arrival = page.locator('.ceremony-entrance[data-arrival="shadow"]');
+  await expect(arrival).toBeVisible({ timeout: 3000 });
+  await expect
+    .poll(() =>
+      arrival.evaluate((el) =>
+        el.getAnimations({ subtree: true }).some((a) => a.playState === "running"),
+      ),
+    )
+    .toBe(true);
+  await page.goto(base + "profile");
+  const replay = page.getByRole("button", { name: "Rever entrada" });
+  await expect(replay).toBeVisible();
+  await expect(arrival).toHaveCount(0);
+  await replay.click();
+  await expect(arrival).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(arrival).toBeHidden();
+  await expect(replay).toBeHidden();
+});

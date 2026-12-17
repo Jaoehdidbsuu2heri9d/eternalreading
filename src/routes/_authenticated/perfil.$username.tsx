@@ -164,7 +164,7 @@ function ProfilePage() {
     staleTime: 60_000,
   });
   const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
-  const { data: equipped } = useEquipped(p?.id);
+  const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const combination = useSetStatus(Object.values(equipped ?? {}));
   const complete = combination && !combination.missing.length ? combination : undefined;
   const frame = equipped?.["frame"];
@@ -297,7 +297,7 @@ function ProfilePage() {
         {(!isMe || complete) && (
           <ProfileCeremony
             key={p.id}
-            enter={!isMe && !!equipped}
+            enter={!isMe && (!!equipped || equipmentFailed)}
             visitorKey={p.id}
             kind={auraFor(frame?.slug)}
             set={complete}
