@@ -3,6 +3,32 @@ export type Aura = (typeof auraKinds)[number];
 export function auraFor(slug?: string | null) {
   return auraKinds.find((k) => slug === "aura-" + k);
 }
+export const relicKinds = [
+  "cat",
+  "bunny",
+  "berry",
+  "jelly",
+  "sakura",
+  "heart",
+  "koi",
+  "moth",
+  "bolt",
+  "frost",
+  "oni",
+  "eclipse",
+  "raven",
+  "kraken",
+  "rose",
+  "time",
+] as const;
+export type Relic = (typeof relicKinds)[number];
+export type Entrance = Aura | Relic;
+export function relicFor(slug?: string | null) {
+  return slug?.startsWith("relic-") ? relicKinds.find((key) => slug === "relic-" + key) : undefined;
+}
+export function entranceFor(slug?: string | null) {
+  return relicFor(slug) ?? auraFor(slug);
+}
 export const auraNames = [
   "Latente",
   "Despertar",

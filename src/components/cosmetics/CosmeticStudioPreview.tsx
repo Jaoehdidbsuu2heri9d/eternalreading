@@ -1,4 +1,4 @@
-import { auraFor, evolves, progression } from "@/lib/frame-style";
+import { entranceFor, evolves, progression } from "@/lib/frame-style";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { useSetStatus } from "@/lib/atelier";
@@ -57,6 +57,11 @@ export function CosmeticStudioPreview({
   const showStages = !compact && item?.kind === "frame" && evolves(item.slug);
   const selectedFrame =
     showStages && previewStage !== null ? { ...item, stage: previewStage } : slot("frame");
+  const showEntry =
+    (outfit || (!compact && item?.kind === "frame" && entranceFor(item.slug))) &&
+    !perf.reducedMotion &&
+    (perf.mode !== "light" || perf.preference === "auto") &&
+    perf.frameMotion !== "off";
   const border = slot("border");
   const personal = useSignedUrl("profile-banners",realProfile?.gif_banner_equipped && item?.kind !== "banner" && showPersonalBanner ? realProfile.gif_banner_path : null);
   const freeze = <T extends { media_type?: string; media_path?: string | null; media_url?: string | null; animation: string }>(source: T): T => {
@@ -68,7 +73,7 @@ export function CosmeticStudioPreview({
   const tone = RARITY_COLOR[item?.rarity ?? selectedFrame?.rarity ?? ""] ?? "#c4b5fd";
   const selectedTitle = cosmeticText(slot("title"));
   const legacyBorder = border && !hasEffect(border.effect);
-  if (compact && item?.kind === "frame" && auraFor(item.slug)) {
+  if (compact && item?.kind === "frame" && entranceFor(item.slug)) {
     return (
       <div
         ref={ref}
@@ -123,7 +128,7 @@ export function CosmeticStudioPreview({
             <ProfileCeremony
               key={replay}
               enter={replay > 0}
-              kind={auraFor(selectedFrame?.slug)}
+              kind={entranceFor(selectedFrame?.slug)}
               color={cosmeticPalette(selectedFrame?.preview).base}
               set={set && !set.missing.length ? set : undefined}
               paused={paused}
@@ -147,7 +152,7 @@ export function CosmeticStudioPreview({
       </div>
       {effect && <ProfileEffect effect={effect.effect} color={effect.preview} animation={paused ? "none" : effect.animation} compact={compact} className="cosmetic-studio__effect" />}
     </div>
-      {outfit && !perf.reducedMotion && perf.mode !== "light" && perf.frameMotion !== "off" && (
+      {showEntry && (
         <button
           type="button"
           className="min-h-11 text-sm text-violet-200 hover:underline"

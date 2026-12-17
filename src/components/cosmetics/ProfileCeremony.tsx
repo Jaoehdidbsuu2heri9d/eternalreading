@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { useNearViewport } from "@/hooks/use-near-viewport";
-import { RotateCcw } from "lucide-react";
-import { type Aura, type SetInfo } from "@/lib/frame-style";
+import { Pause, Play, RotateCcw } from "lucide-react";
+import { type Entrance, type SetInfo } from "@/lib/frame-style";
 import { ProfileImpact, type ImpactOrigin } from "./ProfileImpact";
 import "./ceremony.css";
 
@@ -24,7 +24,7 @@ function impactOrigin(cover: HTMLElement | null): ImpactOrigin | null {
   };
 }
 
-// The entrance plays once per profile mount. Only the completed set loops.
+// Profile entrances repeat while visible. Studio previews stay on demand.
 export function ProfileCeremony({
   set,
   enter = false,
@@ -36,7 +36,7 @@ export function ProfileCeremony({
   set?: SetInfo | undefined;
   enter?: boolean;
   visitorKey?: string | undefined;
-  kind?: Aura | undefined;
+  kind?: Entrance | undefined;
   paused?: boolean;
   color?: string | undefined;
 }) {
@@ -45,7 +45,7 @@ export function ProfileCeremony({
   const pausedClass = near && !hidden && !reducedMotion ? "" : "cos-paused";
   const motion =
     ready && !paused && !hidden && !reducedMotion && mode !== "light" && frameMotion !== "off";
-  // Automatic economy mode can afford a brief CSS entrance without enabling loops.
+  // Automatic economy mode uses fewer particles and a longer rest.
   const allowEntry =
     motion ||
     (ready &&
@@ -55,28 +55,23 @@ export function ProfileCeremony({
       preference === "auto" &&
       mode === "light" &&
       frameMotion !== "off");
-  const arrivalKey = visitorKey && "aura:arrival:" + visitorKey;
-  const claimed = useRef(false);
+  const [loop, setLoop] = useState(true);
+  const last = useRef(0);
   const [play, setPlay] = useState<{ origin: ImpactOrigin; id: number } | null>(null);
+  const launch = useCallback(() => {
+    const origin = impactOrigin(ref.current);
+    if (!origin) return;
+    last.current = performance.now();
+    setPlay({ origin, id: last.current });
+  }, [ref]);
   useEffect(() => {
-    if (!enter || !allowEntry || !near || claimed.current) return;
-    const frame = requestAnimationFrame(() => {
-      const origin = impactOrigin(ref.current);
-      if (!origin) return;
-      claimed.current = true;
-      if (arrivalKey) {
-        try {
-          const last = Number(sessionStorage.getItem(arrivalKey));
-          if (last > 0 && Date.now() - last < 60000) return;
-          sessionStorage.setItem(arrivalKey, String(Date.now()));
-        } catch {
-          /* Private browsing still plays once per mount. */
-        }
-      }
-      setPlay({ origin, id: 1 });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [allowEntry, near, enter, arrivalKey, ref]);
+    if (!enter || !allowEntry || !near || !loop || play) return;
+    if (!visitorKey && last.current) return;
+    const interval = mode === "light" ? 12000 : 7000;
+    const delay = last.current ? Math.max(0, interval - (performance.now() - last.current)) : 0;
+    const timer = window.setTimeout(launch, delay);
+    return () => window.clearTimeout(timer);
+  }, [allowEntry, near, enter, loop, play, visitorKey, mode, launch]);
   useEffect(() => {
     if (!play) return;
     const timer = setTimeout(() => setPlay(null), 1150);
@@ -156,18 +151,29 @@ export function ProfileCeremony({
         />
       )}
       {enter && visitorKey && allowEntry && (
-        <button
-          type="button"
-          className="absolute left-3 top-3 z-10 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-black/65 px-3 text-xs font-medium text-white hover:bg-black/85 focus-visible:ring-2 focus-visible:ring-white"
-          onClick={() => {
-            claimed.current = true;
-            const origin = impactOrigin(ref.current);
-            if (origin) setPlay((prev) => ({ origin, id: (prev?.id ?? 0) + 1 }));
-          }}
-        >
-          <RotateCcw size={14} aria-hidden />
-          Rever entrada
-        </button>
+        <div className="absolute left-3 top-3 z-10 flex items-center rounded-full border border-white/20 bg-black/70 text-xs font-medium text-white">
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 hover:bg-white/10"
+            onClick={launch}
+          >
+            <RotateCcw size={14} aria-hidden />
+            Rever entrada
+          </button>
+          <button
+            type="button"
+            className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+            aria-label={loop ? "Pausar repetição" : "Retomar repetição"}
+            title={loop ? "Pausar repetição" : "Retomar repetição"}
+            onClick={() => {
+              if (loop) setPlay(null);
+              else launch();
+              setLoop(!loop);
+            }}
+          >
+            {loop ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+          </button>
+        </div>
       )}
     </>
   );

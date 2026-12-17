@@ -1,6 +1,7 @@
 import { WorkLink, FrameDetails } from "./AtelierShelf";
 import { useLinkedWorks } from "@/lib/cosmetic-collections";
 import { useAtelier, withFrameData } from "@/lib/atelier";
+import { RelicFrame } from "./RelicArt";
 import { AscendantArt } from "./AscendantArt";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -52,6 +53,16 @@ function Cover({ group, hero = false }: { group: Group; hero?: boolean }) {
     group.items.find((c) => c.kind === "background");
   return (
     <div aria-hidden className="collection-cover">
+      {group.collection.slug === "reliquias-do-crepusculo" && (
+        <div className="relic-sky">
+          <div>
+            <RelicFrame kind="moth" color="#7fffe3" size={140} active={false} />
+          </div>
+          <div>
+            <RelicFrame kind="oni" color="#ff626e" size={140} active={false} />
+          </div>
+        </div>
+      )}
       {group.collection.slug === "ascensao-das-auras" && (
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_67%_33%,#794697,#180f32_55%,#070910)]">
           <div className="absolute top-16 right-[17%] size-32 sm:size-44">

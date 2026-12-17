@@ -1,12 +1,13 @@
 import { useId, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import type { Aura } from "@/lib/frame-style";
+import { relicKinds, type Entrance } from "@/lib/frame-style";
+import { RelicBurst } from "./RelicArt";
 
 export type ImpactOrigin = { host: HTMLElement; x: number; y: number; size: number };
 const star = "M0-16 2-3 11 0 2 3 0 16-2 3-11 0-2-3Z";
 const sides = [-1, 1];
 
-function Emblem({ kind, paint }: { kind: Aura | "star"; paint: string }) {
+function Emblem({ kind, paint, lite }: { kind: Entrance | "star"; paint: string; lite: boolean }) {
   switch (kind) {
     case "divine":
     case "phoenix":
@@ -121,6 +122,8 @@ function Emblem({ kind, paint }: { kind: Aura | "star"; paint: string }) {
           ))}
         </g>
       );
+    default:
+      return <RelicBurst kind={kind} lite={lite} />;
   }
 }
 
@@ -131,13 +134,13 @@ export function ProfileImpact({
   lite,
 }: {
   origin: ImpactOrigin;
-  kind?: Aura | "star" | undefined;
+  kind?: Entrance | "star" | undefined;
   color?: string | undefined;
   lite: boolean;
 }) {
   const id = "entry" + useId().replace(/[^a-z0-9]/gi, "");
   const paint = "url(#" + id + ")";
-  const count = lite ? 8 : 24;
+  const count = lite ? 8 : relicKinds.some((key) => key === kind) ? 16 : 24;
   return createPortal(
     <div
       aria-hidden="true"
@@ -174,7 +177,7 @@ export function ProfileImpact({
             strokeWidth="4"
             strokeDasharray="39 5 3 7"
           />
-          <Emblem kind={kind} paint={paint} />
+          <Emblem kind={kind} paint={paint} lite={lite} />
         </svg>
         {Array.from({ length: count }, (_, i) => (
           <div

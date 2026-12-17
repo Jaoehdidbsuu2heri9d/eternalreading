@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { AscendantArt } from "./AscendantArt";
-import { auraFor, styleFor, type Tuning } from "@/lib/frame-style";
+import { RelicFrame } from "./RelicArt";
+import { auraFor, relicFor, styleFor, type Tuning } from "@/lib/frame-style";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { hasEffect, type CosmeticEffect } from "@/lib/cosmetics";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
@@ -61,6 +62,13 @@ export function FrameLayer({
       </Tuned>
     );
   }
+  const relic = relicFor(frame.slug);
+  if (relic)
+    return (
+      <Tuned tuning={frame.frame_tuning}>
+        <RelicFrame kind={relic} color={color} size={size} active={!still} />
+      </Tuned>
+    );
   const kind = auraFor(frame.slug);
   if (kind)
     return (

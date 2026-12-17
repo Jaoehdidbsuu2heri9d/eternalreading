@@ -1,3 +1,4 @@
+import { relicKinds } from "../src/lib/frame-style";
 import { expect, test, type Page } from "@playwright/test";
 import { cosmeticShopFixtures, installCosmeticShopFixture } from "./cosmetic-shop.fixtures";
 import { installAwards, demoWork } from "./awards.fixtures";
@@ -423,7 +424,7 @@ test("Ascensão • editar, duplicar e aplicar apenas uma fase desbloqueada", as
 
 for (const own of [true, false])
   test(
-    "Ascensão • perfil e intervalo de entrada " + (own ? "próprio" : "visitado"),
+    "Ascensão • perfil e repetição da entrada " + (own ? "próprio" : "visitado"),
     async ({ page }, info) => {
       const { stock } = await ascension(page);
       const width = own ? 768 : 360;
@@ -476,16 +477,14 @@ for (const own of [true, false])
         true,
       );
       await page.screenshot({ path: info.outputPath("perfil-auras-" + width + ".png") });
-      // The test router replaces the HTML entry point with the profile route.
-      await page.goto(base + "profile");
-      await expect(page.locator(".ceremony-crown")).toBeVisible();
-      await page.evaluate(
-        () =>
-          new Promise<void>((done) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => done())),
-          ),
-      );
-      await expect(page.locator(".ceremony-entrance")).toHaveCount(0);
+      await expect(wings).toHaveCount(0);
+      if (own) {
+        await expect(wings).toHaveCount(2, { timeout: 8000 });
+        await page.getByRole("button", { name: "Pausar repetição" }).click();
+        await expect(wings).toHaveCount(0);
+        await page.getByRole("button", { name: "Retomar repetição" }).click();
+        await expect(wings).toHaveCount(2);
+      }
       const replay = page.getByRole("button", { name: "Rever entrada" });
       await replay.click();
       await expect(wings).toHaveCount(2);
@@ -529,7 +528,7 @@ test("entrada no modo automático leve e replay durante o intervalo", async ({ p
       ),
     )
     .toBe(true);
-  await page.goto(base + "profile");
+  await expect(arrival).toHaveCount(0, { timeout: 1800 });
   const replay = page.getByRole("button", { name: "Rever entrada" });
   await expect(replay).toBeVisible();
   await expect(arrival).toHaveCount(0);
@@ -541,4 +540,91 @@ test("entrada no modo automático leve e replay durante o intervalo", async ({ p
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(arrival).toBeHidden();
   await expect(replay).toBeHidden();
+});
+
+test("Relíquias • as 16 molduras têm entradas distintas na prévia da loja", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  const { state } = await ascension(page);
+  const stock = relicKinds.map((key, i) => ({
+    ...frame,
+    id: "20000000-0000-4000-8000-" + String(100 + i).padStart(12, "0"),
+    name: "Relíquia " + key,
+    slug: "relic-" + key,
+    collection_slug: "reliquias-do-crepusculo",
+    preview: i % 2 ? "#79ffdf" : "#ff92c1",
+    animation: "drift",
+    coin_price: 550,
+  }));
+  await page.route("**/rest/v1/cosmetics?*", (r) => r.fulfill({ json: stock }));
+  await page.goto(base + "frames");
+  const flights = new Set<string>();
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && msg.text().includes("attribute d")) errors.push(msg.text());
+  });
+  const dialog = page.getByRole("dialog");
+  for (const item of stock) {
+    const card = page.getByRole("button", { name: "Ver " + item.name, exact: true });
+    await card.click();
+    await expect(dialog.locator(".relic-frame")).toHaveAttribute("data-relic", item.slug.slice(6));
+    await dialog.getByRole("button", { name: "Reproduzir entrada" }).click();
+    const flight = dialog.locator(".relic-flight").first();
+    await expect(flight).toBeVisible();
+    flights.add(await flight.evaluate((n) => getComputedStyle(n).animationName));
+    if (item.slug === "relic-moth")
+      await page.screenshot({ path: info.outputPath("mariposa.png") });
+    await page.keyboard.press("Escape");
+  }
+  expect(errors).toEqual([]);
+  expect(flights.size).toBe(16);
+  expect(flights.has("none")).toBe(false);
+  expect(state.purchases).toEqual([]);
+  expect(state.equipment).toEqual([]);
+});
+
+test("Relíquias • perfil próprio sem conjunto completo em 390px", async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 880 });
+  await ascension(page);
+  await page.route("**/rpc/public_profile_by_username", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: "20000000-0000-4000-8000-000000000001",
+          username: "leitora_teste",
+          display_name: "Leitora",
+          plan: "free",
+          xp: 0,
+          level: 1,
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+    }),
+  );
+  const cat = {
+    ...frame,
+    slug: "relic-cat",
+    preview: "#ff92c1",
+    name: "Miau de Algodão",
+    animation: "drift",
+    collection_slug: "reliquias-do-crepusculo",
+  };
+  await page.route("**/rest/v1/user_cosmetics?*", (r) => r.fulfill({ json: [{ cosmetic: cat }] }));
+  await page.goto(base + "profile");
+  const portrait = page.locator("[data-arrival-anchor] .relic-frame");
+  await expect(portrait).toHaveAttribute("data-relic", "cat");
+  const burst = page.locator('.reader-profile > [data-arrival="cat"]');
+  await expect(burst).toBeVisible();
+  await burst.evaluate((el) =>
+    el.getAnimations({ subtree: true }).forEach((a) => {
+      a.pause();
+      a.currentTime = 345;
+    }),
+  );
+  await page.screenshot({ path: info.outputPath("gato.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(burst).toHaveCount(0);
+  await expect(portrait).toHaveAttribute("data-live", "false");
 });

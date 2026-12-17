@@ -1,0 +1,360 @@
+.relic-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.cosmetic-studio__avatar:has(.relic-frame) {
+  margin: 0 8px 26px;
+}
+.reader-identity [data-arrival-anchor]:has(.relic-frame) {
+  margin: 16px 20px 22px;
+}
+@media (max-width: 639px) {
+  .reader-identity [data-arrival-anchor]:has(.relic-frame) {
+    margin: 22px auto;
+  }
+  .cosmetic-studio__body:has(.relic-frame) .cosmetic-studio__plan {
+    position: static;
+    margin-bottom: 6px;
+    max-width: 100%;
+  }
+}
+.relic-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 60% 37%, #f08fb7aa, transparent 46%),
+    linear-gradient(140deg, #1b1644, #623783 46%, #151331 80%);
+}
+.relic-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle, #ffecbb 1px, transparent 1.6px) 0 0/79px 83px,
+    radial-gradient(circle, #f8cdf9 1px, transparent 1.6px) 0 0/49px 33px;
+  opacity: 0.5;
+  transform: rotate(-15deg);
+}
+.relic-sky > div {
+  position: absolute;
+  top: 14%;
+  left: 22%;
+  width: 30%;
+  max-width: 160px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, #344e74, #0c102e 67%);
+  box-shadow: 0 0 45px #7fffe38c;
+  transform: rotate(-13deg);
+}
+.relic-sky > div + div {
+  left: 51%;
+  top: 19%;
+  transform: rotate(13deg);
+  background: radial-gradient(circle at 45% 40%, #932a64, #190e2e 68%);
+  box-shadow: 0 0 45px #ff626e8c;
+}
+@media (min-width: 768px) {
+  .collection-hero .relic-sky > div {
+    left: 54%;
+    top: 19%;
+    width: 17%;
+  }
+  .collection-hero .relic-sky > div + div {
+    left: 70%;
+    top: 29%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .relic-frame[data-live="true"] .relic-trace {
+    animation: relic-trace 9s linear infinite;
+  }
+  .relic-frame[data-live="true"] .relic-glint {
+    animation: relic-glitter 1.9s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .relic-frame .relic-glint:last-child {
+    animation-delay: -1.4s;
+  }
+  .relic-frame[data-live="true"] .relic-crown {
+    transform-origin: 26px -39px;
+    animation: relic-sway 2.6s ease-in-out infinite alternate;
+  }
+  .relic-frame[data-live="true"] .relic-jewel {
+    animation: relic-pulse 2.2s ease-in-out infinite alternate;
+  }
+  .relic-flight {
+    animation: var(--flight) 0.76s var(--delay) cubic-bezier(0.2, 0.65, 0.3, 1) both;
+  }
+  [data-relic="cat"] {
+    --flight: relic-pounce;
+  }
+  [data-relic="bunny"] {
+    --flight: relic-hop;
+  }
+  [data-relic="berry"] {
+    --flight: relic-fall;
+  }
+  [data-relic="jelly"] {
+    --flight: relic-float;
+  }
+  [data-relic="sakura"] {
+    --flight: relic-wind;
+  }
+  [data-relic="heart"] {
+    --flight: relic-beat;
+  }
+  [data-relic="koi"] {
+    --flight: relic-swim;
+  }
+  [data-relic="moth"] {
+    --flight: relic-flutter;
+  }
+  [data-relic="bolt"] {
+    --flight: relic-strike;
+  }
+  [data-relic="frost"] {
+    --flight: relic-freeze;
+  }
+  [data-relic="oni"] {
+    --flight: relic-charge;
+  }
+  [data-relic="eclipse"] {
+    --flight: relic-align;
+  }
+  [data-relic="raven"] {
+    --flight: relic-flock;
+  }
+  [data-relic="kraken"] {
+    --flight: relic-surge;
+  }
+  [data-relic="rose"] {
+    --flight: relic-bloom;
+  }
+  [data-relic="time"] {
+    --flight: relic-flip;
+  }
+}
+@keyframes relic-trace {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes relic-glitter {
+  from {
+    opacity: 0.25;
+    scale: 0.5;
+  }
+  to {
+    scale: 1.4;
+    rotate: 35deg;
+  }
+}
+@keyframes relic-sway {
+  to {
+    rotate: 6deg;
+    scale: 1.08;
+  }
+}
+@keyframes relic-pulse {
+  to {
+    translate: 0 -2px;
+    scale: 1.12;
+  }
+}
+@keyframes relic-pounce {
+  from {
+    transform: translate(calc(var(--side) * -30px), 40px) scale(0.3);
+  }
+  42% {
+    transform: translateY(-14px) rotate(calc(var(--side) * 18deg)) scale(1.3);
+  }
+  to {
+    transform: translate(calc(var(--side) * 26px), 15px);
+  }
+}
+@keyframes relic-hop {
+  from {
+    transform: translateY(26px) scaleY(0.45);
+  }
+  30%,
+  75% {
+    transform: translateY(-19px) scaleY(1.18);
+  }
+  55% {
+    transform: translateY(4px) scaleY(0.82);
+  }
+}
+@keyframes relic-fall {
+  from {
+    transform: translateY(-65px) rotate(-48deg);
+  }
+  to {
+    transform: translateY(50px) rotate(66deg);
+  }
+}
+@keyframes relic-float {
+  from {
+    transform: translateY(48px) scaleY(0.6);
+  }
+  45% {
+    transform: translate(8px, -6px) scaleY(1.25);
+  }
+  to {
+    transform: translateY(-45px) scaleY(0.8);
+  }
+}
+@keyframes relic-wind {
+  from {
+    transform: translate(-65px, -20px);
+  }
+  to {
+    transform: translate(58px, 36px) rotate(215deg);
+  }
+}
+@keyframes relic-beat {
+  from {
+    scale: 0.1;
+  }
+  28%,
+  65% {
+    scale: 1.52;
+  }
+  46%,
+  100% {
+    scale: 0.95;
+  }
+}
+@keyframes relic-swim {
+  from {
+    transform: translate(-56px, 17px) rotate(-39deg);
+  }
+  to {
+    transform: translate(63px, 20px) rotate(45deg);
+  }
+}
+@keyframes relic-flutter {
+  0%,
+  37%,
+  76% {
+    scale: 0.22 1;
+  }
+  20%,
+  55%,
+  100% {
+    scale: 1.4 1.1;
+  }
+  to {
+    translate: 0 -21px;
+  }
+}
+@keyframes relic-strike {
+  from {
+    translate: 12px -96px;
+  }
+  30% {
+    translate: -18px -12px;
+  }
+  42% {
+    translate: 9px 0;
+  }
+  to {
+    translate: -20px 47px;
+  }
+}
+@keyframes relic-freeze {
+  from {
+    transform: translateY(49px) scale(0.4, 0);
+  }
+  50% {
+    transform: scale(1, 1.8);
+  }
+  to {
+    transform: translateY(-23px) scale(1.25);
+  }
+}
+@keyframes relic-charge {
+  from {
+    scale: 0.12;
+    rotate: -13deg;
+  }
+  40% {
+    scale: 1.4;
+    rotate: 5deg;
+  }
+  to {
+    scale: 1.8;
+    rotate: 0deg;
+  }
+}
+@keyframes relic-align {
+  from {
+    transform: translateX(-54px) scale(0.2);
+  }
+  45%,
+  65% {
+    transform: scale(1.3);
+  }
+  to {
+    transform: translateY(-33px) scale(0.6);
+  }
+}
+@keyframes relic-flock {
+  from {
+    translate: -75px 42px;
+  }
+  28%,
+  68% {
+    scale: 1 0.5;
+  }
+  47%,
+  100% {
+    scale: 1 1.2;
+  }
+  to {
+    translate: 64px -40px;
+  }
+}
+@keyframes relic-surge {
+  from {
+    transform: translateY(80px) rotate(-30deg);
+  }
+  50% {
+    transform: rotate(18deg) scale(1.26);
+  }
+  to {
+    transform: translateY(-28px) rotate(-18deg);
+  }
+}
+@keyframes relic-bloom {
+  from {
+    rotate: -120deg;
+    scale: 0.06;
+  }
+  63% {
+    scale: 1.5;
+  }
+  to {
+    rotate: 40deg;
+    scale: 1.1;
+  }
+}
+@keyframes relic-flip {
+  from,
+  18% {
+    rotate: 0deg;
+  }
+  70%,
+  to {
+    rotate: 180deg;
+  }
+  42% {
+    scale: 1.36;
+  }
+}

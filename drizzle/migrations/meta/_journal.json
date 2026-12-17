@@ -435,6 +435,13 @@
       "when": 1797486801000,
       "tag": "0061_ascensao_auras",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797486802000,
+      "tag": "0062_reliquias_do_crepusculo",
+      "breakpoints": true
     }
   ]
 }

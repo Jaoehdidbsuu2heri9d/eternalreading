@@ -242,6 +242,37 @@ try {
   console.log(
     "Ascensão OK • preço, titularidade, acesso, fases, limites, renomear, duplicar e ajustar",
   );
+  await db.exec("reset role");
+  const relicSql = await readFile(
+    new URL("../drizzle/manual/0062_reliquias_do_crepusculo_editor.sql", import.meta.url),
+    "utf8",
+  );
+  const source = await readFile(
+    new URL("../drizzle/migrations/0062_reliquias_do_crepusculo.sql", import.meta.url),
+    "utf8",
+  );
+  assert.ok(relicSql.includes(source));
+  await db.exec(relicSql);
+  await db.exec(source);
+  await login(a);
+  assert.equal(
+    await scalar(
+      "select count(*)::int from cosmetics where collection_slug='reliquias-do-crepusculo' and active and in_shop and kind='frame'",
+    ),
+    16,
+  );
+  const cat = await item("relic-cat");
+  const balance = await scalar("select balance from coin_wallets where user_id=$1", [a]);
+  assert.equal(await scalar("select buy_cosmetic_quoted($1,550)", [cat]), balance - 550);
+  await db.query("select equip_cosmetic($1)", [cat]);
+  assert.equal(
+    await scalar("select equipped from user_cosmetics where user_id=$1 and cosmetic_id=$2", [
+      a,
+      cat,
+    ]),
+    true,
+  );
+  console.log("Relíquias OK • instalação, reexecução, 16 molduras, compra e equipamento");
 } finally {
   await db.close();
 }

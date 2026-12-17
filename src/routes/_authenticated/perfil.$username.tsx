@@ -1,6 +1,6 @@
 import { useSetStatus } from "@/lib/atelier";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
-import { serial, stageNames, evolves, auraNames, auraFor } from "@/lib/frame-style";
+import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/lib/frame-style";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
@@ -298,7 +298,7 @@ function ProfilePage() {
           key={p.id}
           enter={!!equipped || equipmentFailed}
           visitorKey={p.id}
-          kind={auraFor(frame?.slug)}
+          kind={entranceFor(frame?.slug)}
           set={complete}
           color={
             frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
