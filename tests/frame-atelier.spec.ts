@@ -465,8 +465,15 @@ for (const own of [true, false])
       );
       await page.screenshot({ path: info.outputPath("perfil-auras-" + width + ".png") });
       if (!own) {
-        await page.reload();
+        // The test router replaces the HTML entry point with the profile route.
+        await page.goto(base + "profile");
         await expect(page.locator(".ceremony-crown")).toBeVisible();
+        await page.evaluate(
+          () =>
+            new Promise<void>((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => done())),
+            ),
+        );
         await expect(page.locator(".ceremony-entrance")).toHaveCount(0);
       }
     },

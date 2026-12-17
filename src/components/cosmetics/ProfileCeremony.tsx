@@ -28,18 +28,21 @@ export function ProfileCeremony({
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (!enter || !motion || claimed.current) return;
-    claimed.current = true;
-    if (visitorKey) {
-      const key = "aura:arrival:" + visitorKey;
-      try {
-        const last = Number(sessionStorage.getItem(key));
-        if (last > 0 && Date.now() - last < 60000) return;
-        sessionStorage.setItem(key, String(Date.now()));
-      } catch {
-        /* Private browsing still plays once per mount. */
+    const frame = requestAnimationFrame(() => {
+      claimed.current = true;
+      if (visitorKey) {
+        const key = "aura:arrival:" + visitorKey;
+        try {
+          const last = Number(sessionStorage.getItem(key));
+          if (last > 0 && Date.now() - last < 60000) return;
+          sessionStorage.setItem(key, String(Date.now()));
+        } catch {
+          /* Private browsing still plays once per mount. */
+        }
       }
-    }
-    setShow(true);
+      setShow(true);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [motion, enter, visitorKey]);
   useEffect(() => {
     if (!show) return;
