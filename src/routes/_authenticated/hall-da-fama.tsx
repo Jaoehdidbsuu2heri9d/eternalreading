@@ -73,6 +73,9 @@ export function HallDaFamaPage({ previewData, previewLevels }: { previewData?: S
     queryKey: ["hall-of-fame"],
     enabled: !previewData,
     queryFn: async () => {
+      // An older database still ranks test payments. Never present that list as live.
+      const schema = await supabase.from("donations").select("external_customer_id", { head: true }).limit(1);
+      if (schema.error) throw schema.error;
       const { data, error } = await supabase.rpc("hall_of_fame", { p_limit: 100 });
       if (error) throw error;
       return (data ?? []) as Supporter[];
@@ -89,7 +92,7 @@ export function HallDaFamaPage({ previewData, previewLevels }: { previewData?: S
       return data ?? [];
     },
   });
-  const people = previewData ?? hall.data ?? [];
+  const people = useMemo(() => previewData ?? hall.data ?? [], [previewData, hall.data]);
   const availableLevels = previewLevels ?? levels.data ?? [];
   const list = useMemo(() => filter === "todos" ? people : people.filter(p => p.level_slug === filter), [people, filter]);
 
@@ -108,7 +111,7 @@ export function HallDaFamaPage({ previewData, previewLevels }: { previewData?: S
         <Link to="/apoiar" className="relative mt-7 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-bold text-neutral-950 transition hover:bg-amber-300">
           <HeartHandshake className="h-4 w-4" /> Apoiar a Eternal
         </Link>
-        <p className="relative mt-3 text-xs text-amber-200/80">Doações em ambiente de testes (Sandbox). Nenhum pagamento real.</p>
+        <p className="relative mt-3 text-xs text-amber-200/80">Contribua uma única vez por Pix. Você decide se quer aparecer aqui.</p>
       </section>
 
       <PageHeader title="Níveis de reconhecimento" subtitle="Seu nível cresce com o apoio confirmado. Valores individuais nunca aparecem aqui." />

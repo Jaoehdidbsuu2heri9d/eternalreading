@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, Crown, HeartHandshake, LockKeyhole, ShieldCheck } from "lucide-react";
 
+import { PixPaymentDialog } from "@/components/billing/PixPaymentDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/common/EButton";
 import { Field, Input } from "@/components/common/EInput";
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/apoiar")({
   head: () => ({
     meta: [
       { title: "Apoiar a Eternal — Hall da Fama" },
-      { name: "description", content: "Apoie a comunidade no ambiente Sandbox, acompanhe suas contribuições e escolha sua privacidade." },
+      { name: "description", content: "Apoie a comunidade com uma contribuição única via Pix, acompanhe suas contribuições e escolha sua privacidade." },
     ],
   }),
   component: ApoiarPage,
@@ -35,7 +36,8 @@ export function ApoiarPage() {
   const startDonation = useServerFn(startDonationCheckout);
   const [value, setValue] = useState(25);
   const [cpf, setCpf] = useState("");
-  const [visible, setVisible] = useState(false);
+  const [visibility, setVisibility] = useState<{ userId: string; show: boolean } | null>(null);
+  const [pixId, setPixId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -50,15 +52,16 @@ export function ApoiarPage() {
       return !!data?.show_on_hall;
     },
   });
-  useEffect(() => { if (preference.data !== undefined) setVisible(preference.data); }, [preference.data]);
+  const visible = visibility && visibility.userId === user?.id ? visibility.show : preference.data ?? false;
+  const setVisible = (show: boolean) => { if (user) setVisibility({ userId: user.id, show }); };
 
   const history = useQuery({
     queryKey: ["my-donations", user?.id],
     enabled: !!user,
     queryFn: async () => {
       const { data, error } = await supabase.from("donations")
-        .select("id,amount_cents,status,created_at,confirmed_at,invoice_url")
-        .eq("user_id",user!.id).order("created_at",{ ascending:false }).limit(50);
+        .select("id,amount_cents,status,created_at,confirmed_at")
+        .eq("provider","asaas_live").eq("user_id",user!.id).order("created_at",{ ascending:false }).limit(50);
       if (error) throw error;
       return data ?? [];
     },
@@ -92,21 +95,26 @@ export function ApoiarPage() {
     try {
       const result = await startDonation({ data: {
         amountCents:Math.round(value*100),
-        cpf,showOnHall:visible,
+        cpf,showOnHall:visible,checkout:"live-pix",
       } });
-      if (!result.url.startsWith("https://")) throw new Error("Endereço de pagamento inválido.");
-      window.location.assign(result.url);
+      if (result.kind !== "pix" || !result.id) throw new Error("Atualize a página antes de continuar.");
+      setCpf("");
+      setPixId(result.id);
+      void qc.invalidateQueries({ queryKey: ["supporter-preference", user?.id] });
+      void qc.invalidateQueries({ queryKey: ["hall-of-fame"] });
     } catch(e) {
       setError((e as Error).message || "Não foi possível iniciar a contribuição.");
+    } finally {
+      void history.refetch();
       setBusy(false);
     }
   };
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 pb-24 sm:py-8">
-      <PageHeader title="Apoie a Eternal" subtitle="Sua contribuição ajuda a fortalecer nossa comunidade. Aqui, todas as cobranças são feitas somente no Sandbox." />
+      <PageHeader title="Apoie a Eternal" subtitle="Sua contribuição ajuda a fortalecer nossa comunidade. Escolha quanto deseja doar." />
       <div className="mb-5 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200" role="status">
-        <div className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-5 w-5" /> Ambiente de testes</div>
-        <p className="mt-1">Não realize pagamentos reais. O Hall reconhece apenas confirmações recebidas do Asaas Sandbox.</p>
+        <div className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-5 w-5" /> Contribuição única por Pix</div>
+        <p className="mt-1">Este é um pagamento real, sem renovação. Confira o valor antes de confirmar no aplicativo do seu banco.</p>
       </div>
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="surface-panel rounded-2xl p-5 sm:p-7 lg:col-span-3">
@@ -136,9 +144,9 @@ export function ApoiarPage() {
             {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
             {notice && <p role="status" className="text-sm text-primary">{notice}</p>}
             <Button type="submit" disabled={busy || !user || preference.isLoading} className="w-full">
-              {busy ? "Gerando Pix de teste…" : `Continuar com Pix de teste · ${formatBRL(Math.round(value*100))}`}
+              {busy ? "Gerando Pix…" : `Gerar Pix · ${formatBRL(Math.round(value*100))}`}
             </Button>
-            <p className="flex gap-2 text-xs text-muted-foreground"><LockKeyhole className="h-4 w-4 shrink-0" /> O status só muda após a confirmação autenticada do Asaas Sandbox. Doações não alteram sua assinatura.</p>
+            <p className="flex gap-2 text-xs text-muted-foreground"><LockKeyhole className="h-4 w-4 shrink-0" /> O status só muda após a confirmação autenticada do Asaas. Doações não alteram sua assinatura.</p>
           </form>
         </div>
         <aside className="surface-panel rounded-2xl p-5 sm:p-7 lg:col-span-2">
@@ -169,9 +177,10 @@ export function ApoiarPage() {
         : (history.data ?? []).length===0 ? <p className="surface-panel mt-4 rounded-xl p-5 text-sm text-muted-foreground">Você ainda não iniciou nenhuma contribuição.</p>
         : <ul className="mt-4 space-y-3">{(history.data ?? []).map(d=><li className="surface-panel flex flex-wrap items-center justify-between gap-3 rounded-xl p-4" key={d.id}>
             <div><p className="font-bold">{formatBRL(d.amount_cents)}</p><p className="text-xs text-muted-foreground">{new Date(d.created_at).toLocaleDateString("pt-BR")} · {statusLabels[d.status] ?? d.status}</p></div>
-            {d.invoice_url && d.status==="pending" && <a href={d.invoice_url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary hover:underline">Ver cobrança de teste ↗</a>}
+            {d.status==="pending" && <button type="button" onClick={()=>setPixId(d.id)} className="py-2 text-sm font-semibold text-primary hover:underline">Abrir Pix</button>}
           </li>)}</ul>}
       </section>
+      {pixId && user && <PixPaymentDialog donationId={pixId} userId={user.id} onClose={()=>setPixId(null)} />}
     </div>
   );
 }

@@ -761,6 +761,7 @@ export type Database = {
           confirmed_at: string | null
           created_at: string
           currency: string
+          external_customer_id: string | null
           external_id: string | null
           id: string
           invoice_url: string | null
@@ -776,6 +777,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           currency?: string
+          external_customer_id?: string | null
           external_id?: string | null
           id?: string
           invoice_url?: string | null
@@ -790,6 +792,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           currency?: string
+          external_customer_id?: string | null
           external_id?: string | null
           id?: string
           invoice_url?: string | null
@@ -3440,6 +3443,10 @@ export type Database = {
       }
       apply_verified_asaas_payment: {
         Args: { p_event_id: string; p_payment: Json; p_subscription: string }
+        Returns: string
+      }
+      apply_verified_donation: {
+        Args: { p_event_id: string; p_payment: Json }
         Returns: string
       }
       award_achievement: {

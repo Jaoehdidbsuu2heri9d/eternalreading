@@ -1,12 +1,12 @@
 # Asaas production: Eternal subscriptions
 
-The existing Lovable Asaas app + chat connection is the chosen production path. Keep Sandbox credentials and donations separate. Do not enable real subscriptions or publish until the checks below pass.
+The existing Lovable Asaas app + chat connection is the chosen production path. Keep historical Sandbox credentials and records separate. Do not enable real subscriptions or publish until the checks below pass.
 
 ## Configure without making a charge
 
 1. Create a separate Asaas connection in Lovable, with Environment = Production and the matching production API key entered in the secure connection form. Do not paste credentials into chats, source files or client-side settings.
 2. Unlink the project from the old Sandbox **connector** and link the new production connection. Preserve the separate Sandbox credentials and records. Verify the connection using a read-only request.
-3. In server secrets, set `ASAAS_CONNECTION_ENV=production` only after the linked connection has been verified; `ASAAS_CONNECTION_KEY` and `LOVABLE_API_KEY` are provided through the Lovable integration. Keep `ASAAS_LIVE_BILLING_ENABLED=false` while preparing. The existing `ASAAS_ENV=sandbox` and its separate API key/token may remain for Sandbox donations.
+3. In server secrets, set `ASAAS_CONNECTION_ENV=production` only after the linked connection has been verified; `ASAAS_CONNECTION_KEY` and `LOVABLE_API_KEY` are provided through the Lovable integration. Keep `ASAAS_LIVE_BILLING_ENABLED=false` while preparing. The existing `ASAAS_ENV=sandbox` and its separate API key/token may remain for historical Sandbox callbacks only.
 4. Register the production webhook at the **published** Eternal HTTPS origin + `/api/public/asaas-webhook`. Generate a separate random token (32–255 characters, no spaces, not an API key), and save it as the server secret `ASAAS_CONNECTION_WEBHOOK_TOKEN`. Choose API v3 and relevant payment/recurrence events: PAYMENT_CREATED, PAYMENT_UPDATED, PAYMENT_CONFIRMED, PAYMENT_RECEIVED, PAYMENT_OVERDUE, PAYMENT_REFUNDED, PAYMENT_CHARGEBACK_REQUESTED, PAYMENT_CHARGEBACK_DISPUTE, SUBSCRIPTION_DELETED, SUBSCRIPTION_INACTIVATED. Check the actual production event list and delivery logs. Never reuse the Sandbox webhook token.
 5. Before opening checkout, verify that the current code is deployed with the endpoint reachable, the production connection and webhook credentials match, the webhook queue is active and checks pass. Only with the owner's approval set `ASAAS_LIVE_BILLING_ENABLED=true`.
 6. A first end-to-end real purchase requires an explicitly consenting payer. Confirm the invoice is at the production Asaas host, verify the paid amount and plan in the provider, check the webhook and benefits, verify subsequent delivery and cancellation. Do not simulate success or create a charge for someone else.
@@ -32,3 +32,7 @@ All production Pix subscription entry points now remain inside Eternal, includin
 ## Price increase: Eternal R$8 / Sunshine R$13
 
 Two-stage rollout: migration 0051 snapshots immutable contract prices (historical R$5/R$10) and does not raise the catalog. Publish the tested application and verify the new server is live, confirm 0051 is installed (if needed, run docs/apply-contract-prices-0051.sql in SQL editor). Only then update the catalog price_cents to 800/1300 and price_label to R$ 8,00/mês and R$ 13,00/mês respectively. Leave Membro free. The existing Asaas subscription amounts must stay intact; never change historical payments. New checkout validates the displayed price against the catalog and the captured contract before calling Asaas. The Pix and verified-payment flows validate the subscription's own contracted amount. The old-schema fallback only permits the previous amounts; do not raise the catalog before migration and deployment are both verified.
+
+## One-time Pix contributions
+
+Apply migration 0064 (or drizzle/manual/0064_pix_apoio_editor.sql once) before opening contributions. Use the same live connector, readiness flag, Pix permissions and authenticated production webhook as subscriptions. Include PAYMENT_DELETED and PAYMENT_PARTIALLY_REFUNDED with the payment events above. Only confirmed asaas_live donations count towards the Hall with explicit consent. Historical asaas donations remain isolated. If a request times out, reopen the existing pending Pix and reconcile its donation reference before any retry. Never recreate an uncertain payment.

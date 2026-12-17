@@ -51,7 +51,7 @@ export function validConnectionWebhookToken(token: string | undefined) {
 
 export function assertLiveBillingReady() {
   if (process.env["ASAAS_LIVE_BILLING_ENABLED"] !== "true") {
-    throw new Error("As assinaturas reais estão em preparação. Nenhuma cobrança foi criada.");
+    throw new Error("Os pagamentos reais estão em preparação. Nenhuma cobrança foi criada.");
   }
   if (process.env["ASAAS_CONNECTION_ENV"] !== "production" || !process.env["ASAAS_CONNECTION_KEY"] || !process.env["LOVABLE_API_KEY"] || !validConnectionWebhookToken(process.env["ASAAS_CONNECTION_WEBHOOK_TOKEN"])) {
     throw new Error("A confirmação dos pagamentos ainda não está configurada. Nenhuma cobrança foi criada.");
@@ -217,8 +217,14 @@ export function assertVerifiedPayment(payment: z.infer<typeof paymentSchema>, ex
 
 /** Fetch current provider state; never trust a browser or webhook amount/status. */
 export async function confirmConnectionPayment(db: Admin, paymentId: string, eventId?: string) {
-  const payment = paymentSchema.parse(await asaasConnectionCall(`payments/${encodeURIComponent(paymentId)}`));
-  if (payment.id !== paymentId || !payment.subscription) return "ignored";
+  const raw = await asaasConnectionCall<{ externalReference?: unknown }>(`payments/${encodeURIComponent(paymentId)}`);
+  const payment = paymentSchema.parse(raw);
+  if (payment.id !== paymentId) return "ignored";
+  if (!payment.subscription) {
+    if (typeof raw.externalReference !== "string" || !raw.externalReference.startsWith("donation:")) return "ignored";
+    const { reconcileDonation } = await import("../donations/asaas.server");
+    return reconcileDonation(db, raw, eventId);
+  }
   // The existing RPC also recognizes manual cash and chargeback reversal states.
   // Neither is evidence of a newly paid subscription for this hosted checkout.
   if (["RECEIVED_IN_CASH", "AWAITING_CHARGEBACK_REVERSAL"].includes(payment.status)) return "ignored";
