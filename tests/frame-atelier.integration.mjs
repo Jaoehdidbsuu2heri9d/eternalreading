@@ -273,6 +273,71 @@ try {
     true,
   );
   console.log("Relíquias OK • instalação, reexecução, 16 molduras, compra e equipamento");
+  await db.exec("reset role");
+  const packs = await readFile(
+    new URL("../drizzle/manual/0063_conjuntos_supremos_editor.sql", import.meta.url),
+    "utf8",
+  );
+  assert.ok(
+    packs.includes(
+      await readFile(
+        new URL("../drizzle/migrations/0063_conjuntos_supremos.sql", import.meta.url),
+        "utf8",
+      ),
+    ),
+  );
+  await db.exec(packs);
+  const client = await createReader();
+  const wallet = () => scalar("SELECT balance FROM coin_wallets WHERE user_id=$1", [client]);
+  const count = () => scalar("SELECT count(*)::int FROM user_cosmetics WHERE user_id=$1", [client]);
+  const title = await item("supreme-sol-title");
+  const companion = await item("supreme-sol-frame");
+  const order = (id = title, price = 6000) =>
+    scalar("SELECT buy_cosmetic_quoted($1,$2)", [id, price]);
+  await login(client);
+  await assert.rejects(order(), /insufficient/);
+  await assert.rejects(order(companion, 0), /not for sale/);
+  await assert.rejects(db.query("SELECT equip_cosmetic($1)", [companion]), /not owned/);
+  await db.exec("reset role");
+  await db.query(
+    "INSERT INTO coin_wallets(user_id,balance) VALUES ($1,18500) ON CONFLICT(user_id) DO UPDATE SET balance=18500",
+    [client],
+  );
+  await db.query("UPDATE cosmetics SET active=false WHERE id=$1", [companion]);
+  await login(client);
+  await assert.rejects(order(), /unavailable set/);
+  assert.equal(await count(), 0);
+  assert.equal(await wallet(), 18500);
+  await db.exec("reset role");
+  await db.query("UPDATE cosmetics SET active=true WHERE id=$1", [companion]);
+  await login(client);
+  await assert.rejects(order(title, 1), /price changed/);
+  assert.equal(await order(), 12500);
+  await assert.rejects(order(), /already owned/);
+  assert.equal(await count(), 5);
+  assert.equal(await wallet(), 12500);
+  assert.equal(
+    await scalar("SELECT count(*)::int FROM coin_transactions WHERE user_id=$1", [client]),
+    1,
+  );
+  const full = await scalar(
+    "SELECT array_agg(cosmetic_id) FROM user_cosmetics WHERE user_id=$1 AND NOT equipped",
+    [client],
+  );
+  assert.equal(full.length, 5);
+  await db.query("SELECT save_cosmetic_outfit($1,$2)", [[], full]);
+  assert.equal(
+    await scalar("SELECT count(*)::int FROM user_cosmetics WHERE equipped AND user_id=$1", [
+      client,
+    ]),
+    5,
+  );
+  for (const house of ["lua", "nox"]) await order(await item("supreme-" + house + "-title"));
+  assert.equal(await count(), 15);
+  assert.equal(await wallet(), 500);
+  console.log(
+    "Supremos OK • compra única, entrega integral, saldo, preço, repetição e equipamento",
+  );
 } finally {
   await db.close();
 }

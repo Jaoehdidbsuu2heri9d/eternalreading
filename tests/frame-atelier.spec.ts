@@ -628,3 +628,159 @@ test("Relíquias • perfil próprio sem conjunto completo em 390px", async ({ p
   await expect(burst).toHaveCount(0);
   await expect(portrait).toHaveAttribute("data-live", "false");
 });
+
+test("Supremos • prévia das três casas, cobrança única, equipamento e destaques", async ({
+  page,
+}, info) => {
+  const state = await installCosmeticShopFixture(page, { balance: 8000 });
+  const titles = ["Regente Solar", "Oráculo Lunar", "Soberano do Abismo"];
+  const catalog = ["sol", "lua", "nox"].flatMap((house, i) =>
+    ["title", "frame", "border", "banner", "effect"].map((kind, j) => ({
+      ...frame,
+      kind,
+      slug: "supreme-" + house + "-" + kind,
+      id: "40000000-0000-4000-8000-" + String(5 * i + j).padStart(12, "0"),
+      name: j ? house + " " + kind : titles[i],
+      description: "Conjunto supremo com cinco peças.",
+      collection_slug: "supreme-" + house,
+      animation: "drift",
+      preview: ["#ffcc69", "#83eeff", "#ff6597"][i],
+      rarity: "mythic",
+      in_shop: j === 0,
+      coin_price: j === 0 ? 6000 : null,
+      availability: j === 0 ? "shop" : "exclusive",
+      effect:
+        j === 2 || j === 4
+          ? { style: j === 2 ? "fire" : "embers", speed: 1, size: 1, intensity: 1 }
+          : null,
+    })),
+  );
+  const pack = catalog.slice(0, 5);
+  const original = { ...frame, kind: "background" };
+  const charges: unknown[] = [];
+  let equipped = [original.id];
+  await page.route("**/rest/v1/cosmetics?*", (r) =>
+    r.fulfill({
+      json: catalog.filter(
+        (item) => item.in_shop === r.request().url().includes("in_shop=eq.true"),
+      ),
+    }),
+  );
+  await page.route("**/rest/v1/user_cosmetics?*", (r) => {
+    const select = new URL(r.request().url()).searchParams.get("select");
+    return r.fulfill({
+      json: select?.includes("cosmetic:cosmetics")
+        ? [...catalog, original]
+            .filter((item) => equipped.includes(item.id))
+            .map((cosmetic) => ({ cosmetic }))
+        : [...state.owned].map((cosmetic_id) => ({
+            cosmetic_id,
+            equipped: equipped.includes(cosmetic_id),
+          })),
+    });
+  });
+  await page.route("**/rpc/buy_cosmetic_quoted", (r) => {
+    charges.push(r.request().postDataJSON());
+    for (const item of pack) state.owned.add(item.id);
+    state.balance = 2000;
+    return r.fulfill({ json: 2000 });
+  });
+  await page.route("**/rpc/save_cosmetic_outfit", (r) => {
+    const { p_items, p_expected } = r.request().postDataJSON();
+    expect(p_expected).toEqual([original.id]);
+    equipped = p_items;
+    return r.fulfill({ status: 204 });
+  });
+  await page.setViewportSize({ width: 1440, height: 1040 });
+  await page.goto(base + "shop");
+  await page.getByRole("button", { name: "Conjuntos supremos" }).click();
+  await expect(page.locator(".eternal-shop-card .supreme-poster")).toHaveCount(3);
+  await page.locator(".eternal-shop-card").first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("supremos.png") });
+  const dialog = page.getByRole("dialog");
+  for (const i of [2, 1, 0]) {
+    await page
+      .getByRole("button", { name: "Prévia de " + titles[i], exact: true })
+      .last()
+      .click();
+    await expect(dialog.locator(".supreme-frame")).toBeVisible();
+    await expect(dialog.locator(".supreme-trace")).toHaveCount(2);
+    await dialog.getByRole("button", { name: "Reproduzir entrada" }).click();
+    await expect(dialog.locator(".supreme-opening")).toHaveAttribute(
+      "data-house",
+      ["sol", "lua", "nox"][i]!,
+    );
+    if (i === 2) await page.screenshot({ path: info.outputPath("supreme-preview.png") });
+    if (i) await page.keyboard.press("Escape");
+  }
+  await page.setViewportSize({ width: 360, height: 820 });
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await dialog.getByRole("button", { name: /Comprar/ }).click();
+  expect(charges).toHaveLength(0);
+  await dialog.getByRole("button", { name: /Confirmar ·/ }).click();
+  await dialog.getByRole("button", { name: "Equipar conjunto" }).click();
+  await expect(dialog.getByRole("button", { name: "Conjunto equipado" })).toBeDisabled();
+  expect(charges).toEqual([{ p_cosmetic: pack[0]!.id, p_expected_price: 6000 }]);
+  expect(new Set(equipped)).toEqual(new Set([original.id, ...pack.map((c) => c.id)]));
+  const uid = "20000000-0000-4000-8000-000000000001";
+  await page.route("**/rpc/reading_leaderboard", (r) =>
+    r.fulfill({
+      json: [1, 2, 3, 4].map((i) => ({
+        user_id: uid.slice(0, -1) + i,
+        username: "autor" + i,
+        chapters_read: 50 - i,
+        level: 1,
+        xp: 100,
+      })),
+    }),
+  );
+  await page.route("**/rpc/public_profile_by_username", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: uid,
+          level: 1,
+          username: "leitora_teste",
+          display_name: "Leitora",
+          plan: "free",
+          xp: 0,
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+    }),
+  );
+  await page.goto(base + "profile");
+  await expect(page.locator(".reader-profile .supreme-opening")).toHaveAttribute(
+    "data-house",
+    "sol",
+  );
+  await page.screenshot({ path: info.outputPath("supreme-mobile.png") });
+  await page.goto(base + "ranking");
+  const traces = page.locator('a .supreme-trace[data-surface="rank"]');
+  await expect(traces).toHaveCount(4);
+  await expect(traces.first()).toHaveAttribute("data-running", "true");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+  await page.route("**/rest/v1/comments?*", (r) =>
+    r.fulfill({
+      json: r.request().url().includes("parent_id=is.null")
+        ? [
+            {
+              id: "message",
+              user_id: uid,
+              body: "Capítulo excelente!",
+              created_at: "2026-01-05T12:00:00Z",
+              likes: [],
+            },
+          ]
+        : [],
+    }),
+  );
+  await page.goto(base + "comments");
+  await expect(
+    page.locator("p").filter({ hasText: "Capítulo excelente!" }).locator(".supreme-trace"),
+  ).toHaveAttribute("data-house", "sol");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".supreme-trace")).toHaveAttribute("data-running", "false");
+});

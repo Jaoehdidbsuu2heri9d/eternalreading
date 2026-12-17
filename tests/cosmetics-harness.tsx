@@ -1,3 +1,5 @@
+import { Comments } from "../src/components/social/Comments";
+import { Route as RankingRoute } from "../src/routes/_authenticated/ranking";
 import React, { type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -32,6 +34,8 @@ const authenticated = createRoute({getParentRoute: () => rootRoute, id: "_authen
 const shop = ShopRoute.update({getParentRoute: () => authenticated, id: "/loja", path: "/loja"});
 const collection = CollectionRoute.update({getParentRoute: () => shop, id: "/colecoes/$slug", path: "/colecoes/$slug"});
 const pages = [
+  createRoute({ getParentRoute: () => rootRoute, path: "/ranking", component: RankingRoute.options.component as ComponentType }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/comments", component: () => <Comments mangaId="work" chapterId={null} me={user.id}/> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/awards", component: AwardRoute.options.component as ComponentType }),
   createRoute({ getParentRoute: () => rootRoute, path: "/obra/$slug", component: WorkRoute.options.component as ComponentType }),
   createRoute({ getParentRoute: () => rootRoute, path: "/ler/$obra/$capitulo", component: () => <h1>Leitor</h1> }),
@@ -39,9 +43,9 @@ const pages = [
   createRoute({ getParentRoute: () => rootRoute, path: "/loja/molduras", component: Frames }),
   createRoute({ getParentRoute: () => rootRoute, path: "/personalizar", component: Customize }),
   createRoute({ getParentRoute: () => rootRoute, path: "/perfil/$username", component: Profile }),
-  ...["planos", "imortais", "assinatura", "inicio", "explorar", "conquistas", "favoritos", "atualizacoes", "ranking", "faccoes", "historico", "me-surpreenda", "me", "atividade", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
+  ...["planos", "imortais", "assinatura", "inicio", "explorar", "conquistas", "favoritos", "atualizacoes", "faccoes", "historico", "me-surpreenda", "me", "atividade", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
 ];
-const paths: Record<string, string> = { awards: "/awards", work: "/obra/regressor", frames: "/loja/molduras", profile: "/perfil/leitora_teste", inventory: "/personalizar" };
+const paths: Record<string, string> = { ranking: "/ranking", comments: "/comments", awards: "/awards", work: "/obra/regressor", frames: "/loja/molduras", profile: "/perfil/leitora_teste", inventory: "/personalizar" };
 window.history.replaceState({}, "", paths[params.get("page") ?? ""] ?? "/loja");
 const router = createRouter({ routeTree: rootRoute.addChildren(pages), context: {} });
 createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);

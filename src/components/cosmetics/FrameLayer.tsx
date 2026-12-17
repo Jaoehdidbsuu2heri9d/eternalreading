@@ -1,3 +1,5 @@
+import { houseFor } from "@/lib/supreme";
+import { SupremeFrame } from "./SupremeArt";
 import { useEffect, useRef, type ReactNode } from "react";
 import { AscendantArt } from "./AscendantArt";
 import { RelicFrame } from "./RelicArt";
@@ -62,6 +64,13 @@ export function FrameLayer({
       </Tuned>
     );
   }
+  const house = houseFor(frame.slug, "frame");
+  if (house)
+    return (
+      <Tuned tuning={frame.frame_tuning}>
+        <SupremeFrame house={house} active={!still} color={color} small={size < 56} />
+      </Tuned>
+    );
   const relic = relicFor(frame.slug);
   if (relic)
     return (

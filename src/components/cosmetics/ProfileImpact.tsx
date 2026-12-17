@@ -1,3 +1,4 @@
+import { SupremeOpening } from "./SupremeArt";
 import { useId, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { relicKinds, type Entrance } from "@/lib/frame-style";
@@ -108,6 +109,10 @@ function Emblem({ kind, paint, lite }: { kind: Entrance | "star"; paint: string;
           <path d="M-65-55Q0-182 65-55Q0-116-65-55" fill={paint} />
         </>
       );
+    case "sol":
+    case "lua":
+    case "nox":
+      return <SupremeOpening house={kind} paint={paint} lite={lite} />;
     case "star":
       return (
         <g fill={paint} stroke="#fffaec">

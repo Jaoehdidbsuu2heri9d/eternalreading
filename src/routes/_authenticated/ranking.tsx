@@ -1,3 +1,4 @@
+import { EquippedTrace } from "@/components/cosmetics/SupremeTrace";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -131,6 +132,7 @@ function PodiumCard({
         </span>
         <span className={`text-sm font-black sm:text-base ${config.numberStyle}`}>#{position}</span>
       </div>
+      <EquippedTrace userId={row.user_id} surface="rank" />
       <UserAvatar
         userId={row.user_id}
         username={row.username}
@@ -425,6 +427,7 @@ function RankingPage() {
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black tabular-nums ${row.position <= 3 ? "bg-primary/10 text-primary" : "bg-secondary/70 text-muted-foreground"}`}>
                           {row.position}
                         </span>
+                        <EquippedTrace userId={row.user_id} surface="rank" />
                         <UserAvatar userId={row.user_id} username={row.username} avatarPath={row.avatar_path} avatarUrl={row.avatar_url} size={44} />
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 flex-wrap items-center gap-2">

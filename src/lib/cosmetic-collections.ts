@@ -88,6 +88,11 @@ export async function saveOutfit(expected: string[], items: string[]) {
 // A personal GIF takes precedence on the public profile. Switch it off atomically
 // when a subscriber selects a shop banner, preserving the original upload.
 export async function equipBanner(userId: string, item: CosmeticRow) {
+  return equipPieces(userId, [item]);
+}
+
+export async function equipPieces(userId: string, pieces: CosmeticRow[]) {
+  const slots = new Set(pieces.map((piece) => piece.kind));
   const { data, error } = await supabase
     .from("user_cosmetics")
     .select("cosmetic:cosmetics(id,kind,active)")
@@ -97,7 +102,10 @@ export async function equipBanner(userId: string, item: CosmeticRow) {
   const current = data.flatMap(({ cosmetic }) => (cosmetic?.active ? [cosmetic] : []));
   await saveOutfit(
     current.map((c) => c.id),
-    [...current.filter((c) => c.kind !== "banner").map((c) => c.id), item.id],
+    [
+      ...current.filter((c) => !slots.has(c.kind)).map((c) => c.id),
+      ...pieces.map((piece) => piece.id),
+    ],
   );
 }
 export function collectionSearch(value: string) {

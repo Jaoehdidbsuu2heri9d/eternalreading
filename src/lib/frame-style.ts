@@ -1,3 +1,5 @@
+import { houseFor, type House } from "./supreme";
+
 export const auraKinds = ["shadow", "ruby", "divine", "void", "phoenix", "swords"] as const;
 export type Aura = (typeof auraKinds)[number];
 export function auraFor(slug?: string | null) {
@@ -22,12 +24,12 @@ export const relicKinds = [
   "time",
 ] as const;
 export type Relic = (typeof relicKinds)[number];
-export type Entrance = Aura | Relic;
+export type Entrance = Aura | Relic | House;
 export function relicFor(slug?: string | null) {
   return slug?.startsWith("relic-") ? relicKinds.find((key) => slug === "relic-" + key) : undefined;
 }
 export function entranceFor(slug?: string | null) {
-  return relicFor(slug) ?? auraFor(slug);
+  return houseFor(slug, "frame") ?? relicFor(slug) ?? auraFor(slug);
 }
 export const auraNames = [
   "Latente",

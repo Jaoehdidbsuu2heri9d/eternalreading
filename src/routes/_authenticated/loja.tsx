@@ -1,3 +1,6 @@
+import { completePack, houseFor, supremeTitle } from "@/lib/supreme";
+import { SupremePoster } from "@/components/cosmetics/SupremeArt";
+import { SupremeTrace } from "@/components/cosmetics/SupremeTrace";
 import { useLinkedWorks } from "@/lib/cosmetic-collections";
 import { useWishes, withFrameData } from "@/lib/atelier";
 import {
@@ -18,7 +21,7 @@ import { Input, Select } from "@/components/common/EInput";
 import { PageHeader } from "@/components/PageHeader";
 import { CosmeticStudioPreview, CosmeticPurchaseConfirmation, CosmeticStudioHeader } from "@/components/cosmetics/CosmeticStudioPreview";
 import { CollectionGallery } from "@/components/cosmetics/CollectionGallery";
-import { equipBanner, useCollections } from "@/lib/cosmetic-collections";
+import { equipBanner, equipPieces, useCollections } from "@/lib/cosmetic-collections";
 import { ProfileEffectShowcase } from "@/components/cosmetics/ProfileEffectShowcase";
 import { ANIME_PROFILE_STYLES } from "@/lib/profile-effects";
 import { COSMETIC_PRICE_FILTERS, matchesCosmeticPrice, createCosmeticQuote, assertCurrentCosmeticQuote, buyQuotedCosmetic, isCosmeticQuoteError, type CosmeticQuote } from "@/lib/cosmetic-shop";
@@ -100,14 +103,28 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
       ]);
       if (all.error) throw all.error;
       if (mine.error) throw mine.error;
+      const catalog = (all.data ?? []) as unknown as CosmeticRow[];
+      const titles = catalog.filter(supremeTitle);
+      const groups = titles.flatMap(c => c.collection_slug ? [c.collection_slug] : []);
+      const extras = groups.length
+        ? await supabase.from("cosmetics").select("*").eq("active",true).eq("in_shop",false).in("collection_slug",groups)
+        : {data:[], error:null};
+      const packs = new Map<string,CosmeticRow[]>();
+      for (const title of titles) {
+        const pieces = completePack(title, (extras.data ?? []) as unknown as CosmeticRow[]);
+        if (pieces) packs.set(title.id,pieces);
+      }
       return {
-        all: (all.data ?? []) as unknown as CosmeticRow[],
+        all: catalog,
+        packs,
+        collectionItems: [...catalog, ...[...packs.values()].flatMap(p=>p.slice(1))],
         owned: new Set((mine.data ?? []).map((m) => m.cosmetic_id)),
         equipped: new Set((mine.data ?? []).filter((m) => m.equipped).map((m) => m.cosmetic_id)),
       };
     },
   });
 
+  const collectionData = useMemo(() => items.data && {...items.data, all:items.data.collectionItems}, [items.data]);
   const refresh = () =>
     Promise.all(
       [
@@ -127,16 +144,21 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   const buy = useMutation({
     mutationFn: ({ quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote),
     retry: false,
-    onSuccess: async (_d, { item }) => { setQuote(null); setMsg({ ok: true, text: `${item.name} adicionado aos seus cosméticos!` }); await refresh(); },
+    onSuccess: async (_d, { item }) => { setQuote(null); setMsg({ ok: true, text: supremeTitle(item) ? `As cinco peças de ${item.name} estão no inventário.` : `${item.name} adicionado aos seus cosméticos!` }); await refresh(); },
   });
   const equip = useMutation({
     mutationFn: async ({ c, on }: { c: CosmeticRow; on: boolean }) => {
+      if (supremeTitle(c)) {
+        const pieces=items.data?.packs.get(c.id);
+        if (!user || !pieces) throw new Error("Conjunto indisponível.");
+        return equipPieces(user.id,pieces);
+      }
       if (!on && c.kind === "banner" && c.collection_slug !== undefined && profile?.gif_banner_equipped) return equipBanner(profile.id,c);
       const { error } = on ? await supabase.rpc("unequip_cosmetic", { p_cosmetic: c.id }) : await supabase.rpc("equip_cosmetic", { p_cosmetic: c.id });
       if (error) throw error;
     },
-    onSuccess: async (_d, { on }) => { setMsg({ ok: true, text: on ? "Item desequipado." : "Item equipado!" }); await refresh(); },
-    onError: () => setMsg({ ok: false, text: "Este item está bloqueado para você agora." }),
+    onSuccess: async (_d, { c, on }) => { setMsg({ ok: true, text: supremeTitle(c) ? "Conjunto equipado!" : on ? "Item desequipado." : "Item equipado!" }); await refresh(); },
+    onError: (_error, { c }) => setMsg({ ok: false, text: supremeTitle(c) ? "Não foi possível equipar o conjunto. Atualize a loja e confira suas peças." : "Este item está bloqueado para você agora." }),
   });
 
   const balance = wallet.data?.balance ?? 0;
@@ -164,21 +186,25 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
 
   const list = useMemo(() => (items.data?.all ?? []).filter((c) =>
           (!wished || !atelier || atelier.wishes.includes(c.id)) &&
-    (kind === "all" || c.kind === kind) && (rarity === "all" || c.rarity === rarity) &&
+    (kind === "all" || (kind === "supreme" ? supremeTitle(c) : c.kind === kind)) && (rarity === "all" || c.rarity === rarity) &&
     (theme === "all" || c.frame_category === theme) &&
     matchesCosmeticPrice(c.coin_price, price) &&
           (!q.trim() ||
             c.name.toLowerCase().includes(q.trim().toLowerCase()) ||
             c.description.toLowerCase().includes(q.trim().toLowerCase())),
-      ),
+      ).sort((a,b) => Number(supremeTitle(b))-Number(supremeTitle(a))),
     [items.data, kind, rarity, price, theme, q, atelier, wished],
   );
 
   const works = useLinkedWorks((collections.data ?? []).map((c) => c.work_id));
   const workFor = (item: CosmeticRow) =>
     works.data?.get(collections.data?.find((g) => g.slug === item.collection_slug)?.work_id ?? "");
-  const selected = items.data?.all.find(item => item.id === sel?.id) ?? sel;
+  const selected = items.data?.collectionItems.find(item => item.id === sel?.id) ?? sel;
+  const selectedPack = selected && items.data?.packs.get(selected.id);
+  const selectedHouse = selectedPack && houseFor(selected?.slug,"title");
+  const hasPacks = items.data?.all.some(supremeTitle);
   const featured = items.data?.all.find(item => item.featured) ?? items.data?.all.find(item => item.kind === "effect") ?? items.data?.all[0];
+  const featuredHouse = houseFor(featured?.slug,"title");
   const animeEffects = useMemo(
     () =>
       ANIME_PROFILE_STYLES.map((style) =>
@@ -205,6 +231,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
       if (fresh.error) throw fresh.error;
       const current = fresh.data?.all.find(item => item.id === quote.id);
       assertCurrentCosmeticQuote(current, quote);
+      if (current && supremeTitle(current) && !fresh.data?.packs.has(current.id)) throw new Error("unavailable");
       await buy.mutateAsync({ item: current!, quote });
     } catch (error) {
       setMsg({ ok: false, text: isCosmeticQuoteError(error as Error) ? "A compra não foi concluída. Reabra o item e confira o preço atualizado antes de confirmar." : shopError((error as Error).message) });
@@ -213,6 +240,18 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   };
   const renderActionButtons = (item: CosmeticRow, inStudio = false) => {
     const itemStatus = status(item);
+    if (supremeTitle(item)) {
+      const pack=items.data?.packs.get(item.id);
+      if (!pack) return <div className="grid gap-1 text-xs text-muted-foreground">Conjunto indisponível<Button size="sm" disabled={items.isFetching} onClick={()=>void items.refetch()}>Tentar novamente</Button></div>;
+      if (itemStatus.owned) {
+        const equipped=pack.every(piece=>items.data?.equipped.has(piece.id));
+        return <Button size="sm" className="min-h-11" disabled={busy || equipped} onClick={()=>equip.mutate({c:item,on:false})}>{equipped ? "Conjunto equipado" : "Equipar conjunto"}</Button>;
+      }
+    }
+    if (!item.in_shop && !itemStatus.owned) {
+      const pack=items.data?.all.find(c=>supremeTitle(c) && c.collection_slug===item.collection_slug);
+      if (pack) return <Button size="sm" disabled={busy} onClick={e=>openPreview(pack,inStudio ? undefined : e.currentTarget)}>Ver conjunto</Button>;
+    }
     if (itemStatus.owned) return <Button size="sm" className="min-h-11" variant={itemStatus.on ? "secondary" : "primary"} onClick={() => equip.mutate({ c: item, on: itemStatus.on })} disabled={busy}>{itemStatus.on ? "Desequipar" : "Equipar"}</Button>;
     if (itemStatus.reason) return <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{itemStatus.reason}</p>;
     const hasPrice = item.coin_price !== null && Number.isSafeInteger(item.coin_price) && item.coin_price >= 0;
@@ -248,11 +287,11 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                     onClick={(event) => openPreview(featured, event.currentTarget)}
                     aria-label={`Experimentar ${featured.name}`}
                   >
-                    <CosmeticStudioPreview
+                    {featuredHouse ? <SupremePoster house={featuredHouse} /> : <CosmeticStudioPreview
                       item={withFrameData(featured, atelier)}
                       profile={featured.slug.startsWith("aura-") ? (profile ?? null) : null}
                       compact
-                    />
+                    />}
                   </button>
                   <p>{featured.name} · experimente no seu perfil</p>
                 </div>
@@ -304,7 +343,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
           <CollectionGallery
             slug={collectionSlug}
             profile={profile ?? null}
-            data={items.data}
+            data={collectionData}
             balance={balance}
             failed={items.isError}
             retry={() => void items.refetch()}
@@ -353,6 +392,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
             {wished && <MissingWishes wishes={wishes} />}
           <div className="cosmetic-shop-category-shortcuts" role="group" aria-label="Categorias em destaque">
             <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")}>Todos os cosméticos</button>
+            {hasPacks && <button type="button" aria-pressed={kind === "supreme"} onClick={() => setKind("supreme")}><Sparkles size={15} aria-hidden /> Conjuntos supremos</button>}
             <button type="button" aria-pressed={kind === "effect"} onClick={() => setKind("effect")}><Sparkles size={15} aria-hidden="true" /> Efeitos de perfil</button>
             <button type="button" aria-pressed={kind === "frame"} onClick={() => setKind("frame")}>Molduras</button>
             <button type="button" aria-pressed={kind === "border"} onClick={() => setKind("border")}>Bordas animadas</button>
@@ -361,6 +401,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
             <Input placeholder="Pesquisar item…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar item" />
             <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filtrar por categoria">
               <option value="all">Todas as categorias</option>
+              {hasPacks && <option value="supreme">Conjuntos supremos</option>}
               {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </Select>
             <Select value={rarity} onChange={(e) => setRarity(e.target.value)} aria-label="Filtrar por raridade">
@@ -388,17 +429,18 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
           ) : list.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum item à venda com esses filtros.</p> : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((c) => {
-                const color = RARITY_COLOR[c.rarity];
+                const house = houseFor(c.slug,"title");
+                const color = house && /^#[a-f0-9]{6}$/i.test(c.preview) ? c.preview : RARITY_COLOR[c.rarity];
                 const s = status(c);
                 return (
                   <div key={c.id} data-rarity={c.rarity} className={`eternal-shop-card surface-panel overflow-hidden rounded-2xl ${s.on ? "glow-ring" : ""}`}
                     style={{ ["--cosmetic-rarity" as string]: color }}>
                     <button type="button" className="eternal-shop-card__visual block w-full" onClick={event => openPreview(c, event.currentTarget)} aria-label={`Prévia de ${c.name}`} aria-haspopup="dialog">
-                        <CosmeticStudioPreview
+                        {house ? <SupremePoster house={house}/> : <CosmeticStudioPreview
                           item={withFrameData(c, atelier)}
                           profile={c.slug.startsWith("aura-") ? (profile ?? null) : null}
                           compact
-                        />
+                        />}
                       <span className="cosmetic-shop-card__preview-label"><Eye size={12} aria-hidden="true" /> Ver no perfil</span>
                     </button>
                     <div className="cosmetic-shop-card__details">
@@ -409,7 +451,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                       <p className="cosmetic-shop-card__description">{c.description}</p>
                       <p className="text-xs text-muted-foreground">
                         {c.collection_slug && collections.data?.some(group=>group.slug===c.collection_slug) && <Link className="mr-2 text-primary hover:underline" to="/loja/colecoes/$slug" params={{slug:c.collection_slug}}>{collections.data.find(group=>group.slug===c.collection_slug)?.name}</Link>}
-                        {KIND_LABEL[c.kind]}{c.required_plan !== "free" ? ` • ${PLAN_LABEL[c.required_plan]}` : ""}{c.stock != null ? ` • ${c.stock} restantes` : ""}
+                        {house ? "Conjunto supremo · 5 peças" : KIND_LABEL[c.kind]}{c.required_plan !== "free" ? ` • ${PLAN_LABEL[c.required_plan]}` : ""}{c.stock != null ? ` • ${c.stock} restantes` : ""}
                       </p>
                         <WorkLink work={workFor(c)} />
                         <FrameDetails item={c} atelier={atelier} />
@@ -430,11 +472,11 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
       </div>
       <Dialog open={!!selected} onOpenChange={open => { if (!open && !busy) { setSel(null); setQuote(null); } }}>
         {selected && <DialogContent onCloseAutoFocus={event => { event.preventDefault(); previewTriggerRef.current?.focus(); previewTriggerRef.current = null; }} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onInteractOutside={event => { if (busy) event.preventDefault(); }} className="cosmetic-studio-dialog surface-panel max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-3xl overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl [&>button:last-child]:hidden">
-          <CosmeticStudioHeader title={selected.name} description={`${KIND_LABEL[selected.kind]} · ${RARITY_LABEL[selected.rarity]} · Estúdio de personalização`} busy={busy} />
+          <CosmeticStudioHeader title={selected.name} description={`${selectedPack ? "Conjunto supremo" : KIND_LABEL[selected.kind]} · ${RARITY_LABEL[selected.rarity]} · Estúdio de personalização`} busy={busy} />
           <div className="cosmetic-studio-dialog__layout">
               <div className="cosmetic-studio-dialog__scene">
                 <CosmeticStudioPreview
-                  item={withFrameData(selected, atelier)}
+                  {...(selectedPack ? {outfit:selectedPack} : {item:withFrameData(selected,atelier)})}
                   profile={profile ?? null}
                   useOwnProfile={tryOn}
                   paused={previewPaused}
@@ -442,13 +484,20 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
               <div className="cosmetic-studio-dialog__controls"><Button type="button" variant="ghost" aria-pressed={tryOn} disabled={!profile} onClick={() => setTryOn(true)}>Meu perfil</Button><Button type="button" variant="ghost" aria-pressed={!tryOn} onClick={() => setTryOn(false)}>Demonstração</Button><Button type="button" variant="ghost" aria-pressed={previewPaused} onClick={() => setPreviewPaused(value => !value)}>{previewPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}{previewPaused ? "Reproduzir" : "Pausar"}</Button></div>
             </div>
             <div className="cosmetic-studio-dialog__details"><p>{selected.description}</p>
+                {selectedPack && selectedHouse && <>
+                  <ul className="grid gap-1 text-sm">{selectedPack.map(piece=><li key={piece.id}><span className="text-muted-foreground">{KIND_LABEL[piece.kind]} · </span>{piece.name}</li>)}</ul>
+                  <div className="grid gap-2 text-sm">
+                    <p><SupremeTrace house={selectedHouse} surface="comment" paused={previewPaused}/>Seus comentários</p>
+                    <p className="relative rounded-xl p-3"><SupremeTrace house={selectedHouse} surface="rank" paused={previewPaused}/>Seu destaque no ranking</p>
+                  </div>
+                </>}
                 <WorkLink work={workFor(selected)} />
                 <FrameDetails item={selected} atelier={atelier} />
                 {!quote && <WishToggle item={selected} wishes={wishes} />}
-              <dl className="cosmetic-studio-dialog__facts"><dt>Raridade</dt><dd style={{ color: RARITY_COLOR[selected.rarity] }}>{RARITY_LABEL[selected.rarity]}</dd><dt>Preço</dt><dd>{selected.coin_price === null ? "Indisponível" : `${formatCoins(selected.coin_price)} Eternal Coins`}</dd>{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}</dl>
+              <dl className="cosmetic-studio-dialog__facts"><dt>Raridade</dt><dd style={{ color: RARITY_COLOR[selected.rarity] }}>{RARITY_LABEL[selected.rarity]}</dd><dt>Preço</dt><dd>{!selected.in_shop && selected.collection_slug?.startsWith("supreme-") ? "Incluído no conjunto" : selected.coin_price === null ? "Indisponível" : `${formatCoins(selected.coin_price)} Eternal Coins`}</dd>{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}</dl>
               {msg && <p role={msg.ok ? "status" : "alert"} className={`cosmetic-studio-dialog__notice ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
-              {quote && quote.id === selected.id ? <CosmeticPurchaseConfirmation name={selected.name} price={quote.price} balance={balance} busy={busy} error={msg && !msg.ok ? msg.text : null} onCancel={() => { setQuote(null); setMsg(null); }} onConfirm={() => void confirmPurchase()} /> : <div className="cosmetic-studio-dialog__actions">{renderActionButtons(selected, true)}</div>}
-              <p className="cosmetic-studio-dialog__hint">Visualizar é gratuito. Seu saldo só muda depois de confirmar a compra. O item não é equipado automaticamente.</p>
+              {quote && quote.id === selected.id ? <CosmeticPurchaseConfirmation name={selectedPack ? selected.name+" · 5 peças" : selected.name} price={quote.price} balance={balance} busy={busy} error={msg && !msg.ok ? msg.text : null} onCancel={() => { setQuote(null); setMsg(null); }} onConfirm={() => void confirmPurchase()} /> : <div className="cosmetic-studio-dialog__actions">{renderActionButtons(selected, true)}</div>}
+              <p className="cosmetic-studio-dialog__hint">{selectedPack ? "Uma compra entrega as cinco peças. Ao equipar, você troca apenas esses cinco espaços. O ranking permanece igual." : "Visualizar é gratuito. Seu saldo só muda depois de confirmar a compra. O item não é equipado automaticamente."}</p>
             </div>
           </div>
         </DialogContent>}

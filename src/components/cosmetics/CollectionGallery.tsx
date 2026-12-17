@@ -1,3 +1,5 @@
+import { SupremePoster } from "./SupremeArt";
+import { houseFor, supremeTitle } from "@/lib/supreme";
 import { WorkLink, FrameDetails } from "./AtelierShelf";
 import { useLinkedWorks } from "@/lib/cosmetic-collections";
 import { useAtelier, withFrameData } from "@/lib/atelier";
@@ -48,11 +50,13 @@ type Group = { collection: Collection; items: CosmeticRow[] };
 const theme = (c: Collection) =>
   ({ "--accent-art": c.accent, "--shade-art": c.secondary }) as CSSProperties;
 function Cover({ group, hero = false }: { group: Group; hero?: boolean }) {
+  const house = houseFor(group.collection.slug + "-title", "title");
   const art =
     group.items.find((c) => c.kind === "banner") ??
     group.items.find((c) => c.kind === "background");
   return (
     <div aria-hidden className="collection-cover">
+      {house && <SupremePoster house={house} />}
       {group.collection.slug === "reliquias-do-crepusculo" && (
         <div className="relic-sky">
           <div>
@@ -196,6 +200,7 @@ export function CollectionGallery({
       .map((g) => ({ ...g, items: g.items.map((i) => withFrameData(i, atelier.data)) }));
   }, [catalog.data, data, atelier.data]);
   const group = groups.find((g) => g.collection.slug === slug);
+  const pack = group?.items.find(supremeTitle);
   const phrase = collectionSearch(search);
   const match = (c: CosmeticRow) => collectionSearch(c.name + " " + c.description).includes(phrase);
   const results = groups.filter(
@@ -344,6 +349,12 @@ export function CollectionGallery({
               </span>
             </p>
           )}
+          {pack && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <span className="text-sm font-semibold">Conjunto supremo · 5 peças</span>
+              {action(pack)}
+            </div>
+          )}
           <TryCollection group={group} profile={profile} />
         </div>
       </header>
@@ -430,11 +441,13 @@ export function CollectionGallery({
                 </span>
               ) : (
                 <span className="text-sm font-semibold text-amber-200">
-                  {item.coin_price === 0
-                    ? "Grátis"
-                    : item.coin_price === null
-                      ? "Sem preço"
-                      : formatCoins(item.coin_price) + " EC"}
+                  {pack && !item.in_shop
+                    ? "Incluído no conjunto"
+                    : item.coin_price === 0
+                      ? "Grátis"
+                      : item.coin_price === null
+                        ? "Sem preço"
+                        : formatCoins(item.coin_price) + " EC"}
                 </span>
               )}
               <FrameDetails item={item} atelier={atelier.data} />

@@ -1,3 +1,4 @@
+import { EquippedTrace } from "@/components/cosmetics/SupremeTrace";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -86,7 +87,7 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
           <div className="mt-2"><Composer initial={c.body} initialSpoiler={c.is_spoiler} placeholder="Editar comentário" submitLabel="Salvar"
             onCancel={() => setEditing(false)} onSubmit={async (b, s) => { await editComment(c.id, b, s); setEditing(false); onChange(); }} /></div>
         ) : (
-          <p className="mt-1 break-words text-sm"><SpoilerText text={c.body} whole={c.is_spoiler} /></p>
+          <p className="mt-1 break-words text-sm"><EquippedTrace userId={c.user_id} surface="comment" /><SpoilerText text={c.body} whole={c.is_spoiler} /></p>
         )}
         <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
           <button type="button" aria-pressed={liked} onClick={() => act(() => setLike(c.id, me, !liked))} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-secondary">
