@@ -1,3 +1,4 @@
+import { buildAurasEditorSql } from "../scripts/export-auras-editor.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -173,6 +174,73 @@ try {
   assert.equal(await scalar("select count(*)::int from coin_transactions"), 0);
   console.log(
     "Ateliê OK • instalação, propriedade, privacidade, evolução, visuais, manhwa e séries",
+  );
+  await db.exec("reset role");
+  const upgrade = await buildAurasEditorSql();
+  await db.exec(upgrade.sql);
+  const shadow = await item("aura-shadow");
+  const ruby = await item("aura-ruby");
+  await db.query(
+    "insert into coin_wallets(user_id,balance) values($1,5000) on conflict(user_id) do update set balance=5000",
+    [a],
+  );
+  await login(a);
+  assert.deepEqual((await self()).thresholds, [0, 50, 150, 500, 1000, 2500]);
+  assert.equal((await self()).frames[limited].number, 1);
+  const purchase = () => scalar("select buy_cosmetic_quoted($1,3600)", [shadow]);
+  assert.equal(await purchase(), 1400);
+  await assert.rejects(purchase(), /already owned/);
+  assert.equal(await scalar("select balance from coin_wallets where user_id=$1", [a]), 1400);
+  const equip = (from, to, t) => db.query("select apply_aura_outfit($1,$2,$3)", [[from], [to], t]);
+  await assert.rejects(equip(limited, ruby, null), /unavailable/);
+  for (const bad of [
+    { stage: 5 },
+    { intensity: 1.01 },
+    { speed: 1.51 },
+    { color: "url(x)" },
+    { stage: null },
+    { evil: true },
+  ]) {
+    await assert.rejects(equip(limited, shadow, { ...tuning, ...bad }), /invalid/);
+  }
+  assert.equal(
+    await scalar("select cosmetic_id from user_cosmetics where equipped and user_id=$1", [a]),
+    limited,
+  );
+  await equip(limited, shadow, null);
+  assert.equal(await progress(), 4);
+  await equip(shadow, shadow, { ...tuning, stage: 2, intensity: 0 });
+  assert.equal(await progress(), 2);
+  await db.query("select edit_aura_preset('Jade','Luar',false)");
+  await db.query("select edit_aura_preset('Luar','Eco',true)");
+  await db.query("select store_outfit_preset('Dragão',$1,$2)", [[shadow], tuning]);
+  await assert.rejects(db.query("select edit_aura_preset('Luar','11',true)"), /preset limit/);
+  await db.query("select edit_aura_preset('Eco','Eco',false,$1,null)", [[shadow]]);
+  assert.equal((await self()).presets.length, 10);
+  await db.exec("reset role");
+  await db.query(
+    "insert into chapter_reads(user_id,manga_id) select $1,$2 from generate_series(1,1500)",
+    [a, work],
+  );
+  await db.query(
+    "insert into chapter_reads select * from chapter_reads where user_id=$1 on conflict do nothing",
+    [a],
+  );
+  await login(a);
+  assert.equal((await self()).reads, 2500);
+  await equip(shadow, shadow, null);
+  assert.equal(await progress(), 5);
+  await db.exec("reset role");
+  await db.query("update cosmetics set required_plan='eternal',keep_after_plan=false where id=$1", [
+    shadow,
+  ]);
+  await login(a);
+  await assert.rejects(equip(shadow, shadow, null), /unavailable/);
+  await db.exec("reset role");
+  await login(b);
+  await assert.rejects(db.query("select edit_aura_preset('Eco','Outro',false)"), /unknown preset/);
+  console.log(
+    "Ascensão OK • preço, titularidade, acesso, fases, limites, renomear, duplicar e ajustar",
   );
 } finally {
   await db.close();
