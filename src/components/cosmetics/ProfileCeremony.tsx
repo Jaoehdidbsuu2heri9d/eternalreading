@@ -3,7 +3,26 @@ import { usePerformance } from "@/components/PerformanceProvider";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { RotateCcw } from "lucide-react";
 import { type Aura, type SetInfo } from "@/lib/frame-style";
+import { ProfileImpact, type ImpactOrigin } from "./ProfileImpact";
 import "./ceremony.css";
+
+// Mount above the profile (or the preview card), outside the clipped cover.
+// Sample the portrait once at launch. Scrolling then moves the whole composition together.
+function impactOrigin(cover: HTMLElement | null): ImpactOrigin | null {
+  const host = cover?.closest<HTMLElement>(".reader-profile, .cosmetic-studio__profile");
+  const avatar = host?.querySelector<HTMLElement>(
+    "[data-arrival-anchor], .cosmetic-studio__avatar",
+  );
+  if (!host || !avatar) return null;
+  const bounds = host.getBoundingClientRect();
+  const portrait = avatar.getBoundingClientRect();
+  return {
+    host,
+    x: portrait.left + portrait.width / 2 - bounds.left,
+    y: portrait.top + portrait.height / 2 - bounds.top,
+    size: portrait.width,
+  };
+}
 
 // The entrance plays once per profile mount. Only the completed set loops.
 export function ProfileCeremony({
@@ -38,10 +57,12 @@ export function ProfileCeremony({
       frameMotion !== "off");
   const arrivalKey = visitorKey && "aura:arrival:" + visitorKey;
   const claimed = useRef(false);
-  const [play, setPlay] = useState(0);
+  const [play, setPlay] = useState<{ origin: ImpactOrigin; id: number } | null>(null);
   useEffect(() => {
     if (!enter || !allowEntry || !near || claimed.current) return;
     const frame = requestAnimationFrame(() => {
+      const origin = impactOrigin(ref.current);
+      if (!origin) return;
       claimed.current = true;
       if (arrivalKey) {
         try {
@@ -52,13 +73,13 @@ export function ProfileCeremony({
           /* Private browsing still plays once per mount. */
         }
       }
-      setPlay(1);
+      setPlay({ origin, id: 1 });
     });
     return () => cancelAnimationFrame(frame);
-  }, [allowEntry, near, enter, arrivalKey]);
+  }, [allowEntry, near, enter, arrivalKey, ref]);
   useEffect(() => {
     if (!play) return;
-    const timer = setTimeout(() => setPlay(0), 1950);
+    const timer = setTimeout(() => setPlay(null), 1150);
     return () => clearTimeout(timer);
   }, [play]);
   if (!set && !enter) return null;
@@ -82,19 +103,6 @@ export function ProfileCeremony({
         data-entrance={allowEntry}
         data-lite={mode === "light"}
       >
-        {play > 0 && (
-          <div key={play} className="ceremony-entrance" data-arrival={kind ?? "star"}>
-            <b />
-            <b />
-            <span />
-            {Array.from({ length: mode === "full" ? 12 : mode === "light" ? 0 : 6 }, (_, i) => (
-              <i
-                key={i}
-                style={{ left: ((i * 37) % 93) + 3 + "%", animationDelay: i * 0.022 + "s" }}
-              />
-            ))}
-          </div>
-        )}
         {set?.slug === "ascensao-das-auras" && (
           <svg viewBox="0 0 150 48" className="ceremony-crown">
             <path
@@ -138,13 +146,23 @@ export function ProfileCeremony({
           </>
         )}
       </div>
+      {play && allowEntry && near && (
+        <ProfileImpact
+          key={play.id}
+          origin={play.origin}
+          color={color ?? set?.accent}
+          kind={kind}
+          lite={mode === "light"}
+        />
+      )}
       {enter && visitorKey && allowEntry && (
         <button
           type="button"
           className="absolute left-3 top-3 z-10 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-black/65 px-3 text-xs font-medium text-white hover:bg-black/85 focus-visible:ring-2 focus-visible:ring-white"
           onClick={() => {
             claimed.current = true;
-            setPlay((n) => n + 1);
+            const origin = impactOrigin(ref.current);
+            if (origin) setPlay((prev) => ({ origin, id: (prev?.id ?? 0) + 1 }));
           }}
         >
           <RotateCcw size={14} aria-hidden />

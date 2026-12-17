@@ -199,7 +199,10 @@ test("visita a perfil com edição numerada e conjunto completo respeita movimen
   await page.goto(base + "profile");
   await expect(page.getByText("Conjunto completo · Baile do Eclipse")).toBeVisible();
   await expect(page.getByText(/Nº 002/)).toBeVisible();
-  await expect(page.locator(".ceremony-entrance")).toBeVisible();
+  const burst = page.locator(".reader-profile > .ceremony-entrance");
+  await expect(burst).toBeVisible();
+  expect(await burst.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+  await expect(burst.locator(".impact-art")).toBeVisible();
   await expect(page.locator(".profile-ceremony")).toHaveAttribute("data-play", "true");
   await page.screenshot({ path: info.outputPath("profile.png") });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -460,6 +463,18 @@ for (const own of [true, false])
       await expect(page.locator(".reader-identity .ascendant")).toHaveAttribute("data-level", "5");
       await expect(page.locator(".ceremony-crown")).toBeVisible();
       await expect(page.locator(".ceremony-entrance")).toHaveCount(own ? 0 : 1);
+      if (!own) {
+        const wings = page.locator(".reader-profile > [data-arrival=divine] .impact-plume");
+        await expect(wings).toHaveCount(2);
+        await page.evaluate(() => {
+          for (const a of document
+            .querySelector(".ceremony-entrance")!
+            .getAnimations({ subtree: true })) {
+            a.pause();
+            a.currentTime = 315;
+          }
+        });
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
@@ -520,6 +535,9 @@ test("entrada no modo automático leve e replay durante o intervalo", async ({ p
   const replay = page.getByRole("button", { name: "Rever entrada" });
   await expect(replay).toBeVisible();
   await expect(arrival).toHaveCount(0);
+  await replay.click();
+  await expect(arrival).toBeVisible();
+  await expect(arrival).toHaveCount(0, { timeout: 1800 });
   await replay.click();
   await expect(arrival).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });

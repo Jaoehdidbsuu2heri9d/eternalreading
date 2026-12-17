@@ -314,7 +314,7 @@ function ProfilePage() {
           <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
-              <div className="relative m-2 shrink-0 self-start sm:m-0">
+              <div data-arrival-anchor className="relative m-2 shrink-0 self-start sm:m-0">
                 <UserAvatar userId={p.id} username={p.username} avatarPath={p.avatar_path} avatarUrl={p.avatar_url} size={120} className="border-4 border-background shadow-xl ring-2 ring-primary/25" badge={<AccountRankEmblem rank={accountRank} size="xs" />} />
               </div>
               <div className="profile-art-info min-w-0 flex-1">
