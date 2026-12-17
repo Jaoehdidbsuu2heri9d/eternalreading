@@ -294,18 +294,16 @@ function ProfilePage() {
           <ReaderSky />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/15 to-background/5" />
-        {(!isMe || complete) && (
-          <ProfileCeremony
-            key={p.id}
-            enter={!isMe && (!!equipped || equipmentFailed)}
-            visitorKey={p.id}
-            kind={auraFor(frame?.slug)}
-            set={complete}
-            color={
-              frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
-            }
-          />
-        )}
+        <ProfileCeremony
+          key={p.id}
+          enter={!!equipped || equipmentFailed}
+          visitorKey={p.id}
+          kind={auraFor(frame?.slug)}
+          set={complete}
+          color={
+            frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
+          }
+        />
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-violet-500/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/4 h-48 w-48 rounded-full bg-fuchsia-500/15 blur-3xl" />
       </div>

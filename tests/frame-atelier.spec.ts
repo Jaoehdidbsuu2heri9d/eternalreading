@@ -462,35 +462,33 @@ for (const own of [true, false])
       await page.goto(base + "profile");
       await expect(page.locator(".reader-identity .ascendant")).toHaveAttribute("data-level", "5");
       await expect(page.locator(".ceremony-crown")).toBeVisible();
-      await expect(page.locator(".ceremony-entrance")).toHaveCount(own ? 0 : 1);
-      if (!own) {
-        const wings = page.locator(".reader-profile > [data-arrival=divine] .impact-plume");
-        await expect(wings).toHaveCount(2);
-        await page.evaluate(() => {
-          for (const a of document
-            .querySelector(".ceremony-entrance")!
-            .getAnimations({ subtree: true })) {
-            a.pause();
-            a.currentTime = 315;
-          }
-        });
-      }
+      const wings = page.locator(".reader-profile > [data-arrival=divine] .impact-plume");
+      await expect(wings).toHaveCount(2);
+      await page.evaluate(() => {
+        for (const a of document
+          .querySelector(".ceremony-entrance")!
+          .getAnimations({ subtree: true })) {
+          a.pause();
+          a.currentTime = 315;
+        }
+      });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
       await page.screenshot({ path: info.outputPath("perfil-auras-" + width + ".png") });
-      if (!own) {
-        // The test router replaces the HTML entry point with the profile route.
-        await page.goto(base + "profile");
-        await expect(page.locator(".ceremony-crown")).toBeVisible();
-        await page.evaluate(
-          () =>
-            new Promise<void>((done) =>
-              requestAnimationFrame(() => requestAnimationFrame(() => done())),
-            ),
-        );
-        await expect(page.locator(".ceremony-entrance")).toHaveCount(0);
-      }
+      // The test router replaces the HTML entry point with the profile route.
+      await page.goto(base + "profile");
+      await expect(page.locator(".ceremony-crown")).toBeVisible();
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          ),
+      );
+      await expect(page.locator(".ceremony-entrance")).toHaveCount(0);
+      const replay = page.getByRole("button", { name: "Rever entrada" });
+      await replay.click();
+      await expect(wings).toHaveCount(2);
     },
   );
 
