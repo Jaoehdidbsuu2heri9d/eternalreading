@@ -1,3 +1,4 @@
+import { films } from "../src/lib/supreme";
 import { relicKinds } from "../src/lib/frame-style";
 import { expect, test, type Page } from "@playwright/test";
 import { cosmeticShopFixtures, installCosmeticShopFixture } from "./cosmetic-shop.fixtures";
@@ -629,22 +630,46 @@ test("Relíquias • perfil próprio sem conjunto completo em 390px", async ({ p
   await expect(portrait).toHaveAttribute("data-live", "false");
 });
 
-test("Supremos • prévia das três casas, cobrança única, equipamento e destaques", async ({
+test("Supremos e Transcendentes • nove prévias, cobrança única, equipamento e destaques", async ({
   page,
 }, info) => {
   const state = await installCosmeticShopFixture(page, { balance: 8000 });
-  const titles = ["Regente Solar", "Oráculo Lunar", "Soberano do Abismo"];
-  const catalog = ["sol", "lua", "nox"].flatMap((house, i) =>
+  test.setTimeout(60000);
+  const titles = [
+    "Regente Solar",
+    "Oráculo Lunar",
+    "Soberano do Abismo",
+    "Ronin Carmesim",
+    "Imperatriz de Jade",
+    "Mestre das Horas",
+    "Guardiã das Cerejeiras",
+    "Leviatã Astral",
+    "Fênix do Ocaso",
+  ];
+  const catalog = ["sol", "lua", "nox", ...films].flatMap((house, i) =>
     ["title", "frame", "border", "banner", "effect"].map((kind, j) => ({
       ...frame,
       kind,
       slug: "supreme-" + house + "-" + kind,
       id: "40000000-0000-4000-8000-" + String(5 * i + j).padStart(12, "0"),
       name: j ? house + " " + kind : titles[i],
-      description: "Conjunto supremo com cinco peças.",
+      description:
+        i < 3
+          ? "Conjunto supremo com cinco peças."
+          : "Conjunto transcendente · 5 peças com entrada cinematográfica.",
       collection_slug: "supreme-" + house,
       animation: "drift",
-      preview: ["#ffcc69", "#83eeff", "#ff6597"][i],
+      preview: [
+        "#ffcc69",
+        "#83eeff",
+        "#ff6597",
+        "#ff584d",
+        "#59ffe0",
+        "#ffcf56",
+        "#ff9eca",
+        "#69cdff",
+        "#ff9a46",
+      ][i],
       rarity: "mythic",
       in_shop: j === 0,
       coin_price: j === 0 ? 6000 : null,
@@ -693,6 +718,51 @@ test("Supremos • prévia das três casas, cobrança única, equipamento e dest
   });
   await page.setViewportSize({ width: 1440, height: 1040 });
   await page.goto(base + "shop");
+  await page.getByRole("button", { name: "Conjuntos transcendentes" }).click();
+  const posters = page.locator(".eternal-shop-card .supreme-poster");
+  await expect(posters).toHaveCount(6);
+  await posters.first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("transcendentes.png") });
+  for (const [index, film] of films.entries()) {
+    const width = [360, 390, 768, 1440, 360, 1440][index]!;
+    await page.setViewportSize({ width, height: 900 });
+    await page
+      .getByRole("button", { name: "Prévia de " + titles[index + 3], exact: true })
+      .last()
+      .click();
+    const preview = page.getByRole("dialog");
+    await expect(preview.locator(".supreme-frame img")).toHaveJSProperty("naturalWidth", 480);
+    await expect(preview.locator(".cosmetic-studio__banner .royal-landscape")).toHaveCSS(
+      "background-image",
+      new RegExp(film + "-banner.webp"),
+    );
+    await expect(preview.locator('.supreme-trace[data-house="' + film + '"]')).toHaveCount(2);
+    await preview.getByRole("button", { name: "Reproduzir entrada" }).click();
+    const shot = preview.locator(".film-entry");
+    await expect(shot).toHaveAttribute("data-arrival", film);
+    await expect
+      .poll(() =>
+        preview.evaluate((el) => {
+          const panel = el.querySelector(".film-panel")?.getBoundingClientRect();
+          const header = el
+            .querySelector(".cosmetic-studio-dialog__header")
+            ?.getBoundingClientRect();
+          return !!panel && !!header && panel.top >= header.bottom - 1;
+        }),
+      )
+      .toBe(true);
+    await shot.evaluate((el) =>
+      el.getAnimations({ subtree: true }).forEach((a) => {
+        a.pause();
+        a.currentTime = 820;
+      }),
+    );
+    expect(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.screenshot({ path: info.outputPath("film-" + film + ".png") });
+    await page.keyboard.press("Escape");
+  }
+  expect(charges).toHaveLength(0);
+  await page.setViewportSize({ width: 1440, height: 1040 });
   await page.getByRole("button", { name: "Conjuntos supremos" }).click();
   await expect(page.locator(".eternal-shop-card .supreme-poster")).toHaveCount(3);
   await page.locator(".eternal-shop-card").first().scrollIntoViewIfNeeded();
@@ -769,6 +839,9 @@ test("Supremos • prévia das três casas, cobrança única, equipamento e dest
       ],
     }),
   );
+  await page.route("**/rpc/peer_couple", (r) =>
+    r.fulfill({ contentType: "application/json", body: "null" }),
+  );
   await page.goto(base + "profile");
   await expect(page.locator(".reader-profile .supreme-opening")).toHaveAttribute(
     "data-house",
@@ -817,4 +890,24 @@ test("Supremos • prévia das três casas, cobrança única, equipamento e dest
   await expect(page.locator(".supreme-trace")).toHaveAttribute("data-running", "false");
   await expect(page.locator(".supreme-frame").first()).toHaveAttribute("data-running", "false");
   await page.screenshot({ path: info.outputPath("supreme-comment.png") });
+
+  equipped = catalog.filter((c) => c.collection_slug === "supreme-ignis").map((c) => c.id);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(base + "profile");
+  const intro = scene.locator(".film-entry");
+  await expect(intro).toHaveAttribute("data-arrival", "ignis");
+  await intro.evaluate((el) =>
+    el.getAnimations({ subtree: true }).forEach((a) => {
+      a.pause();
+      a.currentTime = 760;
+    }),
+  );
+  await page.screenshot({ path: info.outputPath("film-profile.png") });
+  await page.getByRole("button", { name: "Pausar repetição" }).click();
+  await expect(intro).toHaveCount(0);
+  await page.getByRole("button", { name: "Rever entrada" }).click();
+  await expect(intro).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(intro).toHaveCount(0);
+  await expect(scene.locator(".supreme-frame").first()).toHaveAttribute("data-running", "false");
 });

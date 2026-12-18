@@ -1,3 +1,4 @@
+import { readEditorMigration } from "../scripts/migration-editor-utils.mjs";
 import { buildAurasEditorSql } from "../scripts/export-auras-editor.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -287,6 +288,20 @@ try {
     ),
   );
   await db.exec(packs);
+  // The three intervening migrations do not change the cosmetic tables.
+  const { previous: history, original } = await readEditorMigration("0067_transcendentes", 67);
+  for (const migration of history.slice(64)) {
+    await db.query("INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES($1,$2)", [
+      migration.hash,
+      migration.folderMillis,
+    ]);
+  }
+  const cinema = await readFile(
+    new URL("../drizzle/manual/0067_transcendentes_editor.sql", import.meta.url),
+    "utf8",
+  );
+  assert.ok(cinema.includes(original));
+  await db.exec(cinema);
   const client = await createReader();
   const wallet = () => scalar("SELECT balance FROM coin_wallets WHERE user_id=$1", [client]);
   const count = () => scalar("SELECT count(*)::int FROM user_cosmetics WHERE user_id=$1", [client]);
@@ -338,6 +353,31 @@ try {
   console.log(
     "Supremos OK • compra única, entrega integral, saldo, preço, repetição e equipamento",
   );
+  await db.exec("reset role");
+  await db.query("UPDATE coin_wallets SET balance=36000 WHERE user_id=$1", [client]);
+  await login(client);
+  const films = ["ronin", "jade", "chrono", "kitsune", "astral", "ignis"];
+  for (const [index, key] of films.entries()) {
+    const slug = "supreme-" + key;
+    const offer = await item(slug + "-title");
+    await assert.rejects(order(await item(slug + "-frame"), 0), /not for sale/);
+    await assert.rejects(order(offer, 1), /price changed/);
+    assert.equal(await order(offer), 30000 - index * 6000);
+    await assert.rejects(order(offer), /already owned/);
+    const pieces = await scalar(
+      "SELECT array_agg(c.id) FROM user_cosmetics u JOIN cosmetics c ON u.cosmetic_id=c.id WHERE u.user_id=$1 AND c.collection_slug=$2",
+      [client, slug],
+    );
+    assert.equal(pieces.length, 5);
+    const current = await scalar(
+      "SELECT array_agg(cosmetic_id) FROM user_cosmetics WHERE user_id=$1 AND equipped",
+      [client],
+    );
+    await db.query("SELECT save_cosmetic_outfit($1,$2)", [current, pieces]);
+  }
+  assert.equal(await wallet(), 0);
+  assert.equal(await count(), 45);
+  console.log("Transcendentes OK • seis compras, 30 peças, preço e equipamento");
 } finally {
   await db.close();
 }

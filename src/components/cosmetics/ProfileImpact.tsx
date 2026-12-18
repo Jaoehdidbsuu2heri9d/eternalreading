@@ -1,3 +1,5 @@
+import { isFilm } from "@/lib/supreme";
+import { FilmEntrance } from "./FilmEntrance";
 import { SupremeOpening } from "./SupremeArt";
 import { useId, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -9,6 +11,7 @@ const star = "M0-16 2-3 11 0 2 3 0 16-2 3-11 0-2-3Z";
 const sides = [-1, 1];
 
 function Emblem({ kind, paint, lite }: { kind: Entrance | "star"; paint: string; lite: boolean }) {
+  if (isFilm(kind)) return null;
   switch (kind) {
     case "divine":
     case "phoenix":
@@ -144,6 +147,8 @@ export function ProfileImpact({
   lite: boolean;
 }) {
   const id = "entry" + useId().replace(/[^a-z0-9]/gi, "");
+  if (isFilm(kind))
+    return createPortal(<FilmEntrance film={kind} origin={origin} lite={lite} />, origin.host);
   const paint = "url(#" + id + ")";
   const count = lite ? 8 : relicKinds.some((key) => key === kind) ? 16 : 24;
   return createPortal(

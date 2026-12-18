@@ -1,12 +1,21 @@
 import { useId, useState, type CSSProperties } from "react";
 import { useVisibleAnim } from "@/lib/cosmetics";
 import { usePerformance } from "@/components/PerformanceProvider";
-import type { House } from "@/lib/supreme";
+import { isFilm, type House } from "@/lib/supreme";
 import "./supreme.css";
+import "./transcendent.css";
 
 const sides = [-1, 1];
 const star = "M0-8 1.7-2 7 0 1.7 2 0 8-1.7 2-7 0-1.7-2Z";
 const glyph = {
+  ronin: "M-14-16 1-4 13-15 11-8 4 0 13 10 10 13 0 3-10 13-13 10-4 0-12-9Z",
+  jade: "M-15-14-4-9 0-16 4-9 15-14 9-3 15 3 6 7 0 16-6 7-15 3-9-3ZM-9-3-2 0-4 3ZM9-3 2 0 4 3Z",
+  chrono: "M-13-15H13V-11L4 0 13 11V15H-13V11L-4 0-13-11ZM-7-10H7L0-2Z",
+  kitsune:
+    "M0-2Q-13-19 0-17Q13-19 0-2Q10-19 16-6Q21 6 2 0Q20 5 10 14Q1 22 0 2Q-1 22-10 14Q-20 5-2 0Q-21 6-16-6Q-10-19 0-2Z",
+  astral:
+    "M-17-6Q-7-8 0 1Q7-8 17-6Q16 4 5 5L0 15-5 5Q-16 4-17-6ZM0-16 2-11 7-9 2-7 0-2-2-7-7-9-2-11Z",
+  ignis: "M0-15 3-4 17-12 13-3 8 0 14 1 5 6 0 16-5 6-14 1-8 0-13-3-17-12-3-4Z",
   sol: "M-18-8-9 0-7-10 0-3 7-10 9 0 18-8 13 7H-13ZM-12 9H12L10 12H-10Z",
   lua: "M6-15A16 16 0 1 0 16 6A14 14 0 0 1 6-15ZM8-11 10-5 16-3 10-1 8 5 6-1 0-3 6-5Z",
   nox: "M-17-14-6-7 0-15 6-7 17-14 13-2 6 3 0 16-6 3-13-2ZM-9-5-6 0-2-1ZM9-5 6 0 2-1Z",
@@ -57,6 +66,7 @@ export function SupremeFrame({
     <span
       aria-hidden
       className="supreme-frame supreme-jewel"
+      data-film={isFilm(house) || undefined}
       data-house={house}
       data-running={active}
       data-small={small}
@@ -71,6 +81,18 @@ export function SupremeFrame({
         onError={() => setFailed(house)}
       />
       {active && <span className="supreme-polish" />}
+      {!small && isFilm(house) && (
+        <svg viewBox="-100 -100 200 200" fill="none">
+          <g className="film-satellites">
+            {sides.map((side) => (
+              <g key={side} transform={"scale(" + side + ") translate(56 0)"}>
+                <path d="M-15-56Q-3-42 0 0Q-8-43-15-56Z" fill="currentColor" />
+                <path d={glyph[house]} fill="#fffbe5" transform="scale(.38)" fillRule="evenodd" />
+              </g>
+            ))}
+          </g>
+        </svg>
+      )}
       {!small && (
         <svg viewBox="-100 -100 200 200" fill="none">
           <g className="supreme-orbit">
@@ -166,8 +188,18 @@ function EnamelFrame({
       />
       {sides.map((s) => (
         <g key={s} transform={"scale(" + s + " 1)"} strokeLinejoin="round">
-          <path d={crest[house]} fill={metal} stroke="#27132e" strokeWidth="1.5" />
-          <path d={wing[house]} fill={metal} stroke="#231b36" strokeWidth="1" />
+          <path
+            d={crest[isFilm(house) ? "sol" : house]}
+            fill={metal}
+            stroke="#27132e"
+            strokeWidth="1.5"
+          />
+          <path
+            d={wing[isFilm(house) ? "sol" : house]}
+            fill={metal}
+            stroke="#231b36"
+            strokeWidth="1"
+          />
           <path
             d="M12-47Q45-46 48-10Q37-39 12-47ZM6 50Q34 38 44 25Q38 46 6 50Z"
             fill={metal}
@@ -350,6 +382,7 @@ export function SupremePoster({ house }: { house: House }) {
       ref={ref}
       aria-hidden
       className={"supreme-poster " + pausedClass}
+      data-film={isFilm(house) || undefined}
       data-house={house}
       data-running={active}
     >
@@ -382,7 +415,13 @@ export function SupremeAtmosphere({
   compact?: boolean;
 }) {
   return (
-    <span className="supreme-atmosphere" data-house={house} data-running={active} aria-hidden>
+    <span
+      className="supreme-atmosphere"
+      data-film={isFilm(house) || undefined}
+      data-house={house}
+      data-running={active}
+      aria-hidden
+    >
       <span className="royal-landscape" />
       <span className="royal-radiance" />
       {active &&

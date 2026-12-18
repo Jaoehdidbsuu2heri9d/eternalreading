@@ -1,0 +1,379 @@
+[data-house="ronin"] {
+  --realm: url("/collections/supreme/ronin-banner.webp");
+  --focus: 81% 21%;
+  --royal: #ff584d;
+  --ink: #671129;
+  --sky: #ff7937;
+}
+[data-house="jade"] {
+  --realm: url("/collections/supreme/jade-banner.webp");
+  --focus: 91% 22%;
+  --royal: #59ffe0;
+  --ink: #075558;
+  --sky: #ffd672;
+}
+[data-house="chrono"] {
+  --realm: url("/collections/supreme/chrono-banner.webp");
+  --focus: 80% 21%;
+  --royal: #ffcf56;
+  --ink: #83501e;
+  --sky: #ff932d;
+}
+[data-house="kitsune"] {
+  --realm: url("/collections/supreme/kitsune-banner.webp");
+  --focus: 87% 23%;
+  --royal: #ff9eca;
+  --ink: #8d2355;
+  --sky: #ffd7df;
+}
+[data-house="astral"] {
+  --realm: url("/collections/supreme/astral-banner.webp");
+  --focus: 76% 19%;
+  --royal: #69cdff;
+  --ink: #16368c;
+  --sky: #7084ff;
+}
+[data-house="ignis"] {
+  --realm: url("/collections/supreme/ignis-banner.webp");
+  --focus: 85% 27%;
+  --royal: #ff9a46;
+  --ink: #672890;
+  --sky: #bc6aff;
+}
+.supreme-poster[data-film] > span {
+  background-size: auto 175%;
+}
+.supreme-poster[data-film]::before,
+.supreme-atmosphere[data-film] .royal-landscape {
+  background-position: var(--focus);
+}
+.supreme-atmosphere[data-house="kitsune"] i {
+  clip-path: none;
+  background: linear-gradient(125deg, #fff, var(--royal));
+  border-radius: 90% 8%;
+}
+.supreme-atmosphere:is([data-house="ronin"], [data-house="ignis"]) i {
+  clip-path: polygon(20% 100%, 60% 0, 80% 55%);
+  background: linear-gradient(var(--sky), #ffeb9c);
+}
+.supreme-atmosphere:is([data-house="jade"], [data-house="astral"]) i {
+  border: 1px solid var(--royal);
+  box-shadow: inset 1px 1px white;
+  background: transparent;
+  border-radius: 50%;
+  clip-path: none;
+}
+.supreme-atmosphere[data-house="chrono"] i {
+  clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+}
+.supreme-jewel[data-film][data-small="false"] {
+  --rim-size: 168%;
+  --half: 84%;
+}
+.supreme-jewel[data-house="kitsune"][data-small="false"] {
+  --rim-size: 155%;
+  --half: 77.5%;
+}
+.supreme-jewel[data-house="ignis"][data-small="false"] {
+  --rim-size: 167%;
+  --half: 83.5%;
+}
+
+.cosmetic-studio-dialog .cosmetic-studio:has(.supreme-jewel[data-film]) {
+  --studio-banner-height: 152px;
+}
+.cosmetic-studio-dialog .cosmetic-studio__avatar:has(.supreme-jewel[data-film]) {
+  margin-top: 6px;
+}
+/* A short widescreen cut-in above the portrait, followed by a separate seal at the avatar. */
+.ceremony-entrance.film-entry {
+  mask-image: none;
+  color: var(--royal);
+}
+.film-panel {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(130px, calc(var(--entry-y) - var(--portrait) * 0.74), 380px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #070712;
+  border-block: 2px solid currentColor;
+  box-shadow: 0 4px 28px var(--ink);
+}
+.film-scene,
+.film-streak,
+.film-panel::after {
+  position: absolute;
+  inset: 0;
+}
+.film-scene {
+  background:
+    linear-gradient(95deg, #050510bb, transparent 62%),
+    var(--realm) var(--focus) / cover no-repeat;
+}
+.film-action {
+  position: absolute;
+  top: 0;
+  left: 1%;
+  height: 100%;
+  width: 53%;
+  overflow: visible;
+}
+.film-entry[data-lite="false"] .film-action {
+  filter: drop-shadow(0 0 5px var(--ink));
+}
+.film-streak {
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    currentColor 46%,
+    #fff8ec 48%,
+    transparent 49%,
+    currentColor 49.5%,
+    transparent 60%
+  );
+  mix-blend-mode: screen;
+}
+.film-panel::after {
+  content: "";
+  background: linear-gradient(#080612 0 6%, transparent 6.2% 93.8%, #080612 94%);
+}
+.film-seal {
+  position: absolute;
+  top: var(--entry-y);
+  left: var(--entry-x);
+  translate: -50% -50%;
+  width: calc(var(--portrait) * 2.55);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 58%, var(--royal) 74%, transparent 97%);
+  mask-image: radial-gradient(closest-side, transparent 45%, #000 59%);
+}
+.film-seal svg {
+  width: 100%;
+  overflow: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-entry {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .supreme-jewel[data-running="true"] .film-satellites {
+    animation: supreme-turn 5s linear infinite reverse;
+  }
+  .supreme-jewel[data-film] .supreme-polish::after {
+    animation-duration: 3.8s;
+  }
+  .supreme-trace:is([data-house="jade"], [data-house="astral"], [data-house="kitsune"]) i {
+    top: auto;
+    bottom: 0;
+    animation-direction: reverse;
+  }
+  .supreme-trace:is([data-house="ronin"], [data-house="chrono"], [data-house="ignis"]) i {
+    animation-timing-function: cubic-bezier(0.8, 0.02, 0.18, 0.98);
+  }
+  .film-panel {
+    animation: film-shutter 1.85s cubic-bezier(0.19, 0.78, 0.21, 1) both;
+  }
+  .film-action {
+    animation: film-focus 1.85s ease-out both;
+  }
+  .film-streak {
+    animation: film-strike 0.67s 1.12s ease-in both;
+  }
+  .film-seal {
+    animation: film-land 1.08s 1.32s ease-out both;
+  }
+  .film-spark {
+    animation: film-burst 0.84s ease-out both;
+  }
+  .film-cut {
+    animation: film-slash 0.93s cubic-bezier(0.24, 0.78, 0.25, 1) both;
+  }
+  .film-wave {
+    stroke-dasharray: 100;
+    animation: film-draw 1.53s 0.1s linear both;
+  }
+
+  .film-clock {
+    animation: film-rewind 1.67s ease-out both;
+  }
+  .film-gate {
+    animation: film-pass 1.35s ease-in both;
+  }
+  .film-petal {
+    animation: film-fall 1.45s ease-out both;
+  }
+  .film-dive {
+    animation: film-swim 1.8s ease-in-out both;
+  }
+  .film-fluke {
+    transform-origin: 76px 5px;
+    animation: film-swish 0.46s ease-in-out alternate 4;
+  }
+  .film-feather {
+    animation: film-fan 1.35s cubic-bezier(0.13, 0.72, 0.17, 1) both;
+  }
+}
+@keyframes film-shutter {
+  0%,
+  100% {
+    clip-path: polygon(0 65%, 100% 35%, 100% 35%, 0 65%);
+    opacity: 0;
+  }
+  18%,
+  72% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    opacity: 1;
+  }
+}
+@keyframes film-focus {
+  from {
+    transform: translateX(-18%);
+    opacity: 0;
+  }
+  24%,
+  76% {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateX(9%);
+    opacity: 0;
+  }
+}
+@keyframes film-strike {
+  from {
+    transform: translateX(-85%);
+    opacity: 0;
+  }
+  55% {
+    opacity: 0.72;
+  }
+  to {
+    transform: translateX(85%);
+    opacity: 0;
+  }
+}
+@keyframes film-land {
+  0% {
+    opacity: 0;
+    transform: scale(1.42) rotate(-85deg);
+  }
+  35% {
+    opacity: 0.92;
+    transform: scale(0.89) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.24) rotate(44deg);
+  }
+}
+@keyframes film-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.57);
+  }
+}
+@keyframes film-slash {
+  0% {
+    transform: translate(-290px, 170px) scale(0.2);
+    opacity: 0;
+  }
+  28%,
+  58% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translate(150px, -88px);
+    opacity: 0;
+  }
+}
+@keyframes film-draw {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes film-rewind {
+  0% {
+    transform: rotate(255deg) scale(0.35);
+  }
+  66% {
+    transform: rotate(-45deg);
+  }
+  74%,
+  88% {
+    transform: rotate(-30deg);
+  }
+  100% {
+    transform: rotate(-90deg) scale(1.33);
+  }
+}
+@keyframes film-pass {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  46%,
+  70% {
+    opacity: 0.94;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+@keyframes film-fall {
+  from {
+    transform: translate(70px, -80px) rotate(0deg);
+  }
+  to {
+    transform: translate(-100px, 114px) rotate(315deg);
+  }
+}
+@keyframes film-swim {
+  0% {
+    transform: translate(165px, 55px) rotate(20deg);
+  }
+  50% {
+    transform: translate(3px, -16px) rotate(6deg);
+  }
+  100% {
+    transform: translate(-170px, 34px) rotate(-31deg);
+  }
+}
+@keyframes film-swish {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(23deg);
+  }
+}
+@keyframes film-fan {
+  0% {
+    transform: rotate(80deg) scale(0.18);
+    opacity: 0;
+  }
+  50%,
+  75% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-15deg) scale(1.25);
+    opacity: 0;
+  }
+}

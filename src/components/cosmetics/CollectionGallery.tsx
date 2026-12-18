@@ -1,5 +1,5 @@
 import { SupremePoster } from "./SupremeArt";
-import { houseFor, supremeTitle } from "@/lib/supreme";
+import { houseFor, packLabel, supremeTitle } from "@/lib/supreme";
 import { WorkLink, FrameDetails } from "./AtelierShelf";
 import { useLinkedWorks } from "@/lib/cosmetic-collections";
 import { useAtelier, withFrameData } from "@/lib/atelier";
@@ -351,7 +351,7 @@ export function CollectionGallery({
           )}
           {pack && (
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <span className="text-sm font-semibold">Conjunto supremo · 5 peças</span>
+              <span className="text-sm font-semibold">{packLabel(pack)} · 5 peças</span>
               {action(pack)}
             </div>
           )}

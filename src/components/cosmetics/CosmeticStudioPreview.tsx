@@ -1,4 +1,4 @@
-import { houseFor } from "@/lib/supreme";
+import { houseFor, isFilm } from "@/lib/supreme";
 import { entranceFor, evolves, progression } from "@/lib/frame-style";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
 import { usePerformance } from "@/components/PerformanceProvider";
@@ -158,7 +158,13 @@ export function CosmeticStudioPreview({
           type="button"
           className="min-h-11 text-sm text-violet-200 hover:underline"
           disabled={paused}
-          onClick={() => play((n) => n + 1)}
+          onClick={(event) => {
+            if (isFilm(entranceFor(selectedFrame?.slug))) {
+              const dialog = event.currentTarget.closest(".cosmetic-studio-dialog");
+              if (dialog) dialog.scrollTop = 0;
+            }
+            play((n) => n + 1);
+          }}
         >
           Reproduzir entrada
         </button>

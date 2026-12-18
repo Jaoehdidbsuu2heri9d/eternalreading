@@ -1,4 +1,4 @@
-import { completePack, houseFor, supremeTitle } from "@/lib/supreme";
+import { completePack, houseFor, packCategory, packLabel, supremeTitle } from "@/lib/supreme";
 import { SupremePoster } from "@/components/cosmetics/SupremeArt";
 import { SupremeTrace } from "@/components/cosmetics/SupremeTrace";
 import { useLinkedWorks } from "@/lib/cosmetic-collections";
@@ -186,7 +186,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
 
   const list = useMemo(() => (items.data?.all ?? []).filter((c) =>
           (!wished || !atelier || atelier.wishes.includes(c.id)) &&
-    (kind === "all" || (kind === "supreme" ? supremeTitle(c) : c.kind === kind)) && (rarity === "all" || c.rarity === rarity) &&
+    (kind === "all" || packCategory(c) === kind || c.kind === kind) && (rarity === "all" || c.rarity === rarity) &&
     (theme === "all" || c.frame_category === theme) &&
     matchesCosmeticPrice(c.coin_price, price) &&
           (!q.trim() ||
@@ -202,7 +202,8 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   const selected = items.data?.collectionItems.find(item => item.id === sel?.id) ?? sel;
   const selectedPack = selected && items.data?.packs.get(selected.id);
   const selectedHouse = selectedPack && houseFor(selected?.slug,"title");
-  const hasPacks = items.data?.all.some(supremeTitle);
+  const hasPacks = items.data?.all.some((c) => packCategory(c) === "supreme");
+  const hasFilms = items.data?.all.some((c) => packCategory(c) === "transcendent");
   const featured = items.data?.all.find(item => item.featured) ?? items.data?.all.find(item => item.kind === "effect") ?? items.data?.all[0];
   const featuredHouse = houseFor(featured?.slug,"title");
   const animeEffects = useMemo(
@@ -390,20 +391,44 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
               <WishFilter wishes={wishes} active={wished} onChange={setWished} />
             </div>
             {wished && <MissingWishes wishes={wishes} />}
-          <div className="cosmetic-shop-category-shortcuts" role="group" aria-label="Categorias em destaque">
-            <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")}>Todos os cosméticos</button>
-            {hasPacks && <button type="button" aria-pressed={kind === "supreme"} onClick={() => setKind("supreme")}><Sparkles size={15} aria-hidden /> Conjuntos supremos</button>}
-            <button type="button" aria-pressed={kind === "effect"} onClick={() => setKind("effect")}><Sparkles size={15} aria-hidden="true" /> Efeitos de perfil</button>
-            <button type="button" aria-pressed={kind === "frame"} onClick={() => setKind("frame")}>Molduras</button>
-            <button type="button" aria-pressed={kind === "border"} onClick={() => setKind("border")}>Bordas animadas</button>
-          </div>
+            <div
+              className="cosmetic-shop-category-shortcuts"
+              role="group"
+              aria-label="Categorias em destaque"
+            >
+              <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")}>
+                Todos os cosméticos
+              </button>
+              {hasFilms && (
+                <button
+                  type="button"
+                  aria-pressed={kind === "transcendent"}
+                  onClick={() => setKind("transcendent")}
+                >
+                  <Sparkles size={15} aria-hidden /> Conjuntos transcendentes
+                </button>
+              )}
+              {hasPacks && (
+                <button
+                  type="button"
+                  aria-pressed={kind === "supreme"}
+                  onClick={() => setKind("supreme")}
+                >
+                  <Sparkles size={15} aria-hidden /> Conjuntos supremos
+                </button>
+              )}
+              <button type="button" aria-pressed={kind === "effect"} onClick={() => setKind("effect")}><Sparkles size={15} aria-hidden="true" /> Efeitos de perfil</button>
+              <button type="button" aria-pressed={kind === "frame"} onClick={() => setKind("frame")}>Molduras</button>
+              <button type="button" aria-pressed={kind === "border"} onClick={() => setKind("border")}>Bordas animadas</button>
+            </div>
           <div className="eternal-shop-toolbar mb-6 grid gap-3 rounded-2xl p-3 sm:grid-cols-2 lg:grid-cols-5">
             <Input placeholder="Pesquisar item…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar item" />
-            <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filtrar por categoria">
-              <option value="all">Todas as categorias</option>
-              {hasPacks && <option value="supreme">Conjuntos supremos</option>}
-              {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </Select>
+              <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filtrar por categoria">
+                <option value="all">Todas as categorias</option>
+                {hasFilms && <option value="transcendent">Transcendentes</option>}
+                {hasPacks && <option value="supreme">Conjuntos supremos</option>}
+                {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </Select>
             <Select value={rarity} onChange={(e) => setRarity(e.target.value)} aria-label="Filtrar por raridade">
               <option value="all">Todas as raridades</option>
               {RARITIES.map((r) => <option key={r} value={r}>{RARITY_LABEL[r]}</option>)}
@@ -451,7 +476,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                       <p className="cosmetic-shop-card__description">{c.description}</p>
                       <p className="text-xs text-muted-foreground">
                         {c.collection_slug && collections.data?.some(group=>group.slug===c.collection_slug) && <Link className="mr-2 text-primary hover:underline" to="/loja/colecoes/$slug" params={{slug:c.collection_slug}}>{collections.data.find(group=>group.slug===c.collection_slug)?.name}</Link>}
-                        {house ? "Conjunto supremo · 5 peças" : KIND_LABEL[c.kind]}{c.required_plan !== "free" ? ` • ${PLAN_LABEL[c.required_plan]}` : ""}{c.stock != null ? ` • ${c.stock} restantes` : ""}
+                        {house ? packLabel(c) + " · 5 peças" : KIND_LABEL[c.kind]}{c.required_plan !== "free" ? ` • ${PLAN_LABEL[c.required_plan]}` : ""}{c.stock != null ? ` • ${c.stock} restantes` : ""}
                       </p>
                         <WorkLink work={workFor(c)} />
                         <FrameDetails item={c} atelier={atelier} />
@@ -472,7 +497,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
       </div>
       <Dialog open={!!selected} onOpenChange={open => { if (!open && !busy) { setSel(null); setQuote(null); } }}>
         {selected && <DialogContent onCloseAutoFocus={event => { event.preventDefault(); previewTriggerRef.current?.focus(); previewTriggerRef.current = null; }} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onInteractOutside={event => { if (busy) event.preventDefault(); }} className="cosmetic-studio-dialog surface-panel max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-3xl overflow-y-auto rounded-2xl border-border p-0 sm:rounded-2xl [&>button:last-child]:hidden">
-          <CosmeticStudioHeader title={selected.name} description={`${selectedPack ? "Conjunto supremo" : KIND_LABEL[selected.kind]} · ${RARITY_LABEL[selected.rarity]} · Estúdio de personalização`} busy={busy} />
+          <CosmeticStudioHeader title={selected.name} description={`${selectedPack ? packLabel(selected) : KIND_LABEL[selected.kind]} · ${RARITY_LABEL[selected.rarity]} · Estúdio de personalização`} busy={busy} />
           <div className="cosmetic-studio-dialog__layout">
               <div className="cosmetic-studio-dialog__scene">
                 <CosmeticStudioPreview

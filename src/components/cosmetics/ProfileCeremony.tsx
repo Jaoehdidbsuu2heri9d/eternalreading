@@ -3,6 +3,7 @@ import { usePerformance } from "@/components/PerformanceProvider";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { type Entrance, type SetInfo } from "@/lib/frame-style";
+import { isFilm } from "@/lib/supreme";
 import { ProfileImpact, type ImpactOrigin } from "./ProfileImpact";
 import "./ceremony.css";
 
@@ -67,15 +68,15 @@ export function ProfileCeremony({
   useEffect(() => {
     if (!enter || !allowEntry || !near || !loop || play) return;
     if (!visitorKey && last.current) return;
-    const interval = mode === "light" ? 12000 : 7000;
+    const interval = isFilm(kind) ? 15000 : mode === "light" ? 12000 : 7000;
     const delay = last.current ? Math.max(0, interval - (performance.now() - last.current)) : 0;
     const timer = window.setTimeout(launch, delay);
     return () => window.clearTimeout(timer);
-  }, [allowEntry, near, enter, loop, play, visitorKey, mode, launch]);
+  }, [allowEntry, near, enter, loop, play, visitorKey, mode, kind, launch]);
   useEffect(() => {
     if (!play) return;
     const supreme = kind === "sol" || kind === "lua" || kind === "nox";
-    const timer = setTimeout(() => setPlay(null), supreme ? 1650 : 1150);
+    const timer = setTimeout(() => setPlay(null), isFilm(kind) ? 2600 : supreme ? 1650 : 1150);
     return () => clearTimeout(timer);
   }, [play, kind]);
   if (!set && !enter) return null;
