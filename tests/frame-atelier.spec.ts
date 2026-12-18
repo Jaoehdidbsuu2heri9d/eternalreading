@@ -1,4 +1,4 @@
-import { films } from "../src/lib/supreme";
+import { domains, films, isDomain } from "../src/lib/supreme";
 import { relicKinds } from "../src/lib/frame-style";
 import { expect, test, type Page } from "@playwright/test";
 import { cosmeticShopFixtures, installCosmeticShopFixture } from "./cosmetic-shop.fixtures";
@@ -630,7 +630,7 @@ test("Relíquias • perfil próprio sem conjunto completo em 390px", async ({ p
   await expect(portrait).toHaveAttribute("data-live", "false");
 });
 
-test("Supremos e Transcendentes • nove prévias, cobrança única, equipamento e destaques", async ({
+test("Supremos, Transcendentes e Domínios • treze prévias, cobrança única, equipamento e destaques", async ({
   page,
 }, info) => {
   const state = await installCosmeticShopFixture(page, { balance: 8000 });
@@ -645,16 +645,28 @@ test("Supremos e Transcendentes • nove prévias, cobrança única, equipamento
     "Guardiã das Cerejeiras",
     "Leviatã Astral",
     "Fênix do Ocaso",
+    "Alcateia Neon",
+    "Corte dos Corvos",
+    "Arqueira Celeste",
+    "Tigre do Poente",
   ];
-  const catalog = ["sol", "lua", "nox", ...films].flatMap((house, i) =>
-    ["title", "frame", "border", "banner", "effect"].map((kind, j) => ({
+  const catalog = ["sol", "lua", "nox", ...films, ...domains].flatMap((house, i) =>
+    [
+      "title",
+      "frame",
+      "border",
+      "banner",
+      "effect",
+      ...(isDomain(house) ? ["theme", "background", "badge"] : []),
+    ].map((kind, j) => ({
       ...frame,
       kind,
       slug: "supreme-" + house + "-" + kind,
-      id: "40000000-0000-4000-8000-" + String(5 * i + j).padStart(12, "0"),
+      id: "40000000-0000-4000-8000-" + String(8 * i + j).padStart(12, "0"),
       name: j ? house + " " + kind : titles[i],
-      description:
-        i < 3
+      description: isDomain(house)
+        ? "Domínio · 8 peças."
+        : i < 3
           ? "Conjunto supremo com cinco peças."
           : "Conjunto transcendente · 5 peças com entrada cinematográfica.",
       collection_slug: "supreme-" + house,
@@ -669,6 +681,10 @@ test("Supremos e Transcendentes • nove prévias, cobrança única, equipamento
         "#ff9eca",
         "#69cdff",
         "#ff9a46",
+        "#46f8ff",
+        "#ff6487",
+        "#d6acff",
+        "#ffac51",
       ][i],
       rarity: "mythic",
       in_shop: j === 0,
@@ -723,8 +739,12 @@ test("Supremos e Transcendentes • nove prévias, cobrança única, equipamento
   await expect(posters).toHaveCount(6);
   await posters.first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("transcendentes.png") });
-  for (const [index, film] of films.entries()) {
-    const width = [360, 390, 768, 1440, 360, 1440][index]!;
+  for (const [index, film] of [...films, ...domains].entries()) {
+    if (index === films.length) {
+      await page.getByRole("button", { name: "Domínios", exact: true }).click();
+      await expect(posters).toHaveCount(4);
+    }
+    const width = [360, 390, 768, 1440, 360, 1440, 360, 390, 768, 1440][index]!;
     await page.setViewportSize({ width, height: 900 });
     await page
       .getByRole("button", { name: "Prévia de " + titles[index + 3], exact: true })
@@ -738,6 +758,12 @@ test("Supremos e Transcendentes • nove prévias, cobrança única, equipamento
     );
     await expect(preview.locator('.supreme-trace[data-house="' + film + '"]')).toHaveCount(2);
     await preview.getByRole("button", { name: "Reproduzir entrada" }).click();
+    if (isDomain(film)) {
+      await expect(preview.locator(".domain-signature")).toHaveAttribute("data-domain", film);
+      await expect(preview.locator(".domain-pin")).toHaveAttribute("data-domain", film);
+      await expect(preview.locator(".domain-sample")).toHaveAttribute("data-domain", film);
+      await expect(preview.locator("li")).toHaveCount(8);
+    }
     const shot = preview.locator(".film-entry");
     await expect(shot).toHaveAttribute("data-arrival", film);
     await expect
@@ -910,4 +936,16 @@ test("Supremos e Transcendentes • nove prévias, cobrança única, equipamento
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(intro).toHaveCount(0);
   await expect(scene.locator(".supreme-frame").first()).toHaveAttribute("data-running", "false");
+
+  equipped = catalog.filter((c) => c.collection_slug === "supreme-volta").map((c) => c.id);
+  await page.goto(base + "profile");
+  await expect(scene).toHaveAttribute("data-domain", "volta");
+  await expect(scene.locator(".domain-signature")).toHaveAttribute("data-running", "false");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(intro).toHaveAttribute("data-arrival", "volta");
+  await page.screenshot({ path: info.outputPath("domain-profile.png") });
+  equipped.pop();
+  await page.goto(base + "profile");
+  await expect(scene.locator(".supreme-frame").first()).toBeVisible();
+  await expect(scene.locator(".domain-signature")).toHaveCount(0);
 });

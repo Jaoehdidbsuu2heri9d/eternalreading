@@ -1,4 +1,11 @@
-import { completePack, houseFor, packCategory, packLabel, supremeTitle } from "@/lib/supreme";
+import {
+  completePack,
+  houseFor,
+  packCategory,
+  packLabel,
+  packSlots,
+  supremeTitle,
+} from "@/lib/supreme";
 import { SupremePoster } from "@/components/cosmetics/SupremeArt";
 import { SupremeTrace } from "@/components/cosmetics/SupremeTrace";
 import { useLinkedWorks } from "@/lib/cosmetic-collections";
@@ -144,7 +151,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   const buy = useMutation({
     mutationFn: ({ quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote),
     retry: false,
-    onSuccess: async (_d, { item }) => { setQuote(null); setMsg({ ok: true, text: supremeTitle(item) ? `As cinco peças de ${item.name} estão no inventário.` : `${item.name} adicionado aos seus cosméticos!` }); await refresh(); },
+    onSuccess: async (_d, { item }) => { setQuote(null); setMsg({ ok: true, text: supremeTitle(item) ? `As ${packSlots(item).length} peças de ${item.name} estão no inventário.` : `${item.name} adicionado aos seus cosméticos!` }); await refresh(); },
   });
   const equip = useMutation({
     mutationFn: async ({ c, on }: { c: CosmeticRow; on: boolean }) => {
@@ -203,6 +210,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   const selectedPack = selected && items.data?.packs.get(selected.id);
   const selectedHouse = selectedPack && houseFor(selected?.slug,"title");
   const hasPacks = items.data?.all.some((c) => packCategory(c) === "supreme");
+  const hasDomains = items.data?.all.some((c) => packCategory(c) === "domain");
   const hasFilms = items.data?.all.some((c) => packCategory(c) === "transcendent");
   const featured = items.data?.all.find(item => item.featured) ?? items.data?.all.find(item => item.kind === "effect") ?? items.data?.all[0];
   const featuredHouse = houseFor(featured?.slug,"title");
@@ -399,6 +407,15 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
               <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")}>
                 Todos os cosméticos
               </button>
+              {hasDomains && (
+                <button
+                  type="button"
+                  aria-pressed={kind === "domain"}
+                  onClick={() => setKind("domain")}
+                >
+                  <Sparkles size={15} aria-hidden /> Domínios
+                </button>
+              )}
               {hasFilms && (
                 <button
                   type="button"
@@ -425,6 +442,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
             <Input placeholder="Pesquisar item…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar item" />
               <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filtrar por categoria">
                 <option value="all">Todas as categorias</option>
+                {hasDomains && <option value="domain">Domínios</option>}
                 {hasFilms && <option value="transcendent">Transcendentes</option>}
                 {hasPacks && <option value="supreme">Conjuntos supremos</option>}
                 {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -476,7 +494,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                       <p className="cosmetic-shop-card__description">{c.description}</p>
                       <p className="text-xs text-muted-foreground">
                         {c.collection_slug && collections.data?.some(group=>group.slug===c.collection_slug) && <Link className="mr-2 text-primary hover:underline" to="/loja/colecoes/$slug" params={{slug:c.collection_slug}}>{collections.data.find(group=>group.slug===c.collection_slug)?.name}</Link>}
-                        {house ? packLabel(c) + " · 5 peças" : KIND_LABEL[c.kind]}{c.required_plan !== "free" ? ` • ${PLAN_LABEL[c.required_plan]}` : ""}{c.stock != null ? ` • ${c.stock} restantes` : ""}
+                        {house ? packLabel(c) + " · " + packSlots(c).length + " peças" : KIND_LABEL[c.kind]}{c.required_plan !== "free" ? ` • ${PLAN_LABEL[c.required_plan]}` : ""}{c.stock != null ? ` • ${c.stock} restantes` : ""}
                       </p>
                         <WorkLink work={workFor(c)} />
                         <FrameDetails item={c} atelier={atelier} />
@@ -521,8 +539,8 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
                 {!quote && <WishToggle item={selected} wishes={wishes} />}
               <dl className="cosmetic-studio-dialog__facts"><dt>Raridade</dt><dd style={{ color: RARITY_COLOR[selected.rarity] }}>{RARITY_LABEL[selected.rarity]}</dd><dt>Preço</dt><dd>{!selected.in_shop && selected.collection_slug?.startsWith("supreme-") ? "Incluído no conjunto" : selected.coin_price === null ? "Indisponível" : `${formatCoins(selected.coin_price)} Eternal Coins`}</dd>{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}</dl>
               {msg && <p role={msg.ok ? "status" : "alert"} className={`cosmetic-studio-dialog__notice ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
-              {quote && quote.id === selected.id ? <CosmeticPurchaseConfirmation name={selectedPack ? selected.name+" · 5 peças" : selected.name} price={quote.price} balance={balance} busy={busy} error={msg && !msg.ok ? msg.text : null} onCancel={() => { setQuote(null); setMsg(null); }} onConfirm={() => void confirmPurchase()} /> : <div className="cosmetic-studio-dialog__actions">{renderActionButtons(selected, true)}</div>}
-              <p className="cosmetic-studio-dialog__hint">{selectedPack ? "Uma compra entrega as cinco peças. Ao equipar, você troca apenas esses cinco espaços. O ranking permanece igual." : "Visualizar é gratuito. Seu saldo só muda depois de confirmar a compra. O item não é equipado automaticamente."}</p>
+              {quote && quote.id === selected.id ? <CosmeticPurchaseConfirmation name={selectedPack ? selected.name+" · "+selectedPack.length+" peças" : selected.name} price={quote.price} balance={balance} busy={busy} error={msg && !msg.ok ? msg.text : null} onCancel={() => { setQuote(null); setMsg(null); }} onConfirm={() => void confirmPurchase()} /> : <div className="cosmetic-studio-dialog__actions">{renderActionButtons(selected, true)}</div>}
+              <p className="cosmetic-studio-dialog__hint">{selectedPack ? `Uma compra entrega as ${selectedPack.length} peças. Equipar substitui os ${selectedPack.length} itens dessas categorias. Você pode misturar as peças no editor. Não altera pontos do ranking.` : "Visualizar é gratuito. Seu saldo só muda depois de confirmar a compra. O item não é equipado automaticamente."}</p>
             </div>
           </div>
         </DialogContent>}

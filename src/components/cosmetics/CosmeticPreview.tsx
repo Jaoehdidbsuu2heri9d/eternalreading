@@ -1,4 +1,5 @@
-import { houseFor } from "@/lib/supreme";
+import { DomainBadge, DomainPreview } from "./Domain";
+import { domainFor, houseFor } from "@/lib/supreme";
 import { SupremeAtmosphere } from "./SupremeArt";
 import { CosmeticImage } from "./CosmeticImage";
 import { AuraEffect } from "@/components/cosmetics/AuraEffect";
@@ -72,6 +73,7 @@ export function CosmeticPreview({
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const resolvedMedia = useCosmeticMedia(mediaPath, mediaUrl);
 
+  if (kind === "theme" && domainFor(slug, "theme")) return <DomainPreview slug={slug} />;
   if (kind === "banner" || kind === "background") {
     return <CosmeticSurface slug={slug} preview={preview} animation={animation} mediaUrl={mediaUrl} mediaPath={mediaPath} mediaType={mediaType} className={cn("h-24 w-full", className)} />;
   }
@@ -119,6 +121,8 @@ export function CosmeticPreview({
         <span className="space-y-2"><span className="block h-1.5 w-20 rounded-full bg-white/25" /><span className="block h-1 w-12 rounded-full bg-white/10" /></span>
       </div>
     </div>;
+  } else if (kind === "badge" && !resolvedMedia && domainFor(slug, "badge")) {
+    inner = <DomainBadge slug={slug} size={52} standalone />;
   } else if (kind === "badge") {
     const tone = cosmeticPalette(preview);
     inner = <span className="flex max-w-full items-center gap-3 px-4" style={{ color: tone.light }}>

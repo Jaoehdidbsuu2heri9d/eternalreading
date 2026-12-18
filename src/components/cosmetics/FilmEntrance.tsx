@@ -10,6 +10,133 @@ const trail = "M-196 58C-127 76-123-67-2-55S131 54 62 82S-75 40-51-8S51-32 135-1
 // Separate foreground choreography, drawn around (0,0) in the cut-in.
 function Action({ film, paint, lite }: { film: Film; paint: string; lite: boolean }) {
   switch (film) {
+    case "volta":
+      return (
+        <>
+          {sides.map((side) => (
+            <g key={side} transform={"scale(" + side + " 1)"} fill="none" stroke={paint}>
+              <path
+                className="domain-lightning"
+                pathLength="100"
+                strokeWidth="4"
+                d="M-186-82L-105-26-124-25-42 5-76 19 14 63"
+              />
+              <path
+                className="domain-lightning"
+                pathLength="100"
+                strokeWidth="2"
+                d="M-127 88L-89 28-87 53-28-44-29-23-14-84"
+              />
+            </g>
+          ))}
+          <g className="domain-visor">
+            <path
+              d="M-103-28L-46-14-8 19-58 11-49 21-86 5Z M103-28L46-14 8 19 58 11 49 21 86 5Z"
+              fill="#031620"
+              stroke={paint}
+              strokeWidth="2"
+            />
+            {sides.map((side) => (
+              <g key={side} transform={"scale(" + side + " 1)"}>
+                <path d="M-79-10L-50-4-22 13-60 6Z" fill={paint} />
+                <path d="M-55-6L-46-2-48 9Z" fill="#070617" />
+              </g>
+            ))}
+          </g>
+        </>
+      );
+    case "corvus":
+      return (
+        <>
+          <g className="domain-window" fill="none" stroke={paint} strokeWidth="1.5">
+            <circle r="75" fill="#650a2eaa" />
+            <circle r="68" />
+            <circle r="22" />
+            {fan.map((i) => (
+              <path
+                key={i}
+                transform={"rotate(" + i * 45 + ")"}
+                d="M0-21Q-37-39 0-68Q37-39 0-21ZM0-29L-8-45 0-62 8-45Z"
+              />
+            ))}
+          </g>
+          {fan.slice(0, lite ? 3 : 7).map((i) => (
+            <g
+              key={i}
+              transform={
+                "translate(" +
+                (i * 38 - 110) +
+                " " +
+                ((i % 3) * 29 - 25) +
+                ") scale(" +
+                (i % 2 ? 0.62 : 1) +
+                ")"
+              }
+            >
+              <g className="domain-raven" style={{ animationDelay: i * 0.085 + "s" }}>
+                {sides.map((side) => (
+                  <g key={side} transform={"scale(" + side + " 1)"}>
+                    <path
+                      className="domain-wing"
+                      fill="#110916"
+                      stroke="#ff83a6"
+                      d="M0 2Q9-19 19-17L41-24 30-14 39-17 26-7 31-6 15-4 8 3 0 7Z"
+                    />
+                  </g>
+                ))}
+                <path d="M-4-3L1-9 5-6 11-5 5-3 3 6 7 15-7 14Z" fill="#100912" />
+              </g>
+            </g>
+          ))}
+        </>
+      );
+    case "lyra":
+      return (
+        <>
+          <g className="domain-arc" fill="none" stroke={paint}>
+            <circle r="72" strokeWidth="2" strokeDasharray="33 4 1 3" />
+            <path d="M0-69 41 56-67-21H67L-41 56Z" />
+            {fan.map((i) => (
+              <path
+                key={i}
+                transform={"rotate(" + i * 45 + ") translate(0 -75)"}
+                fill={paint}
+                d="M0-12L3-3 10 0 3 3 0 12-3 3-10 0-3-3Z"
+              />
+            ))}
+          </g>
+          <g transform="rotate(-13)">
+            <g className="domain-arrow" fill={paint} stroke="white">
+              <path d="M-141 0L5-3-6-12 42 0-6 12 5 3Z" />
+              <path d="M-125-15L-161-17-133 0-161 17-125 15-102 0Z" />
+            </g>
+          </g>
+        </>
+      );
+    case "tora":
+      return (
+        <>
+          {[-1, 0, 1].map((i) => (
+            <g key={i} transform={"translate(" + i * 48 + " 0) rotate(26)"}>
+              <g className="domain-claw" style={{ animationDelay: (i + 1) * 0.128 + "s" }}>
+                <path d="M18-110Q-27 0-12 126Q-9 26 26-58L13-40Z" fill="#fa4514" stroke="#ffbe58" />
+                <path d="M19-110Q-20-16-12 112Q-1 12 14-47L9-42Z" fill="#fffaab" />
+              </g>
+            </g>
+          ))}
+          {!lite &&
+            fan.map((i) => (
+              <g key={i} transform={"rotate(" + i * 45 + ")"}>
+                <path
+                  className="domain-ember"
+                  d="M-6-30L0-67 4-40 3-10Z"
+                  fill={paint}
+                  style={{ animationDelay: 0.35 + i * 0.056 + "s" }}
+                />
+              </g>
+            ))}
+        </>
+      );
     case "ronin":
       return (
         <>

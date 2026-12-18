@@ -1,6 +1,7 @@
 import { PeerControls } from "@/components/social/PeerControls";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
-import { houseFor } from "@/lib/supreme";
+import { DomainSignature } from "@/components/cosmetics/Domain";
+import { domainFor, fullDomain, houseFor } from "@/lib/supreme";
 import { useSetStatus } from "@/lib/atelier";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
 import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/lib/frame-style";
@@ -168,6 +169,7 @@ function ProfilePage() {
   });
   const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
+  const domain = fullDomain(equipped);
   const combination = useSetStatus(Object.values(equipped ?? {}));
   const complete = combination && !combination.missing.length ? combination : undefined;
   const frame = equipped?.["frame"];
@@ -233,7 +235,8 @@ function ProfilePage() {
   const accountRankProgress = getAccountRankProgress(p.xp, p.level);
   const nextT = nextTitle(titlesQ.data, p.level);
   const bannerItem = equipped?.["banner"];
-  const bgItem = equipped?.["background"] ?? equipped?.["theme"];
+  const theme = equipped?.["theme"];
+  const bgItem = equipped?.["background"] ?? (domainFor(theme?.slug, "theme") ? undefined : theme);
   const borderItem = equipped?.["border"];
   const profileEffect = equipped?.["effect"];
   const effectStyle = profileEffect?.effect?.style;
@@ -286,7 +289,11 @@ function ProfilePage() {
   };
 
   return (
-    <div style={profileTheme} className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip">
+    <div
+      style={profileTheme}
+      data-domain={domain}
+      className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip"
+    >
       {bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
       <div className="relative h-48 overflow-hidden sm:h-64">
         {gifUrl ? (
@@ -325,7 +332,10 @@ function ProfilePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className={`text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}>{p.display_name ?? p.username}</h1>
                   <AccountRankEmblem rank={accountRank} size="sm" showLabel />
-                  {complete && <Badge tone="primary">Conjunto completo · {complete.name}</Badge>}
+                  {domain && <DomainSignature domain={domain} />}
+                  {!domain && complete && (
+                    <Badge tone="primary">Conjunto completo · {complete.name}</Badge>
+                  )}
                   {frame?.edition_no && frame.edition_size && (
                     <Badge tone="muted">
                       {frame.name} · {serial(frame.edition_no, frame.edition_size)}

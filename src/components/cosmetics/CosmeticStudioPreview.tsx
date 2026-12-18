@@ -1,4 +1,5 @@
-import { houseFor, isFilm } from "@/lib/supreme";
+import { DomainPreview, DomainSignature } from "./Domain";
+import { domainFor, fullDomain, houseFor, isFilm } from "@/lib/supreme";
 import { entranceFor, evolves, progression } from "@/lib/frame-style";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
 import { usePerformance } from "@/components/PerformanceProvider";
@@ -44,7 +45,13 @@ export function CosmeticStudioPreview({
   const slots = outfit ? Object.fromEntries(outfit.map(piece=>[piece.kind,piece])) : equipped.data;
   const slot = (kind:string) => item?.kind === kind ? item : slots?.[kind];
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
-  const background = item?.kind === "theme" ? item : slot("background") ?? slot("theme");
+  const domain = fullDomain(item ? { ...slots, [item.kind]: item } : slots);
+  const theme = slot("theme");
+  const background = domainFor(theme?.slug, "theme")
+    ? slot("background")
+    : item?.kind === "theme"
+      ? item
+      : (slot("background") ?? theme);
   const banner = slot("banner");
   const effect = slot("effect");
   const icon = slot("badge");
@@ -99,7 +106,7 @@ export function CosmeticStudioPreview({
     );
   }
   return <div ref={ref} className={`cosmetic-studio ${compact ? "cosmetic-studio--compact" : ""} ${pausedClass} ${paused ? "cosmetic-studio--paused" : ""}`} data-kind={item?.kind ?? "outfit"} style={{ "--studio-accent": tone } as CSSProperties}>
-    <div className="cosmetic-studio__profile">
+    <div className="cosmetic-studio__profile" data-domain={domain}>
       {background && <CosmeticSurface {...surfaceProps(freeze(background))} paused={paused} className="cosmetic-studio__background" />}
       <div className="cosmetic-studio__backdrop" aria-hidden="true" />
         <div className="cosmetic-studio__banner">
@@ -146,6 +153,7 @@ export function CosmeticStudioPreview({
         {realProfile && realProfile.plan !== "free" && <span className="cosmetic-studio__plan"><Crown size={12} aria-hidden="true" />{PLAN_LABEL[realProfile.plan]}</span>}
         <div className="cosmetic-studio__identity"><p className="cosmetic-studio__name">{displayName}</p>{realProfile && <p className="cosmetic-studio__username">@{realProfile.username}</p>}</div>
         {selectedTitle && <p data-house={houseFor(slot("title")?.slug, "title")} className="cosmetic-studio__title supreme-name"><Sparkles size={12} aria-hidden="true" />{selectedTitle}</p>}
+        {domain && !compact && <DomainSignature domain={domain} />}
         {icon && <p className="cosmetic-studio__title"><Check size={13} aria-hidden="true" />{cosmeticText(icon)}</p>}
         {!compact && <p className="cosmetic-studio__bio">{realProfile?.bio || "Um novo visual para acompanhar as suas histórias."}</p>}
         <div className="cosmetic-studio__chapter-lines" aria-hidden="true"><span /><span /><span /></div>
@@ -169,6 +177,7 @@ export function CosmeticStudioPreview({
           Reproduzir entrada
         </button>
       )}
+      {!compact && <DomainPreview slug={slot("theme")?.slug} />}
       {showStages && (
         <label className="mt-3 grid min-w-0 gap-1.5 text-xs text-violet-100">
           Prévia da evolução

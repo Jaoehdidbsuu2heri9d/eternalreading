@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 
+import { useDomain } from "@/lib/media";
 import { Footer } from "@/components/Footer";
 import { AchievementUnlockToast } from "@/components/AchievementUnlockToast";
 import { MobileNav } from "@/components/MobileNav";
@@ -33,10 +34,11 @@ function AuthenticatedLayout() {
   // O leitor usa tela cheia, sem navegação em volta.
   const isReader = pathname.startsWith("/ler/");
 
+  const domain = useDomain(isReader ? undefined : user?.id);
   if (isReader) return <PremiumAppearanceProvider><Outlet /><AchievementUnlockToast userId={user?.id} profile={profile} /></PremiumAppearanceProvider>;
 
   return (
-    <PremiumAppearanceProvider><div className="eternal-app-shell flex min-h-screen min-h-[100dvh] w-full min-w-0 overflow-x-clip">
+    <PremiumAppearanceProvider><div data-domain={domain} className="eternal-app-shell flex min-h-screen min-h-[100dvh] w-full min-w-0 overflow-x-clip">
       <DesktopSidebar {...(profile ? { username: profile.username } : {})} />
       <div className="flex min-h-screen min-h-[100dvh] min-w-0 flex-1 flex-col">
         <Navbar profile={profile ?? null} />

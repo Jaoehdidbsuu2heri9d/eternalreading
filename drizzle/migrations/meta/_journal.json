@@ -477,6 +477,13 @@
       "when": 1797555900000,
       "tag": "0067_transcendentes",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797556800000,
+      "tag": "0068_dominios",
+      "breakpoints": true
     }
   ]
 }

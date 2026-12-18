@@ -302,6 +302,12 @@ try {
   );
   assert.ok(cinema.includes(original));
   await db.exec(cinema);
+  const domains = await readFile(
+    new URL("../drizzle/manual/0068_dominios_editor.sql", import.meta.url),
+    "utf8",
+  );
+  assert.ok(domains.includes((await readEditorMigration("0068_dominios", 68)).original));
+  await db.exec(domains);
   const client = await createReader();
   const wallet = () => scalar("SELECT balance FROM coin_wallets WHERE user_id=$1", [client]);
   const count = () => scalar("SELECT count(*)::int FROM user_cosmetics WHERE user_id=$1", [client]);
@@ -354,21 +360,33 @@ try {
     "Supremos OK • compra única, entrega integral, saldo, preço, repetição e equipamento",
   );
   await db.exec("reset role");
-  await db.query("UPDATE coin_wallets SET balance=36000 WHERE user_id=$1", [client]);
+  await db.query("UPDATE coin_wallets SET balance=60000 WHERE user_id=$1", [client]);
   await login(client);
   const films = ["ronin", "jade", "chrono", "kitsune", "astral", "ignis"];
-  for (const [index, key] of films.entries()) {
+  const worlds = ["volta", "corvus", "lyra", "tora"];
+  const missing = await item("supreme-volta-theme");
+  const first = await item("supreme-volta-title");
+  await db.exec("reset role");
+  await db.query("UPDATE cosmetics SET active=false WHERE id=$1", [missing]);
+  await login(client);
+  await assert.rejects(order(first), /unavailable set/);
+  assert.equal(await wallet(), 60000);
+  assert.equal(await count(), 15);
+  await db.exec("reset role");
+  await db.query("UPDATE cosmetics SET active=true WHERE id=$1", [missing]);
+  await login(client);
+  for (const [index, key] of [...films, ...worlds].entries()) {
     const slug = "supreme-" + key;
     const offer = await item(slug + "-title");
     await assert.rejects(order(await item(slug + "-frame"), 0), /not for sale/);
     await assert.rejects(order(offer, 1), /price changed/);
-    assert.equal(await order(offer), 30000 - index * 6000);
+    assert.equal(await order(offer), 54000 - index * 6000);
     await assert.rejects(order(offer), /already owned/);
     const pieces = await scalar(
       "SELECT array_agg(c.id) FROM user_cosmetics u JOIN cosmetics c ON u.cosmetic_id=c.id WHERE u.user_id=$1 AND c.collection_slug=$2",
       [client, slug],
     );
-    assert.equal(pieces.length, 5);
+    assert.equal(pieces.length, worlds.includes(key) ? 8 : 5);
     const current = await scalar(
       "SELECT array_agg(cosmetic_id) FROM user_cosmetics WHERE user_id=$1 AND equipped",
       [client],
@@ -376,7 +394,8 @@ try {
     await db.query("SELECT save_cosmetic_outfit($1,$2)", [current, pieces]);
   }
   assert.equal(await wallet(), 0);
-  assert.equal(await count(), 45);
+  assert.equal(await count(), 77);
+  console.log("Domínios OK • quatro compras, 32 peças, conjunto incompleto e equipamento");
   console.log("Transcendentes OK • seis compras, 30 peças, preço e equipamento");
 } finally {
   await db.close();

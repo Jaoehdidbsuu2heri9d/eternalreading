@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useDomain } from "@/lib/media";
 import { Send, Flag, Trash2 } from "lucide-react";
 import { Button } from "@/components/common/EButton";
 import { supabase } from "@/integrations/supabase/client";
 import { type Message, usePeerAction } from "@/lib/peers";
 
 export function PrivateChat({ me, peer }: { me: string; peer: string }) {
+  const mine = useDomain(me);
+  const theirs = useDomain(peer);
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -89,8 +92,9 @@ export function PrivateChat({ me, peer }: { me: string; peer: string }) {
               className={"flex items-end gap-1 " + (m.mine ? "flex-row-reverse" : "")}
             >
               <div
+                data-domain={m.mine ? mine : theirs}
                 className={
-                  "max-w-[80%] rounded-2xl px-3 py-2 text-sm " +
+                  "domain-bubble max-w-[80%] rounded-2xl px-3 py-2 text-sm " +
                   (m.mine ? "rounded-br-sm bg-violet-700 text-white" : "rounded-bl-sm bg-secondary")
                 }
               >

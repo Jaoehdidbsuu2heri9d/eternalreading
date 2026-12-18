@@ -5,6 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { evolves, type Tuning } from "./frame-style";
+import { domainFor } from "./supreme";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -175,4 +176,9 @@ export function useEquipped(userId: string | undefined) {
       return map;
     },
   });
+}
+
+export function useDomain(userId?: string) {
+  const { data } = useEquipped(userId);
+  return domainFor(data?.["theme"]?.slug, "theme");
 }

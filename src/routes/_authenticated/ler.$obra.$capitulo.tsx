@@ -1,3 +1,4 @@
+import { useDomain } from "@/lib/media";
 import { ReadTogether } from "@/components/social/ReadTogether";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -145,6 +146,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const [newRead, setNewRead] = useState(false);
   const [canFinish, setCanFinish] = useState(false);
   const [sync, setSync] = useState<"idle" | "saving" | "saved" | "local" | "error">(checkpointUnavailable ? "local" : "idle");
+  const domain = useDomain(user.id);
   const [focusMode, setFocusMode] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -457,7 +459,10 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   );
 
   return (
-    <div className="min-h-screen bg-[#08080b] text-foreground">
+    <div
+      data-domain={focusMode ? undefined : domain}
+      className="domain-reader min-h-screen bg-[#08080b] text-foreground"
+    >
       {!focusMode ? (
         <header ref={headerRef} className="sticky top-0 z-30 border-b border-white/10 bg-background/95 pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2.5 sm:gap-3">

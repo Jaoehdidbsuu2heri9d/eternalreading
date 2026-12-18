@@ -4,10 +4,16 @@ import { usePerformance } from "@/components/PerformanceProvider";
 import { isFilm, type House } from "@/lib/supreme";
 import "./supreme.css";
 import "./transcendent.css";
+import "./domains.css";
 
 const sides = [-1, 1];
 const star = "M0-8 1.7-2 7 0 1.7 2 0 8-1.7 2-7 0-1.7-2Z";
 const glyph = {
+  volta:
+    "M-16-15-4-9 0-12 4-9 16-15 13-3 17 0 8 6 3 15-3 15-8 6-17 0-13-3ZM-11-4-2 0-5 3ZM11-4 2 0 5 3ZM-3 9H3L0 12Z",
+  corvus: "M0 14-5 6-12 5-8 2-15 0-18-12-5-6 0-12 5-6 18-12 15 0 8 2 12 5 5 6ZM0-5-3 0 0 6 3 0Z",
+  lyra: "M0-18 4-5 17 0 4 4 0 18-4 4-17 0-4-5ZM0-7-2 0 0 7 2 0ZM-15-14-9-11-11-8ZM15-14 9-11 11-8ZM15 14 9 11 11 8ZM-15 14-9 11-11 8Z",
+  tora: "M-16 10-10-9-3-13-12 9ZM-8 17-1-10 7-17-3 12ZM3 14 10-9 17-11 8 9Z",
   ronin: "M-14-16 1-4 13-15 11-8 4 0 13 10 10 13 0 3-10 13-13 10-4 0-12-9Z",
   jade: "M-15-14-4-9 0-16 4-9 15-14 9-3 15 3 6 7 0 16-6 7-15 3-9-3ZM-9-3-2 0-4 3ZM9-3 2 0 4 3Z",
   chrono: "M-13-15H13V-11L4 0 13 11V15H-13V11L-4 0-13-11ZM-7-10H7L0-2Z",

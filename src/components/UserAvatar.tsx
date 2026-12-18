@@ -1,3 +1,4 @@
+import { DomainBadge } from "@/components/cosmetics/Domain";
 import { CosmeticImage } from "@/components/cosmetics/CosmeticImage";
 import { FrameLayer, type FrameLike } from "@/components/cosmetics/FrameLayer";
 
@@ -57,6 +58,7 @@ export function UserAvatar({
         )}
       </span>
       {frameItem && <AvatarFrame frame={frameItem} size={size} paused={motionPaused} />}
+      {!iconSrc && <DomainBadge slug={icon?.slug} size={Math.max(14, size * 0.37)} />}
       {iconSrc && icon?.media_type !== "video" && <span aria-hidden className="pointer-events-none absolute -bottom-[7%] -left-[7%] z-[2] aspect-square rounded-full bg-slate-950/95 p-[2%] shadow-md ring-1 ring-white/25" style={{ width: Math.max(14, size * .37) }}>
         <CosmeticImage src={iconSrc} className="size-full object-contain" paused={motionPaused} />
       </span>}
