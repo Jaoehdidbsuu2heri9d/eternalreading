@@ -1,12 +1,8 @@
 /** Funções da Administração para obras, capítulos e páginas. O banco confere o cargo em cada ação. */
 import { supabase } from "@/integrations/supabase/client";
 import { signMediaUrls } from "@/lib/api";
-import {
-  CHAPTER_FORMATS,
-  chapterImageType,
-  IMAGE_EXTENSIONS,
-  IMAGE_MAX_BYTES,
-} from "@/lib/chapter-images";
+import { CHAPTER_FORMATS, chapterImageType, IMAGE_MAX_BYTES } from "@/lib/chapter-images";
+import { optimizeCatalogImage, uploadGroups } from "./catalog-images";
 import type { MangaStatus, MangaType } from "@/lib/types";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -18,96 +14,160 @@ export function validateImage(f: File): string | null {
   return null;
 }
 
-/** Envia a imagem e devolve o endereço usado pelo site. */
-export async function uploadImage(folder: string, f: File): Promise<string> {
-  const chapter = folder.startsWith("chapters/");
+async function prepareImage(chapter: boolean, f: File) {
   const err = chapter ? null : validateImage(f);
   if (err) throw new Error(err);
-  const pageType = chapter ? await chapterImageType(f) : null;
+  const type = chapter ? await chapterImageType(f) : f.type;
+  const image = await optimizeCatalogImage(f, type);
+  return image !== f || type === f.type ? image : new File([f], f.name, { type });
+}
 
+async function postImages(path: string, body: FormData | File) {
   const { data, error: sessionError } = await supabase.auth.getSession();
   if (sessionError || !data.session?.access_token) {
     throw new Error("Sua sessão expirou. Entre novamente para enviar arquivos.");
   }
 
-  // Avoid buffering a second multipart copy of a large page on the server.
-  const direct = chapter && f.size > IMAGE_MAX_BYTES;
-  const form = new FormData();
-  // Some multipart parsers derive the MIME type from the filename.
-  const filename = pageType ? `${f.name.replace(/\.[^.]*$/, "")}.${IMAGE_EXTENSIONS[pageType]}` : f.name;
-  const image = pageType && pageType !== f.type ? f.slice(0, f.size, pageType) : f;
-  if (!direct) {
-    form.append("file", image, filename);
-    form.append("folder", folder);
-  }
-  let response: Response;
   try {
-    const query = direct ? `?folder=${encodeURIComponent(folder)}` : "";
-    response = await fetch(`/api/public/media/upload${query}`, {
+    return await fetch("/api/public/media/" + path, {
       method: "POST",
       headers: { Authorization: `Bearer ${data.session.access_token}` },
-      body: direct ? image : form,
+      body,
     });
   } catch {
     throw new Error("Não foi possível conectar ao servidor de armazenamento. Tente novamente.");
   }
+}
 
-  const result = await response.json().catch(() => null) as
-    | { url?: string; message?: string; error?: string }
-    | null;
+export async function uploadImage(folder: string, f: File): Promise<string> {
+  const chapter = folder.startsWith("chapters/");
+  return sendImage(folder, await prepareImage(chapter, f), chapter);
+}
+
+async function sendImage(folder: string, image: File, chapter: boolean) {
+  const form = new FormData();
+  if (!chapter) {
+    form.append("file", image);
+    form.append("folder", folder);
+  }
+  const response = chapter
+    ? await postImages("upload?folder=" + encodeURIComponent(folder), image)
+    : await postImages("upload", form);
+  const result = (await response.json().catch(() => null)) as {
+    url?: string;
+    message?: string;
+    error?: string;
+  } | null;
   if (!response.ok || !result?.url) {
     if (response.status === 503 || result?.error === "cloudflare_r2_not_configured") {
-      throw new Error("O servidor não reconheceu a configuração do Cloudflare R2. Confira se os secrets estão disponíveis no ambiente publicado e se a aplicação foi republicada. Não envie as credenciais pelo chat.");
+      throw new Error(
+        "O servidor não reconheceu a configuração do Cloudflare R2. Confira se os secrets estão disponíveis no ambiente publicado e se a aplicação foi republicada. Não envie as credenciais pelo chat.",
+      );
     }
-    if (response.status === 403) throw new Error("Somente administradores autorizados podem enviar arquivos de obras.");
+    if (response.status === 403)
+      throw new Error("Somente administradores autorizados podem enviar arquivos de obras.");
     if (response.status === 413)
       throw new Error(
         result?.message ??
           "O servidor recusou o tamanho deste arquivo. Reduza a imagem e tente novamente.",
       );
-    if (response.status === 415) throw new Error(result?.message ?? (chapter ? CHAPTER_FORMATS : "Formato inválido. Use JPG, PNG ou WebP."));
+    if (response.status === 415)
+      throw new Error(
+        result?.message ?? (chapter ? CHAPTER_FORMATS : "Formato inválido. Use JPG, PNG ou WebP."),
+      );
     throw new Error(result?.message ?? "Falha ao enviar imagem para o Cloudflare R2.");
   }
   return result.url;
 }
 
-/** Envia várias imagens em paralelo, mantendo cada URL na posição do arquivo original. */
+type UploadResult = { url: string | null; error: string | null };
+const failedUpload = (error: unknown): UploadResult => ({
+  url: null,
+  error: error instanceof Error ? error.message : "Falha ao enviar a imagem.",
+});
+
+async function sendGroup(
+  folder: string,
+  files: File[],
+  indexes: number[],
+  results: UploadResult[],
+) {
+  const chapter = folder.startsWith("chapters/");
+  const ready: { index: number; image: File }[] = [];
+  for (const index of indexes) {
+    try {
+      ready.push({ index, image: await prepareImage(chapter, files[index]!) });
+    } catch (error) {
+      results[index] = failedUpload(error);
+    }
+  }
+  if (ready.length > 1) {
+    const form = new FormData();
+    form.append("folder", folder);
+    for (const { image } of ready) form.append("pages", image);
+    try {
+      const response = await postImages("upload-batch", form);
+      // Only fall back when the server rejected the request before writing anything.
+      if (![404, 411, 413].includes(response.status)) {
+        if (response.status === 403)
+          throw new Error("Somente administradores autorizados podem enviar arquivos de obras.");
+        if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.");
+        const data = (await response.json()) as { results?: UploadResult[] };
+        if (!response.ok || !Array.isArray(data.results) || data.results.length !== ready.length)
+          throw new Error("Falha ao enviar o grupo de páginas.");
+        ready.forEach(({ index }, i) => {
+          results[index] = data.results![i]!;
+        });
+        return;
+      }
+    } catch (error) {
+      for (const { index } of ready) results[index] = failedUpload(error);
+      return;
+    }
+  }
+  for (const { index, image } of ready) {
+    try {
+      results[index] = { url: await sendImage(folder, image, chapter), error: null };
+    } catch (error) {
+      results[index] = failedUpload(error);
+    }
+  }
+}
+
 export async function uploadImagesInParallel(
   folder: string,
   files: File[],
   onProgress?: (completed: number, total: number, uploaded: number) => void,
   concurrency = 4,
-): Promise<Array<{ url: string | null; error: string | null }>> {
-  const results: Array<{ url: string | null; error: string | null }> = files.map(() => ({ url: null, error: null }));
-  if (!files.length) return results;
-
-  let nextIndex = 0;
+): Promise<UploadResult[]> {
+  const results = new Array<UploadResult>(files.length);
   let completed = 0;
   let uploaded = 0;
-  const workerCount = files.some((file) => file.size > IMAGE_MAX_BYTES)
-    ? 1
-    : Math.min(files.length, Math.max(1, Math.floor(concurrency)));
-
-  await Promise.all(Array.from({ length: workerCount }, async () => {
-    while (true) {
-      const index = nextIndex++;
-      if (index >= files.length) return;
-      const file = files[index]!;
-      try {
-        results[index] = { url: await uploadImage(folder, file), error: null };
-        uploaded += 1;
-      } catch (error) {
-        results[index] = {
-          url: null,
-          error: error instanceof Error ? error.message : "Falha ao enviar a imagem.",
-        };
-      } finally {
-        completed += 1;
-        onProgress?.(completed, files.length, uploaded);
-      }
+  const limit = Math.max(1, Math.min(4, Math.floor(concurrency)));
+  const groups = uploadGroups(files, limit > 1 && folder.startsWith("chapters/"));
+  const heavy = (group: number[]) => files[group[0]!]!.size > IMAGE_MAX_BYTES;
+  let next = 0;
+  while (next < groups.length) {
+    // Isolate large pages but keep the remaining workers busy between them.
+    let end = next + 1;
+    if (!heavy(groups[next]!)) {
+      while (end < groups.length && !heavy(groups[end]!)) end++;
     }
-  }));
-
+    const workers = groups.slice(next, end).some((group) => group.length > 1)
+      ? Math.min(limit, 2)
+      : limit;
+    await Promise.all(
+      Array.from({ length: Math.min(workers, end - next) }, async () => {
+        while (next < end) {
+          const group = groups[next++]!;
+          await sendGroup(folder, files, group, results);
+          completed += group.length;
+          uploaded += group.filter((index) => results[index]!.url).length;
+          onProgress?.(completed, files.length, uploaded);
+        }
+      }),
+    );
+  }
   return results;
 }
 

@@ -1,3 +1,4 @@
+import { GROUP_BYTES, GROUP_LIMIT } from "@/lib/catalog-images";
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -211,11 +212,12 @@ export const Route = createFileRoute("/api/public/media/$")({
           }
         }
 
-        if (path !== "upload") return new Response("Not found", { status: 404 });
+        if (path !== "upload" && path !== "upload-batch") return new Response("Not found", { status: 404 });
 
         const access = await authorizeAdmin(request);
         if ("response" in access) return access.response;
 
+        if (path === "upload-batch") return uploadBatch(request);
         const directFolder = new URL(request.url).searchParams.get("folder");
         const contentLength = Number(request.headers.get("content-length") ?? "0");
         const tooLarge = (chapter: boolean) =>
@@ -257,9 +259,7 @@ export const Route = createFileRoute("/api/public/media/$")({
         const allowedFolder =
           folder === "covers" ||
           folder === "banners" ||
-          /^chapters\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-            folder,
-          );
+          chapterFolder.test(folder);
         if (!allowedFolder) return Response.json({ error: "invalid_folder" }, { status: 400 });
 
         const chapter = folder.startsWith("chapters/");
@@ -268,58 +268,127 @@ export const Route = createFileRoute("/api/public/media/$")({
         const body = await (file ?? request).arrayBuffer();
         if (body.byteLength > limit) return tooLarge(chapter);
         if (!body.byteLength) return Response.json({ error: "file_required" }, { status: 400 });
-        const mime = detectImageType(new Uint8Array(body));
-        if (!mime || (!chapter && !["image/jpeg", "image/png", "image/webp"].includes(mime))) {
-          const formats = chapter ? CHAPTER_FORMATS : "JPG, PNG ou WebP";
-          return Response.json({ error: "unsupported_image", message: "Imagem inválida. Formatos aceitos: " + formats + "." }, { status: 415 });
-        }
-        const declaredType = file?.type ?? request.headers.get("content-type") ?? "";
-        if (mime !== declaredType.toLowerCase()) {
-          return Response.json({ error: "invalid_image_signature", message: "O arquivo não parece ser uma imagem válida deste formato." }, { status: 415 });
-        }
-        const ext = IMAGE_EXTENSIONS[mime];
-
-        const { getR2Config, putR2Object } = await import("@/lib/cloudflare-r2.server");
-        const configuredR2 = getR2Config();
-        const legacyKey = `${folder}/${crypto.randomUUID()}.${ext}`;
-
-        if (!configuredR2) {
-          // Keep administration uploads working until R2 secrets are configured.
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { error } = await supabaseAdmin.storage.from("manga-media").upload(legacyKey, body, {
-            contentType: mime,
-            upsert: false,
-          });
-          if (error) {
-            console.error("[Legacy media upload] Failed:", error.message);
-            return Response.json({
-              error: "legacy_media_upload_failed",
-              message: "Não foi possível enviar a imagem para o armazenamento atual. Tente novamente.",
-            }, { status: 502 });
-          }
-          return Response.json({
-            ok: true,
-            provider: "supabase-legacy",
-            path: legacyKey,
-            url: `/api/public/media/${legacyKey}`,
-          }, { status: 201 });
-        }
-
-        // Prefix separates R2 objects from all existing Supabase keys.
-        const key = `r2/${folder}/${crypto.randomUUID()}.${ext}`;
-        try {
-          await putR2Object(key, body, mime);
-        } catch (error) {
-          const message = (error as Error)?.message;
-          console.error("[R2 upload] Failed:", message ?? "unknown");
-          return Response.json({
-            error: message === "cloudflare_r2_not_configured" ? "cloudflare_r2_not_configured" : "cloudflare_r2_upload_failed",
-            message: "Não foi possível enviar ao Cloudflare R2. Confira as credenciais e permissões do bucket.",
-          }, { status: message === "cloudflare_r2_not_configured" ? 503 : 502 });
-        }
-
-        return Response.json({ ok: true, provider: "cloudflare-r2", path: key, url: `/api/public/media/${key}` }, { status: 201 });
+        return storeImage(folder,body,file?.type ?? request.headers.get("content-type") ?? "");
       },
     },
   },
 });
+
+
+const chapterFolder =
+  /^chapters\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function uploadBatch(request: Request) {
+  const length = Number(request.headers.get("content-length"));
+  if (!Number.isSafeInteger(length) || length <= 0) return new Response(null, { status: 411 });
+  if (length > GROUP_BYTES + 65536) return new Response(null, { status: 413 });
+  const form = await request.formData().catch(() => null);
+  const folder = form?.get("folder");
+  const files = form?.getAll("pages") ?? [];
+  if (
+    typeof folder !== "string" ||
+    !chapterFolder.test(folder) ||
+    !files.length ||
+    files.length > GROUP_LIMIT ||
+    !files.every((file): file is File => file instanceof File && file.size > 0)
+  )
+    return new Response(null, { status: 400 });
+  if (files.reduce((n, file) => n + file.size, 0) > GROUP_BYTES)
+    return new Response(null, { status: 413 });
+  const results = await Promise.all(
+    files.map(async (file) => {
+      try {
+        const res = await storeImage(folder, await file.arrayBuffer(), file.type);
+        const data = (await res.json()) as { url?: string; message?: string };
+        if (res.ok && data.url) return { url: data.url, error: null };
+        return { url: null, error: data.message ?? "Falha ao enviar página." };
+      } catch {
+        return { url: null, error: "Falha ao enviar página." };
+      }
+    }),
+  );
+  return Response.json({ results });
+}
+
+async function storeImage(folder: string, body: ArrayBuffer, declaredType: string) {
+  const chapter = folder.startsWith("chapters/");
+  const mime = detectImageType(new Uint8Array(body));
+  if (!mime || (!chapter && !["image/jpeg", "image/png", "image/webp"].includes(mime))) {
+    const formats = chapter ? CHAPTER_FORMATS : "JPG, PNG ou WebP";
+    return Response.json(
+      {
+        error: "unsupported_image",
+        message: "Imagem inválida. Formatos aceitos: " + formats + ".",
+      },
+      { status: 415 },
+    );
+  }
+
+  if (mime !== declaredType.toLowerCase()) {
+    return Response.json(
+      {
+        error: "invalid_image_signature",
+        message: "O arquivo não parece ser uma imagem válida deste formato.",
+      },
+      { status: 415 },
+    );
+  }
+  const ext = IMAGE_EXTENSIONS[mime];
+
+  const { getR2Config, putR2Object } = await import("@/lib/cloudflare-r2.server");
+  const configuredR2 = getR2Config();
+  const legacyKey = `${folder}/${crypto.randomUUID()}.${ext}`;
+
+  if (!configuredR2) {
+    // Keep administration uploads working until R2 secrets are configured.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.storage.from("manga-media").upload(legacyKey, body, {
+      contentType: mime,
+      upsert: false,
+    });
+    if (error) {
+      console.error("[Legacy media upload] Failed:", error.message);
+      return Response.json(
+        {
+          error: "legacy_media_upload_failed",
+          message: "Não foi possível enviar a imagem para o armazenamento atual. Tente novamente.",
+        },
+        { status: 502 },
+      );
+    }
+    return Response.json(
+      {
+        ok: true,
+        provider: "supabase-legacy",
+        path: legacyKey,
+        url: `/api/public/media/${legacyKey}`,
+      },
+      { status: 201 },
+    );
+  }
+
+  // Prefix separates R2 objects from all existing Supabase keys.
+  const key = `r2/${folder}/${crypto.randomUUID()}.${ext}`;
+  try {
+    await putR2Object(key, body, mime);
+  } catch (error) {
+    const message = (error as Error)?.message;
+    console.error("[R2 upload] Failed:", message ?? "unknown");
+    return Response.json(
+      {
+        error:
+          message === "cloudflare_r2_not_configured"
+            ? "cloudflare_r2_not_configured"
+            : "cloudflare_r2_upload_failed",
+        message:
+          "Não foi possível enviar ao Cloudflare R2. Confira as credenciais e permissões do bucket.",
+      },
+      { status: message === "cloudflare_r2_not_configured" ? 503 : 502 },
+    );
+  }
+
+  return Response.json(
+    { ok: true, provider: "cloudflare-r2", path: key, url: `/api/public/media/${key}` },
+    { status: 201 },
+  );
+}
