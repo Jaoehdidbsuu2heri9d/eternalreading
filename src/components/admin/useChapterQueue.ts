@@ -1,43 +1,19 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { listChapterNumbers, saveChapter, uploadImagesInParallel } from "@/lib/catalog-admin";
+import { listChapterNumbers } from "@/lib/catalog-admin";
+import { parseChapterNumber, prepareChapterFolder, type ImportReport } from "@/lib/chapter-import";
+
 import {
-  numberConflict,
-  parseChapterNumber,
-  prepareChapterFolder,
-  type ImportReport,
-} from "@/lib/chapter-import";
-
-type QueueChapterStatus = "queued" | "uploading" | "saving" | "published" | "draft" | "error";
-export type QueueMode = "published" | "draft";
-export type WorkOption = { id: string; title: string; scan_id: string | null };
-
-type QueueChapter = {
-  id: string;
-  label: string;
-  number: string;
-  title: string;
-  files: File[];
-  urls: Array<string | null>;
-  uploaded: number;
-  chapterId?: string;
-  status: QueueChapterStatus;
-  progress: string;
-  error: string;
-};
-
-type QueueBatch = {
-  id: string;
-  workId: string;
-  workTitle: string;
-  scanId: string | null;
-  folderName: string;
-  mode: QueueMode;
-  status: "queued" | "processing" | "completed" | "partial";
-  chapters: QueueChapter[];
-  report: ImportReport;
-  error: string;
-};
+  publishBatch,
+  type QueueBatch,
+  type QueueChapter,
+  type QueueMode,
+  type WorkOption,
+  type QueueUpdate,
+} from "@/lib/chapter-publisher";
+export type { QueueMode, WorkOption } from "@/lib/chapter-publisher";
+import { resumeQueue, handOff, discardBatch } from "@/lib/chapter-background";
+import { useSession } from "@/hooks/useAuth";
 
 function newId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -46,7 +22,14 @@ function newId() {
 }
 
 /** Both admin screens keep their own queue, including page URLs for partial retries. */
-export function useChapterQueue() {
+export function useChapterQueue(scope = "multi") {
+  const { user } = useSession();
+  const owner = user?.id;
+  const [notice, setNotice] = useState("");
+  const [restored, setRestored] = useState("");
+  const identity = owner ? owner + ":" + scope : "";
+  const recovering = !identity || restored !== identity;
+  const append = useRef<((job: QueueBatch) => void) | null>(null);
   const qc = useQueryClient();
   const folderInput = useRef<HTMLInputElement>(null);
   const [batches, setBatches] = useState<QueueBatch[]>([]);
@@ -57,6 +40,36 @@ export function useChapterQueue() {
   const [preparing, setPreparing] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [emptyReport, setEmptyReport] = useState<ImportReport | null>(null);
+
+  useEffect(() => {
+    if (!owner) return;
+    let live = true;
+
+    void resumeQueue(owner, scope, () => {
+      if (live) setNotice("Envio em segundo plano em andamento. Você pode sair desta tela.");
+    })
+      .then((saved) => {
+        if (!live) return;
+        batchesRef.current = saved;
+        setBatches(saved);
+        if (saved.length) {
+          setNotice("Fila recuperada neste aparelho. Confira os capítulos e continue o envio.");
+        } else setNotice("");
+      })
+      .catch(() => {
+        if (live) {
+          batchesRef.current = [];
+          setBatches([]);
+          setNotice("Armazenamento local indisponível. Mantenha a tela aberta durante o envio.");
+        }
+      })
+      .finally(() => {
+        if (live) setRestored(identity);
+      });
+    return () => {
+      live = false;
+    };
+  }, [owner, scope, identity]);
 
   function commit(update: (current: QueueBatch[]) => QueueBatch[]) {
     const next = update(batchesRef.current);
@@ -164,7 +177,13 @@ export function useChapterQueue() {
         report,
         error: "",
       };
+      if (replace && owner)
+        for (const old of batchesRef.current) await discardBatch(owner, scope, old.id);
       commit((current) => (replace ? [batch] : [...current, batch]));
+      if (runningRef.current) {
+        setNotice("Aguarde a confirmação da nova pasta antes de sair.");
+        append.current?.(batch);
+      }
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -175,114 +194,6 @@ export function useChapterQueue() {
       preparingRef.current = null;
       setPreparing("");
     }
-  }
-
-  async function sendChapter(batch: QueueBatch, chapter: QueueChapter, number: number) {
-    const patch = (change: Partial<QueueChapter>) => patchChapter(batch.id, chapter.id, change);
-    const urls = [...chapter.urls];
-    const missing = chapter.files.flatMap((file, index) => (urls[index] ? [] : [{ file, index }]));
-    if (missing.length) {
-      patch({ status: "uploading", error: "", progress: "Preparando páginas…" });
-      const previous = urls.length - missing.length;
-      let lastUpdate = 0;
-      const results = await uploadImagesInParallel(
-        `chapters/${batch.workId}`,
-        missing.map((entry) => entry.file),
-        (done, total, uploaded) => {
-          const now = Date.now();
-          if (done < total && now - lastUpdate < 150) return;
-          lastUpdate = now;
-          patch({
-            uploaded: previous + uploaded,
-            progress: `Enviando páginas: ${done} de ${total}`,
-          });
-        },
-      );
-      results.forEach((result, index) => {
-        urls[missing[index]!.index] = result.url;
-      });
-      const failedIndex = results.findIndex((result) => !result.url);
-      if (failedIndex >= 0) {
-        const file = missing[failedIndex]!.file;
-        patch({
-          urls,
-          status: "error",
-          progress: "",
-          error: `${file.name}: ${results[failedIndex]!.error ?? "Falha no envio."} Tente novamente para enviar só as páginas pendentes.`,
-        });
-        return;
-      }
-    }
-    if (!urls.length || !urls.every((url): url is string => !!url)) {
-      patch({ status: "error", error: "Faltam páginas neste capítulo." });
-      return;
-    }
-
-    patch({ urls, status: "saving", progress: "Salvando capítulo…" });
-    try {
-      await saveChapter(
-        batch.workId,
-        null,
-        {
-          number,
-          title: chapter.title.trim() || null,
-          volume: null,
-          scan_id: batch.scanId,
-          status: batch.mode,
-          published_at: new Date().toISOString(),
-        },
-        urls,
-        chapter.chapterId,
-      );
-      patch({ status: batch.mode, files: [], progress: "", error: "" });
-    } catch (cause) {
-      const source = cause as { code?: string; chapterId?: string };
-      patch({
-        ...(source.chapterId ? { chapterId: source.chapterId } : {}),
-        status: "error",
-        progress: "",
-        error:
-          source.code === "23505"
-            ? "Esse número já existe na obra. Confira o número e tente novamente."
-            : "Não foi possível salvar o capítulo. As páginas enviadas foram preservadas. Tente novamente.",
-      });
-    }
-  }
-
-  async function processBatch(batch: QueueBatch) {
-    patchBatch(batch.id, { status: "processing", error: "" });
-    // Recheck after edits, other batches and concurrent admin sessions.
-    const existing = await listChapterNumbers(batch.workId);
-    const used = new Set<number>();
-    for (const chapter of batch.chapters) {
-      if (chapter.status === "published" || chapter.status === "draft") continue;
-      const number = parseChapterNumber(chapter.number);
-      if (number === null) {
-        patchChapter(batch.id, chapter.id, {
-          status: "error",
-          error: "Use um número de 0 a 100000 com até duas casas decimais.",
-        });
-        continue;
-      }
-      const conflict = numberConflict(existing, number, chapter.chapterId);
-      if (conflict || used.has(number)) {
-        patchChapter(batch.id, chapter.id, {
-          status: "error",
-          error: `Capítulo ${number}: ${conflict ?? "número repetido no lote"}. Confira o número antes de tentar novamente.`,
-        });
-        continue;
-      }
-      used.add(number);
-      await sendChapter(batch, chapter, number);
-    }
-    const finished = batchesRef.current.find((item) => item.id === batch.id)!;
-    const errors = finished.chapters.filter((chapter) => chapter.status === "error").length;
-    patchBatch(batch.id, {
-      status: errors ? "partial" : "completed",
-      error: errors
-        ? `${errors} capítulo(s) precisam de atenção. Os concluídos foram preservados.`
-        : "",
-    });
   }
 
   async function processQueue(mode?: QueueMode) {
@@ -301,21 +212,52 @@ export function useChapterQueue() {
       while (true) {
         // A large folder selected during the last upload may still be under inspection.
         if (preparingRef.current) await preparingRef.current;
-        const batch = batchesRef.current.find((entry) => entry.status === "queued");
-        if (!batch) break;
+        const jobs = batchesRef.current
+          .filter((entry) => entry.status === "queued")
+          .map((batch) => (mode ? { ...batch, mode } : batch));
+        if (!jobs.length) break;
+        function update(event: QueueUpdate) {
+          if ("chapterId" in event) patchChapter(event.batchId, event.chapterId, event.change);
+          else patchBatch(event.batchId, event.change);
+        }
         try {
-          await processBatch(mode ? { ...batch, mode } : batch);
-        } catch {
-          patchBatch(batch.id, {
-            status: "partial",
-            error: "Não foi possível concluir o lote. Confira a conexão e tente novamente.",
-          });
+          setNotice("Preparando o envio. Aguarde antes de fechar o app.");
+          const handed = owner && (await handOff(owner, scope, jobs, update, setNotice, append));
+          if (!handed) {
+            setNotice("Segundo plano indisponível. Mantenha esta tela aberta até terminar.");
+            for (const job of jobs) {
+              try {
+                await publishBatch(job, update);
+                if (
+                  owner &&
+                  batchesRef.current.find((b) => b.id === job.id)?.status === "completed"
+                )
+                  await discardBatch(owner, scope, job.id);
+              } catch {
+                patchBatch(job.id, {
+                  status: "partial",
+                  error: "Confira a conexão e tente novamente.",
+                });
+              }
+            }
+          }
+        } catch (cause) {
+          for (const job of jobs) {
+            const current = batchesRef.current.find((b) => b.id === job.id);
+            if (current?.status !== "completed")
+              patchBatch(job.id, {
+                status: "partial",
+                error:
+                  cause instanceof Error ? cause.message : "Confira a conexão e tente novamente.",
+              });
+          }
         }
       }
       return batchesRef.current.every(
         (batch) => batch.status === "completed" && !batch.report.issues.length,
       );
     } finally {
+      setNotice("");
       runningRef.current = false;
       setRunning(false);
       for (const key of [
@@ -340,13 +282,18 @@ export function useChapterQueue() {
 
   function removeBatch(batchId: string) {
     if (runningRef.current) return;
+    if (owner)
+      void discardBatch(owner, scope, batchId).catch(() =>
+        setError("Não foi possível limpar a cópia local."),
+      );
     commit((current) => current.filter((batch) => batch.id !== batchId));
   }
 
   return {
-    batches,
+    batches: recovering ? [] : batches,
     running,
-    preparing,
+    preparing: recovering ? "Conferindo envios anteriores…" : preparing,
+    notice: preparing && running ? "Aguarde a confirmação da nova pasta antes de sair." : notice,
     error,
     emptyReport,
     folderInput,

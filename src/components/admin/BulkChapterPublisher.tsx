@@ -13,10 +13,11 @@ export function BulkChapterPublisher({ work, onDone, onBusyChange }: {
   onBusyChange: (busy: boolean) => void;
 }) {
   const {
-    batches, running, preparing, error, emptyReport, folderInput,
+    batches, running, preparing, notice, error, emptyReport, folderInput,
     chooseFolder, addFolder, updateChapter, processQueue,
-  } = useChapterQueue();
-  const [pendingStatus, setPendingStatus] = useState<QueueMode | null>(null);
+  } = useChapterQueue(work.id);
+  const [targetMode, setPendingStatus] = useState<QueueMode | null>(null);
+  const pendingStatus = targetMode ?? (batches[0]?.restored ? batches[0].mode : null);
   const replace = useRef(false);
   const selecting = useRef(false);
   const busy = running || !!preparing;
@@ -78,6 +79,7 @@ export function BulkChapterPublisher({ work, onDone, onBusyChange }: {
         </div>
       </div>
 
+      {notice && <p role="status" className="text-sm text-foreground">{notice}</p>}
       {preparing && <p role="status" className="text-sm">{preparing}</p>}
       {emptyReport && <ChapterImportReport report={emptyReport} empty />}
       <ChapterImportReport report={{

@@ -14,7 +14,7 @@ export function AdminChapterQueue() {
   const [selectedWorkId, setSelectedWorkId] = useState("");
   const [mode, setMode] = useState<QueueMode>("published");
   const {
-    batches, running, preparing, error, emptyReport, folderInput,
+    batches, running, preparing, notice, error, emptyReport, folderInput,
     chooseFolder, addFolder, updateChapter, processQueue, retryBatch, removeBatch,
   } = useChapterQueue();
 
@@ -47,7 +47,7 @@ export function AdminChapterQueue() {
           Adicione mais pastas desta ou de outra obra durante o envio. A fila pula capítulos já cadastrados e rascunhos pelo número.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {CHAPTER_FORMATS} · {CHAPTER_SIZE_HINT}. Mantenha esta tela aberta até terminar.
+          {CHAPTER_FORMATS} · {CHAPTER_SIZE_HINT}. Aguarde o aviso de fila salva antes de sair.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
@@ -85,6 +85,7 @@ export function AdminChapterQueue() {
         </div>
       </div>
 
+      {notice && <p role="status" className="rounded-xl border border-border bg-muted/30 p-3 text-sm">{notice}</p>}
       {emptyReport && <ChapterImportReport report={emptyReport} empty />}
       {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
 

@@ -22,16 +22,16 @@ async function prepareImage(chapter: boolean, f: File) {
   return image !== f || type === f.type ? image : new File([f], f.name, { type });
 }
 
-async function postImages(path: string, body: FormData | File) {
-  const { data, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError || !data.session?.access_token) {
+async function postImages(path: string, body: FormData | File, token?: string) {
+  const access = token ?? (await supabase.auth.getSession()).data.session?.access_token;
+  if (!access) {
     throw new Error("Sua sessão expirou. Entre novamente para enviar arquivos.");
   }
 
   try {
     return await fetch("/api/public/media/" + path, {
       method: "POST",
-      headers: { Authorization: `Bearer ${data.session.access_token}` },
+      headers: { Authorization: `Bearer ${access}` },
       body,
     });
   } catch {
@@ -44,15 +44,15 @@ export async function uploadImage(folder: string, f: File): Promise<string> {
   return sendImage(folder, await prepareImage(chapter, f), chapter);
 }
 
-async function sendImage(folder: string, image: File, chapter: boolean) {
+async function sendImage(folder: string, image: File, chapter: boolean, token?: string) {
   const form = new FormData();
   if (!chapter) {
     form.append("file", image);
     form.append("folder", folder);
   }
   const response = chapter
-    ? await postImages("upload?folder=" + encodeURIComponent(folder), image)
-    : await postImages("upload", form);
+    ? await postImages("upload?folder=" + encodeURIComponent(folder), image, token)
+    : await postImages("upload", form, token);
   const result = (await response.json().catch(() => null)) as {
     url?: string;
     message?: string;
@@ -91,6 +91,7 @@ async function sendGroup(
   files: File[],
   indexes: number[],
   results: UploadResult[],
+  token?: string,
 ) {
   const chapter = folder.startsWith("chapters/");
   const ready: { index: number; image: File }[] = [];
@@ -106,7 +107,7 @@ async function sendGroup(
     form.append("folder", folder);
     for (const { image } of ready) form.append("pages", image);
     try {
-      const response = await postImages("upload-batch", form);
+      const response = await postImages("upload-batch", form, token);
       // Only fall back when the server rejected the request before writing anything.
       if (![404, 411, 413].includes(response.status)) {
         if (response.status === 403)
@@ -127,7 +128,7 @@ async function sendGroup(
   }
   for (const { index, image } of ready) {
     try {
-      results[index] = { url: await sendImage(folder, image, chapter), error: null };
+      results[index] = { url: await sendImage(folder, image, chapter, token), error: null };
     } catch (error) {
       results[index] = failedUpload(error);
     }
@@ -139,6 +140,7 @@ export async function uploadImagesInParallel(
   files: File[],
   onProgress?: (completed: number, total: number, uploaded: number) => void,
   concurrency = 4,
+  background?: {token:()=>string; checkpoint:(pages: {index:number;url:string}[])=>Promise<void>},
 ): Promise<UploadResult[]> {
   const results = new Array<UploadResult>(files.length);
   let completed = 0;
@@ -160,7 +162,11 @@ export async function uploadImagesInParallel(
       Array.from({ length: Math.min(workers, end - next) }, async () => {
         while (next < end) {
           const group = groups[next++]!;
-          await sendGroup(folder, files, group, results);
+          await sendGroup(folder, files, group, results, background?.token());
+          if (background) await background.checkpoint(group.flatMap(index=>{
+            const url=results[index]!.url;
+            return url ? [{index,url}] : [];
+          }));
           completed += group.length;
           uploaded += group.filter((index) => results[index]!.url).length;
           onProgress?.(completed, files.length, uploaded);
@@ -248,12 +254,12 @@ export async function listChapters(mangaId: string): Promise<AdminChapter[]> {
 export type ChapterInput = { number: number; title: string | null; volume: string | null; scan_id: string | null; status: "draft" | "published"; published_at: string };
 
 /** Include drafts and scheduled releases, even for series larger than the API row limit. */
-export async function listChapterNumbers(mangaId: string) {
+export async function listChapterNumbers(mangaId: string, client = supabase) {
   const chapters = new Map<number, { id: string; status: string }>();
   const pageSize = 500;
   let after: number | undefined;
   while (true) {
-    let query = supabase.from("chapters").select("id, number, status")
+    let query = client.from("chapters").select("id, number, status")
       .eq("manga_id", mangaId).is("deleted_at", null)
       .order("number", { ascending: true }).limit(pageSize);
     if (after !== undefined) query = query.gt("number", after);
@@ -265,31 +271,32 @@ export async function listChapterNumbers(mangaId: string) {
   }
 }
 
-export async function saveChapter(mangaId: string, id: string | null, c: ChapterInput, pageUrls: string[], resumeDraftId?: string) {
+export async function saveChapter(mangaId: string, id: string | null, c: ChapterInput, pageUrls: string[], resumeDraftId?: string, client = supabase, onDraft?: (id:string)=>Promise<void>) {
   let chapterId = id ?? resumeDraftId;
   try {
     if (id) {
-      const { error } = await supabase.from("chapters").update(c).eq("id", id);
+      const { error } = await client.from("chapters").update(c).eq("id", id);
       if (error) throw error;
     } else if (resumeDraftId) {
-      const { error } = await supabase.from("chapters").update({ ...c, status: "draft" })
+      const { error } = await client.from("chapters").update({ ...c, status: "draft" })
         .eq("id", resumeDraftId).eq("manga_id", mangaId).eq("status", "draft")
         .is("deleted_at", null).select("id").single();
       if (error) throw error;
     } else {
       // A failed page write must never expose an empty chapter to readers.
-      const { data, error } = await supabase.from("chapters").insert({ ...c, status: "draft", manga_id: mangaId }).select("id").single();
+      const { data, error } = await client.from("chapters").insert({ ...c, status: "draft", manga_id: mangaId }).select("id").single();
       if (error) throw error;
       chapterId = data.id;
+      await onDraft?.(data.id);
     }
     // Store permanent media paths, never the editor's expiring preview signatures.
     const paths = pageUrls.map((url) => url.startsWith("/api/public/media/") ? url.split("?")[0]! : url);
-    const { error } = await supabase.rpc("admin_set_chapter_pages", { p_chapter: chapterId!, p_urls: paths });
+    const { error } = await client.rpc("admin_set_chapter_pages", { p_chapter: chapterId!, p_urls: paths });
     if (error) throw error;
-    const { error: mangaError } = await supabase.from("manga").update({ updated_at: new Date().toISOString() }).eq("id", mangaId);
+    const { error: mangaError } = await client.from("manga").update({ updated_at: new Date().toISOString() }).eq("id", mangaId);
     if (mangaError) throw mangaError;
     if (!id && c.status === "published") {
-      const { error: publishError } = await supabase.from("chapters").update({ status: "published" })
+      const { error: publishError } = await client.from("chapters").update({ status: "published" })
         .eq("id", chapterId!).eq("manga_id", mangaId).eq("status", "draft")
         .is("deleted_at", null).select("id").single();
       if (publishError) throw publishError;
