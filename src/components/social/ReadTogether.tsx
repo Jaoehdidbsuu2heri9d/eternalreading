@@ -5,7 +5,7 @@ import { UsersRound } from "lucide-react";
 import { Button } from "@/components/common/EButton";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { currentRoom, rememberRoom, roomKey, useContacts, usePeerAction } from "@/lib/peers";
-import { supabase } from "@/integrations/supabase/client";
+import { eternalSupabase } from "@/lib/eternal-database";
 
 type Position = { username: string; waiting: boolean; page?: number | null };
 export function ReadTogether({
@@ -30,7 +30,7 @@ export function ReadTogether({
     gcTime: 0,
     refetchInterval: (q) => (q.state.data === null ? false : 5000),
     queryFn: async ({ signal }) => {
-      const { data, error } = await supabase
+      const { data, error } = await eternalSupabase
         .rpc("peer_position", {
           p_room: room!.room,
           p_chapter: chapter,
