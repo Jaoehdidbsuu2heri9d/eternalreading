@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { Crown, Eye, Flame, Ghost, Orbit, Pause, Play, Sparkles, Wind, Zap } from "lucide-react";
 import { usePerformance } from "@/components/PerformanceProvider";
-import { CosmeticStudioPreview, type StudioProfile } from "./CosmeticStudioPreview";
+import { ProfileEffect } from "./ProfileEffect";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
 import {
   isAnimeProfileStyle,
@@ -23,15 +23,25 @@ const symbols = {
   dragon: Sparkles,
 } satisfies Record<ShinobiProfileStyle | ManhwaProfileStyle, typeof Zap>;
 
+// Decorative backdrops from the Eternal collection. The studio previews the effect alone.
+const backdrops = {
+  storm: "volta",
+  chakra: "jade",
+  kitsune: "kitsune",
+  crimson: "ronin",
+  "shadow-army": "nox",
+  monarch: "lyra",
+  dungeon: "chrono",
+  dragon: "astral",
+};
+
 /** The showcase only receives active shop records; choosing an effect is a local try-on. */
 export function ProfileEffectShowcase({
   items,
-  profile,
   suspended = false,
   onPreview,
 }: {
   items: CosmeticRow[];
-  profile: StudioProfile | null;
   suspended?: boolean;
   onPreview: (item: CosmeticRow, trigger: HTMLButtonElement) => void;
 }) {
@@ -43,64 +53,59 @@ export function ProfileEffectShowcase({
   const staticMode = !ready || reducedMotion || mode === "light";
   const collection = isShinobiProfileStyle(selected.effect?.style ?? "") ? "Shinobi" : "Manhwa";
 
+  const style = selected.effect?.style;
+  if (!isAnimeProfileStyle(style)) return null;
   return (
     <section
-      className="cosmetic-shop-hero__feature cosmetic-effect-showcase"
+      className="shop-spotlight"
       aria-label="Coleções Shinobi e Manhwa"
+      style={{ "--tone": cosmeticPalette(selected.preview).base } as CSSProperties}
     >
-      <div className="cosmetic-effect-showcase__topline">
-        <span>Shinobi & Manhwa</span>
+      <div className="shop-art" aria-hidden>
+        <img src={"/collections/supreme/" + backdrops[style] + "-banner.webp"} alt="" />
+        <ProfileEffect
+          slug={selected.slug}
+          effect={selected.effect}
+          color={selected.preview}
+          compact
+          animation={paused || suspended || staticMode ? "none" : selected.animation}
+        />
+      </div>
+      <div className="shop-copy" aria-live="polite" aria-atomic="true">
+        <span>Efeito de perfil · {collection}</span>
+        <strong>{selected.name}</strong>
         <button
           type="button"
-          className="cosmetic-effect-showcase__motion"
-          disabled={staticMode}
-          aria-pressed={paused || staticMode}
-          aria-label={
-            staticMode
-              ? "Vitrine com movimento reduzido"
-              : paused
-                ? "Reproduzir vitrine"
-                : "Pausar vitrine"
-          }
-          onClick={() => setPaused((value) => !value)}
+          onClick={(event) => onPreview(selected, event.currentTarget)}
+          aria-label={`Experimentar ${selected.name}`}
+          aria-haspopup="dialog"
         >
-          {paused || staticMode ? (
-            <Play size={13} aria-hidden="true" />
-          ) : (
-            <Pause size={13} aria-hidden="true" />
-          )}
-          <span>{staticMode ? "Estática" : paused ? "Reproduzir" : "Pausar"}</span>
+          <Eye size={16} aria-hidden />
+          Experimentar
         </button>
+        {selected.coin_price !== null && <span>{formatCoins(selected.coin_price)} EC</span>}
       </div>
       <button
         type="button"
-        className="cosmetic-effect-showcase__preview"
-        onClick={(event) => onPreview(selected, event.currentTarget)}
-        aria-label={`Experimentar ${selected.name}`}
-        aria-haspopup="dialog"
+        className="shop-motion"
+        disabled={staticMode}
+        aria-pressed={paused || staticMode}
+        aria-label={
+          staticMode
+            ? "Vitrine com movimento reduzido"
+            : paused
+              ? "Reproduzir vitrine"
+              : "Pausar vitrine"
+        }
+        onClick={() => setPaused((value) => !value)}
       >
-        <CosmeticStudioPreview
-          item={selected}
-          profile={profile}
-          compact
-          paused={paused || suspended || staticMode}
-        />
-        <span className="cosmetic-effect-showcase__try">
-          <Eye size={13} aria-hidden="true" /> Experimentar no perfil
-        </span>
+        {paused || staticMode ? (
+          <Play size={13} aria-hidden="true" />
+        ) : (
+          <Pause size={13} aria-hidden="true" />
+        )}
       </button>
-      <div className="cosmetic-effect-showcase__selection" aria-live="polite" aria-atomic="true">
-        <strong>{selected.name}</strong>
-        <span>
-          {collection}
-          {selected.coin_price !== null ? ` · ${formatCoins(selected.coin_price)} EC` : ""}
-        </span>
-      </div>
-      <div
-        className="cosmetic-effect-showcase__choices"
-        role="group"
-        aria-label="Escolher efeito da vitrine"
-      >
+      <div className="shop-effects" role="group" aria-label="Escolher efeito da vitrine">
         {items.map((item) => {
           const style = item.effect?.style;
           if (!isAnimeProfileStyle(style)) return null;

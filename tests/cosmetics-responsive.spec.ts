@@ -141,3 +141,25 @@ test("reduced-motion preview retains profile art and stops animated layers", asy
   await expect(art).toBeVisible();
   expect(await art.evaluate(element => Array.from(element.querySelectorAll("*")).every(layer => getComputedStyle(layer).animationName === "none"))).toBe(true);
 });
+
+test("mobile shop shows products early and resets combined filters", async ({ page }) => {
+  await installCosmeticShopFixture(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tests/cosmetics-harness.html");
+  const first = page.locator(".eternal-shop-card").first();
+  await expect(first).toBeVisible();
+  expect((await first.boundingBox())!.y).toBeLessThan(750);
+  await page.getByRole("button", { name: "Filtros", exact: true }).click();
+  const price = page.getByLabel("Filtrar por faixa de preço");
+  await price.selectOption("mid");
+  const search = page.getByLabel("Pesquisar item");
+  await search.fill("  aurora  ");
+  await expect(page.getByRole("heading", { name: "Aurora Boreal", exact: true })).toBeVisible();
+  await search.fill("sem resultado");
+  await page.getByRole("button", { name: "Ver todos os itens" }).click();
+  await expect(price).toHaveValue("all");
+  await expect(search).toHaveValue("");
+  await page.getByTitle("Ver histórico de Coins").click();
+  await expect(page.getByText("Recebidas", { exact: true })).toBeVisible();
+  await expect(page.getByText("Gastas", { exact: true })).toBeVisible();
+});

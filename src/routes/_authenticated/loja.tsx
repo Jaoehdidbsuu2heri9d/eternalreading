@@ -22,11 +22,11 @@ import { createFileRoute, Link, useMatch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { Coins, Eye, Lock, Pause, Play, Sparkles } from "lucide-react";
+import { Coins, Eye, Lock, Pause, Play, Search, SlidersHorizontal, Shirt, ArrowUpRight, Gem, X } from "lucide-react";
 
 import { Button } from "@/components/common/EButton";
 import { Input, Select } from "@/components/common/EInput";
-import { PageHeader } from "@/components/PageHeader";
+import "@/components/cosmetics/shop-catalog.css";
 import { CosmeticStudioPreview, CosmeticPurchaseConfirmation, CosmeticStudioHeader } from "@/components/cosmetics/CosmeticStudioPreview";
 import { CollectionGallery } from "@/components/cosmetics/CollectionGallery";
 import { equipBanner, equipPieces, useCollections } from "@/lib/cosmetic-collections";
@@ -66,6 +66,8 @@ function ShopPage() {
   return <ShopContent key={collection?.params.slug ?? "store"} collectionSlug={collection?.params.slug} />;
 }
 
+const searchText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 function ShopContent({ collectionSlug }: { collectionSlug: string | undefined }) {
   const { user } = useSession();
   const { data: profile } = useProfile(user);
@@ -88,6 +90,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   const [rarity, setRarity] = useState("all");
   const [price, setPrice] = useState("all");
   const [theme, setTheme] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [q, setQ] = useState("");
   const wishes = useWishes(user?.id);
   const atelier = wishes.entry.data;
@@ -193,16 +196,25 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
     return { owned, on: !!items.data?.equipped.has(c.id), reason, cantAfford: (c.coin_price ?? 0) > balance };
   };
 
+  const query = searchText(q.trim());
+  const filterCount = [rarity, price, theme].filter(value => value !== "all").length;
+  const filtered = !!(query || filterCount || kind !== "all" || wished);
+  function resetFilters() {
+    setQ("");
+    setKind("all");
+    setRarity("all");
+    setPrice("all");
+    setTheme("all");
+    setWished(false);
+  }
   const list = useMemo(() => (items.data?.all ?? []).filter((c) =>
           (!wished || !atelier || atelier.wishes.includes(c.id)) &&
     (kind === "all" || packCategory(c) === kind || c.kind === kind) && (rarity === "all" || c.rarity === rarity) &&
     (theme === "all" || c.frame_category === theme) &&
     matchesCosmeticPrice(c.coin_price, price) &&
-          (!q.trim() ||
-            c.name.toLowerCase().includes(q.trim().toLowerCase()) ||
-            c.description.toLowerCase().includes(q.trim().toLowerCase())),
+    (!query || searchText([c.name, c.description, KIND_LABEL[c.kind], packOffer(c) ? packLabel(c) : "", c.frame_category].join(" ")).includes(query)),
       ).sort((a,b) => Number(packOffer(b))-Number(packOffer(a))),
-    [items.data, kind, rarity, price, theme, q, atelier, wished],
+    [items.data, kind, rarity, price, theme, query, atelier, wished],
   );
 
   const works = useLinkedWorks((collections.data ?? []).map((c) => c.work_id));
@@ -267,63 +279,19 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
     if (itemStatus.owned) return <Button size="sm" className="min-h-11" variant={itemStatus.on ? "secondary" : "primary"} onClick={() => equip.mutate({ c: item, on: itemStatus.on })} disabled={busy}>{itemStatus.on ? "Desequipar" : "Equipar"}</Button>;
     if (itemStatus.reason) return <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden />{itemStatus.reason}</p>;
     const hasPrice = item.coin_price !== null && Number.isSafeInteger(item.coin_price) && item.coin_price >= 0;
-    return <Button size="sm" className="min-h-11" onClick={event => requestPurchase(item, inStudio ? undefined : event.currentTarget)} disabled={!hasPrice || itemStatus.cantAfford || busy}>{!hasPrice ? "Preço indisponível" : itemStatus.cantAfford ? "Saldo insuficiente" : item.coin_price === 0 ? "Resgatar grátis" : `Comprar · ${formatCoins(item.coin_price!)} EC`}</Button>;
+    return <Button size="sm" className="min-h-11" aria-label={hasPrice && !itemStatus.cantAfford && item.coin_price ? `Comprar · ${formatCoins(item.coin_price)} EC` : undefined} onClick={event => requestPurchase(item, inStudio ? undefined : event.currentTarget)} disabled={!hasPrice || itemStatus.cantAfford || busy}>{!hasPrice ? "Preço indisponível" : itemStatus.cantAfford ? "Saldo insuficiente" : item.coin_price === 0 ? "Resgatar grátis" : !inStudio ? "Comprar" : `Comprar · ${formatCoins(item.coin_price!)} EC`}</Button>;
   };
 
   return (
-    <div className="cosmetic-shop-page mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      {tab !== "crates" && tab !== "collections" && (
-        <>
-          <div className="eternal-shop-hero relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/80 via-background to-slate-950 p-5 shadow-[0_20px_70px_-35px_rgba(168,85,247,.6)] sm:p-7">
-            <div>
-              <span className="eternal-shop-hero__eyebrow">Ateliê Eternal</span>
-              <PageHeader title="Loja de Cosméticos" subtitle="Uma nova presença, do avatar ao perfil inteiro. Experimente a arte em movimento antes de escolher a sua." />
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-black/25 px-4 py-2 text-sm"><Coins className="h-4 w-4 text-amber-300" aria-hidden /><span className="text-muted-foreground">Sua carteira</span><strong className="text-amber-200">{formatCoins(balance)} EC</strong></div>
-                {!!collections.data?.length && <Link to="/loja" search={{aba:"colecoes"}} className="eternal-shop-hero__link">Explorar coleções <span aria-hidden="true">↗</span></Link>}
-                <Link to="/loja/molduras" className="eternal-shop-hero__link">Explorar molduras animadas <span aria-hidden="true">↗</span></Link>
-              </div>
-            </div>
-            {animeEffects.length > 0 ? (
-              <ProfileEffectShowcase
-                items={animeEffects}
-                profile={profile ?? null}
-                suspended={!!selected || tab !== "shop"}
-                onPreview={openPreview}
-              />
-            ) : (
-              featured && (
-                <div className="cosmetic-shop-hero__feature">
-                  <button
-                    type="button"
-                    onClick={(event) => openPreview(featured, event.currentTarget)}
-                    aria-label={`Experimentar ${featured.name}`}
-                  >
-                    {featuredHouse ? <SupremePoster house={featuredHouse} /> : <CosmeticStudioPreview
-                      item={withFrameData(featured, atelier)}
-                      profile={featured.slug.startsWith("aura-") ? (profile ?? null) : null}
-                      compact
-                    />}
-                  </button>
-                  <p>{featured.name} · experimente no seu perfil</p>
-                </div>
-              )
-            )}
-          </div>
-
-          <div className="surface-panel mb-6 grid gap-3 rounded-2xl p-4 sm:grid-cols-3">
-            <div className="flex items-center gap-3">
-              <span className="gradient-eternal flex h-11 w-11 items-center justify-center rounded-full"><Coins className="h-5 w-5 text-primary-foreground" aria-hidden /></span>
-              <div><p className="text-xs text-muted-foreground">Saldo atual</p><p className="text-2xl font-bold">{formatCoins(balance)}</p></div>
-            </div>
-            <div><p className="text-xs text-muted-foreground">Recebidas</p><p className="text-lg font-semibold text-success">+{formatCoins(wallet.data?.earned ?? 0)}</p></div>
-            <div><p className="text-xs text-muted-foreground">Gastas</p><p className="text-lg font-semibold">−{formatCoins(wallet.data?.spent ?? 0)}</p></div>
-            {profile?.plan === "free" && (
-              <p className="text-sm text-muted-foreground sm:col-span-3">Consulte os benefícios de Coins e personalização de cada assinatura. <Link to="/planos" className="text-primary hover:underline">Ver planos</Link></p>
-            )}
-          </div>
-        </>
-      )}
+    <div className="cosmetic-shop-page shop-catalog mx-auto max-w-6xl px-4 py-5 sm:py-7">
+      <header className="shop-heading">
+        <h1>Loja de Cosméticos</h1>
+        <Link to="/personalizar" aria-label="Meus Cosméticos" title="Meus Cosméticos"><Shirt size={18} aria-hidden/><span>Meus Cosméticos</span></Link>
+        <button type="button" className="shop-balance" onClick={() => setTab("history")} title="Ver histórico de Coins">
+          <Coins size={17} aria-hidden/><span className="sr-only">Saldo da carteira</span>
+          {wallet.data ? formatCoins(balance) + " EC" : "—"}
+        </button>
+      </header>
       {msg && tab !== "crates" && (
         <p
           role={msg.ok ? "status" : "alert"}
@@ -333,9 +301,9 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
         </p>
       )}
 
-      <div role="tablist" aria-label="Áreas da loja" className="cosmetic-shop-tabs mb-4">
+      <div role="tablist" aria-label="Áreas da loja" className="shop-navigation">
         {([["shop", "Loja"], ["collections", "Coleções"], ["crates", "Baús & Drops"], ["history", "Histórico de Coins"]] as const).map(([k, l]) => (
-          <button key={k} type="button" role="tab" id={`cosmetic-tab-${k}`} aria-controls="cosmetic-shop-panel" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}
+          <button key={k} type="button" role="tab" aria-label={l} id={`cosmetic-tab-${k}`} aria-controls="cosmetic-shop-panel" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}
             onKeyDown={event => {
               const tabs = ["shop", "collections", "crates", "history"] as const;
               const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -345,9 +313,8 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
               setTab(next);
               document.getElementById(`cosmetic-tab-${next}`)?.focus();
             }}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${tab === k ? "gradient-eternal text-primary-foreground" : "surface-panel text-muted-foreground hover:text-foreground"}`}>{k === "history" ? <><span className="sm:hidden">Histórico</span><span className="hidden sm:inline">{l}</span></> : l}</button>
+          >{k === "history" ? <><span className="sm:hidden">Histórico</span><span className="hidden sm:inline">{l}</span></> : k==="crates" ? <><span className="sm:hidden">Baús</span><span className="hidden sm:inline">{l}</span></> : l}</button>
         ))}
-        <Link to="/personalizar" className="ml-auto self-center text-sm text-primary hover:underline">Meus Cosméticos</Link>
       </div>
 
       <div id="cosmetic-shop-panel" role="tabpanel" aria-labelledby={`cosmetic-tab-${tab}`}>
@@ -368,6 +335,18 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
             )}
           />
       ) : tab === "history" ? (
+        <>
+          <div className="surface-panel mb-6 grid gap-3 rounded-2xl p-4 sm:grid-cols-3">
+            <div className="flex items-center gap-3">
+              <span className="gradient-eternal flex h-11 w-11 items-center justify-center rounded-full"><Coins className="h-5 w-5 text-primary-foreground" aria-hidden /></span>
+              <div><p className="text-xs text-muted-foreground">Saldo atual</p><p className="text-2xl font-bold">{formatCoins(balance)}</p></div>
+            </div>
+            <div><p className="text-xs text-muted-foreground">Recebidas</p><p className="text-lg font-semibold text-success">+{formatCoins(wallet.data?.earned ?? 0)}</p></div>
+            <div><p className="text-xs text-muted-foreground">Gastas</p><p className="text-lg font-semibold">−{formatCoins(wallet.data?.spent ?? 0)}</p></div>
+            {profile?.plan === "free" && (
+              <p className="text-sm text-muted-foreground sm:col-span-3">Consulte os benefícios de Coins e personalização de cada assinatura. <Link to="/planos" className="text-primary hover:underline">Ver planos</Link></p>
+            )}
+          </div>
         <div className="surface-panel overflow-hidden rounded-2xl">
           {history.isLoading ? <p className="p-4 text-sm text-muted-foreground">Carregando histórico…</p> : history.isError ? (
             <div role="alert" className="p-5 text-sm text-destructive">
@@ -390,86 +369,90 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
             </ul>
           )}
         </div>
+        </>
       ) : tab === "crates" ? (
         <LootCratesShop />
       ) : (
         <>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground" aria-live="polite">{items.isLoading ? "Carregando catálogo…" : `${list.length} ${list.length === 1 ? "item disponível" : "itens disponíveis"}`}</p>
-            <Link to="/loja/molduras" className="text-xs font-semibold text-primary transition-colors hover:text-primary/80">Coleção de molduras <span aria-hidden="true">↗</span></Link>
-          </div>
-            <div className="mb-3">
-              <WishFilter wishes={wishes} active={wished} onChange={setWished} />
+            {animeEffects.length > 0 ? (
+              <ProfileEffectShowcase
+                items={animeEffects}
+                suspended={!!selected}
+                onPreview={openPreview}
+              />
+            ) : (
+              featured && (
+                <div className="cosmetic-shop-hero__feature">
+                  <button
+                    type="button"
+                    onClick={(event) => openPreview(featured, event.currentTarget)}
+                    aria-label={`Experimentar ${featured.name}`}
+                  >
+                    {featuredHouse ? <SupremePoster house={featuredHouse} /> : <CosmeticStudioPreview
+                      item={withFrameData(featured, atelier)}
+                      profile={featured.slug.startsWith("aura-") ? (profile ?? null) : null}
+                      compact
+                    />}
+                  </button>
+                  <p>{featured.name} · experimente no seu perfil</p>
+                </div>
+              )
+            )}
+
+          <div className="shop-tools">
+            <div className="shop-query">
+              <Search size={17} aria-hidden/>
+              <Input type="search" placeholder="Pesquisar cosméticos…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar item" />
             </div>
-            {wished && <MissingWishes wishes={wishes} />}
-            <div
-              className="cosmetic-shop-category-shortcuts"
-              role="group"
-              aria-label="Categorias em destaque"
-            >
-              <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")}>
-                Todos os cosméticos
-              </button>
-              {hasGold && (
-                <button type="button" aria-pressed={kind === "gold"} onClick={() => setKind("gold")}>
-                  <Sparkles size={15} aria-hidden /> EternalGold
-                </button>
-              )}
-              {hasDomains && (
-                <button
-                  type="button"
-                  aria-pressed={kind === "domain"}
-                  onClick={() => setKind("domain")}
-                >
-                  <Sparkles size={15} aria-hidden /> Domínios
-                </button>
-              )}
-              {hasFilms && (
-                <button
-                  type="button"
-                  aria-pressed={kind === "transcendent"}
-                  onClick={() => setKind("transcendent")}
-                >
-                  <Sparkles size={15} aria-hidden /> Conjuntos transcendentes
-                </button>
-              )}
-              {hasPacks && (
-                <button
-                  type="button"
-                  aria-pressed={kind === "supreme"}
-                  onClick={() => setKind("supreme")}
-                >
-                  <Sparkles size={15} aria-hidden /> Conjuntos supremos
-                </button>
-              )}
-              <button type="button" aria-pressed={kind === "effect"} onClick={() => setKind("effect")}><Sparkles size={15} aria-hidden="true" /> Efeitos de perfil</button>
-              <button type="button" aria-pressed={kind === "frame"} onClick={() => setKind("frame")}>Molduras</button>
-              <button type="button" aria-pressed={kind === "border"} onClick={() => setKind("border")}>Bordas animadas</button>
-            </div>
-          <div className="eternal-shop-toolbar mb-6 grid gap-3 rounded-2xl p-3 sm:grid-cols-2 lg:grid-cols-5">
-            <Input placeholder="Pesquisar item…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar item" />
-              <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filtrar por categoria">
-                <option value="all">Todas as categorias</option>
+            <button className="shop-refine" type="button" aria-expanded={filtersOpen} aria-controls="shop-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+              <SlidersHorizontal size={16} aria-hidden/>Filtros{filterCount ? " ("+filterCount+")" : ""}
+            </button>
+            <div className="shop-filters" id="shop-filters" data-open={filtersOpen}>
+              <Select aria-label="Filtrar por categoria" value={kind} onChange={e=>setKind(e.target.value)}>
+                <option value="all">Categorias</option>
                 {hasGold && <option value="gold">EternalGold</option>}
                 {hasDomains && <option value="domain">Domínios</option>}
                 {hasFilms && <option value="transcendent">Transcendentes</option>}
-                {hasPacks && <option value="supreme">Conjuntos supremos</option>}
-                {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                {hasPacks && <option value="supreme">Supremos</option>}
+                {Object.entries(KIND_LABEL).map(([k,l])=><option key={k} value={k}>{l}</option>)}
               </Select>
-            <Select value={rarity} onChange={(e) => setRarity(e.target.value)} aria-label="Filtrar por raridade">
-              <option value="all">Todas as raridades</option>
-              {RARITIES.map((r) => <option key={r} value={r}>{RARITY_LABEL[r]}</option>)}
-            </Select>
-            <Select value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Filtrar por faixa de preço">
-              {COSMETIC_PRICE_FILTERS.map(filter => <option key={filter.value} value={filter.value}>{filter.label}</option>)}
-            </Select>
-            <Select value={theme} onChange={(e) => setTheme(e.target.value)} aria-label="Filtrar por tema">
-              <option value="all">Todos os temas</option>
-              {Array.from(new Set((items.data?.all ?? []).map((item) => item.frame_category).filter((v): v is string => !!v))).sort().map((v) => <option key={v} value={v}>{v.charAt(0).toUpperCase()+v.slice(1)}</option>)}
-            </Select>
+              <Select value={rarity} onChange={(e) => setRarity(e.target.value)} aria-label="Filtrar por raridade">
+                <option value="all">Todas as raridades</option>
+                {RARITIES.map((r) => <option key={r} value={r}>{RARITY_LABEL[r]}</option>)}
+              </Select>
+              <Select value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Filtrar por faixa de preço">
+                {COSMETIC_PRICE_FILTERS.map(filter => <option key={filter.value} value={filter.value}>{filter.label}</option>)}
+              </Select>
+              <Select value={theme} onChange={(e) => setTheme(e.target.value)} aria-label="Filtrar por tema">
+                <option value="all">Todos os temas</option>
+                {Array.from(new Set((items.data?.all ?? []).map((item) => item.frame_category).filter((v): v is string => !!v))).sort().map((v) => <option key={v} value={v}>{v.charAt(0).toUpperCase()+v.slice(1)}</option>)}
+              </Select>
+            </div>
           </div>
+          <div className="shop-kinds" role="group" aria-label="Categorias em destaque">
+            {[
+              ["all","Todos","Todos os cosméticos"],
+              ...(hasGold ? [["gold","EternalGold"]] : []),
+              ...(hasDomains ? [["domain","Domínios"]] : []),
+              ...(hasFilms ? [["transcendent","Transcendentes","Conjuntos transcendentes"]] : []),
+              ...(hasPacks ? [["supreme","Supremos","Conjuntos supremos"]] : []),
+              ["effect","Efeitos","Efeitos de perfil"],["frame","Molduras"],["border","Bordas","Bordas animadas"],
+            ].map(([value,label,accessible])=>(
+              <button type="button" key={value} aria-label={accessible ?? label} aria-pressed={kind===value} onClick={()=>setKind(value!)}>
+                {value==="gold" && <Gem size={15} aria-hidden/>}{label}
+              </button>
+            ))}
+
+          </div>
+          <div className="shop-summary">
+            <span aria-live="polite">{items.isLoading ? "Carregando catálogo…" : list.length + (list.length===1 ? " item" : " itens")}</span>
+            {filtered && <button type="button" onClick={resetFilters}><X size={14} aria-hidden/>Limpar filtros</button>}
+            <WishFilter wishes={wishes} active={wished} onChange={setWished} />
+            <Link to="/loja/molduras">Ateliê de molduras <ArrowUpRight size={14} aria-hidden/></Link>
+          </div>
+          {wished && <MissingWishes wishes={wishes} />}
           {items.isLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Carregando cosméticos">
+            <div className="shop-products" aria-label="Carregando cosméticos">
               {Array.from({ length: 6 }).map((_, index) => <div key={index} className="overflow-hidden rounded-2xl border border-border/70 bg-card"><div className="aspect-[16/10] animate-pulse bg-surface-2" /><div className="space-y-2 p-4"><div className="h-4 w-2/3 animate-pulse rounded bg-surface-2" /><div className="h-3 w-1/2 animate-pulse rounded bg-surface-2" /></div></div>)}
             </div>
           ) : items.isError ? (
@@ -478,8 +461,13 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
               <p className="mt-1 text-muted-foreground">Confira sua conexão e tente novamente. Seus itens e saldo não foram alterados.</p>
               <Button className="mt-3" variant="outline" size="sm" onClick={() => items.refetch()}>Tentar novamente</Button>
             </div>
-          ) : list.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum item à venda com esses filtros.</p> : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          ) : list.length === 0 ? (
+            <div className="rounded-2xl border border-border px-4 py-10 text-center">
+              <p>{wished ? "Nenhum desejo encontrado." : "Nenhum cosmético encontrado."}</p>
+              {filtered && <Button type="button" variant="outline" className="mt-4" onClick={resetFilters}>Ver todos os itens</Button>}
+            </div>
+          ) : (
+            <div className="shop-products">
               {list.map((c) => {
                 const house = packHouse(c.slug);
                 const color = house && /^#[a-f0-9]{6}$/i.test(c.preview) ? c.preview : RARITY_COLOR[c.rarity];
