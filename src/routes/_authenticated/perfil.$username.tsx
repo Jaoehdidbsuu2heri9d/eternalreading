@@ -3,6 +3,7 @@ import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { DomainSignature } from "@/components/cosmetics/Domain";
 import { domainFor, fullDomain, houseFor } from "@/lib/supreme";
 import { useSetStatus } from "@/lib/atelier";
+import { ProfileOutfit } from "@/components/cosmetics/ProfileOutfit";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
 import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/lib/frame-style";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -243,7 +244,12 @@ function ProfilePage() {
   const reserveArtSpace = isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies";
   const profileTheme = {
     ...(bgItem ? { background: bgItem.preview } : {}),
-    "--reader-ink": profileEffect ? cosmeticPalette(profileEffect.preview).base : accountRank.color,
+    "--reader-ink":
+      frame?.frame_tuning?.color ??
+      cosmeticPalette(
+        profileEffect?.preview ?? theme?.preview ?? frame?.preview ?? bannerItem?.preview,
+        accountRank.color,
+      ).base,
   } as CSSProperties;
   const title = cosmeticText(equipped?.["title"]);
   const badge = cosmeticText(equipped?.["badge"]);
@@ -295,7 +301,7 @@ function ProfilePage() {
       className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip"
     >
       {bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
-      <div className="relative h-48 overflow-hidden sm:h-64">
+      <div className="reader-cover relative overflow-hidden">
         {gifUrl ? (
           customIsVideo ? <BannerVideo src={gifUrl} /> : <CosmeticImage src={gifUrl} className="h-full w-full object-cover" />
         ) : bannerItem ? (
@@ -303,7 +309,7 @@ function ProfilePage() {
         ) : (
           <ReaderSky />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/15 to-background/5" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent" />
         <ProfileCeremony
           key={p.id}
           enter={!!equipped || equipmentFailed}
@@ -315,23 +321,47 @@ function ProfilePage() {
             frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
           }
         />
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-violet-500/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/4 h-48 w-48 rounded-full bg-fuchsia-500/15 blur-3xl" />
       </div>
       <div className="relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
         <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined}>
           <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
-            <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
-              <div data-arrival-anchor className="relative m-2 shrink-0 self-start sm:m-0">
-                <UserAvatar userId={p.id} username={p.username} avatarPath={p.avatar_path} avatarUrl={p.avatar_url} size={120} className="border-4 border-background shadow-xl ring-2 ring-primary/25" badge={<AccountRankEmblem rank={accountRank} size="xs" />} />
+            <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
+              <div
+                data-arrival-anchor
+                className="relative m-2 shrink-0 self-start sm:m-0 sm:self-center"
+              >
+                <UserAvatar
+                  userId={p.id}
+                  username={p.username}
+                  avatarPath={p.avatar_path}
+                  avatarUrl={p.avatar_url}
+                  size={120}
+                  className="border-4 border-background shadow-xl ring-2 ring-primary/25"
+                  badge={<AccountRankEmblem rank={accountRank} size="xs" />}
+                />
               </div>
               <div className="profile-art-info min-w-0 flex-1">
-                <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-primary">
-                  <Sparkles className="h-3 w-3" aria-hidden /> Perfil de leitor
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className={`text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}>{p.display_name ?? p.username}</h1>
+                <div className="reader-handle">@{p.username}</div>
+                <h1
+                  className={`text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}
+                >
+                  {p.display_name ?? p.username}
+                </h1>
+                {title && (
+                  <p
+                    data-house={houseFor(equipped?.["title"]?.slug, "title")}
+                    className="supreme-name mt-1 text-gradient-eternal text-sm font-semibold"
+                  >
+                    “{title}”
+                  </p>
+                )}
+                <div className="reader-insignia mt-3 flex flex-wrap items-center gap-2">
+                  {p.plan === "free" ? (
+                    <Badge tone="muted">{PLAN_LABEL.free}</Badge>
+                  ) : (
+                    <PremiumPlanBadge plan={p.plan} />
+                  )}
                   <AccountRankEmblem rank={accountRank} size="sm" showLabel />
                   {domain && <DomainSignature domain={domain} />}
                   {!domain && complete && (
@@ -362,12 +392,16 @@ function ProfilePage() {
                     </Link>
                   )}
                 </div>
-                {title && <p data-house={houseFor(equipped?.["title"]?.slug, "title")} className="supreme-name mt-1 text-gradient-eternal text-sm font-semibold">“{title}”</p>}
-                <p className="mt-2 text-xs text-muted-foreground">@{p.username} <span aria-hidden>·</span> membro desde {formatDate(p.created_at)}</p>
-                {p.bio && <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">{p.bio}</p>}
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Membro desde {formatDate(p.created_at)}
+                </p>
+                {p.bio && (
+                  <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
+                    {p.bio}
+                  </p>
+                )}
               </div>
-              <div className="profile-art-actions flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-52 sm:justify-end">
-                {p.plan === "free" ? <Badge tone="muted">{PLAN_LABEL.free}</Badge> : <PremiumPlanBadge plan={p.plan} />}
+              <div className="profile-art-actions flex w-full flex-wrap items-center gap-2">
                 {isMe && user && (
                   <>
                     <ProfileEditDialog key={p.id} profile={p} userId={user.id} />
@@ -377,9 +411,23 @@ function ProfilePage() {
                   </>
                 )}
                 {user && <PeerControls key={p.id} me={user.id} id={p.id} />}
-                <button type="button" onClick={shareProfile} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border bg-background/70 px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-secondary/60">
-                  {shareStatus === "done" ? <Check className="h-3.5 w-3.5 text-emerald-300" aria-hidden /> : shareStatus === "error" ? <Copy className="h-3.5 w-3.5" aria-hidden /> : <Share2 className="h-3.5 w-3.5" aria-hidden />}
-                  {shareStatus === "done" ? "Link pronto" : shareStatus === "error" ? "Tentar compartilhar" : "Compartilhar perfil"}
+                <button
+                  type="button"
+                  onClick={shareProfile}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background/70 px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-secondary/60"
+                >
+                  {shareStatus === "done" ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
+                  ) : shareStatus === "error" ? (
+                    <Copy className="h-3.5 w-3.5" aria-hidden />
+                  ) : (
+                    <Share2 className="h-3.5 w-3.5" aria-hidden />
+                  )}
+                  {shareStatus === "done"
+                    ? "Link pronto"
+                    : shareStatus === "error"
+                      ? "Tentar compartilhar"
+                      : "Compartilhar perfil"}
                 </button>
                 {shareStatus === "error" ? <p role="status" className="w-full text-[10px] text-destructive">Não foi possível abrir o compartilhamento.</p> : null}
               </div>
@@ -387,6 +435,7 @@ function ProfilePage() {
             {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} />}
           </div>
         </ProfileBorder>
+        <ProfileOutfit key={p.id} equipped={equipped} customBanner={!!gifUrl} />
         <nav className="reader-jumps" aria-label="Seções do perfil">
           <a href="#resumo">Resumo</a>
           <a href="#classe">Classe</a>

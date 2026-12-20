@@ -21,7 +21,7 @@ export function PeerControls({ me, id }: { me: string; id: string }) {
   if (!contacts.isSuccess) return null;
   return (
     <>
-      {pair.data && (
+      {pair.data?.username && (
         <Link
           to="/perfil/$username"
           params={{ username: pair.data.username }}

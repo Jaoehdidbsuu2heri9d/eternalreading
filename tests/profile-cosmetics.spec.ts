@@ -175,3 +175,18 @@ test("o teatro amplia o efeito sem alterar o equipamento e mantém a pausa", asy
   await expect(page.getByRole("button", { name: "Ampliar", exact: true })).toBeFocused();
   expect(state.equipment).toEqual([]);
 });
+
+test("visual equipado mostra as peças sem alterar o perfil no celular", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 890 });
+  const state = await installProfile(page);
+  await page.goto("/tests/cosmetics-harness.html?page=profile");
+  const outfit = page.locator(".reader-outfit");
+  await expect(outfit.locator("summary")).toContainText("2 peças");
+  await expect(outfit.getByRole("list")).toBeHidden();
+  await outfit.locator("summary").click();
+  await expect(outfit.getByText("Moldura Sakura")).toBeVisible();
+  await expect(outfit.getByText("Aurora Boreal")).toBeVisible();
+  await expect(page.getByText(/Invalid Date/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(state.equipment).toHaveLength(0);
+});

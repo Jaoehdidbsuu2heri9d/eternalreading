@@ -17,7 +17,15 @@
     ),
     color-mix(in srgb, var(--background) 94%, transparent);
 }
-.reader-identity .profile-art-info > div:first-child {
+.reader-identity .reader-handle {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 10px;
+  margin-bottom: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--reader-ink) 10%, transparent);
   color: color-mix(in srgb, var(--reader-ink) 58%, var(--foreground));
   border-color: color-mix(in srgb, var(--reader-ink) 28%, transparent);
@@ -218,4 +226,80 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+.reader-cover {
+  height: clamp(196px, 24vw, 348px);
+}
+.reader-profile .reader-identity {
+  container: profile-panel / inline-size;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--reader-ink) 32%, transparent), 0 24px 70px -42px #000e;
+}
+.profile-art-info, .reader-outfit {
+  overflow-wrap: anywhere;
+}
+.reader-insignia > * {
+  max-width: 100%;
+}
+.profile-art-actions {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.profile-art-actions > :is(a,button) {
+  min-height: 44px;
+  justify-content: center;
+}
+@media (min-width: 640px) {
+  .reader-identity .profile-art-content {
+    display: grid;
+    align-items: center;
+    column-gap: 28px;
+  }
+  .reader-identity:not(.profile-art-stage) .profile-art-content {
+    grid-template-columns: auto minmax(0,1fr);
+  }
+  .profile-art-actions > button:last-of-type {
+    margin-left: auto;
+  }
+}
+@media (max-width: 639px) {
+  .profile-art-actions > :is(a,button) {
+    flex: 1 1 128px;
+  }
+}
+.reader-outfit {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--card) 94%, var(--reader-ink));
+}
+.reader-outfit summary, .reader-outfit li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+}
+.reader-outfit summary {
+  cursor: pointer;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: inherit;
+}
+.reader-outfit summary::-webkit-details-marker {
+  display: none;
+}
+.reader-outfit summary:hover {
+  background: #ffffff08;
+}
+.reader-outfit svg {
+  flex: none;
+  color: color-mix(in srgb, var(--reader-ink) 65%, white);
+}
+.reader-outfit ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  border-top: 1px solid var(--border);
+  background: #0002;
 }
