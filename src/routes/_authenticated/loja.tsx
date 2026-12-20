@@ -1,10 +1,11 @@
+import { GoldReveal } from "@/components/cosmetics/GoldCinema";
 import {
   completePack,
-  houseFor,
+  packHouse,
   packCategory,
   packLabel,
   packSlots,
-  supremeTitle,
+  packOffer,
 } from "@/lib/supreme";
 import { SupremePoster } from "@/components/cosmetics/SupremeArt";
 import { SupremeTrace } from "@/components/cosmetics/SupremeTrace";
@@ -31,7 +32,7 @@ import { CollectionGallery } from "@/components/cosmetics/CollectionGallery";
 import { equipBanner, equipPieces, useCollections } from "@/lib/cosmetic-collections";
 import { ProfileEffectShowcase } from "@/components/cosmetics/ProfileEffectShowcase";
 import { ANIME_PROFILE_STYLES } from "@/lib/profile-effects";
-import { COSMETIC_PRICE_FILTERS, matchesCosmeticPrice, createCosmeticQuote, assertCurrentCosmeticQuote, buyQuotedCosmetic, isCosmeticQuoteError, type CosmeticQuote } from "@/lib/cosmetic-shop";
+import { COSMETIC_PRICE_FILTERS, matchesCosmeticPrice, createCosmeticQuote, assertCurrentCosmeticQuote, buyQuotedCosmetic, isCosmeticQuoteError, type CosmeticQuote, type GoldReceipt } from "@/lib/cosmetic-shop";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
@@ -92,6 +93,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   const atelier = wishes.entry.data;
   const [wished, setWished] = useState(false);
   const [sel, setSel] = useState<CosmeticRow | null>(null);
+  const [receipt, setReceipt] = useState<GoldReceipt>();
   const [quote, setQuote] = useState<CosmeticQuote | null>(null);
   const [checkingQuote, setCheckingQuote] = useState(false);
   const purchaseInFlight = useRef(false);
@@ -111,7 +113,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
       if (all.error) throw all.error;
       if (mine.error) throw mine.error;
       const catalog = (all.data ?? []) as unknown as CosmeticRow[];
-      const titles = catalog.filter(supremeTitle);
+      const titles = catalog.filter(packOffer);
       const groups = titles.flatMap(c => c.collection_slug ? [c.collection_slug] : []);
       const extras = groups.length
         ? await supabase.from("cosmetics").select("*").eq("active",true).eq("in_shop",false).in("collection_slug",groups)
@@ -149,13 +151,13 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
     );
 
   const buy = useMutation({
-    mutationFn: ({ quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote),
+    mutationFn: ({ item, quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote, item.slug),
     retry: false,
-    onSuccess: async (_d, { item }) => { setQuote(null); setMsg({ ok: true, text: supremeTitle(item) ? `As ${packSlots(item).length} peças de ${item.name} estão no inventário.` : `${item.name} adicionado aos seus cosméticos!` }); await refresh(); },
+    onSuccess: async (ticket, { item }) => { setReceipt(ticket); setQuote(null); setMsg({ ok: true, text: packOffer(item) ? `As ${packSlots(item).length} peças de ${item.name} estão no inventário.` : `${item.name} adicionado aos seus cosméticos!` }); await refresh(); },
   });
   const equip = useMutation({
     mutationFn: async ({ c, on }: { c: CosmeticRow; on: boolean }) => {
-      if (supremeTitle(c)) {
+      if (packOffer(c)) {
         const pieces=items.data?.packs.get(c.id);
         if (!user || !pieces) throw new Error("Conjunto indisponível.");
         return equipPieces(user.id,pieces);
@@ -164,8 +166,8 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
       const { error } = on ? await supabase.rpc("unequip_cosmetic", { p_cosmetic: c.id }) : await supabase.rpc("equip_cosmetic", { p_cosmetic: c.id });
       if (error) throw error;
     },
-    onSuccess: async (_d, { c, on }) => { setMsg({ ok: true, text: supremeTitle(c) ? "Conjunto equipado!" : on ? "Item desequipado." : "Item equipado!" }); await refresh(); },
-    onError: (_error, { c }) => setMsg({ ok: false, text: supremeTitle(c) ? "Não foi possível equipar o conjunto. Atualize a loja e confira suas peças." : "Este item está bloqueado para você agora." }),
+    onSuccess: async (_d, { c, on }) => { setMsg({ ok: true, text: packOffer(c) ? "Conjunto equipado!" : on ? "Item desequipado." : "Item equipado!" }); await refresh(); },
+    onError: (_error, { c }) => setMsg({ ok: false, text: packOffer(c) ? "Não foi possível equipar o conjunto. Atualize a loja e confira suas peças." : "Este item está bloqueado para você agora." }),
   });
 
   const balance = wallet.data?.balance ?? 0;
@@ -199,7 +201,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
           (!q.trim() ||
             c.name.toLowerCase().includes(q.trim().toLowerCase()) ||
             c.description.toLowerCase().includes(q.trim().toLowerCase())),
-      ).sort((a,b) => Number(supremeTitle(b))-Number(supremeTitle(a))),
+      ).sort((a,b) => Number(packOffer(b))-Number(packOffer(a))),
     [items.data, kind, rarity, price, theme, q, atelier, wished],
   );
 
@@ -208,12 +210,13 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
     works.data?.get(collections.data?.find((g) => g.slug === item.collection_slug)?.work_id ?? "");
   const selected = items.data?.collectionItems.find(item => item.id === sel?.id) ?? sel;
   const selectedPack = selected && items.data?.packs.get(selected.id);
-  const selectedHouse = selectedPack && houseFor(selected?.slug,"title");
+  const selectedHouse = selectedPack && packHouse(selected?.slug);
   const hasPacks = items.data?.all.some((c) => packCategory(c) === "supreme");
+  const hasGold = items.data?.all.some((c) => packCategory(c) === "gold");
   const hasDomains = items.data?.all.some((c) => packCategory(c) === "domain");
   const hasFilms = items.data?.all.some((c) => packCategory(c) === "transcendent");
   const featured = items.data?.all.find(item => item.featured) ?? items.data?.all.find(item => item.kind === "effect") ?? items.data?.all[0];
-  const featuredHouse = houseFor(featured?.slug,"title");
+  const featuredHouse = packHouse(featured?.slug);
   const animeEffects = useMemo(
     () =>
       ANIME_PROFILE_STYLES.map((style) =>
@@ -240,7 +243,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
       if (fresh.error) throw fresh.error;
       const current = fresh.data?.all.find(item => item.id === quote.id);
       assertCurrentCosmeticQuote(current, quote);
-      if (current && supremeTitle(current) && !fresh.data?.packs.has(current.id)) throw new Error("unavailable");
+      if (current && packOffer(current) && !fresh.data?.packs.has(current.id)) throw new Error("unavailable");
       await buy.mutateAsync({ item: current!, quote });
     } catch (error) {
       setMsg({ ok: false, text: isCosmeticQuoteError(error as Error) ? "A compra não foi concluída. Reabra o item e confira o preço atualizado antes de confirmar." : shopError((error as Error).message) });
@@ -249,7 +252,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   };
   const renderActionButtons = (item: CosmeticRow, inStudio = false) => {
     const itemStatus = status(item);
-    if (supremeTitle(item)) {
+    if (packOffer(item)) {
       const pack=items.data?.packs.get(item.id);
       if (!pack) return <div className="grid gap-1 text-xs text-muted-foreground">Conjunto indisponível<Button size="sm" disabled={items.isFetching} onClick={()=>void items.refetch()}>Tentar novamente</Button></div>;
       if (itemStatus.owned) {
@@ -258,7 +261,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
       }
     }
     if (!item.in_shop && !itemStatus.owned) {
-      const pack=items.data?.all.find(c=>supremeTitle(c) && c.collection_slug===item.collection_slug);
+      const pack=items.data?.all.find(c=>packOffer(c) && c.collection_slug===item.collection_slug);
       if (pack) return <Button size="sm" disabled={busy} onClick={e=>openPreview(pack,inStudio ? undefined : e.currentTarget)}>Ver conjunto</Button>;
     }
     if (itemStatus.owned) return <Button size="sm" className="min-h-11" variant={itemStatus.on ? "secondary" : "primary"} onClick={() => equip.mutate({ c: item, on: itemStatus.on })} disabled={busy}>{itemStatus.on ? "Desequipar" : "Equipar"}</Button>;
@@ -407,6 +410,11 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
               <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")}>
                 Todos os cosméticos
               </button>
+              {hasGold && (
+                <button type="button" aria-pressed={kind === "gold"} onClick={() => setKind("gold")}>
+                  <Sparkles size={15} aria-hidden /> EternalGold
+                </button>
+              )}
               {hasDomains && (
                 <button
                   type="button"
@@ -442,6 +450,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
             <Input placeholder="Pesquisar item…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar item" />
               <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filtrar por categoria">
                 <option value="all">Todas as categorias</option>
+                {hasGold && <option value="gold">EternalGold</option>}
                 {hasDomains && <option value="domain">Domínios</option>}
                 {hasFilms && <option value="transcendent">Transcendentes</option>}
                 {hasPacks && <option value="supreme">Conjuntos supremos</option>}
@@ -472,7 +481,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
           ) : list.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum item à venda com esses filtros.</p> : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((c) => {
-                const house = houseFor(c.slug,"title");
+                const house = packHouse(c.slug);
                 const color = house && /^#[a-f0-9]{6}$/i.test(c.preview) ? c.preview : RARITY_COLOR[c.rarity];
                 const s = status(c);
                 return (
@@ -543,6 +552,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
               <p className="cosmetic-studio-dialog__hint">{selectedPack ? `Uma compra entrega as ${selectedPack.length} peças. Equipar substitui os ${selectedPack.length} itens dessas categorias. Você pode misturar as peças no editor. Não altera pontos do ranking.` : "Visualizar é gratuito. Seu saldo só muda depois de confirmar a compra. O item não é equipado automaticamente."}</p>
             </div>
           </div>
+        {receipt && <GoldReveal receipt={receipt} close={() => setReceipt(undefined)} />}
         </DialogContent>}
       </Dialog>
     </div>

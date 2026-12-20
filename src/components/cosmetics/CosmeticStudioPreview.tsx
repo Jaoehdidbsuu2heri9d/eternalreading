@@ -1,5 +1,5 @@
 import { DomainPreview, DomainSignature } from "./Domain";
-import { domainFor, fullDomain, houseFor, isFilm } from "@/lib/supreme";
+import { domainFor, fullDomain, goldFor, houseFor, isFilm } from "@/lib/supreme";
 import { entranceFor, evolves, progression } from "@/lib/frame-style";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
 import { usePerformance } from "@/components/PerformanceProvider";
@@ -55,7 +55,8 @@ export function CosmeticStudioPreview({
   const banner = slot("banner");
   const effect = slot("effect");
   const icon = slot("badge");
-  const [replay, play] = useState(() => !compact && outfit && houseFor(slot("frame")?.slug, "frame") ? 1 : 0);
+  const gold = goldFor(slot("frame")?.slug);
+  const [replay, play] = useState(() => !gold && !compact && outfit && houseFor(slot("frame")?.slug, "frame") ? 1 : 0);
   const [previewStage, setPreviewStage] = useState<number | null>(null);
   const { levels: milestones, names: stageNames } = progression(
     item?.slug ?? "",
@@ -174,7 +175,7 @@ export function CosmeticStudioPreview({
             play((n) => n + 1);
           }}
         >
-          Reproduzir entrada
+          {gold ? "Ver cena em tela cheia" : "Reproduzir entrada"}
         </button>
       )}
       {!compact && <DomainPreview slug={slot("theme")?.slug} />}

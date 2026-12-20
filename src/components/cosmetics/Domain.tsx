@@ -1,10 +1,11 @@
 import { BookOpen, MessageCircle, Home } from "lucide-react";
 import { usePerformance } from "@/components/PerformanceProvider";
-import { domainFor, type Domain } from "@/lib/supreme";
+import { goldNames, domainFor, type Domain } from "@/lib/supreme";
 import { SupremeInsignia } from "./SupremeArt";
 import "./domains.css";
 
 const signatures = {
+  ...goldNames,
   volta: "Alcateia Neon",
   corvus: "Corte dos Corvos",
   lyra: "Arqueira Celeste",

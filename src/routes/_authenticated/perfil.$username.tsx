@@ -308,6 +308,7 @@ function ProfilePage() {
           key={p.id}
           enter={!!equipped || equipmentFailed}
           visitorKey={p.id}
+          edition={frame?.edition_no}
           kind={entranceFor(frame?.slug)}
           set={complete}
           color={

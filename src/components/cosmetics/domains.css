@@ -1,3 +1,23 @@
+:is([data-house="aureon"], [data-domain="aureon"]) {
+  --realm: url("/collections/supreme/aureon-banner.webp");
+  --focus: 63% 29%;
+  --royal: #ffbe52;
+  --ink: #85320d;
+  --sky: #ff542b;
+  --weave: repeating-linear-gradient(115deg, transparent 0 14px, #ffbc511c 14px 16px);
+}
+:is([data-house="seraphine"], [data-domain="seraphine"]) {
+  --realm: url("/collections/supreme/seraphine-banner.webp");
+  --focus: 50% 33%;
+  --royal: #ffde93;
+  --ink: #203d8d;
+  --sky: #87c9ff;
+  --weave: repeating-radial-gradient(circle at 50% 20%, transparent 0 16px, #ffd78e25 17px 18px);
+}
+.supreme-jewel:is([data-house="aureon"], [data-house="seraphine"])[data-small="false"] {
+  --rim-size: 182%;
+  --half: 91%;
+}
 :is([data-house="volta"], [data-domain="volta"]) {
   --realm: url("/collections/supreme/volta-banner.webp");
   --focus: 91% 34%;

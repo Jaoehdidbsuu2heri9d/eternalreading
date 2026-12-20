@@ -1,0 +1,391 @@
+html:has(.eg-curtain) {
+  scrollbar-gutter: auto;
+}
+.eg-curtain,
+.eg-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: #050406;
+}
+.eg-screen {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff4cf;
+  text-align: center;
+  --light: #fff2b1;
+}
+.eg-screen[data-house="seraphine"] {
+  --light: #deefff;
+}
+.eg-skip,
+.eg-done {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 3rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid #ffebbb80;
+  background: #09070bcc;
+  color: #fff;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.eg-skip {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+}
+.eg-screen button:hover {
+  box-shadow: 0 0 22px #ffc14b66;
+}
+.eg-screen button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.eg-film,
+.eg-film > img,
+.eg-film::after,
+.eg-sparks,
+.eg-prize::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.eg-film {
+  animation: eg-fade 5.4s both;
+}
+.eg-film[data-playing="false"],
+.eg-film[data-playing="false"] * {
+  animation: none;
+  visibility: hidden;
+}
+.eg-film::after {
+  content: "";
+  background:
+    radial-gradient(ellipse, transparent 45%, #10071377),
+    linear-gradient(transparent 54%, #060311cf);
+}
+.eg-film > img {
+  object-fit: cover;
+  animation-fill-mode: both;
+}
+.eg-world {
+  animation: eg-rush 1.54s cubic-bezier(0.56, 0.05, 0.92, 0.58);
+}
+.eg-eye {
+  animation: eg-blink 1.14s 1.26s;
+}
+.eg-strike {
+  animation: eg-strike 1.35s 2.18s;
+}
+.eg-banner {
+  animation: eg-hero 2.35s 3.05s;
+}
+[data-house="aureon"] .eg-eye,
+[data-house="aureon"] .eg-banner {
+  object-position: 62% 42%;
+}
+.eg-flare,
+.eg-medal::after {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: 115vw;
+  height: 10vh;
+  background: radial-gradient(ellipse, white 0 2%, var(--light) 5%, transparent 68%);
+  mix-blend-mode: screen;
+  animation: eg-flare 0.72s 1.56s both;
+}
+[data-house="aureon"] .eg-flare {
+  left: 56%;
+}
+.eg-hit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120vmax;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  color: var(--light);
+}
+.eg-burst {
+  animation: eg-burst 0.67s 2.13s both;
+}
+.eg-claw path {
+  stroke-dasharray: 1;
+  stroke-width: 5;
+  filter: drop-shadow(0 0 5px #ff7400);
+  animation: eg-cut 0.63s ease-in-out both;
+}
+.eg-orbit {
+  animation: eg-orbit 1.18s 2.07s both;
+}
+.eg-sparks {
+  overflow: hidden;
+  z-index: 1;
+}
+.eg-sparks svg {
+  position: absolute;
+  color: var(--light);
+  animation: eg-rise linear infinite;
+}
+[data-house="seraphine"] .eg-sparks svg {
+  animation-direction: reverse;
+}
+.eg-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 11%;
+  z-index: 2;
+  text-shadow:
+    0 2px 14px black,
+    0 2px 7px black;
+  animation: eg-inscribe 0.75s 3.18s both;
+}
+.eg-caption span,
+.eg-loading,
+.eg-prize > span {
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.29em;
+  font-size: clamp(0.66rem, 1.25vw, 1rem);
+  color: #ffe394;
+}
+.eg-caption strong,
+.eg-prize strong {
+  display: block;
+  font:
+    500 clamp(1.85rem, 6.9vw, 6.25rem)/1.12 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  margin: 0.18em 0;
+}
+.eg-prize {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: safe center;
+  overflow: hidden auto;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  gap: clamp(0.35rem, 1.5dvh, 1.1rem);
+  background: radial-gradient(ellipse at 50% 36%, var(--ink), #080710 74%);
+}
+.eg-prize::before {
+  content: "";
+  background: var(--realm) center/cover;
+  opacity: 0.17;
+}
+.eg-prize > :not(.eg-sparks) {
+  position: relative;
+}
+.eg-prize strong {
+  font-size: clamp(1.6rem, 5vw, 3.4rem);
+}
+.eg-medal {
+  flex: none;
+  width: min(67vw, 40dvh, 400px);
+  aspect-ratio: 1;
+  animation: eg-cast 1s both;
+}
+.eg-medal::before {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: var(--realm) var(--focus) / cover;
+}
+.eg-medal > img {
+  width: 100%;
+  position: relative;
+}
+.eg-medal::after {
+  content: "";
+  animation-delay: 0.65s;
+}
+.eg-ticket {
+  font:
+    bold clamp(2rem, 9vw, 4rem)/1.1 Georgia,
+    serif;
+  color: #ffe59b;
+  text-shadow: 0 0 24px #e79236aa;
+  animation: eg-inscribe 0.68s 0.94s both;
+}
+.eg-done {
+  background: linear-gradient(120deg, #ffdc83, #ffefbe);
+  color: #33200c;
+  font-weight: 700;
+  padding-inline: 2.2rem;
+  margin-top: 0.5rem;
+}
+@keyframes eg-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  92% {
+    opacity: 1;
+  }
+}
+@keyframes eg-rush {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.43);
+  }
+}
+@keyframes eg-blink {
+  0%,
+  100% {
+    clip-path: polygon(0 59%, 100% 41%, 100% 41%, 0 59%);
+  }
+  18%,
+  82% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+  0% {
+    transform: scale(1.18);
+  }
+  66% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.55);
+  }
+}
+@keyframes eg-strike {
+  0% {
+    opacity: 0;
+    transform: translateX(9%) scale(1.34);
+  }
+  10% {
+    opacity: 1;
+  }
+  39% {
+    transform: translateX(0) scale(1.03);
+  }
+  46% {
+    transform: translate(-1%, 1%) scale(1.07);
+  }
+  100% {
+    transform: translateX(-4%) scale(1.28);
+  }
+}
+@keyframes eg-hero {
+  0% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes eg-flare {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0);
+  }
+  36% {
+    transform: translate(-50%, -50%) scale(1, 0.45);
+  }
+  55% {
+    transform: translate(-50%, -50%) scale(0.65, 1.3);
+  }
+}
+@keyframes eg-burst {
+  from {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+@keyframes eg-cut {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes eg-orbit {
+  from {
+    opacity: 0;
+    transform: scale(0.1) rotate(-80deg);
+  }
+  45% {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8) rotate(65deg);
+  }
+}
+@keyframes eg-rise {
+  0% {
+    transform: translate(-6vw, 105dvh) rotate(0);
+    opacity: 0;
+  }
+  22%,
+  75% {
+    opacity: 0.86;
+  }
+  50% {
+    transform: translate(4vw, 50dvh) rotate(115deg);
+  }
+  100% {
+    transform: translate(0, -9dvh) rotate(258deg);
+    opacity: 0;
+  }
+}
+@keyframes eg-inscribe {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(1.25);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes eg-cast {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-215deg) scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eg-screen *,
+  .eg-screen *::after {
+    animation: none;
+  }
+  .eg-sparks,
+  .eg-medal::after {
+    display: none;
+  }
+}

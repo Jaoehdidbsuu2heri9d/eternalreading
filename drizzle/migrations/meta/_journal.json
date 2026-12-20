@@ -484,6 +484,13 @@
       "when": 1797556800000,
       "tag": "0068_dominios",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797560400000,
+      "tag": "0069_eternalgold",
+      "breakpoints": true
     }
   ]
 }

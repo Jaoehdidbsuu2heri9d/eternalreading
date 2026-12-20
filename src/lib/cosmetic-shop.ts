@@ -1,3 +1,4 @@
+import { goldFor, type Gold } from "./supreme";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const COSMETIC_PRICE_FILTERS = [
@@ -29,9 +30,20 @@ export function assertCurrentCosmeticQuote(item: { id: string; coin_price: numbe
   if (item.coin_price !== quote.price) throw new Error("O preço mudou. Reabra o item e confira o valor atualizado antes de confirmar.");
 }
 
+export type GoldReceipt = { house: Gold; number: number };
+
 /** Prefer the atomic quote check. Only an absent RPC permits rolling-deploy compatibility. */
-export async function buyQuotedCosmetic(db: Pick<SupabaseClient, "rpc">, quote: CosmeticQuote) {
+export async function buyQuotedCosmetic(db: Pick<SupabaseClient, "rpc">, quote: CosmeticQuote, slug?: string): Promise<GoldReceipt | undefined> {
   if (!Number.isSafeInteger(quote.price) || quote.price < 0) throw new Error("Preço inválido. Atualize a loja.");
+  const house = goldFor(slug);
+  if (house) {
+    const { data, error } = await db.rpc("buy_eternalgold_quoted", {
+      p_cosmetic: quote.id,
+      p_expected_price: quote.price,
+    });
+    if (error) throw error;
+    return { house, number: data };
+  }
   const { error } = await db.rpc("buy_cosmetic_quoted", { p_cosmetic: quote.id, p_expected_price: quote.price });
   if (!error) return;
   if (error.code === "PGRST202" && error.message.includes("buy_cosmetic_quoted")) {

@@ -1,5 +1,5 @@
 import { SupremePoster } from "./SupremeArt";
-import { houseFor, packLabel, packSlots, supremeTitle } from "@/lib/supreme";
+import { houseFor, packLabel, packSlots, packOffer } from "@/lib/supreme";
 import { WorkLink, FrameDetails } from "./AtelierShelf";
 import { useLinkedWorks } from "@/lib/cosmetic-collections";
 import { useAtelier, withFrameData } from "@/lib/atelier";
@@ -200,7 +200,7 @@ export function CollectionGallery({
       .map((g) => ({ ...g, items: g.items.map((i) => withFrameData(i, atelier.data)) }));
   }, [catalog.data, data, atelier.data]);
   const group = groups.find((g) => g.collection.slug === slug);
-  const pack = group?.items.find(supremeTitle);
+  const pack = group?.items.find(packOffer);
   const phrase = collectionSearch(search);
   const match = (c: CosmeticRow) => collectionSearch(c.name + " " + c.description).includes(phrase);
   const results = groups.filter(

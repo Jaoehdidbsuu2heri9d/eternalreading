@@ -308,6 +308,12 @@ try {
   );
   assert.ok(domains.includes((await readEditorMigration("0068_dominios", 68)).original));
   await db.exec(domains);
+  const gold = await readFile(
+    new URL("../drizzle/manual/0069_eternalgold_editor.sql", import.meta.url),
+    "utf8",
+  );
+  assert.ok(gold.includes((await readEditorMigration("0069_eternalgold", 69)).original));
+  await db.exec(gold);
   const client = await createReader();
   const wallet = () => scalar("SELECT balance FROM coin_wallets WHERE user_id=$1", [client]);
   const count = () => scalar("SELECT count(*)::int FROM user_cosmetics WHERE user_id=$1", [client]);
@@ -397,6 +403,51 @@ try {
   assert.equal(await count(), 77);
   console.log("Domínios OK • quatro compras, 32 peças, conjunto incompleto e equipamento");
   console.log("Transcendentes OK • seis compras, 30 peças, preço e equipamento");
+
+  await db.exec("reset role");
+  const lion = await item("supreme-aureon-frame");
+  const angel = await item("supreme-seraphine-frame");
+  const buyGold = (id, price = 10000) =>
+    scalar("SELECT buy_eternalgold_quoted($1,$2)", [id, price]);
+  const lastBuyer = await createReader();
+  await db.query("UPDATE coin_wallets SET balance=20000 WHERE user_id=$1", [client]);
+  await db.query(
+    "INSERT INTO coin_wallets(user_id,balance) VALUES ($1,10000) ON CONFLICT(user_id) DO UPDATE SET balance=10000",
+    [lastBuyer],
+  );
+  await db.exec("UPDATE cosmetics SET active=false WHERE slug='supreme-aureon-title'");
+  await login(client);
+  await assert.rejects(buyGold(lion, 1), /price changed/);
+  await assert.rejects(buyGold(lion), /unavailable set/);
+  assert.equal(await wallet(), 20000);
+  assert.equal(await count(), 77);
+  await db.exec("reset role");
+  await db.exec("UPDATE cosmetics SET active=true WHERE slug='supreme-aureon-title'");
+  await login(client);
+  await assert.rejects(order(await item("supreme-aureon-title"), 0), /not for sale/);
+  await assert.rejects(buyGold(first), /unavailable set/);
+  assert.equal(await buyGold(lion), 1);
+  await assert.rejects(buyGold(lion), /already owned/);
+  assert.equal(await wallet(), 10000);
+  assert.equal(await count(), 85);
+  assert.equal(await scalar("SELECT stock FROM cosmetics WHERE id=$1", [lion]), 99);
+  await db.query(
+    "SELECT save_cosmetic_outfit(ARRAY(SELECT cosmetic_id FROM user_cosmetics WHERE user_id=$1 AND equipped), ARRAY(SELECT id FROM cosmetics WHERE collection_slug='supreme-aureon'))",
+    [client],
+  );
+  assert.equal(await scalar("SELECT edition_no FROM user_cosmetics WHERE user_id=$1 AND cosmetic_id=$2 AND equipped", [client, lion]), 1);
+  await db.exec("reset role");
+  await db.query("UPDATE cosmetics SET sold=99, stock=1 WHERE id=$1", [lion]);
+  await login(lastBuyer);
+  assert.equal(await buyGold(lion), 100);
+  await db.query("SELECT equip_cosmetic($1)", [lion]);
+  await login(a);
+  await assert.rejects(buyGold(lion), /sold out/);
+  await login(client);
+  assert.equal(await buyGold(angel), 1);
+  assert.equal(await wallet(), 0);
+  assert.equal(await count(), 93);
+  console.log("EternalGold OK • 8 peças, preço, rollback, equipamento e séries independentes de 001 a 100");
 } finally {
   await db.close();
 }

@@ -949,3 +949,127 @@ test("Supremos, Transcendentes e Domínios • treze prévias, cobrança única,
   await expect(scene.locator(".supreme-frame").first()).toBeVisible();
   await expect(scene.locator(".domain-signature")).toHaveCount(0);
 });
+
+for (const [house, name, view, width] of [
+  ["aureon", "Leão do Eclipse", "shop", 1440],
+  ["seraphine", "Serafim da Alvorada", "frames", 360],
+] as const) {
+  test("EternalGold • " + view + " • prévia, compra e visita ao perfil", async ({ page }, info) => {
+    const state = await installCosmeticShopFixture(page, { balance: 10000 });
+    const pack = [
+      "frame",
+      "title",
+      "border",
+      "banner",
+      "effect",
+      "background",
+      "theme",
+      "badge",
+    ].map((kind, i) => ({
+      ...frame,
+      kind,
+      slug: "supreme-" + house + "-" + kind,
+      collection_slug: "supreme-" + house,
+      id: "40000000-0000-4000-8000-" + String(i).padStart(12, "0"),
+      name: i ? kind : name,
+      preview: "#ffbe52",
+      animation: "drift",
+      in_shop: i === 0,
+      coin_price: i ? null : 10000,
+      availability: i ? "exclusive" : "limited",
+      edition_size: i ? null : 100,
+      stock: i ? null : 94,
+    }));
+    const charges: unknown[] = [];
+    await page.route("**/rest/v1/cosmetics?*", (r) =>
+      r.fulfill({
+        json: pack.filter((c) => c.in_shop === !r.request().url().includes("in_shop=eq.false")),
+      }),
+    );
+    await page.route("**/rest/v1/user_cosmetics?*", (r) =>
+      r.fulfill({
+        json: pack
+          .filter((c) => state.owned.has(c.id))
+          .map((cosmetic) => ({
+            cosmetic_id: cosmetic.id,
+            cosmetic,
+            equipped: true,
+            edition_no: cosmetic.kind === "frame" ? 7 : null,
+          })),
+      }),
+    );
+    await page.route("**/rpc/buy_eternalgold_quoted", (r) => {
+      charges.push(r.request().postDataJSON());
+      pack.forEach((c) => state.owned.add(c.id));
+      state.balance = 0;
+      return r.fulfill({ json: 7 });
+    });
+    await page.setViewportSize({ width, height: 840 });
+    await page.goto(base + view);
+    if (view === "shop")
+      await page.getByRole("button", { name: "EternalGold", exact: true }).click();
+    await page
+      .getByRole("button", { name: (view === "shop" ? "Prévia de " : "Ver ") + name, exact: true })
+      .last()
+      .click();
+    const movie = page.locator('.eg-film[data-playing="true"]');
+    const studio = page.locator(".cosmetic-studio-dialog");
+    await expect(studio).toBeVisible();
+    await expect(page.locator(".eg-film")).toHaveCount(0);
+    if (view === "shop") await expect(studio.locator("li")).toHaveCount(8);
+    await studio.getByRole("button", { name: "Ver cena em tela cheia" }).click();
+    await expect(movie).toBeVisible();
+    expect(await movie.boundingBox()).toEqual({ x: 0, y: 0, width, height: 840 });
+    await movie.evaluate((el) =>
+      el.getAnimations({ subtree: true }).forEach((a) => {
+        a.pause();
+        a.currentTime = 4400;
+      }),
+    );
+    await page.screenshot({ path: info.outputPath("cena.png") });
+    await page.getByRole("button", { name: "Pular" }).click();
+    await studio.getByRole("button", { name: /Comprar/ }).click();
+    expect(charges).toHaveLength(0);
+    await studio.getByRole("button", { name: /Confirmar ·/ }).click();
+    await expect(page.locator(".eg-ticket")).toHaveText("Nº 007 / 100");
+    await page.locator(".eg-prize").evaluate((el) =>
+      el.getAnimations({ subtree: true }).forEach((a) => {
+        a.pause();
+        a.currentTime = 2000;
+      }),
+    );
+    await page.screenshot({ path: info.outputPath("numero.png") });
+    await page.getByRole("button", { name: "Continuar" }).click();
+    expect(charges).toEqual([{ p_cosmetic: pack[0]!.id, p_expected_price: 10000 }]);
+    await page.route("**/rpc/public_profile_by_username", (r) =>
+      r.fulfill({
+        json: [
+          {
+            id: "20000000-0000-4000-8000-000000000001",
+            level: 1,
+            username: "leitora_teste",
+            display_name: "Leitora",
+            plan: "free",
+            xp: 0,
+            created_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      }),
+    );
+    await page.route("**/rpc/peer_couple", (r) =>
+      r.fulfill({ contentType: "application/json", body: "null" }),
+    );
+    await page.goto(base + "profile");
+    await expect(movie).toBeVisible();
+    await expect(movie.locator(".eg-caption")).toContainText("Nº 007 / 100");
+    await expect(movie).toHaveCount(0, { timeout: 7500 });
+    await page.getByRole("button", { name: "Rever entrada" }).click();
+    await expect(movie).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(movie).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(base + "profile");
+    await expect(page.locator(".reader-profile .supreme-frame").first()).toBeVisible();
+    await expect(page.locator(".eg-film")).toHaveCount(0);
+  });
+}

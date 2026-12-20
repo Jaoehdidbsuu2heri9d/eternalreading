@@ -1,3 +1,5 @@
+import { GoldReveal } from "@/components/cosmetics/GoldCinema";
+import { goldFor } from "@/lib/supreme";
 import { useCollections, useLinkedWorks } from "@/lib/cosmetic-collections";
 import { loadAtelierCatalog, useWishes, withFrameData } from "@/lib/atelier";
 import {
@@ -18,7 +20,7 @@ import { frameMotionHint } from "@/lib/performance";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { CosmeticStudioPreview, CosmeticPurchaseConfirmation, CosmeticStudioHeader } from "@/components/cosmetics/CosmeticStudioPreview";
-import { COSMETIC_PRICE_FILTERS, matchesCosmeticPrice, createCosmeticQuote, assertCurrentCosmeticQuote, buyQuotedCosmetic, isCosmeticQuoteError, type CosmeticQuote } from "@/lib/cosmetic-shop";
+import { COSMETIC_PRICE_FILTERS, matchesCosmeticPrice, createCosmeticQuote, assertCurrentCosmeticQuote, buyQuotedCosmetic, isCosmeticQuoteError, type CosmeticQuote, type GoldReceipt } from "@/lib/cosmetic-shop";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useSession } from "@/hooks/useAuth";
@@ -76,6 +78,7 @@ function FramesShop() {
   const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [tryOn, setTryOn] = useState(true);
   const [previewPaused, setPreviewPaused] = useState(false);
+  const [receipt, setReceipt] = useState<GoldReceipt>();
   const [quote, setQuote] = useState<CosmeticQuote | null>(null);
   const [checkingQuote, setCheckingQuote] = useState(false);
   const purchaseInFlight = useRef(false);
@@ -119,9 +122,9 @@ function FramesShop() {
       ].map((k) => qc.invalidateQueries({ queryKey: [k] })),
     );
   const buy = useMutation({
-    mutationFn: ({ quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote),
+    mutationFn: ({ item, quote: currentQuote }: { item: CosmeticRow; quote: CosmeticQuote }) => buyQuotedCosmetic(supabase as SupabaseClient, currentQuote, item.slug),
     retry: false,
-    onSuccess: async (_d, { item }) => { setQuote(null); setMsg({ ok: true, text: `${item.name} adicionada ao seu inventário!` }); await refresh(); },
+    onSuccess: async (ticket, { item }) => { setReceipt(ticket); setQuote(null); setMsg({ ok: true, text: `${item.name} adicionada ao seu inventário!` }); await refresh(); },
   });
   const equip = useMutation({
     mutationFn: async ({ c, on }: { c: CosmeticRow; on: boolean }) => {
@@ -435,10 +438,11 @@ function FramesShop() {
                 {selected.in_shop && selected.coin_price !== null && <><dt>Preço</dt><dd>{formatCoins(selected.coin_price)} Eternal Coins</dd></>}{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_achievement_id && <><dt>Conquista</dt><dd>{d?.achName.get(selected.required_achievement_id) ?? "—"}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.ends_at && <><dt>Evento até</dt><dd>{new Date(selected.ends_at).toLocaleDateString("pt-BR")}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}
               </dl>
               {msg && <p role={msg.ok ? "status" : "alert"} className={`cosmetic-studio-dialog__notice ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
-              {quote && quote.id === selected.id ? <CosmeticPurchaseConfirmation name={selected.name} price={quote.price} balance={balance} busy={busy} error={msg && !msg.ok ? msg.text : null} onCancel={() => { setQuote(null); setMsg(null); }} onConfirm={() => void confirmPurchase()} /> : <div className="cosmetic-studio-dialog__actions">{renderAction(selected, true)}</div>}
+              {quote && quote.id === selected.id ? <CosmeticPurchaseConfirmation name={goldFor(selected.slug) ? selected.name + " · 8 peças numeradas em conjunto" : selected.name} price={quote.price} balance={balance} busy={busy} error={msg && !msg.ok ? msg.text : null} onCancel={() => { setQuote(null); setMsg(null); }} onConfirm={() => void confirmPurchase()} /> : <div className="cosmetic-studio-dialog__actions">{renderAction(selected, true)}</div>}
               <p className="cosmetic-studio-dialog__hint">Visualizar é gratuito. Seu saldo só muda depois de confirmar a compra. A moldura não é equipada automaticamente.</p>
             </div>
           </div>
+        {receipt && <GoldReveal receipt={receipt} close={() => setReceipt(undefined)} />}
         </DialogContent>}
       </Dialog>
     </div>

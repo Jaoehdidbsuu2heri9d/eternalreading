@@ -3982,6 +3982,10 @@ export type Database = {
         Args: { p_cosmetic: string; p_expected_price: number }
         Returns: number
       }
+      buy_eternalgold_quoted: {
+        Args: { p_cosmetic: string; p_expected_price: number }
+        Returns: number
+      }
       buy_loot_crate: {
         Args: { p_crate: string; p_request: string }
         Returns: string

@@ -3,7 +3,8 @@ import { usePerformance } from "@/components/PerformanceProvider";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { type Entrance, type SetInfo } from "@/lib/frame-style";
-import { isFilm } from "@/lib/supreme";
+import { GoldCinema } from "./GoldCinema";
+import { isFilm, isGold } from "@/lib/supreme";
 import { ProfileImpact, type ImpactOrigin } from "./ProfileImpact";
 import "./ceremony.css";
 
@@ -30,12 +31,14 @@ export function ProfileCeremony({
   set,
   enter = false,
   visitorKey,
+  edition,
   kind,
   paused = false,
   color,
 }: {
   set?: SetInfo | undefined;
   enter?: boolean;
+  edition?: number | null | undefined;
   visitorKey?: string | undefined;
   kind?: Entrance | undefined;
   paused?: boolean;
@@ -59,6 +62,7 @@ export function ProfileCeremony({
   const [loop, setLoop] = useState(true);
   const last = useRef(0);
   const [play, setPlay] = useState<{ origin: ImpactOrigin; id: number } | null>(null);
+  const finish = useCallback(() => setPlay(null), []);
   const launch = useCallback(() => {
     const origin = impactOrigin(ref.current);
     if (!origin) return;
@@ -67,7 +71,7 @@ export function ProfileCeremony({
   }, [ref]);
   useEffect(() => {
     if (!enter || !allowEntry || !near || !loop || play) return;
-    if (!visitorKey && last.current) return;
+    if ((!visitorKey || isGold(kind)) && last.current) return;
     const interval = isFilm(kind) ? 15000 : mode === "light" ? 12000 : 7000;
     const delay = last.current ? Math.max(0, interval - (performance.now() - last.current)) : 0;
     const timer = window.setTimeout(launch, delay);
@@ -75,10 +79,14 @@ export function ProfileCeremony({
   }, [allowEntry, near, enter, loop, play, visitorKey, mode, kind, launch]);
   useEffect(() => {
     if (!play) return;
+    // GoldCinema closes itself. Expire an interrupted screening even while the tab is hidden.
     const supreme = kind === "sol" || kind === "lua" || kind === "nox";
-    const timer = setTimeout(() => setPlay(null), isFilm(kind) ? 2600 : supreme ? 1650 : 1150);
+    const timer = setTimeout(
+      finish,
+      isGold(kind) ? 9000 : isFilm(kind) ? 2600 : supreme ? 1650 : 1150,
+    );
     return () => clearTimeout(timer);
-  }, [play, kind]);
+  }, [play, kind, finish]);
   if (!set && !enter) return null;
   const motif =
     set?.slug === "baile-do-eclipse"
@@ -143,7 +151,10 @@ export function ProfileCeremony({
           </>
         )}
       </div>
-      {play && allowEntry && near && (
+      {play && allowEntry && isGold(kind) && (
+        <GoldCinema house={kind} edition={edition} close={finish} />
+      )}
+      {play && allowEntry && near && !isGold(kind) && (
         <ProfileImpact
           key={play.id}
           origin={play.origin}
@@ -162,19 +173,21 @@ export function ProfileCeremony({
             <RotateCcw size={14} aria-hidden />
             Rever entrada
           </button>
-          <button
-            type="button"
-            className="grid size-11 place-items-center rounded-full hover:bg-white/10"
-            aria-label={loop ? "Pausar repetição" : "Retomar repetição"}
-            title={loop ? "Pausar repetição" : "Retomar repetição"}
-            onClick={() => {
-              if (loop) setPlay(null);
-              else launch();
-              setLoop(!loop);
-            }}
-          >
-            {loop ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
-          </button>
+          {!isGold(kind) && (
+            <button
+              type="button"
+              className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+              aria-label={loop ? "Pausar repetição" : "Retomar repetição"}
+              title={loop ? "Pausar repetição" : "Retomar repetição"}
+              onClick={() => {
+                if (loop) setPlay(null);
+                else launch();
+                setLoop(!loop);
+              }}
+            >
+              {loop ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+            </button>
+          )}
         </div>
       )}
     </>

@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from "react";
-import type { Film } from "@/lib/supreme";
+import { isGold, type Film } from "@/lib/supreme";
 import type { ImpactOrigin } from "./ProfileImpact";
 import "./transcendent.css";
 
@@ -9,6 +9,7 @@ const trail = "M-196 58C-127 76-123-67-2-55S131 54 62 82S-75 40-51-8S51-32 135-1
 
 // Separate foreground choreography, drawn around (0,0) in the cut-in.
 function Action({ film, paint, lite }: { film: Film; paint: string; lite: boolean }) {
+  if (isGold(film)) return null; // Full-screen choreography lives in GoldCinema.
   switch (film) {
     case "volta":
       return (
