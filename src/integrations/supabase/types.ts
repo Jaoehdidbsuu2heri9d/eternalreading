@@ -593,6 +593,54 @@ export type Database = {
           },
         ]
       }
+      cosmetic_collections: {
+        Row: {
+          accent: string
+          active: boolean
+          category: string
+          description: string
+          name: string
+          required_slots: string[] | null
+          secondary: string
+          slug: string
+          sort: number
+          work_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accent: string
+          active?: boolean
+          category: string
+          description: string
+          name: string
+          required_slots?: string[] | null
+          secondary: string
+          slug: string
+          sort?: number
+          work_id?: string | null
+        }
+        Update: {
+          accent?: string
+          active?: boolean
+          category?: string
+          description?: string
+          name?: string
+          required_slots?: string[] | null
+          secondary?: string
+          slug?: string
+          sort?: number
+          work_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cosmetic_collections_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "manga"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cosmetic_events: {
         Row: {
           action: string
@@ -636,14 +684,17 @@ export type Database = {
           animation: string
           availability: string
           coin_price: number | null
+          collection_slug: string | null
           created_at: string
           description: string
+          edition_size: number | null
           effect: NonNullable<Json>
           ends_at: string | null
           event_slug: string | null
           exclusive_tag: string | null
           featured: boolean
           frame_category: string | null
+          frame_work_id: string | null
           id: string
           in_shop: boolean
           keep_after_plan: boolean
@@ -673,14 +724,17 @@ export type Database = {
           animation?: string
           availability?: string
           coin_price?: number | null
+          collection_slug?: string | null
           created_at?: string
           description: string
+          edition_size?: number | null
           effect?: NonNullable<Json>
           ends_at?: string | null
           event_slug?: string | null
           exclusive_tag?: string | null
           featured?: boolean
           frame_category?: string | null
+          frame_work_id?: string | null
           id?: string
           in_shop?: boolean
           keep_after_plan?: boolean
@@ -708,14 +762,17 @@ export type Database = {
           animation?: string
           availability?: string
           coin_price?: number | null
+          collection_slug?: string | null
           created_at?: string
           description?: string
+          edition_size?: number | null
           effect?: NonNullable<Json>
           ends_at?: string | null
           event_slug?: string | null
           exclusive_tag?: string | null
           featured?: boolean
           frame_category?: string | null
+          frame_work_id?: string | null
           id?: string
           in_shop?: boolean
           keep_after_plan?: boolean
@@ -739,11 +796,25 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "cosmetics_collection_slug_fkey"
+            columns: ["collection_slug"]
+            isOneToOne: false
+            referencedRelation: "cosmetic_collections"
+            referencedColumns: ["slug"]
+          },
+          {
             foreignKeyName: "cosmetics_frame_category_fkey"
             columns: ["frame_category"]
             isOneToOne: false
             referencedRelation: "frame_categories"
             referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "cosmetics_frame_work_id_fkey"
+            columns: ["frame_work_id"]
+            isOneToOne: false
+            referencedRelation: "manga"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "cosmetics_required_achievement_id_fkey"
@@ -1184,22 +1255,22 @@ export type Database = {
       }
       factions: {
         Row: {
-          guild_tag: string
-          guild_xp: number
-          banner: string
-          admission: string
-          official: boolean
           accent_color: string
           active: boolean
+          admission: string
+          banner: string
           created_at: string
           description: string
           emblem: string
           founder: string
           founder_title: string
           gradient_class: string
+          guild_tag: string
+          guild_xp: number
           lore: string
           motto: string
           name: string
+          official: boolean
           short_name: string
           slug: string
           sort_order: number
@@ -1207,44 +1278,44 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          guild_tag: string
-          guild_xp?: number
-          banner?: string
-          admission?: string
-          official?: boolean
           accent_color: string
           active?: boolean
+          admission?: string
+          banner?: string
           created_at?: string
           description: string
           emblem: string
           founder: string
           founder_title: string
           gradient_class: string
+          guild_tag: string
+          guild_xp?: number
           lore: string
           motto: string
           name: string
+          official?: boolean
           short_name: string
           slug: string
           sort_order: number
           virtues?: string[]
         }
         Update: {
-          guild_tag?: string
-          guild_xp?: number
-          banner?: string
-          admission?: string
-          official?: boolean
           accent_color?: string
           active?: boolean
+          admission?: string
+          banner?: string
           created_at?: string
           description?: string
           emblem?: string
           founder?: string
           founder_title?: string
           gradient_class?: string
+          guild_tag?: string
+          guild_xp?: number
           lore?: string
           motto?: string
           name?: string
+          official?: boolean
           short_name?: string
           slug?: string
           sort_order?: number
@@ -1530,6 +1601,30 @@ export type Database = {
         }
         Relationships: []
       }
+      frame_wishes: {
+        Row: {
+          cosmetic_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cosmetic_id: string
+          user_id?: string
+        }
+        Update: {
+          cosmetic_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frame_wishes_cosmetic_id_fkey"
+            columns: ["cosmetic_id"]
+            isOneToOne: false
+            referencedRelation: "cosmetics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       genres: {
         Row: {
           id: string
@@ -1548,6 +1643,174 @@ export type Database = {
           slug?: string
         }
         Relationships: []
+      }
+      guild_access: {
+        Row: {
+          kind: string
+          person: string
+          sent_at: string
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          person: string
+          sent_at?: string
+          slug: string
+        }
+        Update: {
+          kind?: string
+          person?: string
+          sent_at?: string
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guild_access_slug_fkey"
+            columns: ["slug"]
+            isOneToOne: false
+            referencedRelation: "factions"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      guild_archive: {
+        Row: {
+          chapters: number | null
+          person: string
+          score: number
+          season: string | null
+          seasonal: number | null
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapters?: number | null
+          person: string
+          score: number
+          season?: string | null
+          seasonal?: number | null
+          slug: string
+        }
+        Update: {
+          chapters?: number | null
+          person?: string
+          score?: number
+          season?: string | null
+          seasonal?: number | null
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guild_archive_slug_fkey"
+            columns: ["slug"]
+            isOneToOne: false
+            referencedRelation: "factions"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      guild_feed: {
+        Row: {
+          activity: boolean
+          author: string | null
+          body: string
+          id: string
+          sent_at: string
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity: boolean
+          author?: string | null
+          body: string
+          id?: string
+          sent_at?: string
+          slug: string
+        }
+        Update: {
+          activity?: boolean
+          author?: string | null
+          body?: string
+          id?: string
+          sent_at?: string
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guild_feed_slug_fkey"
+            columns: ["slug"]
+            isOneToOne: false
+            referencedRelation: "factions"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      guild_halls: {
+        Row: {
+          created_at: string
+          creator: string | null
+          notice: string
+          slug: string
+          treasury: number
+          unlocks: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          creator?: string | null
+          notice?: string
+          slug: string
+          treasury?: number
+          unlocks?: string[]
+        }
+        Update: {
+          created_at?: string
+          creator?: string | null
+          notice?: string
+          slug?: string
+          treasury?: number
+          unlocks?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guild_halls_slug_fkey"
+            columns: ["slug"]
+            isOneToOne: true
+            referencedRelation: "factions"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      guild_weeks: {
+        Row: {
+          person: string
+          score: number
+          slug: string
+          week: string
+        }
+        ComputedFields: never
+        Insert: {
+          person: string
+          score: number
+          slug: string
+          week: string
+        }
+        Update: {
+          person?: string
+          score?: number
+          slug?: string
+          week?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guild_weeks_slug_fkey"
+            columns: ["slug"]
+            isOneToOne: false
+            referencedRelation: "factions"
+            referencedColumns: ["slug"]
+          },
+        ]
       }
       invite_code_uses: {
         Row: {
@@ -1776,6 +2039,7 @@ export type Database = {
           created_at: string
           description: string
           drop_weight: number
+          event_kind: string | null
           id: string
           in_shop: boolean
           name: string
@@ -1791,6 +2055,7 @@ export type Database = {
           created_at?: string
           description?: string
           drop_weight?: number
+          event_kind?: string | null
           id?: string
           in_shop?: boolean
           name: string
@@ -1805,6 +2070,7 @@ export type Database = {
           created_at?: string
           description?: string
           drop_weight?: number
+          event_kind?: string | null
           id?: string
           in_shop?: boolean
           name?: string
@@ -2050,6 +2316,28 @@ export type Database = {
         }
         Relationships: []
       }
+      outfit_presets: {
+        Row: {
+          items: string[]
+          name: string
+          tuning: Json | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          items: string[]
+          name: string
+          tuning?: Json | null
+          user_id: string
+        }
+        Update: {
+          items?: string[]
+          name?: string
+          tuning?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       payment_events: {
         Row: {
           created_at: string
@@ -2140,6 +2428,174 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      peer_limits: {
+        Row: {
+          kind: string
+          person: string
+          started: string
+          uses: number
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          person: string
+          started: string
+          uses: number
+        }
+        Update: {
+          kind?: string
+          person?: string
+          started?: string
+          uses?: number
+        }
+        Relationships: []
+      }
+      peer_links: {
+        Row: {
+          a: string
+          accepted: boolean
+          b: string
+          block_a: boolean
+          block_b: boolean
+          changed: string
+          chapter: string | null
+          expires: string | null
+          friends_since: string | null
+          host: string | null
+          page_a: number | null
+          page_b: number | null
+          ping_a: string | null
+          ping_b: string | null
+          proposal: string | null
+          requested: string | null
+          room: string | null
+          show_a: boolean
+          show_b: boolean
+          thread: string | null
+          together_since: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          a: string
+          accepted?: boolean
+          b: string
+          block_a?: boolean
+          block_b?: boolean
+          changed?: string
+          chapter?: string | null
+          expires?: string | null
+          friends_since?: string | null
+          host?: string | null
+          page_a?: number | null
+          page_b?: number | null
+          ping_a?: string | null
+          ping_b?: string | null
+          proposal?: string | null
+          requested?: string | null
+          room?: string | null
+          show_a?: boolean
+          show_b?: boolean
+          thread?: string | null
+          together_since?: string | null
+        }
+        Update: {
+          a?: string
+          accepted?: boolean
+          b?: string
+          block_a?: boolean
+          block_b?: boolean
+          changed?: string
+          chapter?: string | null
+          expires?: string | null
+          friends_since?: string | null
+          host?: string | null
+          page_a?: number | null
+          page_b?: number | null
+          ping_a?: string | null
+          ping_b?: string | null
+          proposal?: string | null
+          requested?: string | null
+          room?: string | null
+          show_a?: boolean
+          show_b?: boolean
+          thread?: string | null
+          together_since?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peer_links_chapter_fkey"
+            columns: ["chapter"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      peer_messages: {
+        Row: {
+          body: string
+          id: string
+          recipient: string
+          seen: boolean
+          sender: string
+          sent_at: string
+          seq: number
+          thread: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id?: string
+          recipient: string
+          seen?: boolean
+          sender: string
+          sent_at?: string
+          seq?: never
+          thread: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          recipient?: string
+          seen?: boolean
+          sender?: string
+          sent_at?: string
+          seq?: never
+          thread?: string
+        }
+        Relationships: []
+      }
+      peer_reports: {
+        Row: {
+          body: string
+          id: string
+          reported_at: string
+          reporter: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sender: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id: string
+          reported_at?: string
+          reporter: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          reported_at?: string
+          reporter?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender?: string
+        }
+        Relationships: []
       }
       premium_benefit_versions: {
         Row: {
@@ -3062,7 +3518,9 @@ export type Database = {
         Row: {
           acquired_at: string
           cosmetic_id: string
+          edition_no: number | null
           equipped: boolean
+          frame_tuning: Json | null
           source: string
           user_id: string
         }
@@ -3070,14 +3528,18 @@ export type Database = {
         Insert: {
           acquired_at?: string
           cosmetic_id: string
+          edition_no?: number | null
           equipped?: boolean
+          frame_tuning?: Json | null
           source?: string
           user_id: string
         }
         Update: {
           acquired_at?: string
           cosmetic_id?: string
+          edition_no?: number | null
           equipped?: boolean
+          frame_tuning?: Json | null
           source?: string
           user_id?: string
         }
@@ -3093,24 +3555,24 @@ export type Database = {
       }
       user_factions: {
         Row: {
-          guild_role: string
           contribution_points: number
           faction_slug: string
+          guild_role: string
           joined_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          guild_role?: string
           contribution_points?: number
           faction_slug: string
+          guild_role?: string
           joined_at?: string
           user_id: string
         }
         Update: {
-          guild_role?: string
           contribution_points?: number
           faction_slug?: string
+          guild_role?: string
           joined_at?: string
           user_id?: string
         }
@@ -3128,29 +3590,35 @@ export type Database = {
         Row: {
           crate_type_id: string
           created_at: string
+          event_step: number | null
           id: string
           purchase_request_id: string | null
           source: string
           source_chapter_id: string | null
+          source_event_id: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           crate_type_id: string
           created_at?: string
+          event_step?: number | null
           id?: string
           purchase_request_id?: string | null
           source: string
           source_chapter_id?: string | null
+          source_event_id?: string | null
           user_id: string
         }
         Update: {
           crate_type_id?: string
           created_at?: string
+          event_step?: number | null
           id?: string
           purchase_request_id?: string | null
           source?: string
           source_chapter_id?: string | null
+          source_event_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -3459,6 +3927,19 @@ export type Database = {
           purchases: number
         }[]
       }
+      apply_aura_outfit: {
+        Args: { p_expected: string[]; p_items: string[]; p_tuning: Json }
+        Returns: undefined
+      }
+      apply_styled_outfit: {
+        Args: {
+          p_expected: string[]
+          p_frame: string
+          p_items: string[]
+          p_tuning: Json
+        }
+        Returns: undefined
+      }
       apply_verified_asaas_payment: {
         Args: { p_event_id: string; p_payment: Json; p_subscription: string }
         Returns: string
@@ -3467,6 +3948,16 @@ export type Database = {
         Args: { p_event_id: string; p_payment: Json }
         Returns: string
       }
+      atelier_sets: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          accent: string
+          kinds: string[]
+          name: string
+          slug: string
+        }[]
+      }
+      aura_milestones: { Args: Record<PropertyKey, never>; Returns: number[] }
       award_achievement: {
         Args: {
           p_ach: string
@@ -3496,17 +3987,15 @@ export type Database = {
         Returns: string
       }
       check_achievements: { Args: Record<PropertyKey, never>; Returns: number }
-      peer_action: { Args: { p_peer: string; p_kind: string; p_data?: Json }; Returns: string | null }
-      peer_inbox: { Args: never; Returns: Json }
-      peer_chat: { Args: { p_peer: string; p_before?: string }; Returns: Json }
-      peer_couple: { Args: { p_user: string }; Returns: Json }
-      peer_position: { Args: { p_room: string; p_chapter: string; p_page: number | null }; Returns: Json }
-      peer_moderation: { Args: { p_review?: string }; Returns: Json }
-      guild_center: { Args: never; Returns: Json }
-      guild_action: { Args: { p_action: string; p_slug: string; p_data?: Json }; Returns: string }
-      guild_badges: { Args: { p_users: string[] }; Returns: {person: string; tag: string; color: string; role_name: string; lvl: number}[] }
-      guild_war: { Args: never; Returns: { slug: string; name: string; score: number; previous: number; opponent: string | null; last_opponent: string | null; territory: number | null }[] }
+      check_aura_outfit: {
+        Args: { p_items: string[]; p_tuning: Json }
+        Returns: undefined
+      }
       choose_faction: { Args: { p_faction_slug: string }; Returns: boolean }
+      claim_season_reward: {
+        Args: { p_reward: string; p_season: number }
+        Returns: number
+      }
       coins_apply: {
         Args: {
           p_actor: string
@@ -3541,8 +4030,19 @@ export type Database = {
           week_read_days: string[]
         }[]
       }
+      edit_aura_preset: {
+        Args: {
+          p_copy: boolean
+          p_items?: string[]
+          p_name: string
+          p_old: string
+          p_tuning?: Json
+        }
+        Returns: undefined
+      }
       ensure_profile: { Args: { p_username?: string }; Returns: undefined }
       equip_cosmetic: { Args: { p_cosmetic: string }; Returns: undefined }
+      equipped_frame_stage: { Args: { p_reader: string }; Returns: number }
       eternal_award_standings: {
         Args: { p_edition: string }
         Returns: {
@@ -3623,6 +4123,7 @@ export type Database = {
           username: string
         }[]
       }
+      frame_atelier_base: { Args: Record<PropertyKey, never>; Returns: Json }
       frame_popularity: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3630,9 +4131,47 @@ export type Database = {
           owners: number
         }[]
       }
+      frame_rank: {
+        Args: { p_reader: string; p_slug: string }
+        Returns: number
+      }
+      get_event_chest: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_season_pass: { Args: Record<PropertyKey, never>; Returns: Json }
       grant_chapter_loot_drop: {
         Args: { p_chapter: string; p_user: string }
         Returns: string
+      }
+      guild_action: {
+        Args: { p_action: string; p_data?: Json; p_slug: string }
+        Returns: string
+      }
+      guild_badges: {
+        Args: { p_users: string[] }
+        Returns: {
+          color: string
+          lvl: number
+          person: string
+          role_name: string
+          tag: string
+        }[]
+      }
+      guild_center: { Args: Record<PropertyKey, never>; Returns: Json }
+      guild_enroll_internal: {
+        Args: { p_faction_slug: string }
+        Returns: boolean
+      }
+      guild_limit: { Args: { xp: number }; Returns: number }
+      guild_war: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          last_opponent: string
+          name: string
+          opponent: string
+          previous: number
+          score: number
+          slug: string
+          territory: number
+        }[]
       }
       hall_of_fame: {
         Args: { p_limit?: number }
@@ -3666,6 +4205,10 @@ export type Database = {
         Returns: boolean
       }
       library_snapshot: { Args: Record<PropertyKey, never>; Returns: Json }
+      manhwa_frame: {
+        Args: { p_claim?: boolean; p_manga: string }
+        Returns: Json
+      }
       my_achievement_reward_totals: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3699,6 +4242,7 @@ export type Database = {
           xp_reward: number
         }[]
       }
+      my_frame_atelier: { Args: Record<PropertyKey, never>; Returns: Json }
       nominate_eternal_work: {
         Args: { p_edition: string; p_work: string }
         Returns: undefined
@@ -3710,6 +4254,18 @@ export type Database = {
       }
       owner_add_admin: { Args: { p_user: string }; Returns: undefined }
       owner_remove_admin: { Args: { p_user: string }; Returns: undefined }
+      peer_action: {
+        Args: { p_data?: Json; p_kind: string; p_peer: string }
+        Returns: string
+      }
+      peer_chat: { Args: { p_before?: string; p_peer: string }; Returns: Json }
+      peer_couple: { Args: { p_user: string }; Returns: Json }
+      peer_inbox: { Args: Record<PropertyKey, never>; Returns: Json }
+      peer_moderation: { Args: { p_review?: string }; Returns: Json }
+      peer_position: {
+        Args: { p_chapter: string; p_page: number; p_room: string }
+        Returns: Json
+      }
       premium_access: { Args: Record<PropertyKey, never>; Returns: Json }
       premium_access_for: { Args: { p_user: string }; Returns: Json }
       premium_appearance: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -3882,6 +4438,10 @@ export type Database = {
         Returns: Json
       }
       redeem_invite_code: { Args: { p_code: string }; Returns: boolean }
+      save_cosmetic_outfit: {
+        Args: { p_expected: string[]; p_items: string[] }
+        Returns: undefined
+      }
       set_featured_achievements: {
         Args: { p_ids: string[] }
         Returns: undefined
@@ -3898,11 +4458,20 @@ export type Database = {
         }
         Returns: string
       }
+      store_outfit_preset: {
+        Args: { p_items: string[]; p_name: string; p_tuning: Json }
+        Returns: undefined
+      }
       sync_profile_plan: {
         Args: { p_user: string }
         Returns: Database["public"]["Enums"]["plan_tier"]
       }
+      tune_equipped_frame: {
+        Args: { p_frame: string; p_tuning: Json }
+        Returns: undefined
+      }
       unequip_cosmetic: { Args: { p_cosmetic: string }; Returns: undefined }
+      valid_frame_tuning: { Args: { t: Json }; Returns: boolean }
       validate_invite_code: { Args: { p_code: string }; Returns: boolean }
       write_admin_log: {
         Args: { p_action: string; p_details: Json; p_target: string }
