@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { listChapterNumbers } from "@/lib/catalog-admin";
 import { parseChapterNumber, prepareChapterFolder, type ImportReport } from "@/lib/chapter-import";
@@ -41,18 +41,26 @@ export function useChapterQueue(scope = "multi") {
   const [error, setError] = useState<string | null>(null);
   const [emptyReport, setEmptyReport] = useState<ImportReport | null>(null);
 
+  const restart = useEffectEvent(() => void processQueue(undefined, true));
+  const [snapshot, setSnapshot] = useState<{ identity: string; jobs: QueueBatch[] }>();
   useEffect(() => {
     if (!owner) return;
     let live = true;
 
-    void resumeQueue(owner, scope, () => {
-      if (live) setNotice("Envio em segundo plano em andamento. Você pode sair desta tela.");
+    void resumeQueue(owner, scope, (jobs) => {
+      if (live) {
+        setSnapshot({ identity, jobs });
+        setNotice("Envio em segundo plano em andamento. Você pode sair desta tela.");
+      }
     })
       .then((saved) => {
         if (!live) return;
+        setSnapshot(undefined);
         batchesRef.current = saved;
         setBatches(saved);
-        if (saved.length) {
+        if (saved.some((job) => job.status === "processing")) {
+          restart();
+        } else if (saved.length) {
           setNotice("Fila recuperada neste aparelho. Confira os capítulos e continue o envio.");
         } else setNotice("");
       })
@@ -220,7 +228,7 @@ export function useChapterQueue(scope = "multi") {
     }
   }
 
-  async function processQueue(mode?: QueueMode) {
+  async function processQueue(mode?: QueueMode, resume = false) {
     if (runningRef.current) return;
     runningRef.current = true;
     setRunning(true);
@@ -237,7 +245,7 @@ export function useChapterQueue(scope = "multi") {
         // A large folder selected during the last upload may still be under inspection.
         if (preparingRef.current) await preparingRef.current;
         const jobs = batchesRef.current
-          .filter((entry) => entry.status === "queued")
+          .filter((entry) => entry.status === "queued" || (resume && entry.status === "processing"))
           .map((batch) => (mode ? { ...batch, mode } : batch));
         if (!jobs.length) break;
         function update(event: QueueUpdate) {
@@ -246,7 +254,9 @@ export function useChapterQueue(scope = "multi") {
         }
         try {
           setNotice("Preparando o envio. Aguarde antes de fechar o app.");
-          const handed = owner && (await handOff(owner, scope, jobs, update, setNotice, append));
+          const pending = resume ? [] : jobs;
+          resume = false;
+          const handed = owner && (await handOff(owner, scope, pending, update, setNotice, append));
           if (!handed) {
             setNotice("Segundo plano indisponível. Mantenha esta tela aberta até terminar.");
             for (const job of jobs) {
@@ -314,8 +324,8 @@ export function useChapterQueue(scope = "multi") {
   }
 
   return {
-    batches: recovering ? [] : batches,
-    running,
+    batches: recovering ? (snapshot?.identity === identity ? snapshot.jobs : []) : batches,
+    running: running || recovering,
     preparing: recovering ? "Conferindo envios anteriores…" : preparing,
     notice: preparing && running ? "Aguarde a confirmação da nova pasta antes de sair." : notice,
     error,

@@ -34,7 +34,10 @@ export async function stage(key: QueueKey, jobs: QueueBatch[]) {
       for (const job of jobs) {
         const prefix = [...key, job.id];
         store.delete(range(prefix));
-        store.put({ ...job, chapters: job.chapters.map((c) => c.id) }, prefix);
+        store.put(
+          { ...job, status: "processing", chapters: job.chapters.map((c) => c.id) },
+          prefix,
+        );
         for (const chapter of job.chapters) {
           const { files, ...state } = chapter;
           store.put(state, [...prefix, chapter.id]);
@@ -68,7 +71,22 @@ export async function discardBatch(owner: string, scope: string, id: string) {
     db.close();
   }
 }
-export async function readQueue(key: QueueKey) {
+// Validation errors must wait for an explicit retry. A killed worker leaves "processing".
+export async function pauseBatch(key: QueueKey, job: QueueBatch) {
+  const db = await openJournal();
+  try {
+    await write(db, (store) =>
+      store.put({ ...job, status: "partial", chapters: job.chapters.map((c) => c.id) }, [
+        ...key,
+        job.id,
+      ]),
+    );
+  } finally {
+    db.close();
+  }
+}
+
+export async function readQueue(key: QueueKey, summary = false) {
   const db = await openJournal();
   try {
     const data = await new Promise<Map<string, unknown>>((resolve, reject) => {
@@ -78,7 +96,8 @@ export async function readQueue(key: QueueKey) {
       cursor.onsuccess = () => {
         const row = cursor.result;
         if (!row) return;
-        rows.set(JSON.stringify(row.key), row.value);
+        if (!summary || (row.key as string[]).length < 5)
+          rows.set(JSON.stringify(row.key), row.value);
         row.continue();
       };
       tx.oncomplete = () => resolve(rows);
@@ -102,7 +121,13 @@ export async function readQueue(key: QueueKey) {
           progress: "",
         };
       });
-      batches.push({ ...job, restored: true, chapters, status: "queued", error: "" });
+      batches.push({
+        ...job,
+        restored: true,
+        chapters,
+        status: job.status === "processing" ? "processing" : "partial",
+        error: job.error || "",
+      });
     }
     return batches;
   } finally {

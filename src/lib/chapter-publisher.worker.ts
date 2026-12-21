@@ -1,32 +1,57 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { publishBatch, type QueueBatch } from "./chapter-publisher";
-import { checkpoint, discardBatch, queueLock, stage, type QueueKey } from "./chapter-journal";
+import {
+  checkpoint,
+  discardBatch,
+  queueLock,
+  pauseBatch,
+  readQueue,
+  stage,
+  type QueueKey,
+} from "./chapter-journal";
 
 type Task = { key: QueueKey; jobs: QueueBatch[]; token: string };
 type WorkEvent = MessageEvent<Task> & { waitUntil: (task: Promise<void>) => void };
 
 // An isolated service worker. No fetch interceptor, refresh token or stored login.
 async function run({ key, jobs, token }: Task, port: MessagePort) {
+  let expired = false;
   const client = createClient<Database>(
     import.meta.env["VITE_SUPABASE_URL"]!,
     import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]!,
     {
+      global: {
+        fetch: async (input, init) => {
+          const response = await fetch(input, { ...init, signal: AbortSignal.timeout?.(60000) });
+          if (response.status === 401) expired = true;
+          return response;
+        },
+      },
       accessToken: async () => token,
     },
   );
+  const heartbeat = setInterval(() => port.postMessage({ type: "alive" }), 10000);
   try {
     await navigator.locks.request(queueLock(key), { ifAvailable: true }, async (lock) => {
       if (!lock) throw new Error("Outra janela já está enviando. Reabra a fila para acompanhar.");
-      try {
-        await stage(key, jobs);
-      } catch {
-        port.postMessage({ type: "fallback" });
-        return;
+      // Resume requests carry no files. Only the lock holder can load the latest checkpoints.
+      if (!jobs.length) {
+        jobs = (await readQueue(key)).filter((job) => job.status === "processing");
+        for (const job of jobs)
+          port.postMessage({ type: "update", update: { batchId: job.id, change: job } });
+      } else {
+        try {
+          await stage(key, jobs);
+        } catch {
+          port.postMessage({ type: "fallback" });
+          return;
+        }
       }
       // New folders can arrive while the first batch is uploading.
       const queue = jobs.map((job) => Promise.resolve<QueueBatch | null>(job));
       port.onmessage = ({ data }) => {
+        if (data.type === "ping") port.postMessage({ type: "alive" });
         if (data.type === "session") token = data.token;
         if (data.type === "append") {
           const job: QueueBatch = data.job;
@@ -44,9 +69,10 @@ async function run({ key, jobs, token }: Task, port: MessagePort) {
         }
       };
       port.postMessage({ type: "ready" });
+      let interrupted = !navigator.onLine;
       for (const pending of queue) {
         const job = await pending;
-        if (!job) continue;
+        if (!job || interrupted) continue;
         let complete = false;
         const report = (update: unknown) => port.postMessage({ type: "update", update });
         try {
@@ -59,7 +85,19 @@ async function run({ key, jobs, token }: Task, port: MessagePort) {
             { client, token: () => token, save: (chapter) => checkpoint(key, job.id, chapter) },
           );
           if (complete) await discardBatch(...key, job.id);
-        } catch {
+          else if (!navigator.onLine || !token || expired) interrupted = true;
+          else await pauseBatch(key, job);
+        } catch (error) {
+          if (
+            !navigator.onLine ||
+            !token ||
+            expired ||
+            /fetch|network|timeout|aborted/i.test(String((error as Error)?.message))
+          ) {
+            interrupted = true;
+            continue;
+          }
+          await pauseBatch(key, job);
           report({
             batchId: job.id,
             change: {
@@ -69,7 +107,7 @@ async function run({ key, jobs, token }: Task, port: MessagePort) {
           });
         }
       }
-      port.postMessage({ type: "done" });
+      port.postMessage({ type: interrupted ? "interrupted" : "done" });
       port.close();
     });
   } catch (error) {
@@ -77,6 +115,8 @@ async function run({ key, jobs, token }: Task, port: MessagePort) {
       type: "error",
       message: error instanceof Error ? error.message : "Falha no envio.",
     });
+  } finally {
+    clearInterval(heartbeat);
   }
 }
 self.addEventListener("message", ((event: WorkEvent) => {

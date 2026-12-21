@@ -5,13 +5,26 @@ import workerUrl from "./chapter-publisher.worker.ts?worker&url";
 
 export { discardBatch } from "./chapter-journal";
 
-export async function resumeQueue(owner: string, scope: string, waiting: () => void) {
+export async function resumeQueue(
+  owner: string,
+  scope: string,
+  waiting: (snapshot: QueueBatch[]) => void,
+) {
   const key: QueueKey = [owner, scope];
   if (!navigator.locks || !globalThis.indexedDB) return [];
-  const timer = setTimeout(waiting, 500);
+  let live = true;
+  async function progress() {
+    const snapshot = await readQueue(key, true).catch(() => []);
+    if (live) {
+      waiting(snapshot);
+      timer = setTimeout(progress, 4000);
+    }
+  }
+  let timer = setTimeout(progress, 500);
   try {
     return await navigator.locks.request(queueLock(key), () => readQueue(key));
   } finally {
+    live = false;
     clearTimeout(timer);
   }
 }
@@ -39,7 +52,73 @@ async function publisher() {
   return worker.state === "activated" ? worker : undefined;
 }
 
+const active = new Set<string>();
+const marker = (owner: string, scope: string) => "eternal:upload:" + owner + ":" + scope;
+
+// Reopen interrupted uploads even when the app starts on the home page.
+export async function wakeUploads() {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) return;
+  const owner = session.user.id;
+  const prefix = marker(owner, "");
+  for (const name of Object.keys(localStorage)) {
+    if (!name.startsWith(prefix) || active.has(name)) continue;
+    const scope = name.slice(prefix.length);
+    void handOff(
+      owner,
+      scope,
+      [],
+      () => {},
+      () => {},
+      { current: null },
+    ).catch(() => {});
+  }
+}
+
 export async function handOff(
+  owner: string,
+  scope: string,
+  jobs: QueueBatch[],
+  update: (e: QueueUpdate) => void,
+  notice: (text: string) => void,
+  append: { current: ((job: QueueBatch) => void) | null },
+) {
+  const name = marker(owner, scope);
+  if (active.has(name)) throw new Error("Já existe um envio nesta fila.");
+  active.add(name);
+  try {
+    for (let attempt = 0; ; attempt++) {
+      if (!navigator.onLine && !jobs.length) {
+        notice("Sem conexão. A fila continua quando a internet voltar.");
+        await new Promise<void>((resolve) =>
+          window.addEventListener("online", () => resolve(), { once: true }),
+        );
+      }
+      const result = await transfer(owner, scope, jobs, update, notice, append);
+      if (result !== "interrupted") {
+        if (result) {
+          try {
+            localStorage.removeItem(name);
+          } catch {
+            /* private browsing */
+          }
+        }
+        return result;
+      }
+      if (attempt >= 3 && navigator.onLine)
+        throw new Error("Conexão instável. As páginas confirmadas foram salvas. Tente novamente.");
+      notice("Reconectando a fila a partir da última página confirmada…");
+      await new Promise((resolve) => setTimeout(resolve, 1500 * 2 ** Math.min(attempt, 3)));
+      jobs = [];
+    }
+  } finally {
+    active.delete(name);
+  }
+}
+
+async function transfer(
   owner: string,
   scope: string,
   jobs: QueueBatch[],
@@ -61,27 +140,55 @@ export async function handOff(
     port1.postMessage({ type: "session", token: next?.user.id === owner ? next.access_token : "" });
   });
   const outstanding = new Set<string>();
-  return new Promise<boolean>((resolve, reject) => {
-    let timer: ReturnType<typeof setTimeout>;
-    function watch() {
+  let timer: ReturnType<typeof setTimeout>;
+  let ready = false;
+  let pingTimer: ReturnType<typeof setTimeout>;
+  function ping() {
+    if (!document.hidden && ready) {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        port1.close();
-        reject(new Error("Sem resposta do navegador. Reabra a fila para conferir o progresso."));
-      }, 120000);
+      clearTimeout(pingTimer);
+      port1.postMessage({ type: "ping" });
+      pingTimer = setTimeout(() => reconnect(), 10000);
+    }
+  }
+  let reconnect: () => void;
+  return new Promise<boolean | "interrupted">((resolve, reject) => {
+    reconnect = () => resolve("interrupted");
+    function watch() {
+      clearTimeout(pingTimer);
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => {
+          if (ready) resolve("interrupted");
+          else
+            reject(
+              new Error(
+                "O navegador não confirmou a gravação da fila. Confira o armazenamento e tente novamente.",
+              ),
+            );
+        },
+        ready ? 45000 : 120000,
+      );
     }
     port1.onmessage = ({ data }) => {
       watch();
       if (data.type === "ready") {
+        ready = true;
+        try {
+          localStorage.setItem(marker(owner, scope), "1");
+        } catch {
+          /* IDB still works */
+        }
         if (data.id) outstanding.delete(data.id);
         if (!outstanding.size)
           notice(
-            "Fila salva neste aparelho. Você pode fechar o app. Se o navegador interromper o envio, volte aqui para continuar.",
+            "Fila salva neste aparelho. Se o navegador pausar o envio, ele será retomado ao reabrir o app com a mesma conta.",
           );
       }
       if (data.type === "deferred")
         notice("A pasta adicional ainda não foi salva. Mantenha a tela aberta.");
       if (data.type === "update") update(data.update);
+      if (data.type === "interrupted") resolve("interrupted");
       if (["done", "fallback", "error"].includes(data.type)) {
         clearTimeout(timer);
         port1.close();
@@ -89,6 +196,8 @@ export async function handOff(
         else resolve(data.type === "done");
       }
     };
+    document.addEventListener("visibilitychange", ping);
+    window.addEventListener("pageshow", ping);
     worker.postMessage({ key, jobs, token: session.access_token }, [port2]);
     append.current = (job) => {
       outstanding.add(job.id);
@@ -96,6 +205,10 @@ export async function handOff(
     };
     watch();
   }).finally(() => {
+    clearTimeout(timer);
+    clearTimeout(pingTimer);
+    document.removeEventListener("visibilitychange", ping);
+    window.removeEventListener("pageshow", ping);
     append.current = null;
     subscription.unsubscribe();
     port1.close();

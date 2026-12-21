@@ -29,14 +29,24 @@ async function postImages(path: string, body: FormData | File, token?: string) {
     throw new Error("Sua sessão expirou. Entre novamente para enviar arquivos.");
   }
 
-  try {
-    return await fetch("/api/public/media/" + path, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${access}` },
-      body,
-    });
-  } catch {
-    throw new Error("Não foi possível conectar ao servidor de armazenamento. Tente novamente.");
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch("/api/public/media/" + path, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${access}` },
+        body,
+        signal: AbortSignal.timeout?.(90000),
+      });
+      if (attempt >= 2 || ![408, 429, 500, 502, 504].includes(response.status)) return response;
+      const delay = Number(response.headers.get("Retry-After"));
+      if (delay > 30) return response;
+      void response.body?.cancel().catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, Math.max(delay || 0, 2 ** attempt) * 1000));
+    } catch {
+      if (attempt >= 2 || globalThis.navigator?.onLine === false)
+        throw new Error("Não foi possível conectar ao servidor de armazenamento. Tente novamente.");
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
+    }
   }
 }
 
@@ -183,6 +193,7 @@ export async function uploadImagesInParallel(
     await Promise.all(
       Array.from({ length: Math.min(workers, end - next) }, async () => {
         while (next < end) {
+          if (background && globalThis.navigator?.onLine === false) return;
           const group = groups[next++]!;
           await sendGroup(folder, files, group, results, background?.token());
           if (background) await background.checkpoint(group.flatMap(index=>{
@@ -196,6 +207,7 @@ export async function uploadImagesInParallel(
       }),
     );
   }
+  if (completed < files.length) throw new Error("Conexão interrompida.");
   let original = 0,
     stored = 0,
     count = 0;

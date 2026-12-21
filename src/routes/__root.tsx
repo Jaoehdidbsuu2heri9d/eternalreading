@@ -127,5 +127,29 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    function wake() {
+      try {
+        if (
+          !document.hidden &&
+          navigator.onLine &&
+          Object.keys(localStorage).some((k) => k.startsWith("eternal:upload:"))
+        )
+          void import("@/lib/chapter-background").then((m) => m.wakeUploads()).catch(() => {});
+      } catch {
+        /* storage disabled */
+      }
+    }
+    const timer = setTimeout(wake, 1500);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    window.addEventListener("pageshow", wake);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      window.removeEventListener("pageshow", wake);
+    };
+  }, []);
   return <QueryClientProvider client={queryClient}><PerformanceProvider><GlobalEventTheme><PwaProvider><Outlet /><SiteLegalFooter /></PwaProvider></GlobalEventTheme></PerformanceProvider></QueryClientProvider>;
 }

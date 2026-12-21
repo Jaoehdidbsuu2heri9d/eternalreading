@@ -86,7 +86,10 @@ export async function publishBatch(
           token: background.token,
           checkpoint: async (pages) => {
             for (const { index, url } of pages) urls[missing[index]!.index] = url;
-            if (pages.length) await background.save({ ...chapter, urls: [...urls] });
+            if (pages.length) {
+              patch({ urls: [...urls] });
+              await background.save(chapter);
+            }
           },
         },
       );
@@ -137,6 +140,10 @@ export async function publishBatch(
       patch({ status: batch.mode, files: [], progress: "", error: "" });
     } catch (cause) {
       const source = cause as { code?: string; chapterId?: string };
+      if (background && /fetch|network|timeout|aborted/i.test(String((cause as Error)?.message))) {
+        await background.save(chapter);
+        throw cause;
+      }
       patch({
         ...(source.chapterId ? { chapterId: source.chapterId } : {}),
         status: "error",
@@ -156,6 +163,7 @@ export async function publishBatch(
     const used = new Set<number>();
     for (const chapter of batch.chapters) {
       if (chapter.status === "published" || chapter.status === "draft") continue;
+      if (background && globalThis.navigator?.onLine === false) throw new Error("Sem conexão.");
       const number = parseChapterNumber(chapter.number);
       if (number === null) {
         patchChapter(batch.id, chapter.id, {

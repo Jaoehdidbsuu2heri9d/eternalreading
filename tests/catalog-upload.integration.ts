@@ -103,3 +103,21 @@ assert.deepEqual(
 console.log(
   "OK • 9 pages, 3 authorizations, isolated failure, ordered URLs, denied access, APNG and batch limits",
 );
+
+const upload = globalThis.fetch;
+let requests = 0;
+globalThis.fetch = async (path, init) => {
+  assert.ok(init?.signal);
+  if (++requests === 1) return new Response(null, { status: 429 });
+  return upload(path, init);
+};
+const resumed = await uploadImagesInParallel(folder, [page(15), page(16)]);
+assert.equal(requests, 2);
+assert.deepEqual(
+  resumed.map((r) => stored.get(r.url!)),
+  [15, 16],
+);
+allowed = false;
+await uploadImagesInParallel(folder, [page(17), page(18)]);
+assert.equal(requests, 3, "permission errors must not cause a retry");
+console.log("OK • request deadline, temporary rate limit and no retry on denied uploads");
