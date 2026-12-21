@@ -1129,6 +1129,9 @@ test("Eternal Presence • catálogo, perfil, escolha de efeitos e música opcio
     }),
   );
   let settings: unknown[] = [];
+  await page.route("**/rpc/profile_presence_by_id", (r) =>
+    r.fulfill({ json: settings }),
+  );
   await page.route("**/rest/v1/profile_presence*", (r) => {
     if (r.request().method() === "POST") settings = [r.request().postDataJSON()];
     return r.fulfill({ json: settings });

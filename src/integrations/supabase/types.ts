@@ -4487,6 +4487,16 @@ export type Database = {
           faction_slug: string
         }[]
       }
+      profile_presence_by_id: {
+        Args: { p_user: string }
+        Returns: {
+          favorite: string
+          melody: string
+          palette: string
+          spotlight: string
+          styles: string[]
+        }[]
+      }
       profile_public_stats: {
         Args: { p_user: string }
         Returns: {

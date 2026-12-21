@@ -46,13 +46,10 @@ export function usePresence(id: string | undefined, monarch: boolean) {
     enabled: !!id,
     retry: false,
     queryFn: async () => {
-      const { data, error } = await db
-        .from("profile_presence")
-        .select("styles,palette,melody,favorite,spotlight")
-        .eq("user_id", id)
-        .maybeSingle();
+      const { data, error } = await db.rpc("profile_presence_by_id", { p_user: id });
       if (error) throw error;
-      return data && Array.isArray(data.styles) ? (data as Choice) : null;
+      const presence = data?.[0];
+      return presence && Array.isArray(presence.styles) ? (presence as Choice) : null;
     },
   });
   const [preview, setPreview] = useState<{ id: string; choice: Choice } | null>(null);

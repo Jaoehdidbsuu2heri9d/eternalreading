@@ -505,6 +505,13 @@
       "when": 1797567600000,
       "tag": "0071_rpg_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797892337544,
+      "tag": "0072_restrict_profile_presence_reads",
+      "breakpoints": true
     }
   ]
 }
