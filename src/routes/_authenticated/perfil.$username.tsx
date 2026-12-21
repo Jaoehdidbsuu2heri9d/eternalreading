@@ -1,3 +1,4 @@
+import { RpgCrest } from "@/components/RpgCrest";
 import { PeerControls } from "@/components/social/PeerControls";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { DomainSignature } from "@/components/cosmetics/Domain";
@@ -377,6 +378,7 @@ function ProfilePage() {
                   </p>
                 )}
                 <div className="reader-insignia mt-3 flex flex-wrap items-center gap-2">
+                  <RpgCrest id={p.id} />
                   {p.plan === "free" ? (
                     <Badge tone="muted">{PLAN_LABEL.free}</Badge>
                   ) : (

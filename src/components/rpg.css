@@ -1,0 +1,217 @@
+.rpg {
+  max-width: 1080px;
+  min-width: 0;
+  margin: auto;
+  padding: 24px 16px 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.rpg-scene,
+.rpg-panel {
+  border-radius: 22px;
+  border: 1px solid #ffffff1c;
+  overflow: hidden;
+  background: #11101d;
+  color: #fcfaff;
+}
+.rpg-scene {
+  background-position: 76% 34%;
+  background-size: cover;
+}
+.rpg-scene > div {
+  background: linear-gradient(90deg, #080512fa, #080512d9 35%, transparent 96%);
+  padding: clamp(22px, 4vw, 48px);
+}
+.rpg-scene p,
+.rpg-scene h2 {
+  max-width: 420px;
+  text-shadow: 0 1px 6px #000;
+}
+.rpg h1,
+.rpg h2,
+.rpg h3 {
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+.rpg h1 {
+  font-size: clamp(30px, 5vw, 60px);
+  margin: 12px 0;
+}
+.rpg h2 {
+  font-size: 24px;
+}
+.rpg h3 {
+  font-size: 18px;
+  margin: 9px 0;
+}
+.rpg p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #ccc6de;
+  margin: 6px 0;
+}
+.rpg small {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rune);
+  font-weight: 700;
+}
+.rpg progress {
+  width: min(100%, 360px);
+  height: 9px;
+  accent-color: var(--rune);
+}
+.rpg-row,
+.rpg button,
+.rpg b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rpg-row {
+  justify-content: space-between;
+}
+.rpg button,
+.rpg a {
+  font-size: 13px;
+  border-radius: 12px;
+  min-height: 44px;
+  font-weight: 700;
+  padding: 10px 14px;
+  color: var(--rune);
+  border: 1px solid #ffffff21;
+  background: #161225;
+  justify-content: center;
+}
+.rpg a {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+}
+.rpg button:enabled:hover,
+.rpg button[aria-pressed="true"],
+.rpg button[data-active="true"] {
+  color: #140b20;
+  background: var(--rune);
+}
+.rpg button:disabled:not([data-active="true"]) {
+  opacity: 0.64;
+}
+.rpg-classes,
+.rpg-path,
+.rpg-quests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 10px;
+}
+.rpg-quests {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+.rpg-panel {
+  padding: 20px;
+  background: radial-gradient(
+    ellipse at top left,
+    color-mix(in srgb, var(--rune) 10%, #12101c),
+    #100d1a
+  );
+}
+.rpg-path {
+  margin-top: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rpg-path small {
+  display: block;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.rpg-crest {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rune);
+  background: #100c1d;
+  border: 1px solid var(--rune);
+  border-radius: 14px;
+  padding: 5px 10px;
+}
+.rpg-crest > span:first-child {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.rpg-crest i {
+  display: inline;
+  font-size: 7px;
+  line-height: 7px;
+}
+.rpg-crest small {
+  display: block;
+  color: #fff0c4;
+  font-size: 10px;
+}
+.rpg-crest[data-skills~="sigil"] {
+  border-radius: 3px 18px;
+}
+.rpg-crest[data-skills~="aura"] {
+  box-shadow: 0 0 15px color-mix(in srgb, var(--rune) 55%, transparent);
+}
+.rpg-crest[data-skills~="halo"] {
+  outline: 1px solid var(--rune);
+  outline-offset: 2px;
+}
+.rpg-crest[data-skills~="rune"] span:last-child {
+  color: #ffe3aa;
+}
+.rpg-crest[data-skills~="shine"] {
+  text-shadow: 0 0 8px var(--rune);
+}
+.rpg-crest[data-skills~="stars"]:before,
+.rpg-crest[data-skills~="stars"]:after {
+  content: "✦";
+}
+@media (max-width: 680px) {
+  .rpg-path {
+    grid-template-columns: 1fr;
+  }
+  .rpg-scene > div {
+    padding-top: 115px;
+    background: linear-gradient(transparent, #090615eb 48%, #090615);
+  }
+  .rpg-classes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rpg-classes button {
+    padding: 8px 3px;
+  }
+}
+.rpg progress {
+  appearance: none;
+  background: #ffffff26;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.rpg progress::-webkit-progress-bar {
+  background: transparent;
+}
+.rpg progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #8767ff, var(--rune));
+}
+.rpg progress::-moz-progress-bar {
+  background: var(--rune);
+}
+.rpg-crest > span:first-child {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+}
+.rpg-crest > span:first-child svg {
+  grid-column: 1/-1;
+}

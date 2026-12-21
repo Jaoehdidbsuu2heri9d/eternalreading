@@ -1,4 +1,5 @@
 /** Funções da Administração para obras, capítulos e páginas. O banco confere o cargo em cada ação. */
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { signMediaUrls } from "@/lib/api";
 import { CHAPTER_FORMATS, chapterImageType, IMAGE_MAX_BYTES } from "@/lib/chapter-images";
@@ -41,7 +42,10 @@ async function postImages(path: string, body: FormData | File, token?: string) {
 
 export async function uploadImage(folder: string, f: File): Promise<string> {
   const chapter = folder.startsWith("chapters/");
-  return sendImage(folder, await prepareImage(chapter, f), chapter);
+  const image = await prepareImage(chapter, f);
+  const url = await sendImage(folder, image, chapter);
+  recordUpload(supabase, f.size, image.size, 1);
+  return url;
 }
 
 async function sendImage(folder: string, image: File, chapter: boolean, token?: string) {
@@ -80,7 +84,17 @@ async function sendImage(folder: string, image: File, chapter: boolean, token?: 
   return result.url;
 }
 
-type UploadResult = { url: string | null; error: string | null };
+function recordUpload(client: typeof supabase, original: number, stored: number, files: number) {
+  if (!files) return;
+  // An unavailable reporting RPC must never cause a second upload.
+  void (client as SupabaseClient)
+    .rpc("record_upload", { p_original: original, p_stored: stored, p_files: files })
+    .then(
+      () => undefined,
+      () => undefined,
+    );
+}
+type UploadResult = { url: string | null; error: string | null; stored?: number };
 const failedUpload = (error: unknown): UploadResult => ({
   url: null,
   error: error instanceof Error ? error.message : "Falha ao enviar a imagem.",
@@ -117,7 +131,7 @@ async function sendGroup(
         if (!response.ok || !Array.isArray(data.results) || data.results.length !== ready.length)
           throw new Error("Falha ao enviar o grupo de páginas.");
         ready.forEach(({ index }, i) => {
-          results[index] = data.results![i]!;
+          results[index] = { ...data.results![i]!, stored: ready[i]!.image.size };
         });
         return;
       }
@@ -128,7 +142,11 @@ async function sendGroup(
   }
   for (const { index, image } of ready) {
     try {
-      results[index] = { url: await sendImage(folder, image, chapter, token), error: null };
+      results[index] = {
+        url: await sendImage(folder, image, chapter, token),
+        stored: image.size,
+        error: null,
+      };
     } catch (error) {
       results[index] = failedUpload(error);
     }
@@ -140,7 +158,11 @@ export async function uploadImagesInParallel(
   files: File[],
   onProgress?: (completed: number, total: number, uploaded: number) => void,
   concurrency = 4,
-  background?: {token:()=>string; checkpoint:(pages: {index:number;url:string}[])=>Promise<void>},
+  background?: {
+    client?: typeof supabase;
+    token: () => string;
+    checkpoint: (pages: { index: number; url: string }[]) => Promise<void>;
+  },
 ): Promise<UploadResult[]> {
   const results = new Array<UploadResult>(files.length);
   let completed = 0;
@@ -174,6 +196,17 @@ export async function uploadImagesInParallel(
       }),
     );
   }
+  let original = 0,
+    stored = 0,
+    count = 0;
+  results.forEach((r, i) => {
+    if (r.url && r.stored) {
+      original += files[i]!.size;
+      stored += r.stored;
+      count++;
+    }
+  });
+  recordUpload(background?.client ?? supabase, original, stored, count);
   return results;
 }
 

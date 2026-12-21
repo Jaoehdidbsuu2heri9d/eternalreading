@@ -35,6 +35,7 @@ const primary = [
 const secondary = [
   { to: "/amigos", label: "Amigos e mensagens", Icon: UsersRound },
   { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
+  { to: "/rpg", label: "Eternal RPG", Icon: Gem },
   { to: "/conquistas", label: "Conquistas", Icon: Trophy },
   { to: "/passe", label: "Passe de temporada", Icon: Ticket },
   { to: "/atualizacoes", label: "Eternal Radar", Icon: Radar },

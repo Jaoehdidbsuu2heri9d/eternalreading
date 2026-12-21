@@ -101,9 +101,33 @@ export function useChapterQueue(scope = "multi") {
   function updateChapter(
     batchId: string,
     chapterId: string,
-    patch: Partial<Pick<QueueChapter, "number" | "title">>,
+    patch: Partial<Pick<QueueChapter, "number" | "title" | "scheduledAt">>,
   ) {
     patchChapter(batchId, chapterId, { ...patch, error: "" });
+  }
+
+  function schedule(start: number, interval: number, batchId?: string) {
+    if (runningRef.current) return;
+    let i = 0;
+    commit((current) =>
+      current.map((batch) =>
+        batchId && batch.id !== batchId
+          ? batch
+          : {
+              ...batch,
+              chapters: batch.chapters.map((ch) =>
+                ch.status === "draft" || ch.status === "published"
+                  ? ch
+                  : {
+                      ...ch,
+                      scheduledAt: start
+                        ? new Date(start + i++ * interval * 60000).toISOString()
+                        : "",
+                    },
+              ),
+            },
+      ),
+    );
   }
 
   function chooseFolder() {
@@ -300,6 +324,7 @@ export function useChapterQueue(scope = "multi") {
     chooseFolder,
     addFolder,
     updateChapter,
+    schedule,
     processQueue,
     retryBatch,
     removeBatch,

@@ -26,14 +26,21 @@ mock.module("../src/lib/catalog-admin", () => ({
     await background.checkpoint(pages);
     return pages;
   },
-  saveChapter: async (_work: string, _id: null, chapter: { status: string }, urls: string[]) => {
+  saveChapter: async (
+    _work: string,
+    _id: null,
+    chapter: { status: string; published_at: string },
+    urls: string[],
+  ) => {
     assert.deepEqual(urls, ["/api/public/media/1.jpg", "/api/public/media/2.jpg"]);
+    assert.equal(chapter.published_at, "2030-08-05T12:00:00.000Z");
     saved.push(chapter.status);
   },
 }));
 const { publishBatch } = await import("../src/lib/chapter-publisher");
 const chapter: QueueChapter = {
   id: "new",
+  scheduledAt: "2030-08-05T12:00:00.000Z",
   label: "2",
   title: "",
   number: "2",

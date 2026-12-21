@@ -1,3 +1,5 @@
+import { useCatalogTime } from "@/lib/cosmetics";
+import { BatchTiming, ChapterTiming } from "./ChapterTiming";
 import { useRef, useState } from "react";
 import { FolderUp, LoaderCircle, Upload, CheckCircle2 } from "lucide-react";
 
@@ -12,9 +14,10 @@ export function BulkChapterPublisher({ work, onDone, onBusyChange }: {
   onDone: () => void;
   onBusyChange: (busy: boolean) => void;
 }) {
+  const now = useCatalogTime();
   const {
     batches, running, preparing, notice, error, emptyReport, folderInput,
-    chooseFolder, addFolder, updateChapter, processQueue,
+    chooseFolder, addFolder, updateChapter, schedule, processQueue,
   } = useChapterQueue(work.id);
   const [targetMode, setPendingStatus] = useState<QueueMode | null>(null);
   const pendingStatus = targetMode ?? (batches[0]?.restored ? batches[0].mode : null);
@@ -96,6 +99,9 @@ export function BulkChapterPublisher({ work, onDone, onBusyChange }: {
             <p className="font-medium">{groups.length} {groups.length === 1 ? "capítulo" : "capítulos"} · {totalPages} {totalPages === 1 ? "página" : "páginas"}</p>
             {completedChapters > 0 && <p className="text-emerald-500">{completedChapters} já salvos</p>}
           </div>
+          {remaining > 0 && pendingStatus !== "draft" && (
+            <BatchTiming disabled={busy} apply={schedule} />
+          )}
           <div className="max-h-[min(32dvh,18rem)] space-y-2 overflow-y-auto pr-1">
             {batches.flatMap((batch) => batch.chapters.map((group) => {
               const saved = group.status === "published" || group.status === "draft";
@@ -109,6 +115,7 @@ export function BulkChapterPublisher({ work, onDone, onBusyChange }: {
                     <span>Título opcional</span>
                     <input className={field} value={group.title} maxLength={150} disabled={busy || saved} placeholder="Ex.: Extra, Epílogo" onChange={(e) => updateChapter(batch.id, group.id, { title: e.target.value })} />
                   </label>
+                  <ChapterTiming now={now} chapter={group} disabled={busy || saved} onChange={scheduledAt=>updateChapter(batch.id,group.id,{scheduledAt})}/>
                 </div>
                 <label className="space-y-1 text-xs text-muted-foreground">
                   <span>Número do capítulo</span>

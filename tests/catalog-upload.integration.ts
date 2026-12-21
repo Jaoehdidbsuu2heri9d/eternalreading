@@ -24,10 +24,17 @@ assert.equal(
   664,
 );
 let checks = 0;
+const stats: number[] = [];
 let allowed = true;
 const stored = new Map<string, number>();
 mock.module("@/integrations/supabase/client", () => ({
-  supabase: { auth: { getSession: async () => ({ data: { session: { access_token: "test" } } }) } },
+  supabase: {
+    rpc: async (_name: string, input: { p_files: number }) => {
+      stats.push(input.p_files);
+      return { error: null };
+    },
+    auth: { getSession: async () => ({ data: { session: { access_token: "test" } } }) },
+  },
 }));
 mock.module("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
@@ -66,6 +73,7 @@ globalThis.fetch = async (path, init) => {
 };
 const results = await uploadImagesInParallel(folder, files);
 assert.equal(checks, 3);
+assert.deepEqual(stats, [8]);
 assert.equal(stored.size, 8);
 assert.deepEqual(
   results.map((r) => (r.url ? stored.get(r.url) : null)),

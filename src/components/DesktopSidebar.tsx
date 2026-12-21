@@ -45,6 +45,7 @@ const groups = [
       { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
       { to: "/ranking", label: "Ranking", Icon: Trophy },
       { to: "/awards", label: "The Eternal Awards", Icon: Medal },
+      { to: "/rpg", label: "Eternal RPG", Icon: Gem },
       { to: "/conquistas", label: "Conquistas", Icon: Crown },
       { to: "/passe", label: "Passe de temporada", Icon: Ticket },
       { to: "/sequencia", label: "Sequência", Icon: Flame },

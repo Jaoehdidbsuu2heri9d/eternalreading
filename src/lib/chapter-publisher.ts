@@ -14,6 +14,8 @@ export type QueueChapter = {
   files: File[];
   urls: Array<string | null>;
   uploaded: number;
+  scheduledAt?: string;
+  checks?: string[];
   chapterId?: string;
   status: QueueChapterStatus;
   progress: string;
@@ -80,6 +82,7 @@ export async function publishBatch(
         },
         4,
         background && {
+          client: background.client,
           token: background.token,
           checkpoint: async (pages) => {
             for (const { index, url } of pages) urls[missing[index]!.index] = url;
@@ -118,7 +121,9 @@ export async function publishBatch(
           volume: null,
           scan_id: batch.scanId,
           status: batch.mode,
-          published_at: new Date().toISOString(),
+          published_at: chapter.scheduledAt
+            ? new Date(chapter.scheduledAt).toISOString()
+            : new Date().toISOString(),
         },
         urls,
         chapter.chapterId,

@@ -44,6 +44,7 @@ import { Route as AuthenticatedPasseRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedPersonalizarRouteImport } from './routes/_authenticated/personalizar'
 import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
 import { Route as AuthenticatedRankingRouteImport } from './routes/_authenticated/ranking'
+import { Route as AuthenticatedRpgRouteImport } from './routes/_authenticated/rpg'
 import { Route as AuthenticatedScansRouteImport } from './routes/_authenticated/scans'
 import { Route as AuthenticatedSejaParceiroRouteImport } from './routes/_authenticated/seja-parceiro'
 import { Route as AuthenticatedSequenciaRouteImport } from './routes/_authenticated/sequencia'
@@ -236,6 +237,11 @@ const AuthenticatedRankingRoute = AuthenticatedRankingRouteImport.update({
   path: '/ranking',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRpgRoute = AuthenticatedRpgRouteImport.update({
+  id: '/rpg',
+  path: '/rpg',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedScansRoute = AuthenticatedScansRouteImport.update({
   id: '/scans',
   path: '/scans',
@@ -343,6 +349,7 @@ export interface FileRoutesByFullPath {
   '/personalizar': typeof AuthenticatedPersonalizarRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/ranking': typeof AuthenticatedRankingRoute
+  '/rpg': typeof AuthenticatedRpgRoute
   '/scans': typeof AuthenticatedScansRoute
   '/seja-parceiro': typeof AuthenticatedSejaParceiroRoute
   '/sequencia': typeof AuthenticatedSequenciaRoute
@@ -392,6 +399,7 @@ export interface FileRoutesByTo {
   '/personalizar': typeof AuthenticatedPersonalizarRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/ranking': typeof AuthenticatedRankingRoute
+  '/rpg': typeof AuthenticatedRpgRoute
   '/scans': typeof AuthenticatedScansRoute
   '/seja-parceiro': typeof AuthenticatedSejaParceiroRoute
   '/sequencia': typeof AuthenticatedSequenciaRoute
@@ -443,6 +451,7 @@ export interface FileRoutesById {
   '/_authenticated/personalizar': typeof AuthenticatedPersonalizarRoute
   '/_authenticated/planos': typeof AuthenticatedPlanosRoute
   '/_authenticated/ranking': typeof AuthenticatedRankingRoute
+  '/_authenticated/rpg': typeof AuthenticatedRpgRoute
   '/_authenticated/scans': typeof AuthenticatedScansRoute
   '/_authenticated/seja-parceiro': typeof AuthenticatedSejaParceiroRoute
   '/_authenticated/sequencia': typeof AuthenticatedSequenciaRoute
@@ -494,6 +503,7 @@ export interface FileRouteTypes {
     | '/personalizar'
     | '/planos'
     | '/ranking'
+    | '/rpg'
     | '/scans'
     | '/seja-parceiro'
     | '/sequencia'
@@ -543,6 +553,7 @@ export interface FileRouteTypes {
     | '/personalizar'
     | '/planos'
     | '/ranking'
+    | '/rpg'
     | '/scans'
     | '/seja-parceiro'
     | '/sequencia'
@@ -593,6 +604,7 @@ export interface FileRouteTypes {
     | '/_authenticated/personalizar'
     | '/_authenticated/planos'
     | '/_authenticated/ranking'
+    | '/_authenticated/rpg'
     | '/_authenticated/scans'
     | '/_authenticated/seja-parceiro'
     | '/_authenticated/sequencia'
@@ -871,6 +883,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRankingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/rpg': {
+      id: '/_authenticated/rpg'
+      path: '/rpg'
+      fullPath: '/rpg'
+      preLoaderRoute: typeof AuthenticatedRpgRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/scans': {
       id: '/_authenticated/scans'
       path: '/scans'
@@ -1002,6 +1021,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPersonalizarRoute: typeof AuthenticatedPersonalizarRoute
   AuthenticatedPlanosRoute: typeof AuthenticatedPlanosRoute
   AuthenticatedRankingRoute: typeof AuthenticatedRankingRoute
+  AuthenticatedRpgRoute: typeof AuthenticatedRpgRoute
   AuthenticatedScansRoute: typeof AuthenticatedScansRoute
   AuthenticatedSejaParceiroRoute: typeof AuthenticatedSejaParceiroRoute
   AuthenticatedSequenciaRoute: typeof AuthenticatedSequenciaRoute
@@ -1039,6 +1059,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPersonalizarRoute: AuthenticatedPersonalizarRoute,
   AuthenticatedPlanosRoute: AuthenticatedPlanosRoute,
   AuthenticatedRankingRoute: AuthenticatedRankingRoute,
+  AuthenticatedRpgRoute: AuthenticatedRpgRoute,
   AuthenticatedScansRoute: AuthenticatedScansRoute,
   AuthenticatedSejaParceiroRoute: AuthenticatedSejaParceiroRoute,
   AuthenticatedSequenciaRoute: AuthenticatedSequenciaRoute,

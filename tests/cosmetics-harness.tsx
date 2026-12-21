@@ -1,3 +1,6 @@
+import {BulkChapterPublisher} from "../src/components/admin/BulkChapterPublisher";
+import { Route as RpgRoute } from "../src/routes/_authenticated/rpg";
+import { Operations } from "../src/components/admin/Operations";
 import { Comments } from "../src/components/social/Comments";
 import { Route as RankingRoute } from "../src/routes/_authenticated/ranking";
 import React, { type ComponentType } from "react";
@@ -34,6 +37,9 @@ const authenticated = createRoute({getParentRoute: () => rootRoute, id: "_authen
 const shop = ShopRoute.update({getParentRoute: () => authenticated, id: "/loja", path: "/loja"});
 const collection = CollectionRoute.update({getParentRoute: () => shop, id: "/colecoes/$slug", path: "/colecoes/$slug"});
 const pages = [
+  createRoute({getParentRoute:()=>rootRoute,path:"/schedule",component:()=> <BulkChapterPublisher work={{id:"20000000-0000-4000-8000-000000000001",title:"Obra",scan_id:null}} onDone={()=>{}} onBusyChange={()=>{}}/>}),
+  createRoute({getParentRoute:()=>rootRoute,path:"/rpg",component:RpgRoute.options.component as ComponentType}),
+  createRoute({getParentRoute:()=>rootRoute,path:"/operations",component:()=> <Operations alerts={false}/>}),
   createRoute({ getParentRoute: () => rootRoute, path: "/ranking", component: RankingRoute.options.component as ComponentType }),
   createRoute({ getParentRoute: () => rootRoute, path: "/comments", component: () => <Comments mangaId="work" chapterId={null} me={user.id}/> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/awards", component: AwardRoute.options.component as ComponentType }),
@@ -45,7 +51,18 @@ const pages = [
   createRoute({ getParentRoute: () => rootRoute, path: "/perfil/$username", component: Profile }),
   ...["planos", "imortais", "assinatura", "inicio", "explorar", "conquistas", "favoritos", "atualizacoes", "faccoes", "historico", "me-surpreenda", "me", "atividade", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
 ];
-const paths: Record<string, string> = { ranking: "/ranking", comments: "/comments", awards: "/awards", work: "/obra/regressor", frames: "/loja/molduras", profile: "/perfil/leitora_teste", inventory: "/personalizar" };
+const paths: Record<string, string> = {
+  rpg: "/rpg",
+  operations: "/operations",
+  schedule: "/schedule",
+  ranking: "/ranking",
+  comments: "/comments",
+  awards: "/awards",
+  work: "/obra/regressor",
+  frames: "/loja/molduras",
+  profile: "/perfil/leitora_teste",
+  inventory: "/personalizar",
+};
 window.history.replaceState({}, "", paths[params.get("page") ?? ""] ?? "/loja");
 const router = createRouter({ routeTree: rootRoute.addChildren(pages), context: {} });
 createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);

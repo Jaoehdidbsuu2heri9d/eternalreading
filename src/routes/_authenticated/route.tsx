@@ -1,3 +1,4 @@
+import { useFaultSignals } from "@/lib/reader-health";
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 
 import { useDomain } from "@/lib/media";
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedLayout() {
+  useFaultSignals();
   const { user } = useSession();
   const { data: profile } = useProfile(user);
   const pathname = useRouterState({ select: (s) => s.location.pathname });

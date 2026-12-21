@@ -1,3 +1,4 @@
+import { Operations } from "./Operations";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, ArrowUpRight, BarChart3 } from "lucide-react";
@@ -53,6 +54,7 @@ export function AdminInsights({mode}:{mode:"dashboard"|"alertas"}) {
  );
  return <section className="space-y-6">
   {data.isLoading&&<p className="text-sm text-muted-foreground">Atualizando indicadores…</p>}
+  <Operations alerts={mode==="alertas"} />
   {mode==="dashboard"&&<>
     <div><h2 className="flex items-center gap-2 text-lg font-semibold"><BarChart3 className="h-5 w-5 text-primary"/>Visão operacional</h2>
      <p className="mt-1 text-sm text-muted-foreground">Indicadores disponíveis no banco atual. “—” significa falta de permissão ou indisponibilidade.</p></div>

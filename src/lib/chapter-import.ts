@@ -100,6 +100,7 @@ export async function prepareChapterFolder(
   const files = candidates.flatMap((entry) => entry.files);
   const errors = await checkChapterPages(files, (done) => onProgress?.(done, files.length));
   const chapters = [];
+  const signatures = new Map<string, typeof candidates>();
   for (const entry of candidates) {
     const failed = entry.files.filter((file) => errors.has(file));
     if (failed.length) {
@@ -112,11 +113,54 @@ export async function prepareChapterFolder(
     entry.files.sort((a, b) =>
       naturalOrder.compare(a.webkitRelativePath || a.name, b.webkitRelativePath || b.name),
     );
+    const checks = pageSequence(entry.files);
+    const signature = entry.files.map((f) => f.size).join(",");
+    const matches = signatures.get(signature) ?? [];
+    for (const other of matches) {
+      if (await samePages(entry.files, other.files)) {
+        checks.push("Conteúdo idêntico a " + other.label);
+        break;
+      }
+    }
+    matches.push(entry);
+    signatures.set(signature, matches);
     chapters.push({
+      checks,
       ...entry,
       title: /extra|especial|ep[ií]logo/i.test(entry.label) ? entry.label.slice(0, 150) : "",
       urls: entry.files.map(() => null),
     });
   }
   return { chapters, report };
+}
+
+/** Advisory only: covers, inserts and extras need not be sequential. */
+export function pageSequence(files: File[]) {
+  const sequence = files
+    .map((f) => f.name.match(/(\d+)\D*\.[^.]+$/)?.[1])
+    .map(Number)
+    .filter(Number.isSafeInteger);
+  const notes: string[] = [];
+  const seen = new Set<number>();
+  for (const [i, n] of sequence.entries()) {
+    const prev = sequence[i - 1];
+    if (seen.has(n)) notes.push("Página " + n + " repetida");
+    else if (prev !== undefined && n < prev) notes.push("Página " + n + " fora de ordem");
+    else if (prev !== undefined && n > prev + 1) notes.push("Salto de " + prev + " para " + n);
+    seen.add(n);
+    if (notes.length >= 4) break;
+  }
+  return notes;
+}
+
+// Compare only folders with identical page counts and sizes, in bounded chunks.
+async function samePages(a: File[], b: File[]) {
+  for (const [i, file] of a.entries()) {
+    for (let pos = 0; pos < file.size; pos += 262144) {
+      const x = new Uint8Array(await file.slice(pos, pos + 262144).arrayBuffer());
+      const y = new Uint8Array(await b[i]!.slice(pos, pos + 262144).arrayBuffer());
+      if (x.length !== y.length || x.some((v, j) => v !== y[j])) return false;
+    }
+  }
+  return true;
 }

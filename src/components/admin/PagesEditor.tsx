@@ -1,3 +1,4 @@
+import { pageSequence } from "@/lib/chapter-import";
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, RefreshCw, Trash2 } from "lucide-react";
 
@@ -19,6 +20,8 @@ export function PagesEditor({ pages, onChange, onPendingChange, folder }: {
 }) {
   const addInput = useRef<HTMLInputElement>(null);
   const replInput = useRef<HTMLInputElement>(null);
+  const [notes, setNotes] = useState<string[]>([]);
+  const [broken, setBroken] = useState<Set<string>>(new Set());
   const [replIdx, setReplIdx] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -68,6 +71,7 @@ export function PagesEditor({ pages, onChange, onPendingChange, folder }: {
     if (pendingBatch.length) return setErr("Termine o envio pendente antes de adicionar outro lote.");
     onPendingChange(true);
     setBusy("Conferindo páginas…");
+    setNotes(pageSequence(files));
     const issues = await checkChapterPages(files);
     const bad = files.find((file) => issues.has(file));
     if (bad) {
@@ -119,10 +123,26 @@ export function PagesEditor({ pages, onChange, onPendingChange, folder }: {
       <input ref={addInput} type="file" multiple accept={CHAPTER_ACCEPT} className="sr-only" onChange={add} aria-label="Escolher páginas" />
       <input ref={replInput} type="file" accept={CHAPTER_ACCEPT} className="sr-only" onChange={replace} aria-label="Substituir página" />
       {err && <p role="alert" className="text-xs text-destructive">{err}</p>}
+      {notes.length>0&&<p className="text-xs text-amber-300">Última seleção · {notes.join(" · ")}</p>}
+      {pages.some(p=>broken.has(p))&&<p role="alert" className="text-xs text-destructive">Falha ao carregar páginas {pages.flatMap((p,i)=>broken.has(p)?[i+1]:[]).join(", ")}. Confira as imagens antes de publicar.</p>}
       <ol className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {pages.map((p, i) => (
           <li key={`${p}-${i}`} className="rounded-xl border border-border bg-surface-2 p-1">
-            <img src={p} alt={`Página ${i + 1}`} loading="lazy" className="aspect-[2/3] w-full rounded-lg object-cover" />
+            <img
+              onError={() => setBroken((old) => new Set(old).add(p))}
+              onLoad={() => {
+                if (broken.has(p))
+                  setBroken((old) => {
+                    const next = new Set(old);
+                    next.delete(p);
+                    return next;
+                  });
+              }}
+              src={p}
+              alt={`Página ${i + 1}`}
+              loading="lazy"
+              className="aspect-[2/3] w-full rounded-lg object-cover"
+            />
             <p className="py-1 text-center text-xs">Página {String(i + 1).padStart(2, "0")}</p>
             <div className="flex justify-center gap-0.5">
               <button type="button" disabled={!!busy} className="rounded p-1 hover:bg-secondary disabled:opacity-40" aria-label="Mover para cima" onClick={() => move(i, -1)}><ArrowUp className="h-3.5 w-3.5" /></button>

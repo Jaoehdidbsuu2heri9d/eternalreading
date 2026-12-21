@@ -1,3 +1,5 @@
+import { useCatalogTime } from "@/lib/cosmetics";
+import { BatchTiming, ChapterTiming } from "./ChapterTiming";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, CircleAlert, FolderUp, LoaderCircle, Play, Plus, RotateCcw, Trash2 } from "lucide-react";
@@ -13,9 +15,10 @@ import { useChapterQueue, type QueueMode, type WorkOption } from "./useChapterQu
 export function AdminChapterQueue() {
   const [selectedWorkId, setSelectedWorkId] = useState("");
   const [mode, setMode] = useState<QueueMode>("published");
+  const now = useCatalogTime();
   const {
     batches, running, preparing, notice, error, emptyReport, folderInput,
-    chooseFolder, addFolder, updateChapter, processQueue, retryBatch, removeBatch,
+    chooseFolder, addFolder, updateChapter, schedule, processQueue, retryBatch, removeBatch,
   } = useChapterQueue();
 
   const works = useQuery({
@@ -125,7 +128,15 @@ export function AdminChapterQueue() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="break-words font-semibold">{batch.workTitle}</p>
-                    <p className="mt-0.5 break-words text-xs text-muted-foreground">{batch.folderName} · {batch.chapters.length} capítulo(s) · {batchPages} página(s) · {batch.mode === "published" ? "Publicar direto" : "Salvar como rascunho"}</p>
+                    <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                      {batch.folderName} · {batch.chapters.length} capítulo(s) · {batchPages}{" "}
+                      página(s) ·{" "}
+                      {batch.mode === "published"
+                        ? batch.chapters.some((c) => c.scheduledAt)
+                          ? "Publicação programada"
+                          : "Publicar direto"
+                        : "Salvar como rascunho"}
+                    </p>
                   </div>
                   <Badge tone={tone}>{label}</Badge>
                 </div>
@@ -135,6 +146,12 @@ export function AdminChapterQueue() {
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{uploadedPages}/{batchPages} páginas enviadas · {completed}/{batch.chapters.length} capítulos concluídos</p>
 
+                {batch.mode === "published" && completed < batch.chapters.length && (
+                  <BatchTiming
+                    disabled={running}
+                    apply={(start, step) => schedule(start, step, batch.id)}
+                  />
+                )}
                 <ChapterImportReport report={batch.report} />
                 {batch.error && <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{batch.error}</p>}
 
@@ -147,7 +164,7 @@ export function AdminChapterQueue() {
                           <p className="text-xs text-muted-foreground">{chapter.urls.length} página(s) · {chapter.uploaded} enviadas</p>
                         </div>
                         <span className={`text-xs ${chapter.status === "error" ? "text-destructive" : chapter.status === "published" || chapter.status === "draft" ? "text-emerald-500" : "text-muted-foreground"}`}>
-                          {chapter.status === "queued" ? "Aguardando" : chapter.status === "uploading" ? chapter.progress || "Enviando" : chapter.status === "saving" ? "Salvando" : chapter.status === "published" ? "Publicado" : chapter.status === "draft" ? "Rascunho" : "Falhou"}
+                          {chapter.status === "queued" ? "Aguardando" : chapter.status === "uploading" ? chapter.progress || "Enviando" : chapter.status === "saving" ? "Salvando" : chapter.status === "published" ? (chapter.scheduledAt && Date.parse(chapter.scheduledAt)>now?"Agendado":"Publicado") : chapter.status === "draft" ? "Rascunho" : "Falhou"}
                         </span>
                       </div>
                       <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px]">
@@ -155,6 +172,19 @@ export function AdminChapterQueue() {
                           <span>Título (opcional)</span>
                           <input className={field} value={chapter.title} maxLength={150} disabled={running || batch.status === "completed" || chapter.status === "published" || chapter.status === "draft"} onChange={(e) => updateChapter(batch.id, chapter.id, { title: e.target.value })} placeholder="Ex.: Extra ou Epílogo" />
                         </label>
+                        <ChapterTiming
+                          now={now}
+                          chapter={chapter}
+                          disabled={
+                            running ||
+                            batch.status === "completed" ||
+                            chapter.status === "published" ||
+                            chapter.status === "draft"
+                          }
+                          onChange={(scheduledAt) =>
+                            updateChapter(batch.id, chapter.id, { scheduledAt })
+                          }
+                        />
                         <label className="space-y-1 text-xs text-muted-foreground">
                           <span>Número</span>
                           <input className={field} value={chapter.number} disabled={running || batch.status === "completed" || chapter.status === "published" || chapter.status === "draft"} inputMode="decimal" onChange={(e) => updateChapter(batch.id, chapter.id, { number: e.target.value })} />

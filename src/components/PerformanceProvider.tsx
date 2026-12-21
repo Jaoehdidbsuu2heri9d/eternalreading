@@ -43,11 +43,14 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   const mode = resolvePerformance(preference, device);
 
   useEffect(() => {
-    const nav = navigator as Navigator & { deviceMemory?: number; connection?: EventTarget & { saveData?: boolean } };
+    const nav = navigator as Navigator & {
+      deviceMemory?: number;
+      connection?: EventTarget & { saveData?: boolean; effectiveType?: string };
+    };
     const mobile = window.matchMedia("(max-width: 767px)");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setDevice({
-      mobile: mobile.matches, saveData: nav.connection?.saveData === true,
+      mobile: mobile.matches, saveData: nav.connection?.saveData === true || (mobile.matches && ["2g","slow-2g"].includes(nav.connection?.effectiveType ?? "")),
       ...(typeof nav.deviceMemory === "number" && nav.deviceMemory > 0 ? { memory: nav.deviceMemory } : {}),
       ...(typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency > 0 ? { cores: nav.hardwareConcurrency } : {}),
       reducedMotion: motion.matches,

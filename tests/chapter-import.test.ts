@@ -141,3 +141,14 @@ test("pasta única e números válidos para numeric(8,2)", async () => {
   expect(parseChapterNumber("0")).toBe(0);
   expect(parseChapterNumber("10,50")).toBe(10.5);
 });
+
+test("alerta sobre lacunas, repetição e pastas iguais sem descartar extras", async () => {
+  const list = ["1", "2"].flatMap((n) =>
+    ["01", "03", "003"].map((i) => page("obra/" + n + "/" + i + ".avif")),
+  );
+  const { chapters } = await prepareChapterFolder(list, new Map(), new Set());
+  expect(chapters).toHaveLength(2);
+  expect(chapters[0]?.checks).toContain("Salto de 1 para 3");
+  expect(chapters[0]?.checks).toContain("Página 3 repetida");
+  expect(chapters[1]?.checks).toContain("Conteúdo idêntico a 1");
+});

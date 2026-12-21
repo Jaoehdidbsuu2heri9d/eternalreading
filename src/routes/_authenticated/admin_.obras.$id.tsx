@@ -1,3 +1,4 @@
+import { useCatalogTime } from "@/lib/cosmetics";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/_authenticated/admin_/obras/$id")({
 });
 
 function ChaptersAdmin() {
+  const now = useCatalogTime();
   const { id } = Route.useParams();
   const qc = useQueryClient();
   const work = useQuery({
@@ -76,7 +78,13 @@ function ChaptersAdmin() {
               <p className="font-medium">Capítulo {formatChapterNumber(c.number)}{c.title ? ` — ${c.title}` : ""} {c.volume && <span className="text-xs text-muted-foreground">Vol. {c.volume}</span>}</p>
               <p className="text-xs text-muted-foreground">{scanName(c.scan_id)} · {formatDate(c.published_at)} · {c.chapter_pages.length} página(s)</p>
             </div>
-            <Badge tone={c.status === "published" ? "success" : "muted"}>{c.status === "published" ? "Publicado" : "Rascunho"}</Badge>
+            <Badge tone={c.status === "published" ? "success" : "muted"}>
+              {c.status === "published"
+                ? Date.parse(c.published_at) > now
+                  ? "Agendado · " + new Date(c.published_at).toLocaleString("pt-BR")
+                  : "Publicado"
+                : "Rascunho"}
+            </Badge>
             <div className="flex flex-wrap gap-2">
               {c.status === "draft" && <Button size="sm" onClick={async () => { await setChapterStatus(c.id, "published"); refresh(); }}>Publicar capítulo</Button>}
               {w && <Link to="/ler/$obra/$capitulo" params={{ obra: w.slug, capitulo: String(c.number) }}><Button size="sm" variant="ghost">Visualizar</Button></Link>}
@@ -135,6 +143,7 @@ function ChaptersAdmin() {
 function ChapterForm({ mangaId, chapter, defaultScan, scans, nextNumber, onDone }: {
   mangaId: string; chapter: AdminChapter | null; defaultScan: string | null; scans: { id: string; name: string }[]; nextNumber: number; onDone: () => void;
 }) {
+  const now = useCatalogTime();
   const [num, setNum] = useState(chapter ? String(chapter.number) : String(nextNumber));
   const [title, setTitle] = useState(chapter?.title ?? "");
   const [volume, setVolume] = useState(chapter?.volume ?? "");
@@ -182,13 +191,13 @@ function ChapterForm({ mangaId, chapter, defaultScan, scans, nextNumber, onDone 
           <select className={field} value={scan} onChange={(e) => setScan(e.target.value)}>
             <option value="">Nenhuma</option>{scans.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select></label>
-        <label className="space-y-1 text-sm"><span>Data de publicação</span><input type="datetime-local" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="space-y-1 text-sm"><span>Data de publicação (horário local)</span><input type="datetime-local" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></label>
       </div>
       {pages === null ? <p className="text-sm text-muted-foreground">Carregando páginas…</p> : <PagesEditor pages={pages} onChange={setPages} onPendingChange={setPagesPending} folder={`chapters/${mangaId}`} />}
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" disabled={busy || pagesPending || pages === null} onClick={() => submit("draft")}>Salvar como rascunho</Button>
-        <Button type="button" disabled={busy || pagesPending || pages === null} onClick={() => submit("published")}>{busy ? "Salvando…" : "Publicar capítulo"}</Button>
+        <Button type="button" disabled={busy || pagesPending || pages === null} onClick={() => submit("published")}>{busy ? "Salvando…" : Date.parse(date)>now ? "Agendar publicação" : "Publicar capítulo"}</Button>
       </div>
     </div>
   );

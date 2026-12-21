@@ -1,3 +1,4 @@
+import { signal } from "@/lib/reader-health";
 import { memo, useState } from "react";
 import { AlertTriangle, ImageIcon, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/common/EButton";
@@ -6,10 +7,10 @@ import { useNearViewport } from "@/hooks/use-near-viewport";
 type Page = { id: string; page_number: number; image_url: string };
 
 /** Keep the measured page rectangle, not the decoded image, outside the reading window. */
-export const ReaderImage = memo(function ReaderImage({ page, eager, refreshPage, compactMemory = false }: {
-  page: Page; eager: boolean; refreshPage: (pageId: string) => Promise<string>; compactMemory?: boolean;
+export const ReaderImage = memo(function ReaderImage({ page, chapterId, light, eager, refreshPage, compactMemory = false }: {
+  chapterId?: string; light?: boolean; page: Page; eager: boolean; refreshPage: (pageId: string) => Promise<string>; compactMemory?: boolean;
 }) {
-  const { ref, near } = useNearViewport<HTMLDivElement>("1200px 0px", false, compactMemory);
+  const { ref, near } = useNearViewport<HTMLDivElement>(light ? "520px 0px" : "1200px 0px", false, compactMemory);
   const [override, setOverride] = useState<{ original: string; url: string } | null>(null);
   const src = override?.original === page.image_url ? override.url : page.image_url;
   const [attempt, setAttempt] = useState(0);
@@ -40,7 +41,7 @@ export const ReaderImage = memo(function ReaderImage({ page, eager, refreshPage,
           if (naturalWidth && naturalHeight) setRatio(naturalWidth + " / " + naturalHeight);
           setStatus("loaded");
         }}
-        onError={() => setStatus("error")} />}
+        onError={() => {setStatus("error");if(chapterId)signal("image",chapterId,page.page_number);}} />}
       {status !== "error" && (!mounted || status === "loading") && <div className="pointer-events-none absolute inset-0 grid place-items-center">
         <span className="flex items-center gap-2 text-xs text-zinc-500"><ImageIcon className="h-4 w-4" aria-hidden /> Página {page.page_number}</span>
       </div>}

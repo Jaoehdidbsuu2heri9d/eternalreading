@@ -498,6 +498,13 @@
       "when": 1797564000000,
       "tag": "0070_eternal_presence",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797567600000,
+      "tag": "0071_rpg_operations",
+      "breakpoints": true
     }
   ]
 }

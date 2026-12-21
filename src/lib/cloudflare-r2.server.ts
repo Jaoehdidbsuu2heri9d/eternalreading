@@ -135,3 +135,30 @@ export async function probeR2Connection(): Promise<{ configured: boolean; connec
     status: writeSucceeded ? cleanupStatus : writeStatus,
   };
 }
+
+// ListObjectsV2 only exposes aggregated sizes to authorized staff.
+export async function measureBucket(cursor: string | null) {
+  const config = getR2Config();
+  if (!config) throw new Error("R2 indisponível");
+  const url = new URL(objectUrl(config, ""));
+  url.searchParams.set("list-type", "2");
+  url.searchParams.set("encoding-type", "url");
+  if (cursor) url.searchParams.set("continuation-token", cursor);
+  const response = await createR2Client(config).fetch(url.toString(), {
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error("ListBucket indisponível");
+  const xml = await response.text();
+  const sizes = Array.from(xml.matchAll(/<Size>(\d+)<\/Size>/g), (m) => Number(m[1]));
+  const next =
+    xml
+      .match(/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/)?.[1]
+      ?.replaceAll("&amp;", "&") ?? null;
+  if (
+    !xml.includes("</ListBucketResult>") ||
+    sizes.length !== (xml.match(/<Contents>/g) ?? []).length ||
+    (xml.includes("<IsTruncated>true") && !next)
+  )
+    throw new Error("Inventário incompleto");
+  return { bytes: sizes.reduce((a, b) => a + b, 0), objects: sizes.length, next };
+}

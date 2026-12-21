@@ -1,3 +1,4 @@
+import { signal, useReadingPulse } from "@/lib/reader-health";
 import { useDomain } from "@/lib/media";
 import { ReadTogether } from "@/components/social/ReadTogether";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -138,6 +139,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const contentRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const controls = useRef<{ retry: () => void; flush: () => void; finish: () => void; jump: (index: number) => void } | null>(null);
+  useReadingPulse(chapter.id);
   const [resume] = useState(() => chooseResume(pages.map((page) => page.id), readLocalCheckpoint(user.id, chapter.id), cloudCheckpoint));
   const [readingProgress, setReadingProgress] = useState(() => percentFromPosition(resume, pages.length));
   const [activePage, setActivePage] = useState(resume.index);
@@ -239,6 +241,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           if (!disposed && !pending) setSync("saved");
         })
         .catch((error: unknown) => {
+          signal("sync", chapter.id);
           console.warn("Falha ao sincronizar progresso:", error);
           if ((!lastPoint || lastPoint.savedAt <= point.savedAt) && (!pending || pending.savedAt < point.savedAt)) pending = point;
           if (!disposed) setSync(savedLocally ? "local" : "error");
@@ -513,7 +516,17 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       <main className={`mx-auto w-full min-w-0 ${width === "compact" ? "max-w-xl" : width === "wide" ? "max-w-5xl" : "max-w-3xl"}`}>
         {!focusMode && (resume.index > 0 || resume.offset > 0) && <p className="border-b border-border bg-card p-2 text-center text-xs text-muted-foreground">Retomando sua leitura salva.</p>}
         <div ref={contentRef} className="flex flex-col" aria-label="Páginas do capítulo">
-          {pages.map((page, index) => <ReaderImage key={page.id} page={page} compactMemory={!performanceReady || mode !== "full"} eager={Math.abs(index - activePage) <= (mode === "light" ? 1 : 2)} refreshPage={refreshPage} />)}
+          {pages.map((page, index) => (
+            <ReaderImage
+              chapterId={chapter.id}
+              light={mode === "light"}
+              key={page.id}
+              page={page}
+              compactMemory={!performanceReady || mode !== "full"}
+              eager={Math.abs(index - activePage) <= (mode === "light" ? 1 : 2)}
+              refreshPage={refreshPage}
+            />
+          ))}
         </div>
         <div className="space-y-4 border-t border-white/10 bg-card p-4 pb-6 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">

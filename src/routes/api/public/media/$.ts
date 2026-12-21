@@ -102,6 +102,20 @@ export const Route = createFileRoute("/api/public/media/$")({
       GET: async ({ params, request }) => {
         const path = (params as { _splat?: string })._splat ?? "";
 
+        if (path === "_usage") {
+          const access = await authorizeAdmin(request);
+          if ("response" in access) return access.response;
+          const cursor = new URL(request.url).searchParams.get("cursor");
+          if (cursor && cursor.length > 4096) return new Response(null, { status: 400 });
+          try {
+            const { measureBucket } = await import("@/lib/cloudflare-r2.server");
+            return Response.json(await measureBucket(cursor), {
+              headers: { "Cache-Control": "private, no-store" },
+            });
+          } catch {
+            return Response.json({ error: "inventory_unavailable" }, { status: 503 });
+          }
+        }
         if (path === "_status") {
           const access = await authorizeAdmin(request);
           if ("response" in access) return access.response;

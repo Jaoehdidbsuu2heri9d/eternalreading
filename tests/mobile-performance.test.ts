@@ -18,7 +18,7 @@ test("automatic mode preserves desktop and adapts to actual device signals", () 
 test("reader keeps stable page wrappers and uses the same secured original media", () => {
   const page = readFileSync("src/components/ReaderImage.tsx", "utf8");
   const reader = readFileSync("src/routes/_authenticated/ler.$obra.$capitulo.tsx", "utf8");
-  expect(page).toContain('useNearViewport<HTMLDivElement>("1200px 0px", false, compactMemory)');
+  expect(page).toContain('useNearViewport<HTMLDivElement>(light ? "520px 0px" : "1200px 0px", false, compactMemory)');
   expect(page).toContain("const mounted = !compactMemory || near || eager");
   expect(page).toContain("aspectRatio: ratio");
   expect(page).toContain('data-reader-loaded={status === "loaded"');
