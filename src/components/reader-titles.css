@@ -1,0 +1,37 @@
+.reader-seal {
+  background:
+    linear-gradient(110deg, color-mix(in srgb, currentColor 15%, transparent), transparent 65%),
+    var(--card);
+}
+.reader-seal[data-tier="mitico"],
+.reader-seal[data-tier="lendario"] {
+  box-shadow: inset 0 0 9px color-mix(in srgb, currentColor 20%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader-seal:is([data-tier="mitico"], [data-tier="lendario"], [data-tier="epico"])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 34%, currentColor 50%, transparent 66%);
+    opacity: 0.27;
+    transform: translateX(-100%);
+    pointer-events: none;
+    animation: reader-glint 6s ease-in-out 1s infinite;
+  }
+  @keyframes reader-glint {
+    28%,
+    100% {
+      transform: translateX(100%);
+    }
+  }
+}
+.reader-insignia {
+  background:
+    radial-gradient(
+      ellipse at left,
+      color-mix(in srgb, currentColor 13%, transparent),
+      transparent 78%
+    ),
+    var(--card);
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}

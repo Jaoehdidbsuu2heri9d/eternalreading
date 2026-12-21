@@ -18,9 +18,9 @@ import {
 
 import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
-import { useSession } from "@/hooks/useAuth";
+import { useSession, useProfile } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { RARITY_LABEL, RARITY_STYLE, useTitles } from "@/lib/titles";
+import { TitleGallery } from "@/components/TitleGallery";
 
 interface Row {
   user_id: string;
@@ -178,7 +178,7 @@ function RankingPage() {
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
-  const { data: titles } = useTitles();
+  const { data: profile } = useProfile(user);
 
   // A posição vem da ordenação oficial do banco: capítulos lidos, com XP como desempate.
   const rankedRows = useMemo(
@@ -215,6 +215,7 @@ function RankingPage() {
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               Cada capítulo lido conta. Descubra quem está no topo e acompanhe sua jornada na Eternal.
             </p>
+            <a href="#titulos" className="mr-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:underline"><Trophy size={16} aria-hidden />Títulos de leitor</a>
             <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-border bg-background/50 px-3 py-2 text-xs text-muted-foreground">
               <BookOpen className="h-4 w-4 text-primary" aria-hidden />
               Classificação geral por capítulos lidos · XP desempata
@@ -469,34 +470,7 @@ function RankingPage() {
         </>
       )}
 
-      {titles?.length ? (
-        <section className="mt-10">
-          <div className="mb-4">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Progressão</p>
-            <h2 className="mt-1 text-xl font-bold sm:text-2xl">Títulos de leitor</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Os títulos desbloqueiam conforme seu nível evolui.</p>
-          </div>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {titles.map((title) => {
-              const style = RARITY_STYLE[title.rarity];
-              return (
-                <li key={title.id} className="min-w-0 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/30">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className={`font-bold ${style.text}`} style={style.glow ? { filter: style.glow } : undefined}>
-                      {title.name}
-                    </span>
-                    <span className={`rounded-full bg-secondary/60 px-2 py-1 text-[10px] font-semibold ${style.text}`}>
-                      {RARITY_LABEL[title.rarity]}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs font-medium text-muted-foreground">A partir do nível {title.level_min}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{title.description}</p>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
+      <TitleGallery level={profile?.level ?? currentRank?.level} />
 
       <section className="mt-10 rounded-2xl border border-border bg-card/60 p-4 sm:p-5">
         <h2 className="font-semibold">Como a classificação funciona</h2>

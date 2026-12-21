@@ -18,7 +18,7 @@ import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
-import { ArrowUpRight, BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, Share2, Shield, Sparkles, Trophy } from "lucide-react";
+import { BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, Share2, Shield, Sparkles, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/common/EBadge";
 import { AccountRankEmblem } from "@/components/AccountRankEmblem";
@@ -36,7 +36,7 @@ import { formatDate } from "@/lib/format";
 import { useEquipped, useSignedUrl } from "@/lib/media";
 import { levelProgress, PLAN_LABEL, type Profile } from "@/lib/types";
 import { ACCOUNT_RANKS, getAccountRank, getAccountRankProgress } from "@/lib/account-ranks";
-import { nextTitle, useTitles } from "@/lib/titles";
+import { TitleProgress } from "@/components/TitleGallery";
 import { useSession } from "@/hooks/useAuth";
 import { cosmeticText } from "@/lib/cosmetics";
 import { CosmeticImage } from "@/components/cosmetics/CosmeticImage";
@@ -238,13 +238,11 @@ function ProfilePage() {
     },
   });
 
-  const titlesQ = useTitles();
   if (profile.isLoading) return <div className="p-8 text-muted-foreground">Carregando…</div>;
   if (!p) return <div className="p-8">Perfil não encontrado.</div>;
   const lv = levelProgress(p.xp, p.level);
   const accountRank = getAccountRank(p.level);
   const accountRankProgress = getAccountRankProgress(p.xp, p.level);
-  const nextT = nextTitle(titlesQ.data, p.level);
   const bannerItem = equipped?.["banner"];
   const theme = equipped?.["theme"];
   const bgItem = equipped?.["background"] ?? (domainFor(theme?.slug, "theme") ? undefined : theme);
@@ -585,17 +583,7 @@ function ProfilePage() {
             </p>
           </div>
 
-          <div className="relative mt-3 flex items-start gap-2 rounded-xl border border-border/70 bg-background/35 p-3">
-            <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-            {nextT ? (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Próximo título: <span className="font-bold text-foreground">{nextT.name}</span> no nível {nextT.level_min}
-                {p.level < nextT.level_min ? ` — faltam ${nextT.level_min - p.level} níveis` : " — próximo marco disponível!"}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground">Título máximo alcançado. Seu progresso continua registrado.</p>
-            )}
-          </div>
+          <TitleProgress level={p.level} />
         </section>
 
         <section className="mt-4 rounded-3xl border border-border/80 bg-gradient-to-br from-card via-card to-background p-4 sm:p-5">
