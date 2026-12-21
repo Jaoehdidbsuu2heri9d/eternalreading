@@ -2868,6 +2868,34 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_presence: {
+        Row: {
+          favorite: string | null
+          melody: string
+          palette: string
+          spotlight: string | null
+          styles: string[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          favorite?: string | null
+          melody?: string
+          palette?: string
+          spotlight?: string | null
+          styles?: string[]
+          user_id: string
+        }
+        Update: {
+          favorite?: string | null
+          melody?: string
+          palette?: string
+          spotlight?: string | null
+          styles?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           achievement_animations: boolean
@@ -2956,6 +2984,39 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reader_signals: {
+        Row: {
+          chapter: string | null
+          kind: string
+          page_no: number | null
+          person: string
+          seen: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapter?: string | null
+          kind: string
+          page_no?: number | null
+          person: string
+          seen?: string
+        }
+        Update: {
+          chapter?: string | null
+          kind?: string
+          page_no?: number | null
+          person?: string
+          seen?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reader_signals_chapter_fkey"
+            columns: ["chapter"]
+            isOneToOne: false
+            referencedRelation: "chapters"
             referencedColumns: ["id"]
           },
         ]
@@ -3083,6 +3144,68 @@ export type Database = {
           reference_manga_ids?: string[]
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      rpg_players: {
+        Row: {
+          boss: string | null
+          daily: string | null
+          honor: string
+          player: string
+          role_name: string
+          secret: boolean
+          skills: string[]
+          stars: number
+          weekly: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          boss?: string | null
+          daily?: string | null
+          honor?: string
+          player: string
+          role_name: string
+          secret?: boolean
+          skills?: string[]
+          stars?: number
+          weekly?: string | null
+        }
+        Update: {
+          boss?: string | null
+          daily?: string | null
+          honor?: string
+          player?: string
+          role_name?: string
+          secret?: boolean
+          skills?: string[]
+          stars?: number
+          weekly?: string | null
+        }
+        Relationships: []
+      }
+      rpg_raids: {
+        Row: {
+          attacker: string
+          damage: number
+          defender: string
+          player: string
+          week: string
+        }
+        ComputedFields: never
+        Insert: {
+          attacker: string
+          damage: number
+          defender: string
+          player: string
+          week: string
+        }
+        Update: {
+          attacker?: string
+          damage?: number
+          defender?: string
+          player?: string
+          week?: string
         }
         Relationships: []
       }
@@ -3448,6 +3571,28 @@ export type Database = {
         }
         Relationships: []
       }
+      upload_totals: {
+        Row: {
+          day: string
+          files: number | null
+          original: number | null
+          stored: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          files?: number | null
+          original?: number | null
+          stored?: number | null
+        }
+        Update: {
+          day?: string
+          files?: number | null
+          original?: number | null
+          stored?: number | null
+        }
+        Relationships: []
+      }
       user_achievement_titles: {
         Row: {
           achievement_id: string
@@ -3803,6 +3948,7 @@ export type Database = {
         Args: { p_action: string; p_comment: string }
         Returns: undefined
       }
+      admin_operations: { Args: { p_live?: boolean }; Returns: Json }
       admin_premium_dashboard: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -4397,6 +4543,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      reader_signal: {
+        Args: { p_chapter?: string; p_kind: string; p_page?: number }
+        Returns: undefined
+      }
       reader_title: {
         Args: { p_level: number }
         Returns: {
@@ -4441,7 +4591,13 @@ export type Database = {
         Args: { p_chapter: string }
         Returns: Json
       }
+      record_upload: {
+        Args: { p_files: number; p_original: number; p_stored: number }
+        Returns: undefined
+      }
       redeem_invite_code: { Args: { p_code: string }; Returns: boolean }
+      rpg_card: { Args: { p_user: string }; Returns: Json }
+      rpg_hub: { Args: { p_action?: string; p_code?: string }; Returns: Json }
       save_cosmetic_outfit: {
         Args: { p_expected: string[]; p_items: string[] }
         Returns: undefined
