@@ -1073,3 +1073,133 @@ for (const [house, name, view, width] of [
     await expect(page.locator(".eg-film")).toHaveCount(0);
   });
 }
+
+test("Eternal Presence • catálogo, perfil, escolha de efeitos e música opcional", async ({
+  page,
+}, info) => {
+  await installCosmeticShopFixture(page, { balance: 15000 });
+  const pack = ["title", "frame", "border", "banner", "effect", "background", "theme", "badge"].map(
+    (kind, i) => ({
+      ...frame,
+      kind,
+      slug: "supreme-umbra-" + kind,
+      collection_slug: "supreme-umbra",
+      id: "40000000-0000-4000-8000-" + String(i).padStart(12, "0"),
+      name: i ? kind : "Monarca do Abismo",
+      preview:
+        kind === "background"
+          ? "radial-gradient(ellipse at 88% 0%,#5014a2,#0d0d1b 52%,#070710)"
+          : "#c996ff",
+      animation: "drift",
+      in_shop: i === 0,
+      coin_price: i ? null : 15000,
+      availability: i ? "exclusive" : "shop",
+      effect: kind === "effect" ? { style: "eclipse" } : {},
+    }),
+  );
+  await page.route("**/rest/v1/cosmetics?*", (r) =>
+    r.fulfill({
+      json: pack.filter((c) => c.in_shop === !r.request().url().includes("in_shop=eq.false")),
+    }),
+  );
+  await page.goto(base + "shop");
+  await page.getByRole("button", { name: "Eternal Presence", exact: true }).click();
+  await page.getByRole("button", { name: "Prévia de Monarca do Abismo", exact: true }).click();
+  await expect(page.getByRole("dialog").locator("li")).toHaveCount(8);
+  await expect(page.getByRole("dialog")).toContainText("15.000");
+  await page.route("**/rest/v1/user_cosmetics?*", (r) =>
+    r.fulfill({
+      json: pack.map((cosmetic) => ({ cosmetic, equipped: true, cosmetic_id: cosmetic.id })),
+    }),
+  );
+  await page.route("**/rpc/public_profile_by_username", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: "20000000-0000-4000-8000-000000000001",
+          level: 30,
+          username: "leitora_teste",
+          display_name: "Leitora",
+          bio: "O eclipse desperta.",
+          plan: "free",
+          xp: 1200,
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+    }),
+  );
+  let settings: unknown[] = [];
+  await page.route("**/rest/v1/profile_presence*", (r) => {
+    if (r.request().method() === "POST") settings = [r.request().postDataJSON()];
+    return r.fulfill({ json: settings });
+  });
+  await page.route("**/rpc/peer_couple", (r) =>
+    r.fulfill({ json: { username: "estrela", since: "2026-01-02" } }),
+  );
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.goto(base + "profile");
+    await expect(page.locator(".pr-flight")).toBeVisible();
+    if (width === 1440) await expect(page.locator(".umbra-legion")).toHaveCount(5);
+    await expect(page.locator(".pr-crown")).toBeVisible();
+    await expect(page.locator(".pr-extras audio")).toHaveJSProperty("paused", true);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator(".reader-profile")).toHaveAttribute("data-motion-on", "false");
+    await expect(page.locator(".reader-profile .supreme-frame img").first()).toHaveJSProperty(
+      "naturalWidth",
+      640,
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({ path: info.outputPath("presence-" + width + ".png") });
+  }
+  await page.getByRole("button", { name: /Tocar · Réquiem/ }).click();
+  await expect(page.locator(".pr-extras audio")).toHaveJSProperty("paused", false);
+  await page.getByRole("button", { name: /Pausar · Réquiem/ }).click();
+  await page.getByText("Cartão de leitor", { exact: true }).first().click();
+  await expect(page.locator(".pr-id")).toContainText("@leitora_teste");
+  await page.locator(".pr-editor summary").click();
+  await page.getByLabel("Laço de casal").check();
+  await expect(page.locator(".pr-pair")).toContainText("estrela");
+  await page.getByLabel("Coroa flutuante").uncheck();
+  await page.getByText("Salvar presença").click();
+  await expect(page.locator(".pr-editor")).toContainText("Presença salva.");
+  await page.goto(base + "profile");
+  await expect(page.locator(".pr-pair")).toBeVisible();
+  await expect(page.locator(".pr-crown")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const uid = "20000000-0000-4000-8000-000000000001";
+  await page.route("**/rpc/reading_leaderboard", (r) =>
+    r.fulfill({
+      json: [{ user_id: uid, username: "leitora_teste", chapters_read: 24, level: 30, xp: 1200 }],
+    }),
+  );
+  await page.goto(base + "ranking");
+  const rank = page.locator('a .supreme-trace[data-house="umbra"][data-surface="rank"]');
+  await expect(rank.first()).toHaveAttribute("data-running", "true");
+  await expect(rank.first().locator(".supreme-insignia")).toHaveCSS("animation-name", /umbra-seal/);
+  await page.route("**/rest/v1/comments?*", (r) =>
+    r.fulfill({
+      json: r.request().url().includes("parent_id=is.null")
+        ? [
+            {
+              id: "comment",
+              user_id: uid,
+              body: "Sob o eclipse",
+              created_at: "2026-01-05T12:00:00Z",
+              likes: [],
+            },
+          ]
+        : [],
+    }),
+  );
+  await page.goto(base + "comments");
+  const comment = page.locator('p .supreme-trace[data-house="umbra"][data-surface="comment"]');
+  await expect(comment).toHaveAttribute("data-running", "true");
+  expect(
+    await comment
+      .locator(".supreme-vista")
+      .evaluate((el) => getComputedStyle(el, "::after").animationName),
+  ).toContain("umbra-slash");
+});

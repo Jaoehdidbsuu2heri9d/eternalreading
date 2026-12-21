@@ -3,6 +3,14 @@ import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { DomainSignature } from "@/components/cosmetics/Domain";
 import { domainFor, fullDomain, houseFor } from "@/lib/supreme";
 import { useSetStatus } from "@/lib/atelier";
+import {
+  PresenceAvatar,
+  PresenceEditor,
+  PresenceExtras,
+  PresenceSky,
+  Knight,
+} from "@/components/cosmetics/Presence";
+import { usePresence } from "@/lib/presence";
 import { ProfileOutfit } from "@/components/cosmetics/ProfileOutfit";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
 import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/lib/frame-style";
@@ -171,6 +179,7 @@ function ProfilePage() {
   const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const domain = fullDomain(equipped);
+  const presence = usePresence(p?.id, domain === "umbra");
   const combination = useSetStatus(Object.values(equipped ?? {}));
   const complete = combination && !combination.missing.length ? combination : undefined;
   const frame = equipped?.["frame"];
@@ -243,6 +252,7 @@ function ProfilePage() {
   const effectStyle = profileEffect?.effect?.style;
   const reserveArtSpace = isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies";
   const profileTheme = {
+    ...presence.vars,
     ...(bgItem ? { background: bgItem.preview } : {}),
     "--reader-ink":
       frame?.frame_tuning?.color ??
@@ -296,6 +306,8 @@ function ProfilePage() {
 
   return (
     <div
+      {...presence.props}
+      data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
       style={profileTheme}
       data-domain={domain}
       className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip"
@@ -310,6 +322,12 @@ function ProfilePage() {
           <ReaderSky />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent" />
+        <PresenceSky scene={presence} />
+        {presence.enabled("guardian") && reserveArtSpace && (
+          <div className="pr-knight pr-cover-guard">
+            <Knight />
+          </div>
+        )}
         <ProfileCeremony
           key={p.id}
           enter={!!equipped || equipmentFailed}
@@ -326,11 +344,13 @@ function ProfilePage() {
         <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined}>
           <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
+            {presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
               <div
                 data-arrival-anchor
                 className="relative m-2 shrink-0 self-start sm:m-0 sm:self-center"
               >
+                <PresenceAvatar scene={presence} />
                 <UserAvatar
                   userId={p.id}
                   username={p.username}
@@ -396,9 +416,12 @@ function ProfilePage() {
                   Membro desde {formatDate(p.created_at)}
                 </p>
                 {p.bio && (
-                  <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
+                  <p className="pr-bio mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
                     {p.bio}
                   </p>
+                )}
+                {presence.enabled("signature") && (
+                  <p className="pr-sign">✧ {p.display_name ?? p.username}</p>
                 )}
               </div>
               <div className="profile-art-actions flex w-full flex-wrap items-center gap-2">
@@ -435,6 +458,23 @@ function ProfilePage() {
             {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} />}
           </div>
         </ProfileBorder>
+        <PresenceExtras
+          key={"extras-" + p.id}
+          scene={presence}
+          pieces={equipped}
+          level={p.level}
+          username={p.username}
+          title={title}
+          book={favs.data?.items.find((book) => book.id === presence.choice.favorite)}
+        />
+        {isMe && (
+          <PresenceEditor
+            key={"editor-" + p.id}
+            scene={presence}
+            pieces={equipped}
+            books={favs.data?.items ?? []}
+          />
+        )}
         <ProfileOutfit key={p.id} equipped={equipped} customBanner={!!gifUrl} />
         <nav className="reader-jumps" aria-label="Seções do perfil">
           <a href="#resumo">Resumo</a>

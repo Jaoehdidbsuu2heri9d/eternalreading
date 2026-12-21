@@ -148,6 +148,7 @@ function CustomizePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
       <PageHeader title="Personalizar" subtitle="Experimente suas molduras, auras e efeitos no perfil antes de equipar." />
+      {profile && <Link to="/perfil/$username" params={{username:profile.username}} hash="presenca" className="mb-4 inline-flex min-h-11 items-center rounded-xl border border-primary/40 bg-primary/10 px-4 text-sm font-semibold">Personalizar presença · Nome, música e efeitos</Link>}
       {err && <p role="alert" className="mb-4 text-sm text-destructive">{err}</p>}
       {profile &&
         !studio.isPending &&

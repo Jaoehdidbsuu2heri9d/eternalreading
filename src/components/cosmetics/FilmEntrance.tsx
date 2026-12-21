@@ -11,6 +11,26 @@ const trail = "M-196 58C-127 76-123-67-2-55S131 54 62 82S-75 40-51-8S51-32 135-1
 function Action({ film, paint, lite }: { film: Film; paint: string; lite: boolean }) {
   if (isGold(film)) return null; // Full-screen choreography lives in GoldCinema.
   switch (film) {
+    case "umbra":
+      return (
+        <g fill="#0c041a" stroke="#c895ff">
+          {[-2, -1, 0, 1, 2].map((n) => (
+            <g
+              key={n}
+              transform={`translate(${n * 53} ${Math.abs(n) * 13}) scale(${1.2 - Math.abs(n) * 0.17})`}
+            >
+              <g className="umbra-legion" style={{ animationDelay: Math.abs(n) * 120 + "ms" }}>
+                <path d="M-39 82L-32 15L-13 4L-23 -43L-6 -28L0 -41L6 -28L23 -43L13 4L32 15L39 82Z" />
+                <path d="M-35 4L0 25L35 4L27 36L0 45L-27 36Z" />
+                <path
+                  fill="white"
+                  d="M-13 -14L-2 -10L-4 -6ZM13 -14L2 -10L4 -6ZM0 15L3 50L13 53L3 55L0 70L-3 55L-13 53L-3 50Z"
+                />
+              </g>
+            </g>
+          ))}
+        </g>
+      );
     case "volta":
       return (
         <>

@@ -6,6 +6,7 @@ import "./domains.css";
 
 const signatures = {
   ...goldNames,
+  umbra: "Monarca do Abismo",
   volta: "Alcateia Neon",
   corvus: "Corte dos Corvos",
   lyra: "Arqueira Celeste",
@@ -45,7 +46,7 @@ export function DomainSignature({ domain }: { domain: Domain }) {
     >
       <SupremeInsignia house={domain} />
       <span>
-        <small>Domínio completo</small>
+        <small>{domain === "umbra" ? "Eternal Presence" : "Domínio completo"}</small>
         {signatures[domain]}
       </span>
     </span>

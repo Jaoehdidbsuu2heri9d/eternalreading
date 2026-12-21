@@ -314,6 +314,12 @@ try {
   );
   assert.ok(gold.includes((await readEditorMigration("0069_eternalgold", 69)).original));
   await db.exec(gold);
+  const presence = await readFile(
+    new URL("../drizzle/manual/0070_eternal_presence_editor.sql", import.meta.url),
+    "utf8",
+  );
+  assert.ok(presence.includes((await readEditorMigration("0070_eternal_presence", 70)).original));
+  await db.exec(presence);
   const client = await createReader();
   const wallet = () => scalar("SELECT balance FROM coin_wallets WHERE user_id=$1", [client]);
   const count = () => scalar("SELECT count(*)::int FROM user_cosmetics WHERE user_id=$1", [client]);
@@ -448,6 +454,25 @@ try {
   assert.equal(await wallet(), 0);
   assert.equal(await count(), 93);
   console.log("EternalGold OK • 8 peças, preço, rollback, equipamento e séries independentes de 001 a 100");
+  await db.exec("reset role");
+  const monarch = await item("supreme-umbra-title");
+  await db.query("UPDATE coin_wallets SET balance=15000 WHERE user_id=$1", [client]);
+  await login(client);
+  await assert.rejects(order(monarch, 10000));
+  await order(monarch, 15000);
+  assert.equal(await wallet(), 0);
+  assert.equal(await count(), 101);
+  await db.query("INSERT INTO profile_presence(user_id,styles) VALUES($1,ARRAY['pet'])", [client]);
+  await login(a);
+  assert.equal(
+    (
+      await db.query("UPDATE profile_presence SET palette='ice' WHERE user_id=$1 RETURNING *", [
+        client,
+      ])
+    ).rows.length,
+    0,
+  );
+  console.log("Presence OK • preço, entrega e isolamento");
 } finally {
   await db.close();
 }

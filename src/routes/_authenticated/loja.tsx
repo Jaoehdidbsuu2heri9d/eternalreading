@@ -224,6 +224,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
   const selectedPack = selected && items.data?.packs.get(selected.id);
   const selectedHouse = selectedPack && packHouse(selected?.slug);
   const hasPacks = items.data?.all.some((c) => packCategory(c) === "supreme");
+  const hasPresence = items.data?.all.some((c) => packCategory(c) === "presence");
   const hasGold = items.data?.all.some((c) => packCategory(c) === "gold");
   const hasDomains = items.data?.all.some((c) => packCategory(c) === "domain");
   const hasFilms = items.data?.all.some((c) => packCategory(c) === "transcendent");
@@ -410,6 +411,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
             <div className="shop-filters" id="shop-filters" data-open={filtersOpen}>
               <Select aria-label="Filtrar por categoria" value={kind} onChange={e=>setKind(e.target.value)}>
                 <option value="all">Categorias</option>
+                {hasPresence && <option value="presence">Eternal Presence</option>}
                 {hasGold && <option value="gold">EternalGold</option>}
                 {hasDomains && <option value="domain">Domínios</option>}
                 {hasFilms && <option value="transcendent">Transcendentes</option>}
@@ -432,6 +434,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
           <div className="shop-kinds" role="group" aria-label="Categorias em destaque">
             {[
               ["all","Todos","Todos os cosméticos"],
+              ...(hasPresence ? [["presence","Eternal Presence"]] : []),
               ...(hasGold ? [["gold","EternalGold"]] : []),
               ...(hasDomains ? [["domain","Domínios"]] : []),
               ...(hasFilms ? [["transcendent","Transcendentes","Conjuntos transcendentes"]] : []),

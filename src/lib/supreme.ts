@@ -5,7 +5,7 @@ export const domains = ["volta", "corvus", "lyra", "tora"] as const;
 export const goldNames = { aureon: "Leão do Eclipse", seraphine: "Serafim da Alvorada" };
 export type Gold = keyof typeof goldNames;
 const goldHouses = Object.keys(goldNames) as Gold[];
-const allDomains = [...domains, ...goldHouses];
+const allDomains = [...domains, ...goldHouses, "umbra"] as const;
 export type Domain = (typeof allDomains)[number];
 export function isGold(kind?: string): kind is Gold {
   return goldHouses.some((house) => house === kind);
@@ -61,11 +61,13 @@ export function packOffer(item: CosmeticRow) {
 
 export function packCategory(item: CosmeticRow) {
   if (!packOffer(item)) return;
+  if (item.slug === "supreme-umbra-title") return "presence";
   if (goldFor(item.slug)) return "gold";
   if (domainFor(item.slug, "title")) return "domain";
   return isFilm(houseFor(item.slug, "title")) ? "transcendent" : "supreme";
 }
 export function packLabel(item: CosmeticRow) {
+  if (packCategory(item) === "presence") return "Eternal Presence";
   if (packCategory(item) === "gold") return "EternalGold";
   if (packCategory(item) === "domain") return "Domínio";
   return packCategory(item) === "transcendent" ? "Conjunto transcendente" : "Conjunto supremo";
