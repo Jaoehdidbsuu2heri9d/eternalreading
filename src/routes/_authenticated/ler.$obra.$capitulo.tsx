@@ -364,7 +364,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       if (!interacted || xpGiven.current) return;
       const percent = atEnd ? 99 : percentFromPosition({ index, offset }, elements.length);
       setReadingProgress(percent);
-      const point = { pageId: element.dataset["readerPage"]!, offset, progress: percent, savedAt: Date.now() };
+      const point = { pageNumber: index + 1, pageId: element.dataset["readerPage"]!, offset, progress: percent, savedAt: Date.now() };
       if (!lastPoint || point.pageId !== lastPoint.pageId || point.progress !== lastPoint.progress || Math.abs(point.offset - lastPoint.offset) >= 0.02) {
         remember(point);
       }

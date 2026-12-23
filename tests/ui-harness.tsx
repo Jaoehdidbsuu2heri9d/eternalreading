@@ -1,3 +1,4 @@
+import { defaults as homeDefaults } from "../src/lib/home-v3";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -103,6 +104,8 @@ const homePlanned = homeManga("planned", "A Torre das Histórias");
 const homeDiscovery = homeManga("discovery", "O Cavaleiro da Lua");
 const homeRow: LibraryWork = { manga_id: homeReading.id, total_chapters: 10, completed_chapters: 3, favorite: true, last_read_at: "2026-12-12T12:00:00Z", last_progress: 45, last_chapter_number: 4, reading_status: "reading", rating: null };
 function HomePreview() {
+  const [layout,change]=useState(homeDefaults);
+  const [favorites,save]=useState(new Set<string>());
   const empty = params.get("homeState") === "empty";
   const error = params.get("homeState") === "error";
   const loading = params.get("homeState") === "loading";
@@ -126,6 +129,12 @@ function HomePreview() {
     awards: <AwardsRibbon uid={undefined} />,
     journey: <FactionHomeCard userId="fixture-reader"/>,
   };
+  if(params.has("v3")){
+    props.tools={layout,change,last:homeReading,catalog:[homeFeature,homeReading,homeDiscovery,homeSuggestion],favorites,
+      favorite:id=>save(favorites.has(id)?new Set():new Set([id])),busy:false,sharingBusy:false,share:()=>{},events:null,message:"",omit:[],
+      overview:{friends:[],sharing:false,crates:0,works:{featured:{first:0,total:120,next:1,exclusive:false,art:null,trailer:null,score:null,gain:6,fresh:1,debut:"2026-01-01"}}}};
+    if(layout.dismissed.length)props.resumes.items=[];
+  }
   return <HomeScreen {...props}/>;
 }
 

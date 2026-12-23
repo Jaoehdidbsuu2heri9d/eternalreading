@@ -1,3 +1,5 @@
+import { useHomeTools } from "@/components/home/useHomeTools";
+import { readLocalCheckpoint } from "@/lib/reader-progress";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Trophy } from "lucide-react";
@@ -33,6 +35,7 @@ const status = (pending: boolean, error: boolean): HomeState => error ? "error" 
 function HomePage() {
   const { user } = useSession();
   const { data: profile } = useProfile(user);
+  const tools = useHomeTools(user?.id);
   const catalog = useQuery({ queryKey: ["catalog", "featured"], queryFn: () => fetchCatalog({ sort: "updated" }), enabled: !!user, staleTime: 60_000 });
   const history = useQuery({ queryKey: ["history", user?.id], enabled: !!user, queryFn: () => fetchHistory(user!.id) });
   const library = useLibrary(user?.id);
@@ -50,7 +53,8 @@ function HomePage() {
   const available = publishedChapters.data;
   const readable = available ? mangas.filter((m) => available.has(m.id)) : [];
   const works = library.data?.works ?? [];
-  const pref = preferences.data ?? EMPTY_PREFERENCES;
+  const base = preferences.data ?? EMPTY_PREFERENCES;
+  const pref = { ...base, genre_slugs: [...new Set([...base.genre_slugs,...tools.layout.genres])] };
   const taste = buildTaste({ catalog: mangas, favoriteIds: (favorites.data ?? []).map((m) => m.id),
     historyIds: historyMangaIds(history.data ?? []), preferences: pref, feedback: feedback.data ?? [], library: works });
   const signalsReady = preferences.isSuccess && feedback.isSuccess && (library.isSuccess || (library.isError && favorites.isSuccess)) && !history.isPending;
@@ -64,7 +68,7 @@ function HomePage() {
   const recommended = (matching.length ? matching : recommendations).filter((item) => !excluded.has(item.manga.id)).slice(0, 4);
   recommended.forEach(({ manga }) => excluded.add(manga.id));
   const discoveries = hiddenDiscoveries(recommendations, excluded, 4);
-  const resumes = makeResumeItems(mangas, works, available).slice(0, 4);
+  const resumes = makeResumeItems(mangas, works, available).filter(({manga})=>!tools.layout.dismissed.includes(manga.id)).slice(0, 4);
   const planned = works.flatMap((row) => {
     const manga = byId.get(row.manga_id);
     if (!manga || !available?.has(manga.id) || libraryStatus(row, manga) !== "planned" || row.last_read_at || row.completed_chapters) return [];
@@ -85,11 +89,23 @@ function HomePage() {
     for (const h of history.data ?? []) {
       const manga = h.manga as { slug: string; title: string; cover_url: string | null } | null;
       const chapter = h.chapter as { number: number } | null;
-      if (!manga || resumeItems.some(item => item.manga.slug === manga.slug)) continue;
+      if (!manga || tools.layout.dismissed.includes(manga.slug) || resumeItems.some(item => item.manga.slug === manga.slug)) continue;
       resumeItems.push({ key: manga.slug, manga, row: null, chapterNumber: chapter ? Number(chapter.number) : null, chapterProgress: h.progress, partial: !!chapter && h.progress < 100 });
       if (resumeItems.length >= 4) break;
     }
   }
+  for (const entry of resumeItems) {
+    const stats = tools.overview?.works[entry.key];
+    if(stats) {
+      entry.fresh=stats.fresh;
+      if(!entry.partial && stats.next!=null) entry.next=stats.next;
+    }
+    if(!entry.partial || !user) continue;
+    const historyRow=history.data?.find(h=>h.manga && "slug" in h.manga && h.manga.slug===entry.manga.slug && Number(h.chapter?.number)===entry.chapterNumber);
+    const point=historyRow?.chapter?.id ? readLocalCheckpoint(user.id,historyRow.chapter.id) : null;
+    if(point?.pageNumber && point.savedAt>=Date.parse(historyRow!.read_at) && point.progress<100) entry.page=point.pageNumber;
+  }
+  const favoriteIds = new Set([...works.filter(w=>w.favorite).map(w=>w.manga_id),...(library.isSuccess?[]:favorites.data??[]).map(m=>m.id)]);
   const latestItems: HomeRelease[] = latest.flatMap(u => u.manga ? [{ id: u.id, manga: u.manga, number: Number(u.number), publishedAt: u.published_at, direct: false }] : []);
   const followedItems: HomeRelease[] = followedUpdates.map(u => ({ id: u.id, manga: { slug: u.slug, title: u.title, cover_url: u.cover_url }, number: u.number, publishedAt: u.published_at, direct: true }));
   const recommendationError = catalog.isError || publishedChapters.isError || preferences.isError || feedback.isError || (library.isError && favorites.isError);
@@ -100,6 +116,10 @@ function HomePage() {
     <HomeScreen
       key={user?.id ?? "loading"}
       displayName={displayName}
+      tools={{...tools, catalog:readable, last:byId.get(historyMangaIds(history.data??[])[0]??""),
+        omit:[...excluded,...discoveries.map(c=>c.manga.id),...planned.map(m=>m.id),...resumeItems.map(r=>r.key)],
+        favorites:favoriteIds,busy:tools.favorite.isPending||(!library.isSuccess&&!favorites.isSuccess),
+        favorite:id=>tools.favorite.mutate({id,on:favoriteIds.has(id)})}}
       hero={hero}
       picks={[...readable.filter((m) => m.featured), ...recommended.map((r) => r.manga), ...popular]
         .filter(

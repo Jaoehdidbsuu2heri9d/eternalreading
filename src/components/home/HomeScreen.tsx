@@ -1,4 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { Customize, Deferred, Favorite, Read, Shelves, type Tools } from "./HomeTools";
+import { tone, type Section } from "@/lib/home-v3";
+import { usePerformance } from "@/components/PerformanceProvider";
+import "./v3.css";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, BookMarked, BookOpen, ChevronRight, Compass, History, Play, Radar, Sparkles, Swords, TrendingUp } from "lucide-react";
 import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
@@ -10,11 +14,12 @@ import { TrendingCarousel } from "@/components/home/TrendingCarousel";
 
 export type HomeState = "loading" | "error" | "ready";
 type WorkSummary = Pick<Manga, "slug" | "title" | "cover_url">;
-export type HomeResume = { key: string; manga: WorkSummary; row: LibraryWork | null; chapterNumber: number | null; chapterProgress: number | null; partial: boolean };
+export type HomeResume = { page?:number; fresh?:number; next?:number; key: string; manga: WorkSummary; row: LibraryWork | null; chapterNumber: number | null; chapterProgress: number | null; partial: boolean };
 export type HomeRelease = { id: string; manga: WorkSummary; number: number; publishedAt: string; direct: boolean };
 export type HomeTrend = { manga: Manga; metric: string };
 export type HomeCollection<T> = { items: T[]; state: HomeState; retry: () => void };
 export type HomeScreenProps = {
+  tools?: Tools;
   displayName: string;
   hero: Manga | undefined;
   heroLabel: string;
@@ -53,8 +58,9 @@ function Spotlight({
   readable,
   state,
   retry,
-  picks,
+  picks, tools, light,
 }: {
+  light:boolean; tools:Tools|undefined;
   hero: Manga | undefined;
   label: string;
   readable: boolean | undefined;
@@ -67,15 +73,20 @@ function Spotlight({
   const options = hero ? [hero, ...picks.filter((m) => m.id !== hero.id).slice(0, 3)] : [];
   const featured = options.find((m) => m.id === choice) ?? hero;
   const cover = featured?.cover_url !== failed ? featured?.cover_url : null;
-  const scene = featured?.banner_url || cover;
+  const media=featured&&tools?.overview?.works[featured.id];
+  const [brokenArt,markBroken]=useState<string>();
+  const art=!light && media?.art && media.art!==brokenArt ? media.art : null;
+  const scene = light ? null : featured?.banner_url || cover;
   return (
     <section
+      style={{"--v3":tone(featured,tools?.layout.color??"auto")} as CSSProperties}
       data-home-section="spotlight"
       aria-label="Obra em destaque"
       className="premiere eternal-home-spotlight relative isolate min-w-0 overflow-hidden rounded-2xl border border-border"
     >
       {featured ? (
         <>
+          {!light&&<div aria-hidden className="v3-sparks"/>}
           {scene && (
             <picture key={scene} aria-hidden="true" className="premiere-landscape">
               <source media="(min-width: 640px)" srcSet={scene} />
@@ -112,16 +123,16 @@ function Spotlight({
             <p className="premiere-summary">
               {featured.synopsis || "Conheça esta obra do catálogo."}
             </p>
-            <div className="premiere-art" key={featured.id}>
-              {cover ? (
+            <div className={"premiere-art"+(art?" v3-character":"")} key={featured.id}>
+              {art || cover ? (
                 <img
-                  src={cover}
+                  src={art||cover||undefined}
                   alt={"Capa de " + featured.title}
                   width={360}
                   height={540}
                   fetchPriority="high"
                   decoding="async"
-                  onError={() => setFailed(cover)}
+                  onError={() => art ? markBroken(art) : setFailed(cover??null)}
                 />
               ) : (
                 <BookOpen className="h-11 w-11" aria-hidden />
@@ -135,6 +146,8 @@ function Spotlight({
               >
                 Ver obra <ArrowRight size={17} aria-hidden />
               </Link>
+              {featured && tools && <><Read m={featured} t={tools}/><Favorite m={featured} t={tools}/></>}
+              {media?.trailer&&/^https:\/\//.test(media.trailer)&&<a className="v3-action" href={media.trailer} target="_blank" rel="noopener noreferrer">Trailer ↗</a>}
               {options.length > 1 && (
                 <div role="group" aria-label="Escolher destaque" className="premiere-picker">
                   {options.map((item, i) => (
@@ -148,7 +161,7 @@ function Spotlight({
                     >
                       <span>
                         {i + 1}
-                        {item.cover_url && (
+                        {!light && item.cover_url && (
                           <img
                             src={item.cover_url}
                             alt=""
@@ -196,13 +209,15 @@ const quickLinks = [
 function ResumeItem({ entry }: { entry: HomeResume }) {
   const progress = entry.row ? libraryProgress(entry.row) : null;
   const chapterPct = entry.chapterProgress == null ? null : Math.round(Math.max(0, Math.min(100, entry.chapterProgress)));
-  const direct = entry.partial && entry.chapterNumber !== null;
-  return <Link {...(direct ? { to: "/ler/$obra/$capitulo" as const, params: { obra: entry.manga.slug, capitulo: String(entry.chapterNumber) } } : { to: "/obra/$slug" as const, params: { slug: entry.manga.slug } })}
+  const direct = (entry.partial && entry.chapterNumber !== null) || entry.next!=null;
+  return <Link {...(direct ? { to: "/ler/$obra/$capitulo" as const, params: { obra: entry.manga.slug, capitulo: String(entry.next??entry.chapterNumber) } } : { to: "/obra/$slug" as const, params: { slug: entry.manga.slug } })}
     className={"premiere-resume group flex min-h-24 min-w-0 items-center gap-3 rounded-xl bg-card p-3 hover:bg-secondary " + focus}>
     <SmallCover src={entry.manga.cover_url} className="h-[84px] w-14"/>
     <span className="min-w-0 flex-1">
       <strong className="line-clamp-2 text-sm font-bold sm:text-base">{entry.manga.title}</strong>
-      <span className="mt-1 block text-xs text-muted-foreground">{direct && entry.chapterNumber !== null ? "Cap. " + formatChapterNumber(entry.chapterNumber) + (chapterPct === null ? "" : " · " + chapterPct + "%") : entry.row ? "Próximo capítulo" : entry.chapterNumber !== null ? "Último: cap. " + formatChapterNumber(entry.chapterNumber) : "Ver obra"}</span>
+      <span className="mt-1 block text-xs text-muted-foreground">{entry.next!=null?"Próximo · Cap. "+formatChapterNumber(entry.next):direct && entry.chapterNumber !== null ? "Cap. " + formatChapterNumber(entry.chapterNumber) + (chapterPct === null ? "" : " · " + chapterPct + "%") : entry.row ? "Próximo capítulo" : entry.chapterNumber !== null ? "Último: cap. " + formatChapterNumber(entry.chapterNumber) : "Ver obra"}</span>
+      {entry.page&&<span className="text-xs">Página {entry.page} </span>}
+      {!!entry.fresh&&<span className="text-xs font-bold text-primary">+{entry.fresh} {entry.fresh===1?"novo capítulo":"novos capítulos"}</span>}
       {progress && <><span role="progressbar" aria-label={"Progresso de " + entry.manga.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} className="mt-2 block h-1.5 overflow-hidden rounded-full bg-background"><span className="eternal-home-progress block h-full rounded-full" style={{ width: progress.percent + "%" }}/></span><span className="mt-1 block text-xs text-muted-foreground">{progress.completed}/{progress.total} capítulos</span></>}
     </span>
     <span className="eternal-home-accent grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-background/60 group-hover:bg-background"><Play className="h-4 w-4 fill-current" aria-hidden/><span className="sr-only">{direct ? "Retomar leitura" : "Continuar obra"}</span></span>
@@ -286,23 +301,22 @@ function DiscoverySection({ recommendations, planned, discoveries, tasteGenres }
 export function HomeScreen(p: HomeScreenProps) {
   const [releaseTab, setReleaseTab] = useState<"latest" | "followed">("latest");
   const releases = releaseTab === "latest" ? p.latest : p.followed;
-  return <div className="eternal-home mx-auto w-full min-w-0 max-w-[1360px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6 lg:px-8">
-    <header className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
-      <h1 className="eternal-home-greeting min-w-0 break-words text-xl font-bold sm:text-2xl">Olá, {p.displayName}</h1>
-      <Link to="/explorar" className={sectionLink}><Compass className="h-4 w-4 shrink-0" aria-hidden/> Explorar catálogo <ArrowRight className="h-4 w-4 shrink-0" aria-hidden/></Link>
-    </header>
-    <Spotlight hero={p.hero} label={p.heroLabel} readable={p.heroReadable} state={p.catalogState} retry={p.retryCatalog} picks={p.picks ?? p.trends.items.map(item => item.manga)}/>
-    <div className={p.resumes.items.length === 1 && p.awards ? "premiere-pair" : ""}>
+  const tools=p.tools;
+  const perf=usePerformance();
+  const light=!!tools?.layout.save||perf.mode==="light"||perf.reducedMotion;
+  const parts: Record<Section,ReactNode> = {
+    hero: <Spotlight tools={tools} light={light} hero={p.hero} label={p.heroLabel} readable={p.heroReadable} state={p.catalogState} retry={p.retryCatalog} picks={p.picks ?? p.trends.items.map(item => item.manga)}/>,
+    resume: <div className={p.resumes.items.length === 1 && p.awards ? "premiere-pair" : ""}>
     {(p.resumes.items.length > 0 || p.resumes.state !== "ready") && <section data-home-section="resume" className="mt-6 sm:mt-8">
       <SectionHeader title="Continue lendo"><Link to="/favoritos" className={sectionLink}>Biblioteca <ArrowRight className="h-4 w-4" aria-hidden/></Link></SectionHeader>
-      {p.resumes.items.length ? <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-2">{p.resumes.items.map(entry => <ResumeItem key={entry.key} entry={entry}/>)}</div> : p.resumes.state === "loading" ? <div role="status" aria-label="Carregando leituras" className="grid gap-2 sm:grid-cols-2">{[0, 1].map(i => <div key={i} className="h-28 rounded-xl bg-card motion-safe:animate-pulse"/>)}</div> : <EmptyState state={p.resumes.state} message="Não foi possível carregar suas leituras." retry={p.resumes.retry}/>}
+      {p.resumes.items.length ? <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-2">{p.resumes.items.map(entry => <div className="relative min-w-0" key={entry.key}><ResumeItem entry={entry}/>{tools&&<button className="v3-hide" aria-label={"Ocultar "+entry.manga.title} onClick={()=>tools.change({...tools.layout,dismissed:[...tools.layout.dismissed,entry.key]})}>×</button>}</div>)}</div> : p.resumes.state === "loading" ? <div role="status" aria-label="Carregando leituras" className="grid gap-2 sm:grid-cols-2">{[0, 1].map(i => <div key={i} className="h-28 rounded-xl bg-card motion-safe:animate-pulse"/>)}</div> : <EmptyState state={p.resumes.state} message="Não foi possível carregar suas leituras." retry={p.resumes.retry}/>}
     </section>}
     {p.awards}
-    </div>
-    <nav aria-label="Atalhos da Home" className="eternal-home-shortcuts mt-5 grid grid-cols-3 gap-2 border-y border-border py-2 sm:grid-cols-5">
+    </div>,
+    links: <nav aria-label="Atalhos da Home" className="eternal-home-shortcuts mt-5 grid grid-cols-3 gap-2 border-y border-border py-2 sm:grid-cols-5">
       {quickLinks.map(({ to, label, icon: Icon }) => <Link key={to} to={to} className={"group flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:flex-row sm:gap-2 sm:text-sm " + focus}><Icon className="eternal-home-accent h-5 w-5 shrink-0" aria-hidden/><span className="min-w-0 break-words">{label}</span></Link>)}
-    </nav>
-    <div className="eternal-home-news mt-7 grid min-w-0 gap-7 lg:mt-9">
+    </nav>,
+    news: <div className="eternal-home-news mt-7 grid min-w-0 gap-7 lg:mt-9">
       <section data-home-section="updates" className="min-w-0">
         <SectionHeader title="Últimos capítulos"><Link to="/atualizacoes" className={sectionLink}>Ver Radar <ArrowRight className="h-4 w-4" aria-hidden/></Link></SectionHeader>
         <Switcher<"latest" | "followed"> label="Filtrar lançamentos da Home" value={releaseTab} options={[{ key: "latest", label: "Recentes" }, { key: "followed", label: "Obras que sigo" }]} onChange={setReleaseTab}/>
@@ -310,13 +324,26 @@ export function HomeScreen(p: HomeScreenProps) {
       </section>
       <section data-home-section="trending" className="eternal-home-trending min-w-0">
         <SectionHeader title={p.trendTitle}><TrendingUp className="eternal-home-accent h-5 w-5 shrink-0" aria-hidden/></SectionHeader>
-        {p.trends.items.length ? <TrendingCarousel items={p.trends.items}/> : <EmptyState state={p.trends.state} retry={p.trends.retry} message={p.trends.state === "error" ? "Não foi possível carregar as obras em alta." : "Ainda não há obras disponíveis para esta seleção."}/>}
+        {p.trends.items.length ? <TrendingCarousel items={p.trends.items} light={light}/> : <EmptyState state={p.trends.state} retry={p.trends.retry} message={p.trends.state === "error" ? "Não foi possível carregar as obras em alta." : "Ainda não há obras disponíveis para esta seleção."}/>}
       </section>
-    </div>
-    <div data-home-section="discover"><DiscoverySection recommendations={p.recommendations} planned={p.planned} discoveries={p.discoveries} tasteGenres={p.tasteGenres}/></div>
-    <section data-home-section="journey" className="eternal-home-journey mt-8 min-w-0 border-t border-border pt-6 sm:mt-10">
+    </div>,
+    discover: <div data-home-section="discover"><DiscoverySection recommendations={p.recommendations} planned={p.planned} discoveries={p.discoveries} tasteGenres={p.tasteGenres}/></div>,
+    journey: <section data-home-section="journey" className="eternal-home-journey mt-8 min-w-0 border-t border-border pt-6 sm:mt-10">
       <SectionHeader title="Seu universo Eternal"><Link to="/me" className={sectionLink}>Meu perfil <ArrowRight className="h-4 w-4" aria-hidden/></Link></SectionHeader>
       {p.journey}
-    </section>
+    </section>,
+    shelves: tools&&<Shelves t={tools}/>,
+    events: tools?.events,
+  };
+  const order:Section[]=tools?.layout.order??["hero","resume","links","news","discover","journey"];
+  return <div data-light={light} data-compact={tools?.layout.compact} style={{"--v3":tone(p.hero,tools?.layout.color??"auto")} as CSSProperties} className="eternal-home mx-auto w-full min-w-0 max-w-[1360px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+    <header className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
+      <h1 className="eternal-home-greeting min-w-0 break-words text-xl font-bold sm:text-2xl">Olá, {p.displayName}</h1>
+      <Link to="/explorar" className={sectionLink}><Compass className="h-4 w-4 shrink-0" aria-hidden/> Explorar catálogo <ArrowRight className="h-4 w-4 shrink-0" aria-hidden/></Link>
+      {tools&&<Customize tools={tools}/>}
+    </header>
+    {tools?.message&&<p role="status" className="mb-3">{tools.message}</p>}
+
+    {order.map(k=>tools?.layout.hidden.includes(k)?null:<div key={k} className={"v3-section v3-"+k}>{tools&&["events","journey","shelves"].includes(k)?<Deferred>{parts[k]}</Deferred>:parts[k]}</div>)}
   </div>;
 }

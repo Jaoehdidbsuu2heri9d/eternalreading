@@ -2,6 +2,7 @@
  * additionally remembers the page and fractional offset, without storing images. */
 export type ReadingCheckpoint = {
   pageId: string;
+  pageNumber?: number;
   offset: number;
   progress: number;
   savedAt: number;

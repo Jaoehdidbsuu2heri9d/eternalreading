@@ -20,12 +20,13 @@ function TrendArtwork({ src }: { src: string | null }) {
 }
 
 /** The order and metrics come directly from the existing Radar/catalog selection. */
-export function TrendingCarousel({ items }: { items: HomeTrend[] }) {
+export function TrendingCarousel({ items, light=false }: { items: HomeTrend[]; light?:boolean }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [playback, setPlayback] = useState<"auto" | "playing" | "paused">("auto");
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const { ready, hidden, reducedMotion, mode } = usePerformance();
+  const { ready, hidden, reducedMotion: reduced, mode } = usePerformance();
+  const reducedMotion = reduced || light;
   const { ref, near } = useNearViewport<HTMLDivElement>("0px", false);
   const index = Math.max(0, items.findIndex(({ manga }) => manga.id === selectedId));
   const active = items[index];

@@ -1,0 +1,284 @@
+.eternal-home {
+  --primary: var(--v3);
+  --ring: var(--v3);
+}
+.v3-section {
+  min-width: 0;
+}
+.v3-hero {
+  margin-top: 1.4rem;
+}
+.v3-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.8rem;
+  border: 1px solid #8886;
+  border-radius: 14px;
+  font-size: 0.81rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.v3-action:disabled {
+  opacity: 0.6;
+}
+.v3-action:hover,
+.v3-action[aria-pressed="true"] {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.eternal-home .premiere-controls {
+  gap: 9px;
+}
+.premiere-controls .v3-action {
+  background: #0c091bad;
+}
+.premiere-controls .premiere-read {
+  padding-inline: 14px;
+}
+.eternal-home .premiere-body {
+  background: radial-gradient(
+    ellipse at 80% 48%,
+    color-mix(in srgb, var(--v3) 28%, transparent),
+    transparent 58%
+  );
+}
+.eternal-home .premiere-eyebrow {
+  color: var(--v3);
+}
+.eternal-home .v3-character {
+  transform: none;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 28px var(--v3));
+}
+.v3-character img {
+  object-fit: contain;
+  transform: scale(1.2);
+}
+.v3-character:before,
+.v3-character:after {
+  display: none;
+}
+.v3-sparks {
+  position: absolute;
+  inset: -40% 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, var(--v3) 1px, transparent 2px) 0 0/107px 123px,
+    radial-gradient(circle, white 1px, transparent 2px) 0 0/181px 159px;
+  mask-image: linear-gradient(100deg, transparent 25%, #000b);
+}
+.v3-hide {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 42px;
+  height: 42px;
+  color: var(--muted-foreground);
+  font-size: 20px;
+}
+.v3-hide:hover {
+  color: var(--foreground);
+}
+.v3-resume .premiere-resume {
+  padding-right: 36px;
+}
+.v3-resume .premiere-resume > span:last-child {
+  color: var(--v3);
+}
+.v3-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  padding: 6px 2px 12px;
+}
+.v3-scroll > * {
+  flex: none;
+  scroll-snap-align: start;
+}
+.v3-scroll .v3-action {
+  max-width: min(75vw, 350px);
+  overflow-wrap: anywhere;
+}
+.v3-book {
+  position: relative;
+  width: clamp(126px, 15vw, 180px);
+  overflow-wrap: anywhere;
+}
+.v3-book:has(.v3-place) {
+  padding-left: 32px;
+  width: clamp(158px, 18vw, 212px);
+}
+.v3-place {
+  position: absolute;
+  left: 0;
+  bottom: 4.3rem;
+  font: bold italic clamp(80px, 9vw, 126px)/1 Georgia;
+  letter-spacing: -0.14em;
+  color: #161322;
+  -webkit-text-stroke: 2px var(--v3);
+}
+.v3-book:nth-child(10) .v3-place {
+  font-size: 64px;
+  letter-spacing: -0.23em;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  left: -13px;
+}
+.v3-cover {
+  position: relative;
+  aspect-ratio: 2/3;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border);
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
+}
+.v3-cover .v3-action {
+  position: absolute;
+  right: 4px;
+  bottom: 5px;
+  background: #090713dc;
+  color: white;
+  padding: 0;
+}
+.v3-cover .v3-action[aria-pressed="true"] {
+  color: #ff89a0;
+}
+.v3-cover small {
+  position: absolute;
+  top: 9px;
+  left: 7px;
+  pointer-events: none;
+  color: #161322;
+  background: var(--v3);
+  padding: 3px 7px;
+  font-weight: 900;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  border-radius: 6px;
+}
+.v3-events {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+}
+.v3-events a {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--v3) 11%, transparent), transparent),
+    var(--card);
+  font-size: 13px;
+}
+.v3-events strong {
+  color: var(--v3);
+  font-size: 16px;
+}
+.v3-events progress {
+  width: 100%;
+  accent-color: var(--v3);
+}
+.v3-events a:hover {
+  border-color: var(--v3);
+}
+.eternal-home[data-compact="true"] .premiere-body {
+  min-height: 0;
+  padding: 20px;
+  grid-template-columns: 1fr;
+}
+.eternal-home[data-compact="true"] :is(.premiere-art, .premiere-summary) {
+  display: none;
+}
+.eternal-home[data-compact="true"] .eternal-home-hero-title {
+  font-size: 24px;
+}
+.eternal-home[data-compact="true"] .v3-book {
+  width: 136px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eternal-home[data-light="false"] .v3-sparks {
+    animation: v3-rise 14s ease-in-out infinite alternate;
+  }
+  .eternal-home[data-light="false"] .v3-cover small {
+    animation: v3-pulse 3s infinite alternate;
+  }
+  @media (hover: hover) {
+    .eternal-home[data-light="false"] .v3-cover:hover {
+      transform: perspective(750px) rotateY(-7deg) translateY(-3px);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--v3) 40%, transparent);
+    }
+  }
+}
+@keyframes v3-rise {
+  to {
+    transform: translateY(-20%) translateX(3%);
+  }
+}
+@keyframes v3-pulse {
+  to {
+    box-shadow: 0 0 14px var(--v3);
+  }
+}
+.eternal-home[data-light="true"] :is(.premiere-art, .premiere-landscape) {
+  animation: none;
+}
+.eternal-home .premiere {
+  overflow: clip;
+}
+.eternal-home .v3-hero {
+  --primary: var(--v3);
+}
+.eternal-home > header {
+  background: none;
+  backdrop-filter: none;
+}
+.v3-resume section {
+  margin-top: 0.65rem;
+}
+.v3-resume .premiere-resume {
+  height: 100%;
+}
+@media (max-width: 639px) {
+  .eternal-home > header .eternal-home-greeting {
+    width: 100%;
+    font-size: 18px;
+  }
+  .eternal-home > header .v3-action,
+  .eternal-home > header .eternal-home-link {
+    font-size: 12px;
+    padding: 0 0.4rem;
+  }
+  .v3-resume section > div:last-child:has(> div:nth-child(2)) {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 3px;
+  }
+  .v3-resume section > div:last-child > div {
+    flex: 0 0 94%;
+    scroll-snap-align: start;
+  }
+  .v3-resume .premiere-resume {
+    gap: 8px;
+    padding: 8px 30px 8px 8px;
+  }
+  .v3-resume .premiere-resume > span:last-child {
+    width: 28px;
+    height: 28px;
+  }
+}
