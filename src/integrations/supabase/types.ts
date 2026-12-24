@@ -1812,6 +1812,52 @@ export type Database = {
           },
         ]
       }
+      home_features: {
+        Row: {
+          art: string | null
+          exclusive: boolean
+          manga_id: string
+          trailer: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          art?: string | null
+          exclusive?: boolean
+          manga_id: string
+          trailer?: string | null
+        }
+        Update: {
+          art?: string | null
+          exclusive?: boolean
+          manga_id?: string
+          trailer?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_features_manga_id_fkey"
+            columns: ["manga_id"]
+            isOneToOne: true
+            referencedRelation: "manga"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_sharing: {
+        Row: {
+          reader: string
+          since: string
+        }
+        ComputedFields: never
+        Insert: {
+          reader: string
+          since?: string
+        }
+        Update: {
+          reader?: string
+          since?: string
+        }
+        Relationships: []
+      }
       invite_code_uses: {
         Row: {
           id: string
@@ -4287,6 +4333,7 @@ export type Database = {
       }
       get_event_chest: { Args: Record<PropertyKey, never>; Returns: Json }
       get_season_pass: { Args: Record<PropertyKey, never>; Returns: Json }
+      google_login_state: { Args: Record<PropertyKey, never>; Returns: string }
       grant_chapter_loot_drop: {
         Args: { p_chapter: string; p_user: string }
         Returns: string
@@ -4354,6 +4401,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      home_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      home_share: { Args: { enabled: boolean }; Returns: boolean }
       library_snapshot: { Args: Record<PropertyKey, never>; Returns: Json }
       manhwa_frame: {
         Args: { p_claim?: boolean; p_manga: string }
