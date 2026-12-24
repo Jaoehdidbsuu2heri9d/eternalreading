@@ -1,4 +1,5 @@
 # Tasks
+- [x] Verify the Google sign-in button, managed OAuth handoff and existing invitation safeguards without publishing.
 - [x] Verify the selected profile presence read-policy fix, preserving individual profile display and leaving other findings unchanged.
 - [x] Create and verify the public-only router-derived sitemap and robots reference without publishing.
 - [x] Verify the selected faction season read-policy fix with reader/owner access tests and preview; leave other findings unchanged.
