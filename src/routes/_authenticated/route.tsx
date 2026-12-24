@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { googleState } from "@/lib/google-login";
 import { authDeadline } from "@/lib/auth-request";
 import { useFaultSignals } from "@/lib/reader-health";
@@ -43,6 +44,8 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
+const Notice = lazy(() => import("@/components/cosmetics/AnniversaryNotice").then(m => ({ default: m.AnniversaryNotice })));
+
 function AuthenticatedLayout() {
   useFaultSignals();
   const { user } = useSession();
@@ -52,10 +55,11 @@ function AuthenticatedLayout() {
   const isReader = pathname.startsWith("/ler/");
 
   const domain = useDomain(isReader ? undefined : user?.id);
-  if (isReader) return <PremiumAppearanceProvider><Outlet /><AchievementUnlockToast userId={user?.id} profile={profile} /></PremiumAppearanceProvider>;
+  return <PremiumAppearanceProvider>
+    {user && <Suspense fallback={null}><Notice key={user.id} userId={user.id} /></Suspense>}
+    {isReader ? <><Outlet /><AchievementUnlockToast userId={user?.id} profile={profile} /></> : (
 
-  return (
-    <PremiumAppearanceProvider><div data-domain={domain} className="eternal-app-shell flex min-h-screen min-h-[100dvh] w-full min-w-0 overflow-x-clip">
+    <div data-domain={domain} className="eternal-app-shell flex min-h-screen min-h-[100dvh] w-full min-w-0 overflow-x-clip">
       <DesktopSidebar {...(profile ? { username: profile.username } : {})} />
       <div className="flex min-h-screen min-h-[100dvh] min-w-0 flex-1 flex-col">
         <Navbar profile={profile ?? null} />
@@ -66,6 +70,6 @@ function AuthenticatedLayout() {
       </div>
       <MobileNav {...(profile ? { username: profile.username } : {})} />
       <AchievementUnlockToast userId={user?.id} profile={profile} />
-    </div></PremiumAppearanceProvider>
-  );
+    </div>)}
+  </PremiumAppearanceProvider>;
 }

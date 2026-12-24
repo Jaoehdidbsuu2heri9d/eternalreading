@@ -93,7 +93,7 @@ export async function equipBanner(userId: string, item: CosmeticRow) {
 
 export async function claimAnniversary() {
   const { data, error } = await db.rpc("claim_clube_eterno_3");
-  if (error || data !== 5)
+  if (error || data !== 8)
     throw new Error("Não foi possível resgatar o presente. Tente novamente.");
 }
 

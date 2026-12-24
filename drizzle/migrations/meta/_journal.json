@@ -540,6 +540,13 @@
       "when": 1797906737544,
       "tag": "0076_clube_eterno",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797910337544,
+      "tag": "0077_jubileu",
+      "breakpoints": true
     }
   ]
 }

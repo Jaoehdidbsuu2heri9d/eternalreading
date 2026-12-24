@@ -6,6 +6,7 @@ import "./domains.css";
 
 const signatures = {
   ...goldNames,
+  jubileu: "Clube Eterno · 3 anos",
   umbra: "Monarca do Abismo",
   volta: "Alcateia Neon",
   corvus: "Corte dos Corvos",

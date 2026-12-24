@@ -1,3 +1,11 @@
+[data-domain="jubileu"] {
+  --realm: url("/collections/supreme/jubileu-banner.svg");
+  --focus: 50% 50%;
+  --royal: #b8e8ff;
+  --ink: #35205f;
+  --sky: #aba1ff;
+  --weave: radial-gradient(circle, #acdeff55 1px, transparent 1.5px) 0 0 / 24px 24px;
+}
 :is([data-house="aureon"], [data-domain="aureon"]) {
   --realm: url("/collections/supreme/aureon-banner.webp");
   --focus: 63% 29%;

@@ -239,6 +239,39 @@ try {
   await gift();
   assert.deepEqual(await equipped(),gifts.sort());
   console.log("OK — Clube Eterno, presente único e aplicação das cinco peças");
+
+  await db.exec("RESET ROLE");
+  const update = await readEditorMigration("0077_jubileu",77);
+  const upgrade = await readFile(new URL("../drizzle/manual/0077_jubileu_editor.sql",import.meta.url),"utf8");
+  assert.ok(upgrade.includes(update.original));
+  // Control the clock in the disposable test database, including after the campaign ends.
+  const time = "current_setting('test.jubilee')::timestamptz";
+  await db.exec("SET test.jubilee='2027-01-07 23:59:59-03'");
+  await db.exec(upgrade.replaceAll("clock_timestamp()",time).replaceAll("now()",time));
+  assert.equal(await scalar("SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1"),update.target.hash);
+  const next=await createReader();
+  const late=await createReader();
+  const available=()=>scalar("SELECT clube_eterno_3_available()");
+  await login(recipient);
+  assert.equal(await available(),false);
+  assert.deepEqual(await equipped(),gifts.sort());
+  const inventory=async()=>(await db.query("SELECT cosmetic_id FROM user_cosmetics WHERE user_id=auth.uid()")).rows.map(r=>r.cosmetic_id);
+  assert.equal((await inventory()).length,8);
+  await login(next);
+  assert.equal(await available(),true);
+  assert.equal(await gift(),8);
+  assert.equal(await available(),false);
+  await gift();
+  const pack=await inventory();
+  assert.equal(pack.length,8);
+  await db.exec("SET test.jubilee='2027-01-08 00:00:00-03'");
+  await save([],pack);
+  assert.deepEqual(await equipped(),pack.sort());
+  await login(late);
+  assert.equal(await available(),false);
+  await assert.rejects(gift(),/terminou/);
+  assert.equal((await inventory()).length,0);
+  console.log("OK — oito peças, atualização, aviso, prazo de Brasília e uso após o evento");
 } finally {
   await db.close();
 }

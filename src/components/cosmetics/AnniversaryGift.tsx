@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { giftKey, useAnniversary } from "@/hooks/useAnniversary";
 import { Gift } from "lucide-react";
 import { Button } from "@/components/common/EButton";
 import { claimAnniversary, equipPieces, refreshCosmetics } from "@/lib/cosmetic-collections";
@@ -15,6 +16,7 @@ export function AnniversaryGift({
   catalog: Awaited<ReturnType<typeof loadAtelierCatalog>>;
   personalBanner: boolean;
 }) {
+  const available = useAnniversary(userId);
   const client = useQueryClient();
   const { ready, mode, reducedMotion, frameMotion } = usePerformance();
   const pieces = catalog.all.filter((c) => c.collection_slug === "supreme-jubileu");
@@ -25,9 +27,13 @@ export function AnniversaryGift({
       if (equip) await equipPieces(userId, pieces);
       else await claimAnniversary();
     },
-    onSuccess: () => refreshCosmetics(client),
+    onSuccess: async () => {
+      await client.cancelQueries({ queryKey: giftKey(userId) });
+      client.setQueryData(giftKey(userId), false);
+      await refreshCosmetics(client);
+    },
   });
-  if (pieces.length !== 5) return null;
+  if (pieces.length !== 8 || (!owned && !available)) return null;
   const active = ready && !reducedMotion && mode !== "light" && frameMotion !== "off";
   return (
     <section className="jubilee-gift" aria-labelledby="jubilee-heading">
@@ -45,11 +51,14 @@ export function AnniversaryGift({
         <h2 id="jubilee-heading">3 anos de Clube Eterno</h2>
         <p>
           Obrigado por fazer parte da nossa história. A moldura, a borda, o banner, o título e a
-          chuva de constelações são seus para sempre.
+          chuva de constelações agora vêm com insígnia, fundo e tema. As oito peças são permanentes.
         </p>
+        {!owned && (
+          <p className="mt-2 text-sm text-amber-100">Resgate até 07/01/2027 às 23h59 (Brasília).</p>
+        )}
         {owned && !equipped && (
           <p className="mt-2 text-sm">
-            As cinco peças estão no seu inventário. Equipar o conjunto troca essas peças do visual
+            As oito peças estão no seu inventário. Equipar o conjunto troca essas peças do visual
             atual{personalBanner ? " e desativa seu banner pessoal" : ""}.
           </p>
         )}

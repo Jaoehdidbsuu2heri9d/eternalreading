@@ -5,7 +5,7 @@ export const domains = ["volta", "corvus", "lyra", "tora"] as const;
 export const goldNames = { aureon: "Leão do Eclipse", seraphine: "Serafim da Alvorada" };
 export type Gold = keyof typeof goldNames;
 const goldHouses = Object.keys(goldNames) as Gold[];
-const allDomains = [...domains, ...goldHouses, "umbra"] as const;
+const allDomains = [...domains, ...goldHouses, "umbra", "jubileu"] as const;
 export type Domain = (typeof allDomains)[number];
 export function isGold(kind?: string): kind is Gold {
   return goldHouses.some((house) => house === kind);
@@ -13,14 +13,14 @@ export function isGold(kind?: string): kind is Gold {
 export function goldFor(slug?: string | null) {
   return goldHouses.find((house) => slug === "supreme-" + house + "-frame");
 }
-export type Film = (typeof films)[number] | Domain;
+export type Film = (typeof films)[number] | Exclude<Domain, "jubileu">;
 export function isDomain(kind?: string): kind is Domain {
   return allDomains.some((domain) => domain === kind);
 }
 export function isFilm(kind?: string): kind is Film {
-  return isDomain(kind) || films.some((film) => film === kind);
+  return (kind !== "jubileu" && isDomain(kind)) || films.some((film) => film === kind);
 }
-const houses = ["jubileu", "sol", "lua", "nox", ...films, ...allDomains] as const;
+const houses = ["sol", "lua", "nox", ...films, ...allDomains] as const;
 export type House = (typeof houses)[number];
 export const supremeSlots = ["title", "frame", "border", "banner", "effect"] as const;
 
