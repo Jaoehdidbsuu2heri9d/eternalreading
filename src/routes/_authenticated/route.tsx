@@ -1,3 +1,4 @@
+import { googleState } from "@/lib/google-login";
 import { authDeadline } from "@/lib/auth-request";
 import { useFaultSignals } from "@/lib/reader-health";
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
@@ -27,6 +28,14 @@ export const Route = createFileRoute("/_authenticated")({
     }
     const { data, error } = result;
     if (error || !data.user) throw redirect({ to: "/login", search: { acesso: "sessao" }, replace: true });
+    if (data.user.app_metadata["provider"] === "google") {
+      const state = await googleState().catch(() => null);
+      if (state === "invite") throw redirect({to:"/convite",search:{google:true},replace:true});
+      if (state === "member") return { user: data.user };
+      const created = state === "redeemed" && await authDeadline(supabase.rpc("ensure_profile", {})).catch(()=>null);
+      if (!created || created.error) throw redirect({to:"/login",search:{acesso:"conexao"},replace:true});
+      return {user:data.user};
+    }
     // Garante que toda conta tenha perfil (contas antigas ou cadastros interrompidos).
     await authDeadline(supabase.rpc("ensure_profile", {}), 5000).catch(() => undefined);
     return { user: data.user };
