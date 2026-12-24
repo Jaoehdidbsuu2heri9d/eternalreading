@@ -3,6 +3,12 @@ import { cn } from "@/lib/utils";
 import logoAsset from "@/assets/eternal-logo.jpeg.asset.json";
 import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
 
+// The image can fail before React attaches the error listener during hydration.
+function recoverLogo(img: HTMLImageElement | null) {
+  if (img?.complete && !img.naturalWidth && img.getAttribute("src") !== "/favicon.png")
+    img.src = "/favicon.png";
+}
+
 /** Marca do Eternal. */
 export function Logo({ className, to = "/" }: { className?: string; to?: string }) {
   const { data: theme } = useGlobalEventTheme();
@@ -18,10 +24,8 @@ export function Logo({ className, to = "/" }: { className?: string; to?: string 
           src={logoAsset.url}
           alt=""
           className="h-full w-full object-cover"
-          onError={({ currentTarget }) => {
-            if (currentTarget.getAttribute("src") !== "/favicon.png")
-              currentTarget.src = "/favicon.png";
-          }}
+          ref={recoverLogo}
+          onError={({ currentTarget }) => recoverLogo(currentTarget)}
         />
       </span>
       <span className="min-w-0 truncate font-display text-base font-semibold tracking-tight text-gradient-eternal sm:text-lg">

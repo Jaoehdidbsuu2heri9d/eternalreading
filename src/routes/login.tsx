@@ -1,5 +1,8 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { z } from "zod";
+import { authDeadline, authMessage } from "@/lib/auth-request";
 
 import { Button } from "@/components/common/EButton";
 import { Field, Input } from "@/components/common/EInput";
@@ -7,11 +10,15 @@ import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: z.object({ acesso: z.enum(["conexao", "sessao"]).optional().catch(undefined) }),
   staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Entrar — Eternal" },
-      { name: "description", content: "Acesse sua conta na comunidade Eternal e continue suas leituras." },
+      {
+        name: "description",
+        content: "Acesse sua conta na comunidade Eternal e continue suas leituras.",
+      },
       { property: "og:title", content: "Entrar — Eternal" },
       { property: "og:description", content: "Acesse sua conta na comunidade Eternal." },
     ],
@@ -21,73 +28,243 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const hydrated = useHydrated();
+  const { acesso } = Route.useSearch();
+  const [visible, show] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<"login" | "resend" | "retry" | null>(null);
+  const [slow, setSlow] = useState(false);
+  const submitted = useRef(false);
+  const passwordField = useRef<HTMLInputElement>(null);
+  const loading = !hydrated || busy !== null;
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
-    if (signInError) {
-      setError("E-mail ou senha incorretos.");
+  useEffect(() => {
+    if (acesso) return;
+    let live = true;
+    void authDeadline(supabase.auth.getSession())
+      .then(({ data }) => {
+        if (live && data.session && !submitted.current)
+          void navigate({ to: "/inicio", replace: true });
+      })
+      .catch(() => {
+        /* The form stays available if storage is blocked. */
+      });
+    return () => {
+      live = false;
+    };
+  }, [acesso, navigate]);
+
+  // A password sign-in writes to the shared session. Don't start a competing
+  // request if the first one is still pending in the auth SDK.
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setTimeout(() => setSlow(true), 15000);
+    return () => clearTimeout(timer);
+  }, [busy]);
+
+  async function run(action: NonNullable<typeof busy>, task: () => Promise<void>) {
+    if (loading) return;
+    submitted.current = true;
+    setError("");
+    setNotice("");
+    if (!navigator.onLine) {
+      setError("Você está sem internet. Reconecte e tente novamente.");
       return;
     }
-    navigate({ to: "/inicio" });
+    setBusy(action);
+    try {
+      await task();
+    } catch {
+      setError(authMessage({}));
+    } finally {
+      setBusy(null);
+      setSlow(false);
+    }
+  }
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fields = new FormData(e.currentTarget);
+    const email = String(fields.get("email") ?? "").trim();
+    const password = String(fields.get("password") ?? "");
+    void run("login", async () => {
+      setConfirmation("");
+      const { error: failure, data } = await supabase.auth.signInWithPassword({ email, password });
+      if (failure || !data.session) {
+        if (failure?.code === "email_not_confirmed") setConfirmation(email);
+        if (failure?.code === "invalid_credentials") passwordField.current?.select();
+        setError(authMessage(failure ?? {}));
+        return;
+      }
+      await navigate({ to: "/inicio", replace: true });
+    });
+  }
+
+  function resend() {
+    void run("resend", async () => {
+      const { error: failure } = await authDeadline(
+        supabase.auth.resend({
+          type: "signup",
+          email: confirmation,
+          options: { emailRedirectTo: window.location.origin + "/login" },
+        }),
+      );
+      if (failure) {
+        setError(authMessage(failure));
+        return;
+      }
+      setConfirmation("");
+      setNotice("Confira o novo link na sua caixa de entrada ou no spam.");
+    });
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md surface-panel p-8">
+    <div className="flex min-h-[100dvh] items-center justify-center px-4 py-6">
+      <div className="w-full max-w-md surface-panel p-5 sm:p-8">
         <Logo className="mb-6" />
         <h1 className="text-2xl font-semibold">Bem-vindo de volta</h1>
         <p className="mt-1 text-sm text-muted-foreground">Entre para continuar suas leituras.</p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        {acesso === "sessao" && (
+          <p role="status" className="mt-3 text-sm text-muted-foreground">
+            Entre com sua conta para acessar esta página.
+          </p>
+        )}
+        {acesso === "conexao" && (
+          <div
+            role="alert"
+            className="mt-5 rounded-xl border border-border bg-secondary/60 p-4 text-sm"
+          >
+            Não conseguimos verificar sua sessão. Tente continuar sem digitar a senha novamente.
+            <Button
+              type="button"
+              className="mt-3 w-full"
+              variant="outline"
+              disabled={loading}
+              onClick={() => void run("retry", () => navigate({ to: "/inicio", replace: true }))}
+            >
+              {busy === "retry" ? "Verificando…" : "Verificar sessão"}
+            </Button>
+          </div>
+        )}
+        <form method="post" aria-busy={loading} onSubmit={handleSubmit} className="mt-6 space-y-4">
           <Field label="E-mail" htmlFor="email">
             <Input
               id="email"
               type="email"
-              autoComplete="email"
+              name="email"
+              className="h-12 text-base"
+              autoComplete="username"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="voce@exemplo.com"
+              readOnly={loading}
+              onChange={() => {
+                setError("");
+                setConfirmation("");
+                setNotice("");
+              }}
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
           <Field label="Senha" htmlFor="senha">
-            <Input
-              id="senha"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="relative">
+              <Input
+                id="senha"
+                ref={passwordField}
+                type={visible ? "text" : "password"}
+                name="password"
+                className="h-12 pr-12 text-base"
+                autoComplete="current-password"
+                required
+                readOnly={loading}
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="Sua senha"
+                onKeyDown={(e) => setCaps(e.getModifierState("CapsLock"))}
+                onKeyUp={(e) => setCaps(e.getModifierState("CapsLock"))}
+                onBlur={() => setCaps(false)}
+                onChange={() => setError("")}
+              />
+              <button
+                type="button"
+                className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-xl text-muted-foreground hover:text-foreground"
+                aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+                disabled={!hydrated}
+                onClick={() => show(!visible)}
+              >
+                {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
+            {caps && (
+              <p role="status" className="text-sm text-amber-300">
+                Caps Lock ativado
+              </p>
+            )}
           </Field>
-
+          {notice && (
+            <p role="status" className="text-sm">
+              {notice}
+            </p>
+          )}
+          {slow && (
+            <div role="status" className="text-sm">
+              A conexão está demorando.{" "}
+              <button type="button" className="underline" onClick={() => window.location.reload()}>
+                Recarregar e tentar de novo
+              </button>
+            </div>
+          )}
           {error ? (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Entrando..." : "Entrar"}
+          {confirmation && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={loading}
+              onClick={resend}
+            >
+              {busy === "resend" ? "Enviando…" : "Reenviar confirmação"}
+            </Button>
+          )}
+          <Button type="submit" size="lg" className="w-full" disabled={loading}>
+            {!hydrated ? (
+              "Carregando…"
+            ) : busy === "login" ? (
+              <>
+                <LoaderCircle className="animate-spin" size={18} />
+                Entrando…
+              </>
+            ) : (
+              "Entrar"
+            )}
           </Button>
         </form>
 
         <p className="mt-4 text-center text-sm">
-          <Link to="/esqueci-senha" className="text-muted-foreground underline underline-offset-4">
+          <Link
+            to="/esqueci-senha"
+            className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4"
+          >
             Esqueci minha senha
           </Link>
         </p>
 
-        <p className="mt-6 text-center text-sm text-muted-foreground">
+        <p className="mt-2 text-center text-sm text-muted-foreground">
           Recebeu um código de convite?{" "}
-          <Link to="/convite" className="text-primary-foreground underline underline-offset-4">
+          <Link
+            to="/convite"
+            className="whitespace-nowrap font-semibold text-foreground underline underline-offset-4"
+          >
             Criar conta
           </Link>
         </p>

@@ -1,3 +1,4 @@
+import { authDeadline } from "@/lib/auth-request";
 import { useFaultSignals } from "@/lib/reader-health";
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 
@@ -19,10 +20,15 @@ export const Route = createFileRoute("/_authenticated")({
   staticData: { sitemap: "exclude-subtree" },
   ssr: false,
   beforeLoad: async () => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/login" });
+    const result = await authDeadline(supabase.auth.getUser()).catch(() => null);
+    if (!result || (result.error && result.error.name !== "AuthSessionMissingError" &&
+        ![400, 401, 403].includes(result.error.status ?? 0))) {
+      throw redirect({ to: "/login", search: { acesso: "conexao" }, replace: true });
+    }
+    const { data, error } = result;
+    if (error || !data.user) throw redirect({ to: "/login", search: { acesso: "sessao" }, replace: true });
     // Garante que toda conta tenha perfil (contas antigas ou cadastros interrompidos).
-    await supabase.rpc("ensure_profile", {}).then(() => undefined, () => undefined);
+    await authDeadline(supabase.rpc("ensure_profile", {}), 5000).catch(() => undefined);
     return { user: data.user };
   },
   component: AuthenticatedLayout,

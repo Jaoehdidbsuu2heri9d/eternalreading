@@ -1,3 +1,4 @@
+import { authDeadline, authMessage } from "@/lib/auth-request";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -34,9 +35,11 @@ function ResetPasswordPage() {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") setReady(true);
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setReady((prev) => prev ?? Boolean(data.session));
-    });
+    void authDeadline(supabase.auth.getSession())
+      .then(({ data }) => {
+        setReady((prev) => prev ?? Boolean(data.session));
+      })
+      .catch(() => setReady((prev) => prev ?? false));
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -51,14 +54,26 @@ function ResetPasswordPage() {
       setError("As senhas não são iguais.");
       return;
     }
+    if (ready !== true || loading) return;
     setLoading(true);
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-    if (updateError) {
-      setError("Não foi possível salvar a senha nova. Peça um novo link e tente de novo.");
-      return;
+    try {
+      const { error: failure } = await authDeadline(supabase.auth.updateUser({ password }));
+      if (failure) {
+        if (failure.status === 401 || failure.code === "session_not_found") setReady(false);
+        else if (failure.code === "same_password") setError("Use uma senha diferente da anterior.");
+        else if (failure.code === "weak_password")
+          setError("Escolha uma senha mais forte, com letras, números e símbolos.");
+        else setError(authMessage(failure));
+        return;
+      }
+      await navigate({ to: "/inicio", replace: true });
+    } catch {
+      setError(
+        "Não conseguimos confirmar a alteração. Tente entrar com a nova senha ou solicite outro link.",
+      );
+    } finally {
+      setLoading(false);
     }
-    navigate({ to: "/inicio" });
   }
 
   return (
@@ -67,14 +82,18 @@ function ResetPasswordPage() {
         <Logo className="mb-6" />
         <h1 className="text-2xl font-semibold">Criar senha nova</h1>
 
-        {ready === false ? (
+        {ready === null ? (
+          <p role="status" className="mt-4">
+            Verificando link…
+          </p>
+        ) : ready === false ? (
           <div className="mt-6 space-y-4">
             <p className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
               Este link é inválido ou já expirou. Peça um novo link de redefinição.
             </p>
             <Link
               to="/esqueci-senha"
-              className="block text-center text-sm text-primary-foreground underline underline-offset-4"
+              className="block text-center text-sm text-foreground underline underline-offset-4"
             >
               Pedir novo link
             </Link>
@@ -86,6 +105,7 @@ function ResetPasswordPage() {
                 id="senha"
                 type="password"
                 autoComplete="new-password"
+                className="text-base"
                 required
                 minLength={6}
                 value={password}
@@ -97,6 +117,7 @@ function ResetPasswordPage() {
                 id="confirmar"
                 type="password"
                 autoComplete="new-password"
+                className="text-base"
                 required
                 minLength={6}
                 value={confirm}
@@ -115,6 +136,9 @@ function ResetPasswordPage() {
             </Button>
           </form>
         )}
+        <Link to="/login" className="mt-4 block text-center text-sm underline">
+          Voltar para o login
+        </Link>
       </div>
     </div>
   );
