@@ -7,6 +7,7 @@ import { DesktopSidebar } from "../src/components/DesktopSidebar";
 import { MobileNav } from "../src/components/MobileNav";
 import { Navbar } from "../src/components/Navbar";
 import { PlansExperience, type PremiumPlan } from "../src/components/premium/PlansExperience";
+import { TalentBoard } from "../src/components/premium/ImmortalTalents";
 import { ImmortalsHubView, type ImmortalsTab } from "../src/components/premium/ImmortalsHubView";
 import { PremiumPersonalizationView, type PreferenceInput } from "../src/components/premium/PremiumPersonalizationView";
 import { PremiumReadingStatsView } from "../src/components/premium/PremiumReadingStatsView";
@@ -17,7 +18,7 @@ import "../src/styles.css";
 // These records exercise UI states only. No fixture is imported by application code.
 const params = new URLSearchParams(window.location.search);
 const requestedState = params.get("state");
-const allowances = { eternal: { coins: 500, choices: 1, presets: 3 }, eternal_sunshine: { coins: 1000, choices: 3, presets: 10 } };
+const allowances = { eternal: { coins: 500, choices: 1, presets: 3, talents: 3 }, eternal_sunshine: { coins: 1000, choices: 3, presets: 10, talents: 6 } };
 const plans: PremiumPlan[] = [
   { id: "free", name: "Membro", tagline: "Acesso completo à leitura.", price_label: "Grátis", price_cents: 0, perks: ["Leitura sem anúncios", "Favoritos e histórico", "Conquistas e XP"] },
   { id: "eternal", name: "Eternal", tagline: "Apoie a comunidade.", price_label: "R$ 8,00/mês", price_cents: 800, perks: ["Perfil personalizado", "Cosméticos exclusivos", "Molduras exclusivas", "Bordas animadas", "Banners personalizados (GIF e vídeo)", "Fundos personalizados", "500 Eternal Coins ao ativar a assinatura", "Distintivo Eternal"] },
@@ -54,6 +55,7 @@ function PlansPreview() {
   return <><output data-testid="plan-choice" className="sr-only">{selection}</output><PlansExperience plans={plans} currentPlan="free" loading={requestedState === "loading"} error={requestedState === "error" ? "Os planos não carregaram" : null} premiumReady={requestedState !== "unavailable"} allowances={requestedState === "unavailable" ? null : allowances} onRetry={() => {}} onChoose={plan => setSelection(`${plan.id}:${plan.priceCents}`)} /></>;
 }
 function HallPreview() {
+  const [draft,edit]=useState<number[]|null>(null);
   const [hub, setHub] = useState(initialHub);
   const [tab, setTab] = useState<ImmortalsTab>(params.get("tab") === "collection" ? "collection" : params.get("tab") === "style" ? "style" : params.get("tab") === "readings" ? "readings" : "salon");
   const [month, setMonth] = useState(currentReadingMonth);
@@ -71,7 +73,7 @@ function HallPreview() {
     { id: "work-1", title: "A Biblioteca de Todos os Mundos", slug: "biblioteca", genres: ["Fantasia", "Aventura"] },
     { id: "work-2", title: "O Guardião da Aurora Eterna", slug: "guardiao", genres: ["Fantasia"] },
   ]);
-  return <><output className="sr-only" data-testid="claim-count">{count}</output><output className="sr-only" data-testid="preference-choice">{preference}</output><ImmortalsHubView hub={hub} loading={requestedState === "loading"} loadError={requestedState === "error"} retry={() => {}} tab={tab} onTab={setTab} notice={notice} dismissNotice={() => setNotice(null)} busy={false}
+  return <><output className="sr-only" data-testid="claim-count">{count}</output><output className="sr-only" data-testid="preference-choice">{preference}</output><ImmortalsHubView talents={hub.cycle?.available && <TalentBoard board={{budget:3, ranks:[0,0,0], progress:[1,1,1], paid:0, delta:0, day:"2026-12-15"}} draft={draft} edit={edit} busy={false} message="" submit={()=>{}}/>} hub={hub} loading={requestedState === "loading"} loadError={requestedState === "error"} retry={() => {}} tab={tab} onTab={setTab} notice={notice} dismissNotice={() => setNotice(null)} busy={false}
     onClaimCoins={() => { setCount(value => value + 1); setHub(value => ({ ...value, balance: value.balance + (value.cycle?.coinsToClaim ?? 0), cycle: value.cycle ? { ...value.cycle, coinsClaimed: true, coinsToClaim: 0 } : null })); }}
     onClaimCosmetic={async (_cycleId, cosmeticId) => { setCount(value => value + 1); setHub(value => ({ ...value, cycle: value.cycle ? { ...value.cycle, choicesUsed: value.cycle.choicesUsed + 1 } : null, collection: value.collection.map(item => item.id === cosmeticId ? { ...item, owned: true } : item) })); setNotice({ kind: "success", text: "Cosmético adicionado à sua coleção." }); return true; }}
     personalization={<PremiumPersonalizationView hub={hub} busy={false} onSavePreferences={savePreferences}

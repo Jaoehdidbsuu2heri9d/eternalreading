@@ -137,3 +137,14 @@ test("reading retrospective shows validated counts and switches months on mobile
   await expect(page.getByLabel("Dia 2: 1 capítulo", { exact: true })).toBeVisible();
   await expect(summaries).toContainText("Capítulos1");
 });
+
+test("talent allocation respects budget, progress and reset", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/tests/premium-harness.html?page=hall");
+  const add = page.getByRole("button", { name: /Aumentar / });
+  for (let i = 0; i < 3; i++) await add.nth(i).click();
+  await expect(add.first()).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Salvar e resgatar 3 Coins" })).toBeEnabled();
+  await page.getByRole("button", { name: "Redistribuir" }).click();
+  await expect(page.getByText("3 de 3 pontos livres")).toBeVisible();
+});

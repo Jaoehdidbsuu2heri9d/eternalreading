@@ -317,3 +317,27 @@
   .immortals-no-cycle p { font-size: 12px; }
   .immortals-loading { grid-template-columns: 1fr; gap: 16px; }
 }
+
+.plan-highlight,.talent-hall {
+  margin-top:24px; padding:clamp(16px,3vw,30px); border:1px solid #b397ed38; border-radius:20px;
+  background:radial-gradient(ellipse at right top,#7048ad29,transparent 68%),#100e19;
+  color:#f8f5ff;
+}
+.plan-highlight { padding:16px; border-radius:14px; font-size:13px; color:#c8c1d8 }
+.plan-highlight strong { display:block; color:var(--premium-violet); font-size:19px; line-height:1.4 }
+.premium-plan--eternal_sunshine .plan-highlight { border-color:#e9c98847; background:linear-gradient(118deg,#201821,#362619) }
+.premium-plan--eternal_sunshine .plan-highlight strong { color:var(--premium-gold) }
+.talent-hall h2 { font-size:clamp(21px,3vw,29px); font-weight:750; letter-spacing:-.03em }
+.talent-hall p,.talent-hall [role=status] { font-size:14px; line-height:1.6; color:#ccc6db; margin-top:8px }
+.talent-hall [role=status]:empty { display:none }
+.talent-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr)); gap:14px; margin:20px 0 }
+.talent-grid article { padding:18px; color:var(--premium-gold); background:linear-gradient(145deg,#ffffff08,#ffffff02); border:1px solid #ffffff18; border-radius:15px }
+.talent-grid h3 { margin-top:12px; font-size:17px; font-weight:700 }
+.talent-row,.talent-row strong,.talent-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between }
+.talent-row strong { color:var(--premium-gold); font-size:14px }
+.talent-buttons { margin-top:18px; justify-content:flex-end }
+.talent-track { display:flex; gap:6px; margin:18px 0 }
+.talent-track i { flex:1; height:7px; border-radius:6px; background:#ffffff17 }
+.talent-track .allocated { border:1px solid currentColor }
+.talent-track .earned { background:currentColor; box-shadow:0 0 10px currentColor }
+@media(max-width:560px){.talent-buttons button{width:100%}}

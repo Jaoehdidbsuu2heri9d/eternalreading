@@ -1,3 +1,4 @@
+import { ImmortalTalents } from "./ImmortalTalents";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -38,6 +39,8 @@ export function ImmortalsHub() {
     tab={tab} onTab={setTab} notice={notice} dismissNotice={() => setNotice(null)} busy={coins.isPending || cosmetic.isPending}
     onClaimCoins={cycleId => { setNotice(null); coins.mutate(cycleId); }}
     onClaimCosmetic={async (cycleId, cosmeticId) => { setNotice(null); try { await cosmetic.mutateAsync({ cycleId, cosmeticId }); return true; } catch { return false; } }}
+    talents={user && hub.data?.cycle?.available && hub.data.allowances[hub.data.cycle.plan].talents ?
+      <ImmortalTalents key={hub.data.cycle.id} userId={user.id} cycleId={hub.data.cycle.id} refresh={refreshRewards} /> : null}
     personalization={<PremiumPersonalization />}
     readings={<PremiumReadingStats userId={user?.id} enabled={hub.data?.available === true && hub.data.plan !== "free"} />} />;
 }

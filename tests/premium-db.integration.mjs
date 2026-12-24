@@ -197,5 +197,43 @@ await test('table row security excludes other accounts and anonymous RPC access 
   await db.exec('RESET ROLE');await db.exec('SET ROLE anon');await assert.rejects(()=>scalar('SELECT premium_hub()'),/permission denied/);await db.exec('RESET ROLE');
 });
 
+await test('talents require a paid cycle and only pay the daily difference',async()=>{
+  await db.exec('CREATE TABLE chapter_reads(user_id uuid, chapter_id uuid, manga_id uuid, read_on date)');
+  const {readEditorMigration}=await import('../scripts/migration-editor-utils.mjs');
+  const {previous,target,original}=await readEditorMigration('0075_immortal_talents',75);
+  await db.exec('CREATE SCHEMA drizzle; CREATE TABLE drizzle.__drizzle_migrations(hash text,created_at bigint)');
+  for(const m of previous) await db.query('INSERT INTO drizzle.__drizzle_migrations VALUES ($1,$2)',[m.hash,m.folderMillis]);
+  const sql=await readFile(new URL('../drizzle/manual/0075_immortal_talents_editor.sql',import.meta.url),'utf8');
+  assert.ok(sql.includes(original));
+  await db.exec(sql);
+  assert.equal(await scalar('SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1'),target.hash);
+  const user=await freshUser();await login(user);
+  const board=(ranks=null)=>scalar('SELECT immortal_talent_board($1,true)',[ranks]);
+  await assert.rejects(()=>board(),/ciclo pago/);
+  await payment({user});await scalar('SELECT premium_hub()');
+  const hub=await scalar('SELECT premium_hub()');
+  assert.equal(hub.collection.filter(item=>['Anel das marés','Halo da fênix'].includes(item.name)).length,2);
+  assert.equal(hub.cycle.coins,700);assert.equal(hub.cycle.choices,2);
+  assert.equal(hub.allowances.eternal_sunshine.presets,20);
+  for(let i=1;i<=6;i++) await scalar("SELECT premium_save_preset($1)",['look '+i]);
+  await assert.rejects(()=>scalar("SELECT premium_save_preset('extra')"),/limite/);
+  assert.equal((await board()).budget,3);
+  await assert.rejects(()=>board([4,0,0]),/inválida/);
+  await assert.rejects(()=>board([-1,2,2]),/inválida/);
+  assert.equal((await board([1,1,1])).delta,0);
+  await db.query("INSERT INTO chapter_reads SELECT $1,gen_random_uuid(),gen_random_uuid(),(now() AT TIME ZONE 'America/Sao_Paulo')::date FROM generate_series(1,3)",[user]);
+  assert.equal((await board([1,0,0])).delta,1);
+  assert.equal((await board([1,1,1])).delta,2);
+  assert.equal((await board([3,0,0])).delta,0);
+  assert.equal(await scalar('SELECT balance FROM coin_wallets WHERE user_id=$1',[user]),3);
+  await login(ids.manual);await assert.rejects(()=>board(),/ciclo pago/);
+  const sun=await freshUser();await login(sun);
+  const sub=await payment({user:sun,plan:'eternal_sunshine',price:1300});
+  await payment({user:sun,plan:'eternal_sunshine',price:1300,monthOffset:-1,sub:sub.subId});
+  await scalar('SELECT premium_hub()');
+  assert.equal((await board()).budget,7);
+  await assert.rejects(()=>board([6,0,0]),/inválida/);
+});
+
 await db.close();
 process.stdout.write(`${passed} premium database checks passed.\n`);

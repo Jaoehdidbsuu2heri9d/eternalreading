@@ -26,6 +26,7 @@ export interface ImmortalsHubViewProps {
   busy: boolean;
   onClaimCoins: (cycleId: string) => void;
   onClaimCosmetic: (cycleId: string, cosmeticId: string) => Promise<boolean>;
+  talents?: ReactNode;
   personalization: ReactNode;
   readings: ReactNode;
 }
@@ -35,7 +36,7 @@ function brazilDate(value: string) {
 }
 
 /** Presentation-only hub; fixtures remain in the test harness, never in the app. */
-export function ImmortalsHubView({ hub, loading, loadError, retry, tab, onTab, notice, dismissNotice, busy, onClaimCoins, onClaimCosmetic, personalization, readings }: ImmortalsHubViewProps) {
+export function ImmortalsHubView({ hub, loading, loadError, retry, tab, onTab, notice, dismissNotice, busy, onClaimCoins, onClaimCosmetic, talents, personalization, readings }: ImmortalsHubViewProps) {
   const [selected, setSelected] = useState<PremiumCosmetic | null>(null);
   const [filter, setFilter] = useState<"all" | "available" | "owned">("all");
   const [search, setSearch] = useState("");
@@ -89,6 +90,7 @@ export function ImmortalsHubView({ hub, loading, loadError, retry, tab, onTab, n
             <article className="immortals-choice-reward"><div className="immortals-reward-icon"><Gem size={34} strokeWidth={1.3} aria-hidden="true" /></div><div><p className="immortals-small-title">Sua escolha, seu cosmético</p><h3>{remaining} <span>{remaining === 1 ? "escolha disponível" : "escolhas disponíveis"}</span></h3><p className="immortals-reward-copy">{cycle.choicesUsed} de {cycle.choices} {cycle.choices === 1 ? "escolha utilizada" : "escolhas utilizadas"}.</p></div><div className="immortals-reward-action"><Button variant="outline" disabled={!canChoose} onClick={() => onTab("collection")}>{remaining === 0 ? <><Check size={16} aria-hidden="true" /> Escolhas concluídas</> : !cycle.available ? "Ciclo encerrado" : <>Escolher na coleção <ArrowRight size={16} aria-hidden="true" /></>}</Button></div></article>
           </div> : <section className="immortals-no-cycle"><Gift size={32} strokeWidth={1.4} aria-hidden="true" /><div><h3>{hub.subscription?.provider === "manual" ? "Seu acesso foi concedido pela equipe." : "Seu próximo ciclo começa com a confirmação."}</h3><p>{hub.subscription?.provider === "manual" ? "Você pode usar a personalização do seu plano. As recompensas mensais e o tempo de apoio são vinculados a pagamentos confirmados." : "Se você já pagou, consulte o status em Minha assinatura. As recompensas ficam disponíveis depois da confirmação."}</p><Link to="/assinatura" className="premium-text-link">Consultar minha assinatura <ArrowRight size={16} aria-hidden="true" /></Link></div></section>}
 
+          {talents}
           <section className="immortals-loyalty" aria-labelledby="loyalty-title"><div className="premium-section-heading"><div><h2 id="loyalty-title">Seu legado na Eternal</h2><p>Meses de apoio se somam. Cada marco vira uma lembrança permanente.</p></div><div className="immortals-loyalty-total"><strong>{hub.loyalty.paidMonths}</strong><span>{hub.loyalty.paidMonths === 1 ? "mês de apoio" : "meses de apoio"}</span></div></div>
             <ol className="immortals-milestones">{hub.loyalty.milestones.map((item, index) => <li key={item.months} className={item.earned ? "is-earned" : ""}><div className="immortals-milestone-seal">{item.earned ? <Crown size={26} strokeWidth={1.4} aria-hidden="true" /> : <Gem size={23} strokeWidth={1.2} aria-hidden="true" />}<span>{index + 1}</span></div><h3>{item.title}</h3><p>{item.months} {item.months === 1 ? "mês" : "meses"} de apoio</p><span className="immortals-milestone-state">{item.earned ? <><Check size={12} aria-hidden="true" /> Conquistado</> : "A caminho"}</span></li>)}</ol>
             <p className="immortals-loyalty-note">{pendingMilestone ? `Faltam ${Math.max(0, pendingMilestone.months - hub.loyalty.paidMonths)} ${pendingMilestone.months - hub.loyalty.paidMonths === 1 ? "mês" : "meses"} de apoio para ${pendingMilestone.title}.` : milestone ? `Você alcançou ${milestone.title}. Obrigado por fazer parte desta história.` : "Sua jornada de apoio começa no primeiro pagamento confirmado."} O tempo já acumulado não zera ao fazer uma pausa.</p>

@@ -3,6 +3,7 @@ import { AlertCircle, ArrowRight, BookOpen, Check, ChevronDown, Crown, Gem, Pale
 import { Button } from "@/components/common/EButton";
 import type { PlanTier } from "@/lib/types";
 import type { PremiumAvailability } from "@/lib/premium/types";
+import { PREMIUM_THEMES, PREMIUM_SKINS, canUsePremiumVisual } from "@/lib/premium/presentation";
 import { PremiumCrest } from "./PremiumCrest";
 import "./premium.css";
 
@@ -32,8 +33,8 @@ export function PlansExperience({ plans, currentPlan, loading, error, premiumRea
     <section className="premium-intro" aria-labelledby="premium-plans-title">
       <div className="premium-intro-copy">
         <p className="premium-kicker"><Crown size={16} aria-hidden="true" /> Para quem vive cada história</p>
-        <h1 id="premium-plans-title">Sua marca<br />na Eternal.</h1>
-        <p className="premium-lead">As histórias nos conectam. Seu apoio faz esse universo crescer — e dá ao seu perfil uma presença só sua.</p>
+        <h1 id="premium-plans-title">Escolha seu<br />plano Eternal.</h1>
+        <p className="premium-lead">Leia todos os capítulos de graça. Com uma assinatura, você apoia a Eternal e desbloqueia novas formas de personalizar seu perfil.</p>
         <div className="premium-intro-actions">
           <a href="#escolher-plano" className="premium-primary-link">Escolher meu plano <ChevronDown size={17} aria-hidden="true" /></a>
           <Link to="/imortais" className="premium-text-link">Conhecer o Salão dos Imortais <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -48,7 +49,7 @@ export function PlansExperience({ plans, currentPlan, loading, error, premiumRea
 
     <section id="escolher-plano" aria-labelledby="plans-heading" className="premium-plan-section">
       <div className="premium-section-heading">
-        <div><h2 id="plans-heading">Encontre o seu lugar.</h2><p>Todos os planos incluem a leitura sem anúncios.</p></div>
+        <div><h2 id="plans-heading">Compare os benefícios</h2><p>Todos os planos incluem a leitura sem anúncios.</p></div>
         <span className="premium-payment-note"><ShieldCheck size={16} aria-hidden="true" /> Pix ou cartão</span>
       </div>
 
@@ -67,21 +68,34 @@ export function PlansExperience({ plans, currentPlan, loading, error, premiumRea
               <h3>{plan.name}</h3>
               <p className="premium-plan-tagline">{plan.tagline}</p>
               <p className="premium-price">{plan.price_label}</p>
-              <p className="premium-price-note">{paid ? "Cobrança mensal. Cancele quando quiser." : "Seu próximo capítulo começa aqui."}</p>
+              <p className="premium-price-note">{paid ? "Cobrança mensal. Cancele quando quiser." : "Sem cartão e sem mensalidade."}</p>
               {plan.id === "free" ? <Button variant="outline" disabled>{current ? "Seu plano" : "Incluído"}</Button>
                 : current ? <Link to="/imortais" className="premium-plan-action premium-plan-action--current">Entrar no meu salão <ArrowRight size={16} aria-hidden="true" /></Link>
                 : <Button variant={sunshine ? "secondary" : "primary"} className="premium-plan-subscribe" disabled={!Number.isSafeInteger(plan.price_cents) || !plan.price_cents || plan.price_cents <= 0} onClick={() => onChoose({ id: plan.id as "eternal" | "eternal_sunshine", name: plan.name, price: plan.price_label, priceCents: plan.price_cents ?? 0 })}>Assinar {plan.name}</Button>}
+              {premiumReady && <div className="plan-highlight">
+                {allowance ? <div><strong>{allowance.coins.toLocaleString("pt-BR")} Eternal Coins</strong> por ciclo pago</div> : <div><strong>Leitura ilimitada</strong>Todos os capítulos sem anúncios</div>}
+              </div>}
               <div className="premium-perks-title">{paid ? "Seu apoio desbloqueia" : "Você já faz parte"}</div>
               <ul className="premium-plan-perks">{allowance && <>
-                <li><Check size={15} aria-hidden="true" /><span>{allowance.coins.toLocaleString("pt-BR")} Eternal Coins por ciclo pago</span></li>
+                {allowance.talents && <li><Sparkles size={15} aria-hidden="true" /><span>{allowance.talents} pontos iniciais de talento para ganhar Coins diariamente</span></li>}
                 <li><Check size={15} aria-hidden="true" /><span>{allowance.choices} {allowance.choices === 1 ? "cosmético à sua escolha" : "cosméticos à sua escolha"} por ciclo pago</span></li>
                 <li><Check size={15} aria-hidden="true" /><span>{allowance.presets} composições de perfil salvas</span></li>
-                <li><Check size={15} aria-hidden="true" /><span>Temas pessoais e visuais do Fagulha</span></li>
+                <li><Check size={15} aria-hidden="true" /><span>{PREMIUM_THEMES.filter(t => canUsePremiumVisual(plan.id, t.plan)).length} temas e {PREMIUM_SKINS.filter(t => canUsePremiumVisual(plan.id, t.plan)).length} visuais do Fagulha</span></li>
               </>}{plan.perks.filter(perk => !allowance || !/Eternal Coins ao ativar/i.test(perk)).map((perk, index) => <li key={`${perk}-${index}`}><Check size={15} aria-hidden="true" /><span>{perk}</span></li>)}</ul>
             </article>;
           })}
         </div>}
     </section>
+
+    {premiumReady && !loading && !error && plans.length > 0 && allowances?.eternal.talents && <section className="talent-hall">
+      <h2>O que você ganha ao ler?</h2>
+      <div className="talent-grid">
+        <article><BookOpen aria-hidden="true" /><h3>Coins todos os dias</h3><p>Distribua pontos entre capítulos, obras diferentes e dias seguidos. Cada nível atingido vale 1 Coin por dia. O limite sobe 1 ponto por mês pago adicional, até 15.</p></article>
+        <article><Gem aria-hidden="true" /><h3>Cosméticos permanentes</h3><p>Escolha peças da coleção no Salão durante o ciclo pago. Os itens resgatados ficam com você mesmo após o cancelamento.</p></article>
+        <article><Crown aria-hidden="true" /><h3>Selos de fidelidade</h3><p>Ganhe selos ao completar 1, 3, 6 e 12 meses pagos. A contagem considera meses distintos e não exige uma sequência.</p></article>
+      </div>
+      <p>Os valores exibidos valem para novos ciclos confirmados. Consulte as recompensas do ciclo atual no Salão dos Imortais.</p>
+    </section>}
 
     <section className="premium-benefits-story" aria-labelledby="premium-expression-title">
       <div className="premium-benefits-copy"><Palette size={25} strokeWidth={1.4} aria-hidden="true" /><h2 id="premium-expression-title">Um perfil com<br />a sua presença.</h2><p>Combine molduras, bordas e fundos. Encontre a composição que conta sua história antes mesmo do primeiro comentário.</p><Link to="/personalizar" className="premium-text-link">Explorar a personalização <ArrowRight size={16} aria-hidden="true" /></Link></div>

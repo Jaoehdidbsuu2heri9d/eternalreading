@@ -2,7 +2,7 @@ import type { CosmeticRow } from "@/lib/cosmetics";
 
 export type PremiumPlan = "free" | "eternal" | "eternal_sunshine";
 export type PaidPremiumPlan = Exclude<PremiumPlan, "free">;
-export interface PremiumAllowance { coins: number; choices: number; presets: number }
+export interface PremiumAllowance { coins: number; choices: number; presets: number; talents?: number }
 export interface PremiumAvailability {
   available: boolean;
   allowances: Record<PaidPremiumPlan, PremiumAllowance>;
