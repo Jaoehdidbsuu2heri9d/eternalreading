@@ -37,3 +37,34 @@ for (const width of [320, 768, 1360]) {
     await page.screenshot({ path: info.outputPath("layout.png") });
   });
 }
+
+test("Top 10 avança, pausa e volta ao início", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.goto("/tests/ui-harness.html?page=home&v3");
+  await page.locator(".v3-shelves").scrollIntoViewIfNeeded();
+  const track = page.locator(".v3-shelves .v3-scroll").last();
+  await page.mouse.move(0, 0);
+  await expect
+    .poll(() => track.evaluate((el) => el.scrollLeft), { timeout: 8000 })
+    .toBeGreaterThan(80);
+  await page.getByRole("button", { name: "Pausar Top 10" }).click();
+  await track.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: "instant" }));
+  await page.waitForTimeout(4400);
+  expect(
+    await track.evaluate((el) => el.scrollWidth - el.clientWidth - el.scrollLeft),
+  ).toBeLessThan(2);
+  await page.getByRole("button", { name: "Retomar Top 10" }).click();
+  await expect
+    .poll(
+      () =>
+        track.evaluate((el) =>
+          Math.abs(
+            el.firstElementChild!.getBoundingClientRect().left - el.getBoundingClientRect().left,
+          ),
+        ),
+      { timeout: 8000 },
+    )
+    .toBeLessThanOrEqual(2);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.getByRole("button", { name: "Pausar Top 10" })).toHaveCount(0);
+});

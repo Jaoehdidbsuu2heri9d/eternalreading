@@ -1,6 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, Heart, Info, SlidersHorizontal, BookOpen } from "lucide-react";
+import {
+  Pause,
+  Play,
+  ArrowDown,
+  ArrowUp,
+  Heart,
+  Info,
+  SlidersHorizontal,
+  BookOpen,
+} from "lucide-react";
 import {
   Dialog,
   DialogTrigger,
@@ -10,7 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import { colors, defaults, sections, shelves, type Layout, type Overview } from "@/lib/home-v3";
 import type { Manga } from "@/lib/types";
-import { observeNearViewport } from "@/hooks/use-near-viewport";
+import { usePerformance } from "@/components/PerformanceProvider";
+import { observeNearViewport, useNearViewport } from "@/hooks/use-near-viewport";
 import { useEffect, useRef } from "react";
 
 export type Tools = {
@@ -198,6 +208,89 @@ export function Read({ m, t }: { m: Manga; t: Tools }) {
     </Link>
   );
 }
+function ShelfTrack({
+  children,
+  top,
+  blocked,
+  count,
+}: {
+  children: ReactNode;
+  top: boolean;
+  blocked: boolean;
+  count: number;
+}) {
+  const { ref, near } = useNearViewport<HTMLDivElement>("0px", false, top);
+  const { ready, hidden, reducedMotion, mode } = usePerformance();
+  const [paused, pause] = useState(false);
+  const [hover, hold] = useState(false);
+  const [focused, focus] = useState(false);
+  const [overflow, measure] = useState(false);
+  useEffect(() => {
+    const track = ref.current;
+    if (!top || !track) return;
+    const observer = new ResizeObserver(() => measure(track.scrollWidth > track.clientWidth + 1));
+    observer.observe(track);
+    if (track.firstElementChild) observer.observe(track.firstElementChild);
+    return () => observer.disconnect();
+  }, [top, count, ref]);
+  const auto = top && ready && overflow && !reducedMotion && mode !== "light";
+  const running = auto && !paused && !blocked && !hidden && near && !hover && !focused;
+  useEffect(() => {
+    const track = ref.current;
+    if (!track || !running) return;
+    let timer: number;
+    function schedule() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!track || document.hidden) return;
+        const first = track.children[0],
+          second = track.children[1];
+        if (!first || !second) return;
+        const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+        const next =
+          track.scrollLeft + track.clientWidth >= track.scrollWidth - 2
+            ? 0
+            : (Math.round(track.scrollLeft / stride) + 1) * stride;
+        track.scrollTo({ left: next, behavior: "smooth" });
+        schedule();
+      }, 4000);
+    }
+    schedule();
+    track.addEventListener("scroll", schedule);
+    track.addEventListener("touchstart", schedule);
+    return () => {
+      clearTimeout(timer);
+      track.removeEventListener("scroll", schedule);
+      track.removeEventListener("touchstart", schedule);
+    };
+  }, [ref, running]);
+  return (
+    <>
+      {auto && (
+        <button
+          type="button"
+          className="ml-auto flex min-h-11 items-center gap-2 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          onClick={() => pause(!paused)}
+        >
+          {paused ? <Play size={15} aria-hidden /> : <Pause size={15} aria-hidden />}
+          {paused ? "Retomar Top 10" : "Pausar Top 10"}
+        </button>
+      )}
+      <div
+        className="v3-scroll"
+        ref={ref}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") hold(true);
+        }}
+        onPointerLeave={() => hold(false)}
+        onFocus={(e) => focus(e.target.matches(":focus-visible"))}
+        onBlur={() => focus(false)}
+      >
+        {children}
+      </div>
+    </>
+  );
+}
 export function Shelves({ t }: { t: Tools }) {
   const [selected, select] = useState<Manga | null>(null);
   const [tab, setTab] = useState("top");
@@ -223,7 +316,12 @@ export function Shelves({ t }: { t: Tools }) {
           </button>
         ))}
       </div>
-      <div className="v3-scroll" key={row.id}>
+      <ShelfTrack
+        key={row.id}
+        top={row.id === "top" && !t.layout.save}
+        blocked={!!selected}
+        count={row.items.length}
+      >
         {row.items.map((m, i) => {
           const s = t.overview?.works[m.id];
           const label = s?.exclusive
@@ -287,7 +385,7 @@ export function Shelves({ t }: { t: Tools }) {
             </article>
           );
         })}
-      </div>
+      </ShelfTrack>
       <Dialog
         open={!!selected}
         onOpenChange={(open) => {
