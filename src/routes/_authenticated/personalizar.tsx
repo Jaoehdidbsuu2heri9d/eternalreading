@@ -1,4 +1,5 @@
 import { loadAtelierCatalog, useAtelier, withFrameData } from "@/lib/atelier";
+import { AnniversaryGift } from "@/components/cosmetics/AnniversaryGift";
 import { FrameDetails } from "@/components/cosmetics/AtelierShelf";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -148,6 +149,9 @@ function CustomizePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
       <PageHeader title="Personalizar" subtitle="Experimente suas molduras, auras e efeitos no perfil antes de equipar." />
+      {user && items.data && groups.data?.some(g => g.slug === "supreme-jubileu") && (
+        <AnniversaryGift key={user.id} userId={user.id} catalog={items.data} personalBanner={!!profile?.gif_banner_equipped} />
+      )}
       {profile && <Link to="/perfil/$username" params={{username:profile.username}} hash="presenca" className="mb-4 inline-flex min-h-11 items-center rounded-xl border border-primary/40 bg-primary/10 px-4 text-sm font-semibold">Personalizar presença · Nome, música e efeitos</Link>}
       {err && <p role="alert" className="mb-4 text-sm text-destructive">{err}</p>}
       {profile &&

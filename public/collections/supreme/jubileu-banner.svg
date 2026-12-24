@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-600 -180 1200 360">
+<defs>
+ <radialGradient id="night"><stop stop-color="#406eb8"/><stop offset=".45" stop-color="#23215c"/><stop offset="1" stop-color="#070921"/></radialGradient>
+ <linearGradient id="aurora" x2=".6" y2=".8"><stop stop-color="#d480ff"/><stop offset=".5" stop-color="#548afe"/><stop offset="1" stop-color="#b1fffa"/></linearGradient>
+ <path id="star" fill="#effcff" d="M0-15 2-2 12 0 2 2 0 15-2 2-12 0-2-2Z"/>
+ <pattern id="dust" width="139" height="107" patternUnits="userSpaceOnUse"><g fill="#c0deff"><circle cx="5" cy="22" r=".9"/><circle cx="26" cy="78" r="1.4"/><circle cx="114" cy="59" r="1"/><circle cx="75" cy="11" r="1.3"/></g><use href="#star" transform="translate(88 85) scale(.31)"/></pattern>
+ <g id="side">
+  <path d="M100 92Q383-207 678-127Q373-214 100 92" fill="url(#aurora)"/>
+  <path d="M61 123Q415-216 691-66Q427-174 61 123" fill="url(#aurora)" opacity=".35"/>
+  <g fill="none" stroke="#dabaff" stroke-width="1"><path d="M99 123Q372-191 654-135M90 104Q359-167 612-54M199-169Q296 72 621 38"/></g>
+  <g fill="none" stroke="#95dbff"><path d="M230-60 361 45 416-14 505 38 548 2" opacity=".6"/><circle cx="361" cy="45" r="19"/><circle cx="361" cy="45" r="25" stroke-dasharray="1 4"/></g>
+  <use href="#star" x="361" y="45"/><use href="#star" x="229" y="-60"/><use href="#star" x="416" y="-14"/>
+  <path fill="#17204c" d="M0 183 178 100 197 119 277 51 315 108 377 67 471 111 591-7 650 0V205Z"/>
+  <path fill="#080b21" d="M0 184 133 122 214 150 324 96 391 111 475 68 515 81 620-9V185Z"/>
+ </g>
+</defs>
+<path fill="url(#night)" d="M-600-180H600V180H-600Z"/>
+<path fill="url(#dust)" d="M-600-180H600V180H-600Z"/>
+<use href="#side"/><use href="#side" transform="scale(-1 1)"/>
+<g fill="none" stroke="url(#aurora)"><circle r="154"/><circle r="145" stroke-width="4" stroke-dasharray="1 9"/><circle r="134"/><ellipse rx="270" ry="78" transform="rotate(-22)"/></g>
+<circle r="124" fill="#090e2b" stroke="#ffe1ae" stroke-width="2"/>
+<use href="#star" x="-134"/><use href="#star" x="134"/>
+<g text-anchor="middle" fill="#fff3d5" font-family="Georgia,serif" font-weight="bold">
+ <text y="31" font-size="76">3</text>
+ <text y="52" font-size="16" letter-spacing="7"> ANOS</text>
+ <text y="68" font-size="12" letter-spacing="1">CLUBE ETERNO</text>
+</g>
+</svg>

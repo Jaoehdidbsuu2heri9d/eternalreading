@@ -293,6 +293,13 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
           {wallet.data ? formatCoins(balance) + " EC" : "—"}
         </button>
       </header>
+      {tab === "shop" && collections.data?.some(c => c.slug === "supreme-jubileu") && (
+        <Link to="/personalizar" className="mb-4 flex items-center gap-3 rounded-2xl border border-indigo-300/30 bg-gradient-to-r from-indigo-950 to-slate-950 p-4 text-sm text-indigo-100">
+          <img src="/favicon.png" alt="" className="size-11 rounded-full" />
+          <span className="flex-1"><strong className="block text-base text-amber-100">3 anos de Clube Eterno</strong>Seu presente gratuito de aniversário está em Personalizar.</span>
+          <ArrowUpRight size={19} aria-hidden />
+        </Link>
+      )}
       {msg && tab !== "crates" && (
         <p
           role={msg.ok ? "status" : "alert"}

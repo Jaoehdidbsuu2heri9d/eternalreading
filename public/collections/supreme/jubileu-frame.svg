@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+<defs>
+ <linearGradient id="silver" x2=".36" y2="1"><stop stop-color="#fff5ca"/><stop offset=".16" stop-color="#80ceff"/><stop offset=".34" stop-color="#40398f"/><stop offset=".49" stop-color="#e6fffe"/><stop offset=".63" stop-color="#77caff"/><stop offset=".82" stop-color="#7049b0"/><stop offset="1" stop-color="#ffe9fd"/></linearGradient>
+ <linearGradient id="blue"><stop stop-color="#23114c"/><stop offset=".44" stop-color="#6674ce"/><stop offset=".72" stop-color="#c3faff"/><stop offset="1" stop-color="#5068b5"/></linearGradient>
+ <path id="star" d="M0-18 3-4 11-10 5-2 18 0 5 2 11 10 3 4 0 18-3 4-11 10-5 2-18 0-5-2-11-10-3-4Z" fill="url(#silver)" stroke="#edffff" stroke-width=".65"/>
+ <g id="flower"><g fill="url(#blue)" stroke="#be94ee" stroke-width=".5">
+ <path id="petal" d="M0 0Q-12-14-3-15L0-12 3-15Q12-14 0 0Z"/>
+ <use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+ </g><use href="#star" transform="scale(.42)"/><circle r="2.2" fill="#fff2bf"/></g>
+ <g id="arm">
+ <path fill="url(#silver)" stroke="#363076" d="M2 60Q35 63 53 31Q73 6 67-23Q61-23 58 4Q56 11 52 13Q61-8 55-8Q49 15 41 19L30 34Q21 48 2 50Z"/>
+ <path fill="url(#blue)" stroke="#b7cfff" d="M11 52Q49 51 68 8L70-8Q75 9 64 25L72 18Q67 33 48 40L58 39Q48 46 33 48Z"/>
+ <path fill="none" stroke="url(#silver)" stroke-width="1.3" d="M4-56Q57-63 61-8M9-57Q48-71 58-35L60-28M40-37Q49-58 65-54Q45-49 57-32"/>
+ <use href="#star" transform="translate(54 -27) scale(.41)"/>
+ <use href="#flower" transform="translate(24 49) rotate(24) scale(.78)"/>
+ <use href="#flower" transform="translate(39 43) rotate(-32) scale(.48)"/>
+ <use href="#flower" transform="translate(28 -50) rotate(-30) scale(.42)"/>
+ </g>
+</defs>
+<g fill="none">
+ <circle r="51" stroke="#11142f" stroke-width="7"/>
+ <circle r="51" stroke="url(#silver)" stroke-width="4"/>
+ <circle r="55" stroke="#ffe7ae" stroke-dasharray=".55 3"/>
+ <circle r="48" stroke="#c5faff"/>
+</g>
+<use href="#arm"/><use href="#arm" transform="scale(-1 1)"/>
+<use href="#star" transform="translate(0 -57) scale(1.2)"/>
+<path fill="#fff" d="M0-71 2-59 12-57 2-55 0-43-2-55-12-57-2-59Z"/>
+<circle cy="54" r="14" fill="#161a46" stroke="url(#silver)" stroke-width="3"/>
+<path d="M-6 48Q1 41 6 48Q8 52 2 54Q9 55 5 61Q0 66-6 60" fill="none" stroke="#ffedb7" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

@@ -20,7 +20,7 @@ export function isDomain(kind?: string): kind is Domain {
 export function isFilm(kind?: string): kind is Film {
   return isDomain(kind) || films.some((film) => film === kind);
 }
-const houses = ["sol", "lua", "nox", ...films, ...allDomains] as const;
+const houses = ["jubileu", "sol", "lua", "nox", ...films, ...allDomains] as const;
 export type House = (typeof houses)[number];
 export const supremeSlots = ["title", "frame", "border", "banner", "effect"] as const;
 
@@ -51,7 +51,7 @@ export function houseFor(slug: string | null | undefined, slot: (typeof supremeS
 // The numbered frame carries the offer for EternalGold. Other sets sell the title.
 export function packHouse(slug?: string | null) {
   const house = houseFor(slug, "title");
-  return isGold(house) ? undefined : (house ?? goldFor(slug));
+  return house === "jubileu" || isGold(house) ? undefined : (house ?? goldFor(slug));
 }
 
 export function packOffer(item: CosmeticRow) {

@@ -91,6 +91,12 @@ export async function equipBanner(userId: string, item: CosmeticRow) {
   return equipPieces(userId, [item]);
 }
 
+export async function claimAnniversary() {
+  const { data, error } = await db.rpc("claim_clube_eterno_3");
+  if (error || data !== 5)
+    throw new Error("Não foi possível resgatar o presente. Tente novamente.");
+}
+
 export async function equipPieces(userId: string, pieces: CosmeticRow[]) {
   const slots = new Set(pieces.map((piece) => piece.kind));
   const { data, error } = await supabase

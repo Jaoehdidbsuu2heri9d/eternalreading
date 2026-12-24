@@ -213,6 +213,32 @@ try {
   console.log(
     "OK — Baile do Eclipse, 10 peças, resgate, compra, aplicação e remoção do visual completo",
   );
+
+  await db.exec("RESET ROLE; ALTER TABLE cosmetic_collections ADD COLUMN required_slots text[]");
+  const {readEditorMigration}=await import("../scripts/migration-editor-utils.mjs");
+  const history=await readEditorMigration("0076_clube_eterno",76);
+  await db.exec("TRUNCATE drizzle.__drizzle_migrations");
+  for(const m of history.previous) await db.query("INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES ($1,$2)",[m.hash,m.folderMillis]);
+  const editor=await readFile(new URL("../drizzle/manual/0076_clube_eterno_editor.sql",import.meta.url),"utf8");
+  assert.ok(editor.includes(history.original));
+  await db.exec(editor);
+  assert.equal(await scalar("SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1"),history.target.hash);
+  await db.exec("SET ROLE anon");
+  await assert.rejects(scalar("SELECT claim_clube_eterno_3()"), /permission denied/);
+  await db.exec("RESET ROLE");
+  const recipient=await createReader();
+  await login(recipient);
+  const gift=async()=>scalar("SELECT claim_clube_eterno_3()");
+  assert.equal(await gift(),5);
+  assert.equal(await gift(),5);
+  assert.equal(await equipped(),null);
+  const gifts=(await db.query("SELECT cosmetic_id FROM user_cosmetics WHERE user_id=$1",[recipient])).rows.map(r=>r.cosmetic_id);
+  assert.equal(gifts.length,5);
+  await save([],gifts);
+  assert.deepEqual(await equipped(),gifts.sort());
+  await gift();
+  assert.deepEqual(await equipped(),gifts.sort());
+  console.log("OK — Clube Eterno, presente único e aplicação das cinco peças");
 } finally {
   await db.close();
 }

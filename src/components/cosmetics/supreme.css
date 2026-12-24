@@ -437,7 +437,7 @@ p:has(> .supreme-trace) {
 p > .supreme-trace {
   z-index: -1;
 }
-.ceremony-entrance:is([data-arrival="sol"], [data-arrival="lua"], [data-arrival="nox"]) {
+.ceremony-entrance:is([data-arrival="jubileu"], [data-arrival="sol"], [data-arrival="lua"], [data-arrival="nox"]) {
   mask-image: radial-gradient(
     circle at var(--entry-x) var(--entry-y),
     transparent calc(var(--portrait) * 0.52),
@@ -469,7 +469,7 @@ p > .supreme-trace {
   .supreme-trace[data-running="true"] .supreme-insignia {
     animation: royal-jewel 3s ease-in-out infinite alternate;
   }
-  .ceremony-entrance:is([data-arrival="sol"], [data-arrival="lua"], [data-arrival="nox"])
+  .ceremony-entrance:is([data-arrival="jubileu"], [data-arrival="sol"], [data-arrival="lua"], [data-arrival="nox"])
     .impact-art {
     animation: royal-reveal 1.6s ease-out both;
   }
@@ -736,3 +736,40 @@ p > .supreme-trace {
     opacity: 0;
   }
 }
+
+[data-house="jubileu"] {
+  --realm: url("/collections/supreme/jubileu-banner.svg");
+  --focus: 50% 50%;
+  --royal: #b8e8ff;
+  --ink: #35205f;
+  --sky: #aba1ff;
+}
+.supreme-atmosphere[data-house="jubileu"] { container-type:size; background:#080921 }
+.supreme-atmosphere[data-house="jubileu"] .royal-landscape {
+  background-size:auto 100%; background-position:center; background-repeat:no-repeat;
+}
+.supreme-atmosphere[data-house="jubileu"] .jubilee-logo {
+  position:absolute; height:14%; width:auto; top:27%; left:50%; transform:translateX(-50%);
+  mix-blend-mode:screen; border-radius:50%; filter:drop-shadow(0 0 7px #79adff99);
+}
+.jubilee-gift {
+  display:grid; grid-template-columns: 46% 1fr; align-items:stretch; margin:16px 0 24px;
+  background:linear-gradient(125deg,#080924 40%,#211947); border:1px solid #6965a877;
+  border-radius:24px; overflow:hidden; color:#dddff9;
+}
+.jubilee-stage { position:relative; min-height:245px; isolation:isolate }
+.jubilee-stage > span:last-child {
+  position:absolute; height:66%; aspect-ratio:1; left:50%; top:50%; transform:translate(-50%,-50%);
+}
+
+.jubilee-copy { padding:clamp(20px,3vw,36px); font-size:15px; line-height:1.55 }
+.jubilee-copy h2 { color:#fff2ce; font: bold clamp(25px,3vw,36px)/1.15 Georgia,serif; margin:12px 0 }
+@media(max-width:800px){.jubilee-gift{grid-template-columns:1fr}.jubilee-stage{min-height:210px}}
+@media(prefers-reduced-motion:no-preference){
+  .jubilee-burst {animation: jubilee-burst 1.4s cubic-bezier(.17,.84,.22,1) both}
+  .jubilee-mark {animation: jubilee-mark 1s ease-out both}
+  [data-house="jubileu"][data-running="true"] .jubilee-logo {animation: jubilee-star 2s ease-in-out infinite alternate}
+}
+@keyframes jubilee-burst {from{transform:scale(.12) rotate(-70deg);opacity:0} 35%{opacity:1} to{transform:scale(1.2) rotate(12deg);opacity:.35}}
+@keyframes jubilee-mark {from{opacity:0;transform:scale(.65)} 60%{opacity:1;transform:scale(1.08)}to{transform:scale(1)}}
+@keyframes jubilee-star {to{filter:drop-shadow(0 0 10px #97dfff) brightness(1.5)}}

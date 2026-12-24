@@ -9,9 +9,12 @@ import "./domains.css";
 const sides = [-1, 1];
 const star = "M0-8 1.7-2 7 0 1.7 2 0 8-1.7 2-7 0-1.7-2Z";
 const glyph = {
+  jubileu: "M0-20 3-5 13-13 5-3 20 0 5 3 13 13 3 5 0 20-3 5-13 13-5 3-20 0-5-3-13-13-3-5Z",
   umbra: "M-18-12-7-4 0-19 7-4 18-12 12 8 0 17-12 8ZM0-7-5 3 0 10 5 3Z",
-  aureon: "M0-18 5-11 16-14 13-3 17 3 8 16 0 11-8 16-17 3-13-3-16-14-5-11ZM-11-6-2-2-5 2ZM11-6 2-2 5 2ZM-4 5H4L0 9Z",
-  seraphine: "M0-16 4-3 0 14-4-3ZM5-4 18-13 14-3 8 0 14-1 10 5 4 7ZM-5-4-18-13-14-3-8 0-14-1-10 5-4 7Z",
+  aureon:
+    "M0-18 5-11 16-14 13-3 17 3 8 16 0 11-8 16-17 3-13-3-16-14-5-11ZM-11-6-2-2-5 2ZM11-6 2-2 5 2ZM-4 5H4L0 9Z",
+  seraphine:
+    "M0-16 4-3 0 14-4-3ZM5-4 18-13 14-3 8 0 14-1 10 5 4 7ZM-5-4-18-13-14-3-8 0-14-1-10 5-4 7Z",
   volta:
     "M-16-15-4-9 0-12 4-9 16-15 13-3 17 0 8 6 3 15-3 15-8 6-17 0-13-3ZM-11-4-2 0-5 3ZM11-4 2 0 5 3ZM-3 9H3L0 12Z",
   corvus: "M0 14-5 6-12 5-8 2-15 0-18-12-5-6 0-12 5-6 18-12 15 0 8 2 12 5 5 6ZM0-5-3 0 0 6 3 0Z",
@@ -30,11 +33,13 @@ const glyph = {
   nox: "M-17-14-6-7 0-15 6-7 17-14 13-2 6 3 0 16-6 3-13-2ZM-9-5-6 0-2-1ZM9-5 6 0 2-1Z",
 };
 const crest = {
+  jubileu: "M0-50 0-71 5-56 14-63 10-54 32-55 22-45Z",
   sol: "M0-48 0-64 10-50 18-58 20-46 33-54 32-39 48-45 40-31 52-31 43-21Q29-47 0-48Z",
   lua: "M0-50C24-52 41-75 26-42Q51-57 42-29Q61-37 49-9Q45-41 0-50Z",
   nox: "M0-49 19-56 14-48Q35-46 40-66L44-44 59-49 46-25 56-31 49-9 35-33 14-44Z",
 };
 const wing = {
+  jubileu: "M0 52Q46 50 65-12Q65 26 39 43L47 42Q16 65 0 52Z",
   sol: "M5 51Q36 49 54 6Q56 23 47 30L55 26Q48 43 33 45L40 47Q25 55 5 54Z",
   lua: "M1 52C17 70 60 32 51 12C52 39 28 52 1 52ZM13 49Q40 32 48 12Q41 47 13 49Z",
   nox: "M4 51 38 49 31 44 55 37 42 33 62 4 47 14 35 34Z",
@@ -70,7 +75,8 @@ export function SupremeFrame({
   const [failed, setFailed] = useState<House | null>(null);
   if (failed === house)
     return <EnamelFrame house={house} small={small} color={color} active={active} />;
-  const src = "/collections/supreme/" + house + "-frame.webp";
+  const src =
+    "/collections/supreme/" + house + (house === "jubileu" ? "-frame.svg" : "-frame.webp");
   return (
     <span
       aria-hidden
@@ -261,6 +267,50 @@ export function SupremeOpening({
   lite: boolean;
 }) {
   const count = lite ? 8 : 16;
+  if (house === "jubileu")
+    return (
+      <g className="supreme-opening" data-house={house} fill={paint}>
+        <g className="jubilee-burst">
+          {[77, 105, 148].map((r, i) => (
+            <circle
+              key={r}
+              r={r}
+              stroke={paint}
+              strokeDasharray={i === 1 ? "2 5" : "63 19"}
+              fill="none"
+              strokeWidth={i === 1 ? 4 : 1}
+            />
+          ))}
+          {Array.from({ length: count }, (_, i) => (
+            <g key={i} transform={`rotate(${(360 * i) / count})`}>
+              <path d="M0-82 -2-108 0-178 2-108Z" opacity=".65" />
+              <path
+                d={glyph.jubileu}
+                transform={`translate(0 ${i % 2 ? -130 : -172}) scale(.65)`}
+                fill="#ecffff"
+              />
+            </g>
+          ))}
+        </g>
+        <g className="jubilee-mark">
+          <circle cy="-109" r="31" fill="#090c23" stroke="#fbe9b4" strokeWidth="2" />
+          <image href="/favicon.png" x="-26" y="-135" width="52" height="52" />
+          <text
+            y="118"
+            textAnchor="middle"
+            fontFamily="serif"
+            fontSize="19"
+            fontWeight="bold"
+            fill="#ffefbc"
+            stroke="#070521"
+            strokeWidth="4"
+            paintOrder="stroke"
+          >
+            3 ANOS · CLUBE ETERNO
+          </text>
+        </g>
+      </g>
+    );
   return (
     <g
       className="supreme-opening"
@@ -432,6 +482,7 @@ export function SupremeAtmosphere({
       aria-hidden
     >
       <span className="royal-landscape" />
+      {house === "jubileu" && compact && <img className="jubilee-logo" src="/favicon.png" alt="" />}
       <span className="royal-radiance" />
       {active &&
         Array.from({ length: compact ? 6 : 12 }, (_, i) => (

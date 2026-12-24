@@ -80,7 +80,7 @@ export function ProfileCeremony({
   useEffect(() => {
     if (!play) return;
     // GoldCinema closes itself. Expire an interrupted screening even while the tab is hidden.
-    const supreme = kind === "sol" || kind === "lua" || kind === "nox";
+    const supreme = kind === "jubileu" || kind === "sol" || kind === "lua" || kind === "nox";
     const timer = setTimeout(
       finish,
       isGold(kind) ? 9000 : isFilm(kind) ? 2600 : supreme ? 1650 : 1150,
