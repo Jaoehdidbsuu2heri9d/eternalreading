@@ -217,7 +217,7 @@ test("perfil no celular recupera falhas e carrega a vitrine ao aproximar da tela
 test.describe("perfil no Android", () => {
   test.use({ userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36", viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
 
-  test("Jubileu completo só ativa as camadas após o toque mesmo na qualidade máxima", async ({ page }) => {
+  test("Jubileu completo mantém efeitos locais mesmo na qualidade máxima", async ({ page }) => {
     await installProfile(page);
     const slots = ["frame", "banner", "border", "title", "effect", "badge", "background", "theme"];
     const items = slots.map((kind) => ({
@@ -232,10 +232,13 @@ test.describe("perfil no Android", () => {
     const profile = page.locator(".reader-profile");
     await expect(profile.getByText("Domínio completo", { exact: true })).toBeVisible();
     await expect(profile.getByRole("button", { name: "Cartão de leitor" })).toBeVisible();
-    const layers = profile.locator(".domain-signature, .pr-light, .pr-burst");
+    const layers = profile.locator(".domain-signature, .pr-light, .pr-burst, .profile-ceremony, video, [data-profile-effect], .pr-knight");
     await expect(layers).toHaveCount(0);
     await page.getByRole("button", { name: "Ver efeitos", exact: true }).click();
-    await expect(profile.locator(".domain-signature")).toBeVisible();
+    await expect(profile).toHaveAttribute("data-mobile-effects", "animated");
+    await expect(layers).toHaveCount(0);
+    await expect(profile.locator(".supreme-frame[data-house=jubileu]")).toHaveAttribute("data-running", "false");
+    await expect.poll(() => profile.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(2);
     await page.getByRole("button", { name: "Usar perfil leve" }).click();
     await expect(layers).toHaveCount(0);
   });
@@ -248,9 +251,10 @@ test.describe("perfil no Android", () => {
     await expect(page.getByRole("heading", { name: ownProfile.display_name })).toBeVisible();
     await expect(page.locator(".profile-ceremony, [data-profile-effect], .reader-cover video")).toHaveCount(0);
     await page.getByRole("button", { name: "Ver efeitos", exact: true }).click();
-    await expect(page.locator("[data-profile-effect=storm]")).toBeVisible();
+    await expect(page.locator(".reader-profile[data-mobile-effects]")).toBeVisible();
+    await expect(page.locator(".profile-ceremony, [data-profile-effect], .reader-cover video")).toHaveCount(0);
     await page.getByRole("button", { name: "Usar perfil leve" }).click();
-    await expect(page.locator("[data-profile-effect]")).toHaveCount(0);
+    await expect(page.locator("[data-mobile-effects]")).toHaveCount(0);
     // The test router replaces the harness URL with the public profile route.
     await page.evaluate(() => {
       history.replaceState({}, "", "/tests/cosmetics-harness.html?page=profile");

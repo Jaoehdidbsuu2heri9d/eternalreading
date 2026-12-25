@@ -318,3 +318,44 @@
   animation: none;
   filter: none;
 }
+
+/* Two small decorations, independent of the height of the scrolling profile. */
+.reader-profile[data-mobile-effects] [data-arrival-anchor]::after,
+.reader-profile[data-mobile-effects] .reader-cover::after {
+  content: "✦";
+  pointer-events: none;
+  position: absolute;
+  color: white;
+  line-height: 1;
+  text-shadow: 0 0 6px var(--reader-ink);
+}
+.reader-profile[data-mobile-effects] [data-arrival-anchor]::after {
+  inset: -6px;
+  z-index: 3;
+  border: 1px solid var(--reader-ink);
+  border-radius: 50%;
+  font-size: 18px;
+  text-align: center;
+  line-height: 0;
+}
+.reader-profile[data-mobile-effects] .reader-cover::after {
+  top: 25%;
+  left: 28%;
+  font-size: 22px;
+  text-shadow: 27px -12px var(--reader-ink), -42px 19px var(--reader-ink), 64px 21px white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader-profile[data-mobile-effects="animated"] [data-arrival-anchor]::after {
+    animation: reader-orbit 12s linear infinite;
+  }
+  .reader-profile[data-mobile-effects="animated"] .reader-cover::after {
+    animation: reader-twinkle 2s ease-in-out infinite alternate;
+  }
+}
+@keyframes reader-orbit {
+  to { transform: rotate(1turn); }
+}
+@keyframes reader-twinkle {
+  from { opacity: .4; }
+  to { opacity: 1; }
+}

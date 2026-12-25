@@ -96,11 +96,14 @@ function ProfilePage() {
   const qc = useQueryClient();
   const [selection, setSelection] = useState<string[] | null>(null);
   const [shareStatus, setShareStatus] = useState<"idle" | "done" | "error">("idle");
-  const { hidden } = usePerformance();
+  const { hidden, reducedMotion, mode, frameMotion } = usePerformance();
   const [android] = useState(() => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent));
   // Even a saved full-quality preference must not start a heavy profile before opt-in.
   const [effectsRequested, requestEffects] = useState(false);
-  const quiet = android && (!effectsRequested || hidden);
+  // Keep video, theater and full-page layers unmounted even after opting in.
+  const quiet = android;
+  const mobileEffects = android && effectsRequested && !hidden;
+  const mobileMotion = mobileEffects && !reducedMotion && mode !== "light" && frameMotion !== "off";
   const [favoriteLimit, setFavoriteLimit] = useState(12);
   const [editingTrophies, setEditingTrophies] = useState(false);
   const profile = useQuery({
@@ -327,6 +330,7 @@ function ProfilePage() {
   return (
     <div
       {...(quiet ? {} : presence.props)}
+      data-mobile-effects={mobileEffects ? (mobileMotion ? "animated" : "still") : undefined}
       data-compact-profile={quiet || undefined}
       data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
       style={profileTheme}
@@ -388,6 +392,7 @@ function ProfilePage() {
                   avatarUrl={p.avatar_url}
                   motionPaused={quiet}
                   showFrame={!quiet}
+                  previewFrame={mobileEffects && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
                   size={120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
                   badge={<AccountRankEmblem rank={accountRank} size="xs" />}
