@@ -217,7 +217,87 @@ test("perfil no celular recupera falhas e carrega a vitrine ao aproximar da tela
 test.describe("perfil no Android", () => {
   test.use({ userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36", viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
 
-  test("Jubileu completo mantém efeitos locais mesmo na qualidade máxima", async ({ page }) => {
+  async function installCinema(page: Page) {
+    await page.addInitScript(() => {
+      localStorage.setItem("eternal-performance-preference", "auto");
+      Object.defineProperty(navigator, "deviceMemory", { value: 8 });
+      Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+      // Deterministic frame timestamps independent of the CI host GPU.
+      const request = window.requestAnimationFrame.bind(window);
+      let last = -1, clock = 0;
+      window.requestAnimationFrame = callback => request(time => {
+        if (time !== last) {
+          clock += Number(document.documentElement.dataset["step"] || 16);
+          last = time;
+        }
+        callback(clock);
+      });
+    });
+    await installProfile(page);
+    await page.route("**/rest/v1/user_cosmetics?*", r => r.fulfill({
+      json: [{ equipped: true, cosmetic: {
+        kind: "frame", slug: "supreme-umbra-frame", name: "Umbra", preview: "#bf91ff",
+      } }],
+    }));
+    await page.goto("/tests/cosmetics-harness.html?page=profile");
+    const profile = page.locator(".reader-profile");
+    await expect(profile.locator(".film-entry[data-house=umbra]")).toBeVisible({ timeout: 12000 });
+    await expect(profile.locator(".reader-cover video, [data-profile-effect]")).toHaveCount(0);
+    return profile;
+  }
+
+  test("celular fluido exibe a entrada antes da moldura animada", async ({ page }) => {
+    const profile = await installCinema(page);
+    await expect(profile.locator(".supreme-frame[data-running=true]")).toBeVisible();
+    await expect(profile.locator(".profile-ceremony")).toHaveCount(0);
+    await expect(profile).toHaveAttribute("data-profile-quality", "full");
+    await page.getByRole("button", { name: "Usar perfil leve" }).click();
+    await expect(profile).toHaveAttribute("data-profile-quality", "light");
+  });
+
+  test("queda de FPS interrompe a cena e reduz os efeitos sem perder o perfil", async ({ page }) => {
+    const profile = await installCinema(page);
+    await page.evaluate(() => { document.documentElement.dataset["step"] = "36"; });
+    await expect(profile).toHaveAttribute("data-profile-quality", "balanced");
+    await expect(profile.locator(".film-entry")).toHaveCount(0);
+    await page.evaluate(() => { document.documentElement.dataset["step"] = "300"; });
+    await expect(profile).toHaveAttribute("data-profile-quality", "light");
+    await expect(profile.getByRole("heading", { name: ownProfile.display_name })).toBeVisible();
+    await expect(profile).toHaveAttribute("data-mobile-effects", "still");
+  });
+
+  test("recarregar durante a entrada não inicia outra cena", async ({ page }) => {
+    await installCinema(page);
+    await page.evaluate(() => {
+      history.replaceState({}, "", "/tests/cosmetics-harness.html?page=profile");
+      sessionStorage.removeItem("eternal-profile-cinema-until");
+    });
+    await page.reload();
+    const profile = page.locator(".reader-profile");
+    await expect(profile).toHaveAttribute("data-profile-quality", "balanced");
+    await page.evaluate(async () => {
+      for (let i = 0; i < 50; i++) await new Promise(requestAnimationFrame);
+    });
+    await expect(profile).toHaveAttribute("data-profile-quality", "balanced");
+    await expect(profile.locator(".profile-ceremony")).toHaveCount(0);
+  });
+
+  test("celular com pouca memória mantém o perfil estático mesmo em Completo", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "deviceMemory", { value: 2 });
+      Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+    });
+    await installProfile(page);
+    await page.goto("/tests/cosmetics-harness.html?page=profile");
+    await expect(page.locator(".reader-profile")).toHaveAttribute("data-mobile-effects", "still");
+    await expect(page.locator(".profile-ceremony, .film-entry, .reader-cover video")).toHaveCount(0);
+  });
+
+  test("Jubileu completo mantém efeitos locais em celular intermediário", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "deviceMemory", { value: 6 });
+      Object.defineProperty(navigator, "hardwareConcurrency", { value: 6 });
+    });
     await installProfile(page);
     const slots = ["frame", "banner", "border", "title", "effect", "badge", "background", "theme"];
     const items = slots.map((kind) => ({

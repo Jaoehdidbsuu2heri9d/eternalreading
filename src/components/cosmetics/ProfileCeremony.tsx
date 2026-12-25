@@ -34,6 +34,7 @@ export function ProfileCeremony({
   edition,
   kind,
   paused = false,
+  onFinish,
   color,
 }: {
   set?: SetInfo | undefined;
@@ -42,6 +43,7 @@ export function ProfileCeremony({
   visitorKey?: string | undefined;
   kind?: Entrance | undefined;
   paused?: boolean;
+  onFinish?: (() => void) | undefined;
   color?: string | undefined;
 }) {
   const { mode, preference, hidden, reducedMotion, ready, frameMotion } = usePerformance();
@@ -62,7 +64,10 @@ export function ProfileCeremony({
   const [loop, setLoop] = useState(true);
   const last = useRef(0);
   const [play, setPlay] = useState<{ origin: ImpactOrigin; id: number } | null>(null);
-  const finish = useCallback(() => setPlay(null), []);
+  const finish = useCallback(() => {
+    setPlay(null);
+    onFinish?.();
+  }, [onFinish]);
   const launch = useCallback(() => {
     const origin = impactOrigin(ref.current);
     if (!origin) return;

@@ -1,0 +1,106 @@
+import { useEffect, useRef, useState } from "react";
+import { usePerformance } from "@/components/PerformanceProvider";
+import type { PerformanceMode } from "@/lib/performance";
+
+const guard = "eternal-profile-cinema-until";
+function blocked() {
+  const navigation = performance.getEntriesByType("navigation")[0] as
+    PerformanceNavigationTiming | undefined;
+  if (
+    navigation?.type === "reload" ||
+    (document as Document & { wasDiscarded?: boolean }).wasDiscarded
+  )
+    return true;
+  try {
+    return Number(sessionStorage.getItem(guard)) > Date.now();
+  } catch {
+    return true;
+  }
+}
+
+// Start with local artwork. Only promote once per visit, never oscillate after a slowdown.
+export function useProfilePerformance(active: boolean) {
+  const { device, preference, frameMotion, hidden, ready } = usePerformance();
+  const [level, setLevel] = useState<PerformanceMode>("balanced");
+  const attempted = useRef(false);
+  const animate =
+    active &&
+    ready &&
+    !hidden &&
+    !device.reducedMotion &&
+    frameMotion !== "off" &&
+    preference !== "light" &&
+    !device.saveData &&
+    (device.memory ?? 8) > 4 &&
+    (device.cores ?? 8) > 4;
+  const eligible =
+    preference !== "balanced" &&
+    (device.cores ?? 0) >= 6 &&
+    (device.memory === undefined || device.memory >= 8);
+
+  // Reset before rendering after a visibility or preference change, so a stale
+  // full-quality frame cannot remount the intro on the way back to the profile.
+  if ((!animate || (!eligible && level === "full")) && level !== "balanced") setLevel("balanced");
+
+  useEffect(() => {
+    if (!animate) return;
+    let quality: PerformanceMode = "balanced";
+    let probe = eligible && !attempted.current && !blocked();
+    let start = 0,
+      previous = 0,
+      frames = 0,
+      slow = 0,
+      peak = 0,
+      id = 0;
+    function sample(now: number) {
+      if (document.hidden) return;
+      if (!start) start = previous = now;
+      else frames++;
+      const gap = now - previous;
+      previous = now;
+      peak = Math.max(peak, gap);
+      const elapsed = now - start;
+      if (elapsed >= 600 || gap >= 250) {
+        const fps = (frames * 1000) / elapsed;
+        slow = fps < (quality === "full" ? 35 : 24) ? slow + 1 : 0;
+        if (gap >= 250 || slow >= 2) {
+          probe = false;
+          slow = 0;
+          quality = quality === "full" ? "balanced" : "light";
+          setLevel(quality);
+          if (quality === "light") return;
+        } else if (probe) {
+          probe = false;
+          if (fps >= 48 && peak < 90) {
+            // An interrupted tab leaves this short cooldown behind, including on renderer loss.
+            try {
+              sessionStorage.setItem(guard, String(Date.now() + 300000));
+              attempted.current = true;
+              quality = "full";
+              setLevel(quality);
+            } catch {
+              /* Stay balanced without crash recovery storage. */
+            }
+          }
+        }
+        start = now;
+        frames = peak = 0;
+      }
+      id = requestAnimationFrame(sample);
+    }
+    id = requestAnimationFrame(sample);
+    return () => {
+      cancelAnimationFrame(id);
+      if (quality === "full") {
+        try {
+          sessionStorage.removeItem(guard);
+        } catch {
+          /* Expires automatically. */
+        }
+      }
+    };
+  }, [animate, eligible]);
+
+  if (!animate) return "light";
+  return level === "full" && !eligible ? "balanced" : level;
+}

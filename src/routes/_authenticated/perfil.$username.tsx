@@ -13,6 +13,7 @@ import {
 } from "@/components/cosmetics/Presence";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { authDeadline } from "@/lib/auth-request";
+import { useProfilePerformance } from "@/hooks/use-profile-performance";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { usePresence } from "@/lib/presence";
 import { ProfileOutfit } from "@/components/cosmetics/ProfileOutfit";
@@ -20,7 +21,7 @@ import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
 import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/lib/frame-style";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type CSSProperties } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import { BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, Share2, Shield, Sparkles, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/common/EBadge";
@@ -96,11 +97,14 @@ function ProfilePage() {
   const qc = useQueryClient();
   const [selection, setSelection] = useState<string[] | null>(null);
   const [shareStatus, setShareStatus] = useState<"idle" | "done" | "error">("idle");
-  const { ready, hidden, reducedMotion, mode, frameMotion } = usePerformance();
-  const [android] = useState(() => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent));
-  // Even a saved full-quality preference must not start a heavy profile before opt-in.
+  const { ready, hidden } = usePerformance();
+  const [mobile] = useState(() => typeof navigator !== "undefined" &&
+    (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
+  const [entered, setEntered] = useState(false);
+  const finishEntry = useCallback(() => setEntered(true), []);
   const [effectsRequested, requestEffects] = useState(() => {
-    if (!android) return false;
+    if (!mobile) return false;
     try { return localStorage.getItem("eternal-profile-light") !== "1"; }
     catch { return true; }
   });
@@ -109,10 +113,6 @@ function ProfilePage() {
     try { localStorage.setItem("eternal-profile-light", effectsRequested ? "1" : "0"); }
     catch { /* Keep the in-memory choice when storage is blocked. */ }
   }
-  // Keep video, theater and full-page layers unmounted even after opting in.
-  const quiet = android;
-  const mobileEffects = android && ready && effectsRequested && !hidden;
-  const mobileMotion = mobileEffects && !reducedMotion && mode !== "light" && frameMotion !== "off";
   const [favoriteLimit, setFavoriteLimit] = useState(12);
   const [editingTrophies, setEditingTrophies] = useState(false);
   const profile = useQuery({
@@ -204,8 +204,14 @@ function ProfilePage() {
   });
   const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
+  const mobileEffects = mobile && ready && effectsRequested && !hidden;
+  const quality = useProfilePerformance(mobileEffects && !!equipped);
+  const cinema = quality === "full";
+  // Stage the intro and persistent artwork separately. Keep page-sized layers off mobile.
+  const quiet = mobile && !(cinema && entered);
+  const mobileMotion = quality === "balanced";
   const domain = fullDomain(equipped);
-  const presence = usePresence(p?.id, domain === "umbra", quiet);
+  const presence = usePresence(p?.id, domain === "umbra", mobile);
   const combination = useSetStatus(Object.values(equipped ?? {}));
   const complete = combination && !combination.missing.length ? combination : undefined;
   const frame = equipped?.["frame"];
@@ -286,7 +292,7 @@ function ProfilePage() {
   const reserveArtSpace = isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies";
   const profileTheme = {
     ...presence.vars,
-    ...(!quiet && bgItem ? { background: bgItem.preview } : {}),
+    ...(!mobile && bgItem ? { background: bgItem.preview } : {}),
     "--reader-ink":
       frame?.frame_tuning?.color ??
       cosmeticPalette(
@@ -339,16 +345,17 @@ function ProfilePage() {
 
   return (
     <div
-      {...(quiet ? {} : presence.props)}
+      {...(mobile ? {} : presence.props)}
+      data-profile-quality={mobile ? quality : undefined}
       data-mobile-house={coverHouse || undefined}
-      data-mobile-effects={mobileEffects ? (mobileMotion ? "animated" : "still") : undefined}
+      data-mobile-effects={mobileEffects && quiet ? (mobileMotion ? "animated" : "still") : undefined}
       data-compact-profile={quiet || undefined}
       data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
       style={profileTheme}
       data-domain={quiet ? undefined : domain}
       className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip"
     >
-      {!quiet && bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
+      {!mobile && bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
       <div className="reader-cover relative overflow-hidden">
         {quiet ? (
           <div aria-hidden className="size-full" style={{ background: bannerItem?.preview ?? "linear-gradient(140deg,#100d23,var(--reader-ink),#191127)" }}>
@@ -371,10 +378,11 @@ function ProfilePage() {
             <Knight />
           </div>
         )}
-        {!quiet && <ProfileCeremony
+        {(!mobile || (cinema && !entered)) && <ProfileCeremony
           key={p.id}
           enter={!!equipped || equipmentFailed}
-          visitorKey={p.id}
+          visitorKey={mobile ? undefined : p.id}
+          onFinish={mobile ? finishEntry : undefined}
           edition={frame?.edition_no}
           kind={entranceFor(frame?.slug)}
           set={complete}
@@ -382,7 +390,7 @@ function ProfilePage() {
             frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
           }
         />}
-        {android && (
+        {mobile && (
           <button type="button" aria-pressed={effectsRequested}
             className="absolute right-3 bottom-14 z-10 min-h-11 rounded-full border border-white/20 bg-black/80 px-4 text-xs font-semibold text-white"
             onClick={toggleEffects}>
@@ -408,7 +416,7 @@ function ProfilePage() {
                   avatarUrl={p.avatar_url}
                   motionPaused={quiet}
                   showFrame={!quiet}
-                  previewFrame={mobileEffects && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
+                  previewFrame={mobileEffects && quiet && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
                   size={120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
                   badge={<AccountRankEmblem rank={accountRank} size="xs" />}
