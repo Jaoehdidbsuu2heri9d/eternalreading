@@ -347,14 +347,14 @@ export function PresenceExtras({
   const frame = pieces?.["frame"];
   return (
     <>
-      {s.enabled("touch") && (
+      {s.moving && s.enabled("touch") && (
         <span ref={bindBurst} className="pr-burst" aria-hidden>
           {Array.from({ length: 8 }, (_, i) => (
             <i key={i}>✦</i>
           ))}
         </span>
       )}
-      {s.enabled("aura") && <span ref={bindLight} className="pr-light" aria-hidden />}
+      {s.moving && s.enabled("aura") && <span ref={bindLight} className="pr-light" aria-hidden />}
       <div className="pr-extras">
         {s.enabled("music") && <Song key={track} song={track} />}
         {s.enabled("card") && (

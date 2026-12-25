@@ -96,16 +96,11 @@ function ProfilePage() {
   const qc = useQueryClient();
   const [selection, setSelection] = useState<string[] | null>(null);
   const [shareStatus, setShareStatus] = useState<"idle" | "done" | "error">("idle");
-  const { preference, ready, hidden } = usePerformance();
+  const { hidden } = usePerformance();
   const [android] = useState(() => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent));
-  const [restored] = useState(() => typeof document !== "undefined" &&
-    ((document as Document & { wasDiscarded?: boolean }).wasDiscarded ||
-      (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload"));
-  // Keep manual settings intact. A reloaded Android tab should not replay a costly opening.
-  const protect = android && (!ready || preference === "auto" || preference === "light" || restored);
+  // Even a saved full-quality preference must not start a heavy profile before opt-in.
   const [effectsRequested, requestEffects] = useState(false);
-  const compact = protect && !effectsRequested;
-  const quiet = compact || (android && hidden);
+  const quiet = android && (!effectsRequested || hidden);
   const [favoriteLimit, setFavoriteLimit] = useState(12);
   const [editingTrophies, setEditingTrophies] = useState(false);
   const profile = useQuery({
@@ -278,7 +273,7 @@ function ProfilePage() {
   const reserveArtSpace = isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies";
   const profileTheme = {
     ...presence.vars,
-    ...(bgItem ? { background: bgItem.preview } : {}),
+    ...(!quiet && bgItem ? { background: bgItem.preview } : {}),
     "--reader-ink":
       frame?.frame_tuning?.color ??
       cosmeticPalette(
@@ -331,11 +326,11 @@ function ProfilePage() {
 
   return (
     <div
-      {...presence.props}
+      {...(quiet ? {} : presence.props)}
       data-compact-profile={quiet || undefined}
       data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
       style={profileTheme}
-      data-domain={domain}
+      data-domain={quiet ? undefined : domain}
       className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip"
     >
       {!quiet && bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
@@ -367,7 +362,7 @@ function ProfilePage() {
             frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
           }
         />}
-        {protect && (
+        {android && (
           <button type="button" aria-pressed={effectsRequested}
             className="absolute right-3 bottom-14 z-10 min-h-11 rounded-full border border-white/20 bg-black/80 px-4 text-xs font-semibold text-white"
             onClick={() => requestEffects(!effectsRequested)}>
@@ -376,7 +371,7 @@ function ProfilePage() {
         )}
       </div>
       <div className="relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
-        <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined} paused={quiet}>
+        <ProfileBorder item={!quiet && borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined} paused={quiet}>
           <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
             {!quiet && presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
@@ -392,7 +387,7 @@ function ProfilePage() {
                   avatarPath={p.avatar_path}
                   avatarUrl={p.avatar_url}
                   motionPaused={quiet}
-                  showFrame={!quiet || (!frame?.media_path && !frame?.media_url && !equipped?.["badge"]?.media_path && !equipped?.["badge"]?.media_url)}
+                  showFrame={!quiet}
                   size={120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
                   badge={<AccountRankEmblem rank={accountRank} size="xs" />}
@@ -421,7 +416,7 @@ function ProfilePage() {
                     <PremiumPlanBadge plan={p.plan} />
                   )}
                   <AccountRankEmblem rank={accountRank} size="sm" showLabel />
-                  {domain && <DomainSignature domain={domain} />}
+                  {domain && (quiet ? <Badge tone="primary">Domínio completo</Badge> : <DomainSignature domain={domain} />)}
                   {!domain && complete && (
                     <Badge tone="primary">Conjunto completo · {complete.name}</Badge>
                   )}
