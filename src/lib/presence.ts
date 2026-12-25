@@ -40,7 +40,7 @@ export const defaults: Choice = {
 export const db = supabase as SupabaseClient;
 export type Pieces = Record<string, EquippedItem> | undefined;
 export const standard = Object.keys(labels).filter((k) => !["couple", "cursor"].includes(k));
-export function usePresence(id: string | undefined, monarch: boolean) {
+export function usePresence(id: string | undefined, monarch: boolean, quiet = false) {
   const query = useQuery({
     queryKey: ["presence", id],
     enabled: !!id,
@@ -78,7 +78,7 @@ export function usePresence(id: string | undefined, monarch: boolean) {
   });
   const partner = enabled("couple") ? couple.data?.username : undefined;
   const { ready, mode, frameMotion, reducedMotion, hidden } = usePerformance();
-  const moving = ready && !hidden && mode !== "light" && !reducedMotion && frameMotion !== "off";
+  const moving = !quiet && ready && !hidden && mode !== "light" && !reducedMotion && frameMotion !== "off";
   const light = useRef<HTMLSpanElement>(null);
   const burst = useRef<HTMLSpanElement>(null);
   function interact(e: PointerEvent<HTMLDivElement>) {

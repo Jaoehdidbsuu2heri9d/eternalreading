@@ -303,3 +303,18 @@
   border-top: 1px solid var(--border);
   background: #0002;
 }
+
+/* Avoid compositing the entire scrolling profile on constrained Android tabs. */
+.reader-profile[data-compact-profile] .reader-cover {
+  background: #181228;
+}
+.reader-profile[data-compact-profile] :is(.reader-cover, .reader-identity, .reader-summary) {
+  backdrop-filter: none;
+}
+.reader-profile[data-compact-profile] :is(.reader-identity, .reader-cover) :is(.blur-3xl, .cosmetic-surface__sheen) {
+  display: none;
+}
+.reader-profile[data-compact-profile] :is(.reader-handle, .supreme-name, .profile-art-info h1) {
+  animation: none;
+  filter: none;
+}

@@ -228,7 +228,8 @@ export async function fetchPublicFavorites(userId: string) {
   const payload = data as { total?: number; items?: RawManga[] } | null;
   const favorites = (payload?.items ?? []).map((row) => mapManga(row));
   return {
-    items: await signMangaList(favorites),
+    // Only the visible profile grid needs cover URLs. The editor uses IDs and titles.
+    items: favorites,
     total: Number(payload?.total ?? favorites.length),
   };
 }

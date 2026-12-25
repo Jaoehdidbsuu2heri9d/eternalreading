@@ -213,3 +213,57 @@ test("perfil no celular recupera falhas e carrega a vitrine ao aproximar da tela
   await expect(page.getByText("Sua vitrine ainda está vazia")).toBeVisible();
   expect(requests).toBe(1);
 });
+
+test.describe("perfil no Android", () => {
+  test.use({ userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36", viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+
+  test("abre sem cinema e permite ver os efeitos sem mudar os itens", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "auto"));
+    const state = await installProfile(page, false, "storm");
+    await page.goto("/tests/cosmetics-harness.html?page=profile");
+    await expect(page.locator(".reader-profile")).toHaveAttribute("data-compact-profile", "true");
+    await expect(page.getByRole("heading", { name: ownProfile.display_name })).toBeVisible();
+    await expect(page.locator(".profile-ceremony, [data-profile-effect], .reader-cover video")).toHaveCount(0);
+    await page.getByRole("button", { name: "Ver efeitos", exact: true }).click();
+    await expect(page.locator("[data-profile-effect=storm]")).toBeVisible();
+    await page.getByRole("button", { name: "Usar perfil leve" }).click();
+    await expect(page.locator("[data-profile-effect]")).toHaveCount(0);
+    // The test router replaces the harness URL with the public profile route.
+    await page.evaluate(() => {
+      history.replaceState({}, "", "/tests/cosmetics-harness.html?page=profile");
+      localStorage.setItem("eternal-performance-preference", "full");
+    });
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Ver efeitos", exact: true })).toBeVisible();
+    expect(state.equipment).toHaveLength(0);
+  });
+});
+
+
+test("o perfil autoriza somente as capas próximas, em lotes de doze", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await installProfile(page);
+  const batches: string[][] = [];
+  const items = Array.from({ length: 25 }, (_, i) => ({
+    id: String(i), title: "Obra " + i, slug: "obra-" + i, views: 0,
+    cover_url: "/api/public/media/capa-" + i, banner_url: "/api/public/media/banner-" + i,
+  }));
+  await page.route("**/rpc/public_profile_favorites", r => r.fulfill({ json: { total: items.length, items } }));
+  await page.route("**/api/public/media/sign", r => {
+    const paths = r.request().postDataJSON().paths as string[];
+    batches.push(paths);
+    return r.fulfill({ json: { signed: paths.map(key => ({ key, url: "/favicon.png" })) } });
+  });
+  await page.goto("/tests/cosmetics-harness.html?page=profile");
+  await expect(page.getByRole("heading", { name: ownProfile.display_name })).toBeVisible();
+  expect(batches).toHaveLength(0);
+  await page.locator("#favoritos").scrollIntoViewIfNeeded();
+  await expect(page.locator(".eternal-manga-card")).toHaveCount(12);
+  const more = page.getByRole("button", { name: "Mostrar mais favoritos" });
+  await more.click();
+  await expect(page.locator(".eternal-manga-card")).toHaveCount(24);
+  await more.click();
+  await expect(page.locator(".eternal-manga-card")).toHaveCount(25);
+  expect(batches.map(b => b.length)).toEqual([12,12,1]);
+  expect(batches.flat().every(key => key.startsWith("capa-"))).toBe(true);
+});

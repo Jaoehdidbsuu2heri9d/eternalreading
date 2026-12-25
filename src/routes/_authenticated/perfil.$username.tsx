@@ -13,6 +13,7 @@ import {
 } from "@/components/cosmetics/Presence";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { authDeadline } from "@/lib/auth-request";
+import { usePerformance } from "@/components/PerformanceProvider";
 import { usePresence } from "@/lib/presence";
 import { ProfileOutfit } from "@/components/cosmetics/ProfileOutfit";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
@@ -33,10 +34,10 @@ import { PremiumLoyaltyBadge, PremiumPlanBadge } from "@/components/premium/Prem
 import { fetchPremiumIdentities, premiumNameClass } from "@/lib/premium/identity";
 import { FollowPanel } from "@/components/social/FollowPanel";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchPublicFavorites } from "@/lib/api";
+import { fetchPublicFavorites, signMediaUrls } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { useEquipped, useSignedUrl } from "@/lib/media";
-import { levelProgress, PLAN_LABEL, type Profile } from "@/lib/types";
+import { levelProgress, PLAN_LABEL, type Manga, type Profile } from "@/lib/types";
 import { ACCOUNT_RANKS, getAccountRank, getAccountRankProgress } from "@/lib/account-ranks";
 import { TitleProgress } from "@/components/TitleGallery";
 import { useSession } from "@/hooks/useAuth";
@@ -95,6 +96,17 @@ function ProfilePage() {
   const qc = useQueryClient();
   const [selection, setSelection] = useState<string[] | null>(null);
   const [shareStatus, setShareStatus] = useState<"idle" | "done" | "error">("idle");
+  const { preference, ready, hidden } = usePerformance();
+  const [android] = useState(() => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent));
+  const [restored] = useState(() => typeof document !== "undefined" &&
+    ((document as Document & { wasDiscarded?: boolean }).wasDiscarded ||
+      (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload"));
+  // Keep manual settings intact. A reloaded Android tab should not replay a costly opening.
+  const protect = android && (!ready || preference === "auto" || preference === "light" || restored);
+  const [effectsRequested, requestEffects] = useState(false);
+  const compact = protect && !effectsRequested;
+  const quiet = compact || (android && hidden);
+  const [favoriteLimit, setFavoriteLimit] = useState(12);
   const [editingTrophies, setEditingTrophies] = useState(false);
   const profile = useQuery({
     queryKey: ["profile-by-username", username],
@@ -186,12 +198,12 @@ function ProfilePage() {
   const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const domain = fullDomain(equipped);
-  const presence = usePresence(p?.id, domain === "umbra");
+  const presence = usePresence(p?.id, domain === "umbra", quiet);
   const combination = useSetStatus(Object.values(equipped ?? {}));
   const complete = combination && !combination.missing.length ? combination : undefined;
   const frame = equipped?.["frame"];
   // GIF só aparece se o dono ainda tiver plano (conferido também ao salvar).
-  const gifUrl = useSignedUrl("profile-banners", p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
+  const gifUrl = useSignedUrl("profile-banners", !quiet && p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
 
   const stats = useQuery({
     queryKey: ["profile-public-stats", p?.id],
@@ -261,7 +273,7 @@ function ProfilePage() {
   const theme = equipped?.["theme"];
   const bgItem = equipped?.["background"] ?? (domainFor(theme?.slug, "theme") ? undefined : theme);
   const borderItem = equipped?.["border"];
-  const profileEffect = equipped?.["effect"];
+  const profileEffect = quiet ? undefined : equipped?.["effect"];
   const effectStyle = profileEffect?.effect?.style;
   const reserveArtSpace = isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies";
   const profileTheme = {
@@ -320,14 +332,17 @@ function ProfilePage() {
   return (
     <div
       {...presence.props}
+      data-compact-profile={quiet || undefined}
       data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
       style={profileTheme}
       data-domain={domain}
       className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip"
     >
-      {bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
+      {!quiet && bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
       <div className="reader-cover relative overflow-hidden">
-        {gifUrl ? (
+        {quiet ? (
+          <div aria-hidden className="size-full" style={{ background: bannerItem?.preview ?? "linear-gradient(140deg,#100d23,var(--reader-ink),#191127)" }} />
+        ) : gifUrl ? (
           customIsVideo ? <BannerVideo src={gifUrl} /> : <CosmeticImage src={gifUrl} className="h-full w-full object-cover" />
         ) : bannerItem ? (
           <CosmeticSurface slug={bannerItem.slug} preview={bannerItem.preview} animation={bannerItem.animation} mediaUrl={bannerItem.media_url} mediaPath={bannerItem.media_path} mediaType={bannerItem.media_type} className="h-full w-full" />
@@ -335,13 +350,13 @@ function ProfilePage() {
           <ReaderSky />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent" />
-        <PresenceSky scene={presence} />
-        {presence.enabled("guardian") && reserveArtSpace && (
+        {!quiet && <PresenceSky scene={presence} />}
+        {!quiet && presence.enabled("guardian") && reserveArtSpace && (
           <div className="pr-knight pr-cover-guard">
             <Knight />
           </div>
         )}
-        <ProfileCeremony
+        {!quiet && <ProfileCeremony
           key={p.id}
           enter={!!equipped || equipmentFailed}
           visitorKey={p.id}
@@ -351,24 +366,33 @@ function ProfilePage() {
           color={
             frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
           }
-        />
+        />}
+        {protect && (
+          <button type="button" aria-pressed={effectsRequested}
+            className="absolute right-3 bottom-14 z-10 min-h-11 rounded-full border border-white/20 bg-black/80 px-4 text-xs font-semibold text-white"
+            onClick={() => requestEffects(!effectsRequested)}>
+            {effectsRequested ? "Usar perfil leve" : "Ver efeitos"}
+          </button>
+        )}
       </div>
       <div className="relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
-        <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined}>
+        <ProfileBorder item={borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined} paused={quiet}>
           <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
-            {presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
+            {!quiet && presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
               <div
                 data-arrival-anchor
                 className="relative m-2 shrink-0 self-start sm:m-0 sm:self-center"
               >
-                <PresenceAvatar scene={presence} />
+                {!quiet && <PresenceAvatar scene={presence} />}
                 <UserAvatar
                   userId={p.id}
                   username={p.username}
                   avatarPath={p.avatar_path}
                   avatarUrl={p.avatar_url}
+                  motionPaused={quiet}
+                  showFrame={!quiet || (!frame?.media_path && !frame?.media_url && !equipped?.["badge"]?.media_path && !equipped?.["badge"]?.media_url)}
                   size={120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
                   badge={<AccountRankEmblem rank={accountRank} size="xs" />}
@@ -489,7 +513,7 @@ function ProfilePage() {
             books={favs.data?.items ?? []}
           />
         )}
-        <ProfileOutfit key={p.id} equipped={equipped} customBanner={!!gifUrl} />
+        <ProfileOutfit key={p.id} equipped={equipped} customBanner={!!gifUrl || (quiet && p.plan !== "free" && !!p.gif_banner_equipped && !!p.gif_banner_path)} />
         <nav className="reader-jumps" aria-label="Seções do perfil">
           <a href="#resumo">Resumo</a>
           <a href="#classe">Classe</a>
@@ -746,10 +770,21 @@ function ProfilePage() {
           </section>
         )}
         <h2 id="favoritos" className="mb-3 mt-8 text-xl font-semibold">Favoritos</h2>
-        {(favs.data?.items ?? []).length === 0 ? (
+        {favs.isPending ? <p role="status">Carregando favoritos…</p> : favs.isError ? (
+          <button type="button" className="min-h-11 underline" onClick={() => void favs.refetch()}>Tentar carregar favoritos novamente</button>
+        ) : !favs.data.items.length ? (
           <p className="text-sm text-muted-foreground">Nenhum favorito ainda.</p>
         ) : (
-          <MangaGrid items={favs.data?.items ?? []} />
+          <>
+            {Array.from({ length: Math.ceil(Math.min(favoriteLimit, favs.data.items.length) / 12) }, (_, index) => (
+              <FavoriteCovers key={index} items={favs.data.items.slice(index * 12, index * 12 + 12)} />
+            ))}
+            {favoriteLimit < favs.data.items.length && (
+              <button type="button" className="mt-4 min-h-11 w-full rounded-xl border border-border" onClick={() => setFavoriteLimit(n => n + 12)}>
+                Mostrar mais favoritos
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -757,11 +792,33 @@ function ProfilePage() {
 }
 
 /** Borda equipada ao redor do cabeçalho do perfil; animação pausa fora da tela. */
-function ProfileBorder({ item, children }: { item?: { preview: string; animation: string } | undefined; children: React.ReactNode }) {
+function ProfileBorder({ item, children, paused }: { paused: boolean; item?: { preview: string; animation: string } | undefined; children: React.ReactNode }) {
   if (!item) return <>{children}</>;
   return (
-    <CosmeticSurface preview={item.preview} animation={item.animation} className="rounded-[20px] p-[2px]">
+    <CosmeticSurface paused={paused} preview={item.preview} animation={item.animation} className="rounded-[20px] p-[2px]">
       {children}
     </CosmeticSurface>
+  );
+}
+
+
+function FavoriteCovers({ items }: { items: Manga[] }) {
+  const { ref, near } = useNearViewport<HTMLDivElement>("400px");
+  const paths = items.map(item => item.cover_url);
+  const covers = useQuery({
+    queryKey: ["profile-favorite-covers", paths],
+    enabled: near,
+    staleTime: 60_000,
+    retry: 1,
+    queryFn: () => signMediaUrls(paths),
+  });
+  return (
+    <div ref={ref} className="mt-3 min-h-12">
+      {covers.data ? (
+        <MangaGrid items={items.map((item, i) => ({ ...item, cover_url: covers.data[i] ?? null, banner_url: null }))} />
+      ) : covers.isError ? (
+        <button type="button" className="min-h-11 underline" onClick={() => void covers.refetch()}>Tentar carregar capas novamente</button>
+      ) : <p role="status">Carregando capas…</p>}
+    </div>
   );
 }

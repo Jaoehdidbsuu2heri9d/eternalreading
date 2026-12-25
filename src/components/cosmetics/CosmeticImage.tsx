@@ -26,19 +26,38 @@ export function CosmeticImage({
   useEffect(() => {
     const target = canvas.current;
     if (!still || !target) return;
-    const image = new Image();
-    image.onload = () => {
-      const scale = Math.min(1, 1024 / Math.max(image.naturalWidth, image.naturalHeight));
-      target.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      target.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      target.getContext("2d")?.drawImage(image, 0, 0, target.width, target.height);
+    let pending: HTMLImageElement | undefined;
+    const release = () => {
+      if (pending) {
+        pending.onload = pending.onerror = null;
+        pending.removeAttribute("src");
+        pending = undefined;
+      }
+      target.width = target.height = 1;
     };
     const stop = observeNearViewport(target, "150px", (near) => {
-      if (near && !image.src) image.src = src;
+      if (!near) return release();
+      const image = new Image();
+      pending = image;
+      image.decoding = "async";
+      image.onload = () => {
+        if (pending !== image) return;
+        // A small badge does not need a full banner-sized bitmap.
+        const edge = Math.max(target.clientWidth, target.clientHeight);
+        const limit = Math.min(1024, edge ? Math.ceil(edge * window.devicePixelRatio) : 1024);
+        const scale = Math.min(1, limit / Math.max(image.naturalWidth, image.naturalHeight));
+        target.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        target.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        target.getContext("2d")?.drawImage(image, 0, 0, target.width, target.height);
+        image.onload = null;
+        image.removeAttribute("src");
+        pending = undefined;
+      };
+      image.src = src;
     });
     return () => {
       stop();
-      image.onload = null;
+      release();
     };
   }, [src, still]);
   return still ? (
