@@ -234,7 +234,7 @@ test.describe("perfil no Android", () => {
     await expect(profile.getByRole("button", { name: "Cartão de leitor" })).toBeVisible();
     const layers = profile.locator(".domain-signature, .pr-light, .pr-burst, .profile-ceremony, video, [data-profile-effect], .pr-knight");
     await expect(layers).toHaveCount(0);
-    await page.getByRole("button", { name: "Ver efeitos", exact: true }).click();
+    await expect(profile.locator(".reader-cover img")).toHaveAttribute("src", "/collections/supreme/jubileu-banner.svg");
     await expect(profile).toHaveAttribute("data-mobile-effects", "animated");
     await expect(layers).toHaveCount(0);
     await expect(profile.locator(".supreme-frame[data-house=jubileu]")).toHaveAttribute("data-running", "false");
@@ -250,7 +250,6 @@ test.describe("perfil no Android", () => {
     await expect(page.locator(".reader-profile")).toHaveAttribute("data-compact-profile", "true");
     await expect(page.getByRole("heading", { name: ownProfile.display_name })).toBeVisible();
     await expect(page.locator(".profile-ceremony, [data-profile-effect], .reader-cover video")).toHaveCount(0);
-    await page.getByRole("button", { name: "Ver efeitos", exact: true }).click();
     await expect(page.locator(".reader-profile[data-mobile-effects]")).toBeVisible();
     await expect(page.locator(".profile-ceremony, [data-profile-effect], .reader-cover video")).toHaveCount(0);
     await page.getByRole("button", { name: "Usar perfil leve" }).click();
@@ -262,6 +261,9 @@ test.describe("perfil no Android", () => {
     });
     await page.reload();
     await expect(page.getByRole("button", { name: "Ver efeitos", exact: true })).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.getByRole("button", { name: "Ver efeitos", exact: true }).click();
+    await expect(page.locator(".reader-profile")).toHaveAttribute("data-mobile-effects", "still");
     expect(state.equipment).toHaveLength(0);
   });
 });

@@ -96,13 +96,22 @@ function ProfilePage() {
   const qc = useQueryClient();
   const [selection, setSelection] = useState<string[] | null>(null);
   const [shareStatus, setShareStatus] = useState<"idle" | "done" | "error">("idle");
-  const { hidden, reducedMotion, mode, frameMotion } = usePerformance();
+  const { ready, hidden, reducedMotion, mode, frameMotion } = usePerformance();
   const [android] = useState(() => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent));
   // Even a saved full-quality preference must not start a heavy profile before opt-in.
-  const [effectsRequested, requestEffects] = useState(false);
+  const [effectsRequested, requestEffects] = useState(() => {
+    if (!android) return false;
+    try { return localStorage.getItem("eternal-profile-light") !== "1"; }
+    catch { return true; }
+  });
+  function toggleEffects() {
+    requestEffects(!effectsRequested);
+    try { localStorage.setItem("eternal-profile-light", effectsRequested ? "1" : "0"); }
+    catch { /* Keep the in-memory choice when storage is blocked. */ }
+  }
   // Keep video, theater and full-page layers unmounted even after opting in.
   const quiet = android;
-  const mobileEffects = android && effectsRequested && !hidden;
+  const mobileEffects = android && ready && effectsRequested && !hidden;
   const mobileMotion = mobileEffects && !reducedMotion && mode !== "light" && frameMotion !== "off";
   const [favoriteLimit, setFavoriteLimit] = useState(12);
   const [editingTrophies, setEditingTrophies] = useState(false);
@@ -268,6 +277,7 @@ function ProfilePage() {
   const accountRank = getAccountRank(p.level);
   const accountRankProgress = getAccountRankProgress(p.xp, p.level);
   const bannerItem = equipped?.["banner"];
+  const coverHouse = mobileEffects && houseFor(bannerItem?.slug, "banner");
   const theme = equipped?.["theme"];
   const bgItem = equipped?.["background"] ?? (domainFor(theme?.slug, "theme") ? undefined : theme);
   const borderItem = equipped?.["border"];
@@ -330,6 +340,7 @@ function ProfilePage() {
   return (
     <div
       {...(quiet ? {} : presence.props)}
+      data-mobile-house={coverHouse || undefined}
       data-mobile-effects={mobileEffects ? (mobileMotion ? "animated" : "still") : undefined}
       data-compact-profile={quiet || undefined}
       data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
@@ -340,7 +351,12 @@ function ProfilePage() {
       {!quiet && bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
       <div className="reader-cover relative overflow-hidden">
         {quiet ? (
-          <div aria-hidden className="size-full" style={{ background: bannerItem?.preview ?? "linear-gradient(140deg,#100d23,var(--reader-ink),#191127)" }} />
+          <div aria-hidden className="size-full" style={{ background: bannerItem?.preview ?? "linear-gradient(140deg,#100d23,var(--reader-ink),#191127)" }}>
+            {coverHouse && (
+              <img alt="" decoding="async" className="size-full object-cover"
+                src={`/collections/supreme/${coverHouse}-banner.${coverHouse === "jubileu" ? "svg" : "webp"}`} />
+            )}
+          </div>
         ) : gifUrl ? (
           customIsVideo ? <BannerVideo src={gifUrl} /> : <CosmeticImage src={gifUrl} className="h-full w-full object-cover" />
         ) : bannerItem ? (
@@ -369,7 +385,7 @@ function ProfilePage() {
         {android && (
           <button type="button" aria-pressed={effectsRequested}
             className="absolute right-3 bottom-14 z-10 min-h-11 rounded-full border border-white/20 bg-black/80 px-4 text-xs font-semibold text-white"
-            onClick={() => requestEffects(!effectsRequested)}>
+            onClick={toggleEffects}>
             {effectsRequested ? "Usar perfil leve" : "Ver efeitos"}
           </button>
         )}
