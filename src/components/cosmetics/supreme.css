@@ -437,7 +437,7 @@ p:has(> .supreme-trace) {
 p > .supreme-trace {
   z-index: -1;
 }
-.ceremony-entrance:is([data-arrival="jubileu"], [data-arrival="sol"], [data-arrival="lua"], [data-arrival="nox"]) {
+.ceremony-entrance:is([data-arrival="rosal"], [data-arrival="glacio"], [data-arrival="fenix"], [data-arrival="jubileu"], [data-arrival="sol"], [data-arrival="lua"], [data-arrival="nox"]) {
   mask-image: radial-gradient(
     circle at var(--entry-x) var(--entry-y),
     transparent calc(var(--portrait) * 0.52),
@@ -469,7 +469,7 @@ p > .supreme-trace {
   .supreme-trace[data-running="true"] .supreme-insignia {
     animation: royal-jewel 3s ease-in-out infinite alternate;
   }
-  .ceremony-entrance:is([data-arrival="jubileu"], [data-arrival="sol"], [data-arrival="lua"], [data-arrival="nox"])
+  .ceremony-entrance:is([data-arrival="rosal"], [data-arrival="glacio"], [data-arrival="fenix"], [data-arrival="jubileu"], [data-arrival="sol"], [data-arrival="lua"], [data-arrival="nox"])
     .impact-art {
     animation: royal-reveal 1.6s ease-out both;
   }

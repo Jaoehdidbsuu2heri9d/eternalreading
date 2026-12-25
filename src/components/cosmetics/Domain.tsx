@@ -6,6 +6,9 @@ import "./domains.css";
 
 const signatures = {
   ...goldNames,
+  rosal: "Luar das Rosas",
+  glacio: "Dragão de Safira",
+  fenix: "Fênix da Alvorada",
   jubileu: "Clube Eterno · 3 anos",
   umbra: "Monarca do Abismo",
   volta: "Alcateia Neon",

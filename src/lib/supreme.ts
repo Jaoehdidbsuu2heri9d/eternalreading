@@ -5,7 +5,11 @@ export const domains = ["volta", "corvus", "lyra", "tora"] as const;
 export const goldNames = { aureon: "Leão do Eclipse", seraphine: "Serafim da Alvorada" };
 export type Gold = keyof typeof goldNames;
 const goldHouses = Object.keys(goldNames) as Gold[];
-const allDomains = [...domains, ...goldHouses, "umbra", "jubileu"] as const;
+export const ballHouses = ["rosal", "glacio", "fenix"] as const;
+export function isBallHouse(kind?: string) {
+  return kind === "jubileu" || ballHouses.some((h) => h === kind);
+}
+const allDomains = [...domains, ...goldHouses, "umbra", "jubileu", ...ballHouses] as const;
 export type Domain = (typeof allDomains)[number];
 export function isGold(kind?: string): kind is Gold {
   return goldHouses.some((house) => house === kind);
@@ -13,12 +17,13 @@ export function isGold(kind?: string): kind is Gold {
 export function goldFor(slug?: string | null) {
   return goldHouses.find((house) => slug === "supreme-" + house + "-frame");
 }
-export type Film = (typeof films)[number] | Exclude<Domain, "jubileu">;
+export type Film =
+  (typeof films)[number] | Exclude<Domain, "jubileu" | (typeof ballHouses)[number]>;
 export function isDomain(kind?: string): kind is Domain {
   return allDomains.some((domain) => domain === kind);
 }
 export function isFilm(kind?: string): kind is Film {
-  return (kind !== "jubileu" && isDomain(kind)) || films.some((film) => film === kind);
+  return (!isBallHouse(kind) && isDomain(kind)) || films.some((film) => film === kind);
 }
 const houses = ["sol", "lua", "nox", ...films, ...allDomains] as const;
 export type House = (typeof houses)[number];
@@ -51,7 +56,7 @@ export function houseFor(slug: string | null | undefined, slot: (typeof supremeS
 // The numbered frame carries the offer for EternalGold. Other sets sell the title.
 export function packHouse(slug?: string | null) {
   const house = houseFor(slug, "title");
-  return house === "jubileu" || isGold(house) ? undefined : (house ?? goldFor(slug));
+  return isBallHouse(house) || isGold(house) ? undefined : (house ?? goldFor(slug));
 }
 
 export function packOffer(item: CosmeticRow) {

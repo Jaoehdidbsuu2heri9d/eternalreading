@@ -3,7 +3,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, KeyRound, Mail, Scroll, Orbit, DoorOpen, Gift } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { CosmeticPreview } from "@/components/cosmetics/CosmeticPreview";
-import { KIND_LABEL, RARITY_LABEL } from "@/lib/cosmetics";
+import { UserAvatar } from "@/components/UserAvatar";
+import { useSession, useProfile } from "@/hooks/useAuth";
+import { SupremeAtmosphere } from "@/components/cosmetics/SupremeArt";
+import { ballHouses } from "@/lib/supreme";
+import { hasEffect, useVisibleAnim, KIND_LABEL, RARITY_LABEL } from "@/lib/cosmetics";
 import { equipPieces, refreshCosmetics } from "@/lib/cosmetic-collections";
 import { uploadAvatar, validateAvatar } from "@/lib/media";
 import {
@@ -306,7 +310,7 @@ function Preview({ piece: p }: { piece: Piece }) {
   );
 }
 export function Gallery({ uid, home, run, busy, live }: Controls) {
-  const [filter, set] = useState("Loja");
+  const [filter, set] = useState("Conjuntos");
   const qc = useQueryClient();
   const balance = home.log.reduce((s, l) => s + l.amount, 0);
   const discount = home.log.reduce(
@@ -320,16 +324,23 @@ export function Gallery({ uid, home, run, busy, live }: Controls) {
     0,
   );
   const equip = useMutation({
-    mutationFn: async ({ piece, photo }: { piece: Piece; photo: boolean }) => {
-      if (!piece.owned) throw Error();
-      if (photo) {
-        const src = piece.slug === "ball-iris" ? "/anniversary/iris.webp" : "/collections/lua.png";
-        if (!window.confirm("Substituir a foto do perfil por este retrato?")) return;
-        const blob = await (await fetch(src)).blob();
-        const file = new File([blob], "retrato." + src.split(".").pop(), { type: blob.type });
-        if (validateAvatar(file)) throw Error();
-        await uploadAvatar(uid, file, null);
-      } else await equipPieces(uid, [piece]);
+    mutationFn: async (input: { piece: Piece; photo: boolean } | Piece[]) => {
+      if (Array.isArray(input)) {
+        if (input.length !== 8 || input.some((i) => !i.owned)) throw Error();
+        await equipPieces(uid, input);
+      } else {
+        const { piece, photo } = input;
+        if (!piece.owned) throw Error();
+        if (photo) {
+          const src =
+            piece.slug === "ball-iris" ? "/anniversary/iris.webp" : "/collections/lua.png";
+          if (!window.confirm("Substituir a foto do perfil por este retrato?")) return;
+          const blob = await (await fetch(src)).blob();
+          const file = new File([blob], "retrato." + src.split(".").pop(), { type: blob.type });
+          if (validateAvatar(file)) throw Error();
+          await uploadAvatar(uid, file, null);
+        } else await equipPieces(uid, [piece]);
+      }
       await Promise.all([refreshCosmetics(qc), qc.invalidateQueries({ queryKey: ["ball", uid] })]);
     },
   });
@@ -337,15 +348,83 @@ export function Gallery({ uid, home, run, busy, live }: Controls) {
     <>
       <h2>Galeria real</h2>
       <div className="ball-strip">
-        {["Loja", "Meu acervo", "Royal Masquerade", "Memórias da Celebração"].map((f) => (
-          <button key={f} aria-pressed={filter === f} onClick={() => set(f)}>
-            {f}
-          </button>
-        ))}
+        {["Conjuntos", "Loja", "Meu acervo", "Royal Masquerade", "Memórias da Celebração"].map(
+          (f) => (
+            <button key={f} aria-pressed={filter === f} onClick={() => set(f)}>
+              {f}
+            </button>
+          ),
+        )}
       </div>
       {equip.isError && <p role="alert">Não foi possível equipar. Tente novamente.</p>}
       {equip.isSuccess && <p role="status">Inventário atualizado.</p>}
-      {filter === "Loja" ? (
+      {filter === "Conjuntos" ? (
+        <div className="ball-sets">
+          {ballHouses.map((house) => {
+            const id = "supreme-" + house;
+            const rule = home.rules.find((r) => r.id === id);
+            const pieces = home.items.filter((i) => i.collection_slug === id);
+            if (pieces.length !== 8) return null;
+            const owned = pieces.every((i) => i.owned),
+              equipped = pieces.every((i) => i.equipped);
+            const price = Math.max(0, (rule?.spec.price ?? 0) - discount);
+            const available = rule?.active && live && home.day >= rule.day;
+            const complete =
+              rule?.spec.items?.length === 8 &&
+              pieces.every((i) => rule.spec.items?.includes(i.slug));
+            return (
+              <article key={id} data-domain={house}>
+                <SetPortrait house={house} pieces={pieces} />
+                <div className="ball-set-copy">
+                  <small>Mítico · 8 peças permanentes</small>
+                  <h3>{rule?.name ?? pieces.find((i) => i.kind === "title")?.name}</h3>
+                  <p>{rule?.body}</p>
+                  <details>
+                    <summary>Ver as oito peças</summary>
+                    {pieces.map((i) => (
+                      <p key={i.slug}>
+                        <b>{KIND_LABEL[i.kind]}</b> · {i.name}
+                      </p>
+                    ))}
+                  </details>
+                  {owned ? (
+                    <button
+                      disabled={equipped || equip.isPending}
+                      onClick={() => equip.mutate(pieces)}
+                    >
+                      {equipped ? "Conjunto equipado" : "Equipar conjunto"}
+                    </button>
+                  ) : rule && complete ? (
+                    <>
+                      <p>
+                        {dateAt(home.start, rule.day)} · {price} Cristais{" "}
+                        {discount > 0 ? "com desconto" : ""}
+                      </p>
+                      <button
+                        disabled={!available || busy || balance < price}
+                        onClick={() => void run("shop", id, { quote: price })}
+                      >
+                        {!available
+                          ? home.day > 6
+                            ? "Resgate encerrado"
+                            : "Ainda indisponível"
+                          : balance < price
+                            ? "Faltam " + (price - balance) + " Cristais"
+                            : "Resgatar por " + price + " Cristais"}
+                      </button>
+                    </>
+                  ) : (
+                    <p>Resgate indisponível</p>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+          {!home.items.some((i) => i.slug.startsWith("supreme-")) && (
+            <p>As coleções do baile ainda não estão disponíveis.</p>
+          )}
+        </div>
+      ) : filter === "Loja" ? (
         <>
           <p>
             Loja temporária · {discount} Cristais de desconto disponíveis. Pacotes têm preço fixo
@@ -353,7 +432,7 @@ export function Gallery({ uid, home, run, busy, live }: Controls) {
           </p>
           <div className="ball-grid">
             {home.rules
-              .filter((r) => r.kind === "shop")
+              .filter((r) => r.kind === "shop" && !ballHouses.some((h) => r.id === "supreme-" + h))
               .map((r) => {
                 const pieces = home.items.filter((i) => r.spec.items?.includes(i.slug)),
                   price = Math.max(0, (r.spec.price ?? 0) - discount);
@@ -434,5 +513,31 @@ export function Gallery({ uid, home, run, busy, live }: Controls) {
         </>
       )}
     </>
+  );
+}
+
+function SetPortrait({ house, pieces }: { house: (typeof ballHouses)[number]; pieces: Piece[] }) {
+  const { user } = useSession();
+  const { data } = useProfile(user);
+  const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
+  const border = pieces.find((i) => i.kind === "border");
+  return (
+    <div className={"ball-portrait " + pausedClass} ref={ref}>
+      <SupremeAtmosphere house={house} active={!pausedClass} compact />
+      <UserAvatar
+        username={data?.username || "Leitor"}
+        avatarPath={data?.avatar_path}
+        avatarUrl={data?.avatar_url}
+        size={100}
+        previewFrame={pieces.find((i) => i.kind === "frame") ?? null}
+        previewIcon={pieces.find((i) => i.kind === "badge") ?? null}
+        previewAura={
+          border && hasEffect(border.effect)
+            ? { effect: border.effect, color: border.preview, animation: border.animation }
+            : null
+        }
+      />
+      <strong>{data?.display_name || data?.username || "Leitor"}</strong>
+    </div>
   );
 }

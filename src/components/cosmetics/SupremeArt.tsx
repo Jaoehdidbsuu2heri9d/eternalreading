@@ -9,6 +9,9 @@ import "./domains.css";
 const sides = [-1, 1];
 const star = "M0-8 1.7-2 7 0 1.7 2 0 8-1.7 2-7 0-1.7-2Z";
 const glyph = {
+  rosal: "M9-18A20 20 0 1 0 18 10Q-12 14 9-18ZM10-10 13-4 19-2 13 0 10 6 8 0 2-2 8-4Z",
+  glacio: "M0-21 14-1 0 21-14-1ZM0-12-6 0 0 12 6 0Z",
+  fenix: "M0 20Q-21 13-13-9L-6 0 2-22 8-1 16-9Q20 10 0 20ZM0 14Q10 8 1-4Q-8 9 0 14Z",
   jubileu: "M0-20 3-5 13-13 5-3 20 0 5 3 13 13 3 5 0 20-3 5-13 13-5 3-20 0-5-3-13-13-3-5Z",
   umbra: "M-18-12-7-4 0-19 7-4 18-12 12 8 0 17-12 8ZM0-7-5 3 0 10 5 3Z",
   aureon:
@@ -33,12 +36,18 @@ const glyph = {
   nox: "M-17-14-6-7 0-15 6-7 17-14 13-2 6 3 0 16-6 3-13-2ZM-9-5-6 0-2-1ZM9-5 6 0 2-1Z",
 };
 const crest = {
+  rosal: "M0-51Q0-71 14-62Q26-66 24-50Q10-42 0-51Z",
+  glacio: "M0-52 4-74 12-57 26-69 18-49Z",
+  fenix: "M0-52Q20-56 21-72L25-53 36-60 28-44Z",
   jubileu: "M0-50 0-71 5-56 14-63 10-54 32-55 22-45Z",
   sol: "M0-48 0-64 10-50 18-58 20-46 33-54 32-39 48-45 40-31 52-31 43-21Q29-47 0-48Z",
   lua: "M0-50C24-52 41-75 26-42Q51-57 42-29Q61-37 49-9Q45-41 0-50Z",
   nox: "M0-49 19-56 14-48Q35-46 40-66L44-44 59-49 46-25 56-31 49-9 35-33 14-44Z",
 };
 const wing = {
+  rosal: "M0 52Q36 23 65 0Q50 47 0 52Z",
+  glacio: "M0 52 48 16 67-15 54 34 63 28 42 50Z",
+  fenix: "M0 52Q39 32 68-26L59 19 70 7Q49 54 0 52Z",
   jubileu: "M0 52Q46 50 65-12Q65 26 39 43L47 42Q16 65 0 52Z",
   sol: "M5 51Q36 49 54 6Q56 23 47 30L55 26Q48 43 33 45L40 47Q25 55 5 54Z",
   lua: "M1 52C17 70 60 32 51 12C52 39 28 52 1 52ZM13 49Q40 32 48 12Q41 47 13 49Z",
@@ -127,7 +136,7 @@ export function SupremeFrame({
             />
           </g>
           <g fill="#fffbed">
-            {(house === "sol"
+            {(house === "sol" || house === "fenix"
               ? [
                   [0, -70],
                   [-69, -52],
@@ -135,7 +144,7 @@ export function SupremeFrame({
                   [-38, 66],
                   [0, 88],
                 ]
-              : house === "lua"
+              : house === "lua" || house === "rosal"
                 ? [
                     [6, -83],
                     [-57, -51],
@@ -198,7 +207,13 @@ function EnamelFrame({
         r="50"
         stroke="currentColor"
         strokeWidth="1.6"
-        strokeDasharray={house === "sol" ? "12 3 1 2" : house === "lua" ? "1 4" : "6 12"}
+        strokeDasharray={
+          house === "sol" || house === "fenix"
+            ? "12 3 1 2"
+            : house === "lua" || house === "rosal"
+              ? "1 4"
+              : "6 12"
+        }
         className="supreme-orbit"
       />
       {sides.map((s) => (
@@ -322,7 +337,7 @@ export function SupremeOpening({
       {!lite &&
         sides.map((side) => (
           <g key={side} transform={"scale(" + side + " 1)"}>
-            {house === "sol" ? (
+            {house === "sol" || house === "fenix" ? (
               <g transform="translate(63 -10)">
                 {Array.from({ length: 9 }, (_, i) => (
                   <g key={i} transform={"rotate(" + i * 8 + ") scale(" + (1 - i * 0.068) + ")"}>
@@ -341,7 +356,7 @@ export function SupremeOpening({
                   </g>
                 ))}
               </g>
-            ) : house === "lua" ? (
+            ) : house === "lua" || house === "rosal" ? (
               <g className="royal-flight">
                 {Array.from({ length: 5 }, (_, i) => (
                   <g
@@ -380,7 +395,7 @@ export function SupremeOpening({
             )}
           </g>
         ))}
-      {house === "sol" && (
+      {(house === "sol" || house === "fenix") && (
         <g className="supreme-sun">
           {Array.from({ length: count }, (_, i) => (
             <g key={i} transform={"rotate(" + (360 * i) / count + ")"}>
@@ -390,7 +405,7 @@ export function SupremeOpening({
           ))}
         </g>
       )}
-      {house === "lua" && (
+      {(house === "lua" || house === "rosal") && (
         <g className="supreme-tide">
           {sides.map((s) => (
             <g key={s} transform={"scale(" + s + " 1)"}>
@@ -410,7 +425,7 @@ export function SupremeOpening({
           ))}
         </g>
       )}
-      {house === "nox" &&
+      {(house === "nox" || house === "glacio") &&
         sides.map((s) => (
           <g key={s} transform={"scale(" + s + " 1)"}>
             <g className="supreme-rift">

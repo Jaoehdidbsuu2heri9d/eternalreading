@@ -151,3 +151,9 @@ export function useBrief(uid?: string) {
     refetchInterval: 300000,
   });
 }
+
+export async function yearStory(year: number | null): Promise<import("./YearStory").Story> {
+  const { data, error } = await db.rpc("eternal_year_story", { p_year: year });
+  if (error || !data) throw new Error("Retrospectiva indisponível.");
+  return data;
+}

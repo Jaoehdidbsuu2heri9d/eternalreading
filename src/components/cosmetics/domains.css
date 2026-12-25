@@ -471,3 +471,32 @@
     transform: translateX(100%);
   }
 }
+
+:is([data-house="rosal"],[data-domain="rosal"]) {
+  --realm:url("/collections/supreme/rosal-banner.webp");
+  --focus:75% 42%; --royal:#ffadc5; --sky:#ff6ca6; --ink:#80224b;
+  --weave:radial-gradient(ellipse,#ff95c336 1px,transparent 2px) 0 0/15px 22px;
+}
+:is([data-house="glacio"],[data-domain="glacio"]) {
+  --realm:url("/collections/supreme/glacio-banner.webp");
+  --focus:68% 45%; --royal:#83edff; --sky:#66aaff; --ink:#143b99;
+  --weave:repeating-linear-gradient(65deg,transparent 0 16px,#8deaff24 16px 17px);
+}
+:is([data-house="fenix"],[data-domain="fenix"]) {
+  --realm:url("/collections/supreme/fenix-banner.webp");
+  --focus:58% 35%; --royal:#ffca70; --sky:#ff7839; --ink:#ae2413;
+  --weave:repeating-linear-gradient(140deg,transparent 0 24px,#ffb44329 24px 26px);
+}
+.supreme-jewel:is([data-house="rosal"],[data-house="glacio"],[data-house="fenix"]) {
+  --rim-size:145%; --half:72.5%;
+}
+.supreme-atmosphere[data-house="rosal"] i {clip-path:none;border-radius:80% 0 65% 15%; background:#ffb0cb}
+.supreme-atmosphere[data-house="glacio"] i {clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#ceffff}
+.supreme-atmosphere[data-house="fenix"] i {clip-path:none;border-radius:100% 5%;background:#ffcd50;box-shadow:0 0 9px #ff6411}
+@media(prefers-reduced-motion:no-preference){
+  .supreme-atmosphere[data-running="true"][data-house="rosal"] i {animation-name:ball-petal}
+  .supreme-atmosphere[data-running="true"][data-house="glacio"] i {animation-name:royal-shard}
+  .supreme-jewel[data-running="true"]:is([data-house="rosal"],[data-house="glacio"],[data-house="fenix"]) > img {animation:ball-glint 2.8s ease-in-out infinite alternate}
+}
+@keyframes ball-glint{from{filter:drop-shadow(0 0 2px var(--ink))}to{filter:brightness(1.17) drop-shadow(0 0 5px var(--royal))}}
+@keyframes ball-petal{0%{opacity:0;transform:translate(32px,-96px)}40%{opacity:1}100%{opacity:0;transform:translate(-32px,120px) rotate(310deg)}}

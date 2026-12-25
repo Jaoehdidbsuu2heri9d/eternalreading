@@ -4,7 +4,7 @@ import { useNearViewport } from "@/hooks/use-near-viewport";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { type Entrance, type SetInfo } from "@/lib/frame-style";
 import { GoldCinema } from "./GoldCinema";
-import { isFilm, isGold } from "@/lib/supreme";
+import { isBallHouse, isFilm, isGold } from "@/lib/supreme";
 import { ProfileImpact, type ImpactOrigin } from "./ProfileImpact";
 import "./ceremony.css";
 
@@ -80,7 +80,7 @@ export function ProfileCeremony({
   useEffect(() => {
     if (!play) return;
     // GoldCinema closes itself. Expire an interrupted screening even while the tab is hidden.
-    const supreme = kind === "jubileu" || kind === "sol" || kind === "lua" || kind === "nox";
+    const supreme = isBallHouse(kind) || kind === "sol" || kind === "lua" || kind === "nox";
     const timer = setTimeout(
       finish,
       isGold(kind) ? 9000 : isFilm(kind) ? 2600 : supreme ? 1650 : 1150,

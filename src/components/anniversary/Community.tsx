@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { UserAvatar } from "@/components/UserAvatar";
+import { YearStory } from "./YearStory";
 import { Goals } from "./Activities";
 import { view, type Controls } from "./api";
 
@@ -78,10 +79,20 @@ export function Community(props: Controls & { tab: string }) {
   const q = useQuery({
     queryKey: ["ball", uid, section, page],
     queryFn: () => view<Memory[] | Person[] | Recap>(section, page),
-    enabled: tab !== "Awards",
+    enabled: tab !== "Awards" && tab !== "Retrospectiva",
     staleTime: 15000,
   });
   const spec = home.rules.find((r) => r.kind === "event")!.spec;
+  if (tab === "Retrospectiva")
+    return (
+      <>
+        <YearStory uid={uid} />
+        <details>
+          <summary>Balanço do baile e galeria de memórias</summary>
+          <Community {...props} tab="Balanço" />
+        </details>
+      </>
+    );
   if (tab === "Awards")
     return (
       <>
@@ -128,7 +139,7 @@ export function Community(props: Controls & { tab: string }) {
     const data = q.data as Recap;
     return (
       <>
-        <h2>Nossa História em números</h2>
+        <h2>O baile em números</h2>
         <p>Leituras validadas na Eternal durante o baile e conquistas da comunidade.</p>
         <div className="ball-grid">
           {Object.entries({

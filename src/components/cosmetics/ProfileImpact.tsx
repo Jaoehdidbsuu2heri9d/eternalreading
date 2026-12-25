@@ -112,6 +112,9 @@ function Emblem({ kind, paint, lite }: { kind: Entrance | "star"; paint: string;
           <path d="M-65-55Q0-182 65-55Q0-116-65-55" fill={paint} />
         </>
       );
+    case "rosal":
+    case "glacio":
+    case "fenix":
     case "jubileu":
     case "sol":
     case "lua":

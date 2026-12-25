@@ -213,7 +213,7 @@ function Ball({ uid, name }: { uid: string; name: string }) {
                   choose("Retrospectiva");
                 }}
               >
-                Rever o baile
+                Ver minha retrospectiva
               </button>
             </div>
           ) : scene === "title" ? (
@@ -303,7 +303,8 @@ function Ball({ uid, name }: { uid: string; name: string }) {
               Cartas por abrir · {home.mail.filter((m) => !m.opened).length}
             </button>
             <button onClick={() => choose("Portal")}>Ver giros e baús</button>
-            <button onClick={() => choose("Coleção")}>Explorar Royal Masquerade</button>
+            <button onClick={() => choose("Coleção")}>Conhecer os conjuntos</button>
+            <button onClick={() => choose("Retrospectiva")}>Meu ano na Eternal</button>
           </div>
           <div className="ball-grid">
             {days.map((r) => (

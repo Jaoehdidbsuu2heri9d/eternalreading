@@ -40,11 +40,23 @@ try {
     await scalar("SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1"),
     target.hash,
   );
+  await db.exec(`ALTER TABLE cosmetic_collections ADD COLUMN IF NOT EXISTS required_slots text[];
+  CREATE TABLE IF NOT EXISTS frame_categories(slug text); CREATE TABLE genres(id uuid,name text); CREATE TABLE manga_genres(manga_id uuid,genre_id uuid);`);
+  const memories = await readEditorMigration("0079_memorias", 79);
+  const editor = await readFile("drizzle/manual/0079_memorias_editor.sql", "utf8");
+  assert.ok(editor.includes(memories.original));
+  await db.exec(
+    editor.replaceAll(
+      "now() AT TIME ZONE",
+      "current_setting('test.clock')::timestamptz AT TIME ZONE",
+    ),
+  );
   const uid = await scalar("insert into auth.users values(gen_random_uuid()) returning id");
   await db.query("insert into profiles(id) values($1)", [uid]);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [uid]);
   await db.exec("SET ROLE anon");
   await assert.rejects(view(), /permission denied/);
+  await assert.rejects(scalar("select eternal_year_story(null)"), /permission denied/);
   await db.exec("SET ROLE authenticated");
   await act("enter");
   assert.equal((await view("brief")).day, 0);
@@ -54,10 +66,36 @@ try {
   await assert.rejects(view("admin"), /restrito/);
   await date(26);
   await act("enter");
+  const story = (year) => scalar("select eternal_year_story($1)", [year]);
+  assert.equal((await story(null)).reads, 0);
+  await db.exec(`RESET ROLE; INSERT INTO chapter_reads VALUES
+  (auth.uid(),gen_random_uuid(),'2025-12-31'),(auth.uid(),gen_random_uuid(),'2026-01-01'),
+  (auth.uid(),gen_random_uuid(),'2026-01-02'),(gen_random_uuid(),gen_random_uuid(),'2026-01-02'),
+  (auth.uid(),gen_random_uuid(),'2027-01-01');
+  INSERT INTO manga SELECT manga_id,'Obra',true,null,'Livre' FROM chapter_reads WHERE read_on='2026-01-01';
+  INSERT INTO genres VALUES(gen_random_uuid(),'Fantasia');
+  INSERT INTO manga_genres SELECT m.id,g.id FROM manga m CROSS JOIN genres g;
+  SET ROLE authenticated`);
+  assert.deepEqual((await story(null)).years, [2026, 2025]);
+  assert.equal((await story(2025)).reads, 1);
+  assert.deepEqual((await story(2026)).top, [{ name: "Obra", n: 1 }]);
+  assert.deepEqual((await story(2026)).genres, ["Fantasia"]);
+  assert.equal((await story(2026)).total, 3);
+  assert.equal((await story(2026)).reads, 2);
+  assert.equal((await story(0)).streak, 3);
+  await assert.rejects(story(2027));
+  await assert.rejects(act("shop", "supreme-fenix", { quote: 1000 }));
   await act("intro");
   assert.equal((await view()).introduced, true);
   assert.equal((await act("day", "day1")).amount, 200);
   await assert.rejects(act("day", "day1"), /concluída/);
+  await act("shop", "supreme-rosal", { quote: 200 });
+  assert.equal(
+    (await view()).items.filter((i) => i.collection_slug === "supreme-rosal" && i.owned).length,
+    8,
+  );
+  assert.equal((await view()).items.filter((i) => i.slug.startsWith("supreme-")).length, 24);
+  await assert.rejects(act("shop", "supreme-rosal", { quote: 200 }));
   await act("letter", "welcome");
   await assert.rejects(act("letter", "welcome"));
   await act("draw", "spin", { turn: 1 });
@@ -97,6 +135,12 @@ try {
   await act("draw", "epic", { turn: 1 });
   await date(31);
   await act("day", "day6");
+  await act("shop", "supreme-glacio", { quote: 650 });
+  await act("shop", "supreme-fenix", { quote: 1000 });
+  assert.equal(
+    (await view()).items.filter((i) => i.slug.startsWith("supreme-") && i.owned).length,
+    24,
+  );
   await act("draw", "founder", { turn: 1 });
   assert.equal((await view("rank"))[0].uid, uid);
   assert.equal((await view("recap")).people, 1);
@@ -127,6 +171,8 @@ try {
   await db.exec("SET test.clock='2027-01-01 03:00:00+00'");
   await assert.rejects(act("letter", "last"), /Fora/);
   assert.equal((await view()).day, 7);
+  assert.equal((await story(null)).year, 2027);
+  assert.equal((await story(2025)).reads, 1);
   console.log(
     "OK · seis dias, acesso, datas, saldo, cartas, duplicação, votos, ranking, baús e itens",
   );
