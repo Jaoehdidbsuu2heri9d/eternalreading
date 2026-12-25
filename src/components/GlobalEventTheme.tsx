@@ -3,7 +3,13 @@ import { useRouterState } from "@tanstack/react-router";
 import { EventAtmosphere } from "@/components/events/EventAtmosphere";
 import { EventBackdrop } from "@/components/events/EventScenery";
 import { useNearViewport } from "@/hooks/use-near-viewport";
-import { useGlobalEventTheme, type PublicEventTheme } from "@/hooks/useGlobalEventTheme";
+import { useSession } from "@/hooks/useAuth";
+import { useBallTheme } from "./anniversary/useBallTheme";
+import {
+  DisplayTheme,
+  useScheduledEventTheme,
+  type PublicEventTheme,
+} from "@/hooks/useGlobalEventTheme";
 
 export function EventPresentation({
   theme,
@@ -15,7 +21,9 @@ export function EventPresentation({
   const { ref, near } = useNearViewport<HTMLDivElement>("120px", false, !!children);
   const [failedBanner, setFailedBanner] = useState<string | null>(null);
   const bannerUrl =
-    theme.banner_url?.startsWith("https://") && theme.banner_url !== failedBanner
+    (theme.banner_url?.startsWith("https://") ||
+      theme.banner_url === "/anniversary/castelo.webp") &&
+    theme.banner_url !== failedBanner
       ? theme.banner_url
       : null;
   const tagline = theme.brand_tagline?.trim() || theme.description;
@@ -66,16 +74,34 @@ export function EventPresentation({
 }
 
 export function GlobalEventTheme({ children }: { children: ReactNode }) {
-  const { data: theme } = useGlobalEventTheme();
+  const { user } = useSession();
+  const { data: scheduled } = useScheduledEventTheme();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const celebration = useBallTheme(user?.id, pathname);
+  const theme = celebration ?? scheduled ?? null;
   const isReader = pathname.startsWith("/ler/");
 
   useEffect(() => {
     const root = document.documentElement;
+    root.toggleAttribute("data-eternal-ball", !!celebration);
     const properties = [
-      "--event-primary", "--event-secondary", "--event-accent", "--event-background", "--event-intensity",
-      "--primary", "--ring", "--accent", "--background", "--surface", "--surface-2", "--card",
-      "--popover", "--secondary", "--muted", "--border", "--input",
+      "--event-primary",
+      "--event-secondary",
+      "--event-accent",
+      "--event-background",
+      "--event-intensity",
+      "--primary",
+      "--ring",
+      "--accent",
+      "--background",
+      "--surface",
+      "--surface-2",
+      "--card",
+      "--popover",
+      "--secondary",
+      "--muted",
+      "--border",
+      "--input",
     ];
     if (!theme) {
       properties.forEach((property) => root.style.removeProperty(property));
@@ -97,15 +123,39 @@ export function GlobalEventTheme({ children }: { children: ReactNode }) {
     root.style.setProperty("--ring", primary_color);
     root.style.setProperty("--accent", accent_color);
     root.style.setProperty("--background", background_color);
-    root.style.setProperty("--surface", "color-mix(in srgb, " + background_color + " 86%, " + secondary_color + " 14%)");
-    root.style.setProperty("--surface-2", "color-mix(in srgb, " + background_color + " 72%, " + secondary_color + " 28%)");
-    root.style.setProperty("--card", "color-mix(in srgb, " + background_color + " 82%, " + secondary_color + " 18%)");
-    root.style.setProperty("--popover", "color-mix(in srgb, " + background_color + " 80%, " + secondary_color + " 20%)");
-    root.style.setProperty("--secondary", "color-mix(in srgb, " + secondary_color + " 72%, " + background_color + " 28%)");
-    root.style.setProperty("--muted", "color-mix(in srgb, " + background_color + " 70%, " + secondary_color + " 30%)");
-    root.style.setProperty("--border", "color-mix(in srgb, " + accent_color + " 22%, " + secondary_color + " 78%)");
-    root.style.setProperty("--input", "color-mix(in srgb, " + secondary_color + " 70%, " + background_color + " 30%)");
-  }, [theme]);
+    root.style.setProperty(
+      "--surface",
+      "color-mix(in srgb, " + background_color + " 86%, " + secondary_color + " 14%)",
+    );
+    root.style.setProperty(
+      "--surface-2",
+      "color-mix(in srgb, " + background_color + " 72%, " + secondary_color + " 28%)",
+    );
+    root.style.setProperty(
+      "--card",
+      "color-mix(in srgb, " + background_color + " 82%, " + secondary_color + " 18%)",
+    );
+    root.style.setProperty(
+      "--popover",
+      "color-mix(in srgb, " + background_color + " 80%, " + secondary_color + " 20%)",
+    );
+    root.style.setProperty(
+      "--secondary",
+      "color-mix(in srgb, " + secondary_color + " 72%, " + background_color + " 28%)",
+    );
+    root.style.setProperty(
+      "--muted",
+      "color-mix(in srgb, " + background_color + " 70%, " + secondary_color + " 30%)",
+    );
+    root.style.setProperty(
+      "--border",
+      "color-mix(in srgb, " + accent_color + " 22%, " + secondary_color + " 78%)",
+    );
+    root.style.setProperty(
+      "--input",
+      "color-mix(in srgb, " + secondary_color + " 70%, " + background_color + " 30%)",
+    );
+  }, [theme, celebration]);
 
   // The active campaign also owns the visible page title; restore the normal brand when it expires.
   useEffect(() => {
@@ -117,7 +167,11 @@ export function GlobalEventTheme({ children }: { children: ReactNode }) {
 
     if (parts[0] === previousBrand || parts[0] === "Eternal" || parts[0] === "Eternal Reading") {
       parts[0] = brandName;
-    } else if (parts[lastIndex] === previousBrand || parts[lastIndex] === "Eternal" || parts[lastIndex] === "Eternal Reading") {
+    } else if (
+      parts[lastIndex] === previousBrand ||
+      parts[lastIndex] === "Eternal" ||
+      parts[lastIndex] === "Eternal Reading"
+    ) {
       parts[lastIndex] = brandName;
     }
     rootElement.dataset["eventBrand"] = brandName;
@@ -125,9 +179,9 @@ export function GlobalEventTheme({ children }: { children: ReactNode }) {
   }, [theme?.brand_name, pathname]);
 
   return (
-    <>
+    <DisplayTheme.Provider value={theme}>
       {theme && !isReader ? <EventPresentation theme={theme} /> : null}
       {children}
-    </>
+    </DisplayTheme.Provider>
   );
 }

@@ -1,0 +1,166 @@
+html[data-eternal-ball] {
+  --accent-foreground: #25132f;
+}
+html[data-eternal-ball] .event-global .event-announcement {
+  border-bottom: 1px solid #d6a760;
+  box-shadow: 0 3px 30px #7342ab35;
+}
+html[data-eternal-ball] .event-global .event-announcement__image {
+  object-position: 72% 42%;
+}
+html[data-eternal-ball] .event-global .event-announcement__content::before {
+  background: radial-gradient(ellipse, #150925e6 15%, transparent 72%);
+}
+html[data-eternal-ball] .event-global .event-announcement__event {
+  color: #ffe3ab;
+  font:
+    500 clamp(22px, 3cqw, 36px)/1.15 Georgia,
+    serif;
+  text-shadow:
+    0 2px 5px #100624,
+    0 0 24px #f8af554d;
+}
+html[data-eternal-ball] .event-global .event-announcement::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid #f9cc7b66;
+  z-index: 1;
+  pointer-events: none;
+}
+html[data-eternal-ball] .eternal-sidebar {
+  background-image:
+    radial-gradient(ellipse at 10% 0%, #8747d947, transparent 46%),
+    linear-gradient(160deg, #190f2c, #0d091b);
+}
+html[data-eternal-ball] .eternal-sidebar a[aria-current="page"] {
+  color: #ffde9d;
+  box-shadow: inset 2px 0 #f4bf76;
+  background-image: linear-gradient(100deg, #eab46822, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-eternal-ball] .event-global .event-announcement__event {
+    animation: eternal-reveal 1s ease-out both;
+  }
+  html[data-eternal-ball] .ball-scene .ball-castle {
+    animation: eternal-dawn 1.65s ease-out both;
+  }
+}
+@keyframes eternal-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes eternal-dawn {
+  from {
+    filter: brightness(1.8) sepia(0.5);
+    transform: scale(1.08);
+  }
+}
+
+.seal-clock {
+  width: min(100%, 72rem);
+  margin: 1rem auto;
+  padding: clamp(20px, 4vw, 44px) 8px;
+  overflow: hidden;
+  text-align: center;
+  color: #ffdfaa;
+  border: 1px solid #dfa86170;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 110%, #74377577, transparent 70%),
+    linear-gradient(118deg, #120f23, #271530, #100d1d);
+  box-shadow:
+    inset 0 0 0 6px #100d1d,
+    inset 0 0 0 7px #f6cc812b;
+}
+.seal-clock > span {
+  font:
+    500 clamp(14px, 2vw, 21px) Georgia,
+    serif;
+  letter-spacing: 0.18em;
+}
+.seal-clock > div {
+  display: flex;
+  justify-content: center;
+  margin: 14px auto;
+}
+.seal-clock > div span {
+  width: min(21%, 105px);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.seal-clock > div span + span {
+  border-left: 1px solid #ffdfaa42;
+}
+.seal-clock b {
+  display: block;
+  font:
+    500 clamp(27px, 6vw, 50px)/1.1 Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+  color: white;
+}
+.seal-clock small {
+  color: #eadcf2;
+}
+
+/* Restrict the falling variant to the ball. Other star campaigns keep their twinkle. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-eternal-ball]
+    .event-global
+    .event-atmosphere[data-event-decoration="stars"]
+    .event-atmosphere__particle {
+    top: 0;
+    width: calc(var(--size) * 0.65);
+    color: #ffdf8f !important;
+    animation: seal-star-fall calc(var(--time) * 1.45) linear calc(var(--delay) * 1.45) infinite;
+  }
+  html[data-eternal-ball]
+    .event-global
+    .event-atmosphere[data-event-decoration="stars"]
+    .event-atmosphere__particle:nth-child(3n) {
+    color: #dfbfff !important;
+  }
+  html[data-eternal-ball] .event-global .event-atmosphere__particle::before {
+    content: "";
+    position: absolute;
+    bottom: 50%;
+    left: 45%;
+    width: 10%;
+    height: calc(var(--size) * 2.6);
+    transform-origin: bottom;
+    transform: rotate(7deg);
+    background: linear-gradient(transparent, currentColor);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  html[data-eternal-ball] .event-global .event-atmosphere__particle svg {
+    animation: seal-star-turn var(--time) ease-in-out var(--delay) infinite;
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+}
+@keyframes seal-star-fall {
+  0% {
+    transform: translate(6cqh, -4cqh);
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: calc(0.86 * var(--depth));
+  }
+  100% {
+    transform: translate(-7cqh, 106cqh);
+    opacity: 0;
+  }
+}
+@keyframes seal-star-turn {
+  0%,
+  100% {
+    transform: rotate(-20deg) scale(0.7);
+  }
+  50% {
+    transform: rotate(52deg) scale(1.05);
+  }
+}

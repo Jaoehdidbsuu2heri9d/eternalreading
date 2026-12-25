@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { action, dateAt, useBrief } from "./api";
+import { useEffect, useState } from "react";
+import { action, dateAt, useBrief, type Brief } from "./api";
 
 export function Invitation({ uid, path }: { uid: string; path: string }) {
-  const { data } = useBrief(uid);
+  const { data, dataUpdatedAt } = useBrief(uid);
   const qc = useQueryClient();
   const [found, setFound] = useState("");
   const find = useMutation({
@@ -18,6 +18,8 @@ export function Invitation({ uid, path }: { uid: string; path: string }) {
     },
   });
   if (!data?.active) return null;
+  if (data.day < 1)
+    return path === "/inicio" ? <BallCountdown data={data} received={dataUpdatedAt} /> : null;
   const visitor = data.hunt?.find((h) => h.path === path);
   return (
     <>
@@ -33,14 +35,7 @@ export function Invitation({ uid, path }: { uid: string; path: string }) {
             <strong className="block font-serif text-xl tracking-widest">THE ANNIVERSARY</strong>
             Nossa História · {dateAt(data.start, 1)} — {dateAt(data.start, 6)}
           </span>
-          <b>
-            {data.day < 1
-              ? "Abrir convite"
-              : data.day > 6
-                ? "Rever a celebração"
-                : "Entrar no baile"}{" "}
-            →
-          </b>
+          <b>{data.day > 6 ? "Rever a celebração" : "Entrar no baile"} →</b>
         </Link>
       )}
       {visitor && (
@@ -70,5 +65,38 @@ export function Invitation({ uid, path }: { uid: string; path: string }) {
         </button>
       )}
     </>
+  );
+}
+
+export function BallCountdown({ data, received }: { data: Brief; received: number }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const offset = data.serverTime ? Date.parse(data.serverTime) - received : 0;
+  const seconds = Math.max(
+    0,
+    Math.ceil((Date.parse(data.start + "T00:00:00-03:00") - now - offset) / 1000),
+  );
+  const digits = [
+    Math.floor(seconds / 86400),
+    Math.floor(seconds / 3600) % 24,
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ];
+  return (
+    <section className="seal-clock" aria-label="Contagem regressiva de aniversário">
+      <span>THE ANNIVERSARY</span>
+      <div role="timer">
+        {["dias", "horas", "min", "seg"].map((label, i) => (
+          <span key={label}>
+            <b>{String(digits[i]).padStart(2, "0")}</b>
+            {label}
+          </span>
+        ))}
+      </div>
+      <small>{dateAt(data.start, 1)} · 00h de Brasília</small>
+    </section>
   );
 }

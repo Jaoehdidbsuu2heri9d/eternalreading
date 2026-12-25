@@ -145,7 +145,7 @@ function AdminPage() {
   return (
     <AdminControlCenter area={area} view={view}>
 
-      {is("visao-geral","dashboard") && <Link className="mb-4 block rounded-xl border border-primary/40 p-4" to="/aniversario">The Anniversary · Gerenciar o baile →</Link>}
+      {is("visao-geral","dashboard") && <Link className="mb-4 block rounded-xl border border-primary/40 p-4" to="/aniversario" hash="gestao">The Anniversary · Gerenciar o baile →</Link>}
       {is("visao-geral","dashboard") && <AdminInsights mode="dashboard" />}
       {is("visao-geral","alertas") && <AdminInsights mode="alertas" />}
 

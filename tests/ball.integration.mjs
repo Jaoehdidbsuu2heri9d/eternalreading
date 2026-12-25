@@ -51,6 +51,10 @@ try {
       "current_setting('test.clock')::timestamptz AT TIME ZONE",
     ),
   );
+  const seal = await readEditorMigration("0080_lacre", 80);
+  const sealEditor = await readFile("drizzle/manual/0080_lacre_editor.sql", "utf8");
+  assert.ok(sealEditor.includes(seal.original));
+  await db.exec(sealEditor.replaceAll("now()", "current_setting('test.clock')::timestamptz"));
   const uid = await scalar("insert into auth.users values(gen_random_uuid()) returning id");
   await db.query("insert into profiles(id) values($1)", [uid]);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [uid]);
@@ -58,12 +62,15 @@ try {
   await assert.rejects(view(), /permission denied/);
   await assert.rejects(scalar("select eternal_year_story(null)"), /permission denied/);
   await db.exec("SET ROLE authenticated");
-  await act("enter");
+  await db.exec("SET test.clock='2026-12-26 02:59:59+00'");
+  await assert.rejects(act("enter"), /Fora/);
+  await assert.rejects(act("intro"), /Fora/);
   assert.equal((await view("brief")).day, 0);
-  assert.equal((await view()).day, 0);
+  assert.equal((await view("brief")).introduced, false);
+  await assert.rejects(view(), /Aguarde/);
   await assert.rejects(act("day", "day1"), /Fora/);
   await assert.rejects(act("configure"), /restrito/);
-  await assert.rejects(view("admin"), /restrito/);
+  await assert.rejects(view("admin"), /Aguarde/);
   await date(26);
   await act("enter");
   const story = (year) => scalar("select eternal_year_story($1)", [year]);
@@ -85,7 +92,9 @@ try {
   assert.equal((await story(0)).streak, 3);
   await assert.rejects(story(2027));
   await assert.rejects(act("shop", "supreme-fenix", { quote: 1000 }));
+  await assert.rejects(view("admin"), /restrito/);
   await act("intro");
+  assert.equal((await view("brief")).introduced, true);
   assert.equal((await view()).introduced, true);
   assert.equal((await act("day", "day1")).amount, 200);
   await assert.rejects(act("day", "day1"), /concluída/);

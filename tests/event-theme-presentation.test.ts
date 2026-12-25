@@ -73,3 +73,14 @@ test("migration adiciona identidade de campanha e novos festivais sem remover ti
   expect(sql).toContain("'sakura'");
   expect(sql).toContain("'fireworks'");
 });
+
+test("o lacre só ativa as estrelas nas seis noites do baile", async () => {
+  const { ballTheme } = await import("../src/components/anniversary/useBallTheme");
+  const start = "2026-12-26";
+  expect(ballTheme(true, 0, start, true)).toBeNull();
+  expect(ballTheme(true, 1, start, false)).toBeNull();
+  expect(ballTheme(false, 1, start, true)).toBeNull();
+  expect(ballTheme(true, 1, start, true)?.decoration).toBe("stars");
+  expect(ballTheme(true, 6, start, true)?.ends_at).toBe("2027-01-01T03:00:00.000Z");
+  expect(ballTheme(true, 7, start, true)).toBeNull();
+});

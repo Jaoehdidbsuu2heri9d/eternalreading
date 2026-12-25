@@ -133,7 +133,9 @@ export async function action(op: string, id = "", payload: object = {}): Promise
   if (data.error) throw new Error(data.error);
   return data;
 }
-type Brief = {
+export type Brief = {
+  serverTime?: string;
+  introduced?: boolean;
   active: boolean;
   admin: boolean;
   start: string;
@@ -148,7 +150,16 @@ export function useBrief(uid?: string) {
     enabled: !!uid,
     staleTime: 60000,
     retry: false,
-    refetchInterval: 300000,
+    refetchInterval: ({ state }) => {
+      const data = state.data;
+      if (!data?.active || data.day > 6) return 300000;
+      const boundary =
+        Date.parse(data.start + "T00:00:00-03:00") + Math.max(0, data.day) * 86400000;
+      const now = data.serverTime
+        ? Date.parse(data.serverTime) + Date.now() - state.dataUpdatedAt
+        : Date.now();
+      return Math.min(300000, Math.max(1500, boundary - now + 200));
+    },
   });
 }
 

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
+import { useScheduledEventTheme } from "@/hooks/useGlobalEventTheme";
 
 const eventProgress = z.object({
   eventId: z.string().uuid(),
@@ -16,7 +16,7 @@ const eventProgress = z.object({
 // The server decides which campaign earned progress. Keep the ordinary vault
 // usable when the optional event migration has not yet been installed.
 export function useEventChest(userId: string) {
-  const { data: theme } = useGlobalEventTheme();
+  const { data: theme } = useScheduledEventTheme();
   const { data } = useQuery({
     queryKey: ["event-chest", userId, theme?.id],
     enabled: !!theme && !!userId,

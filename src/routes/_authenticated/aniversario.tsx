@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -16,6 +16,7 @@ import {
 import { useSession, useProfile } from "@/hooks/useAuth";
 import { refreshCosmetics } from "@/lib/cosmetic-collections";
 import {
+  useBrief,
   action,
   dateAt,
   summary,
@@ -24,6 +25,8 @@ import {
   type Run,
   type Rule,
 } from "@/components/anniversary/api";
+import { BallCountdown } from "@/components/anniversary/Invitation";
+import { sealKey } from "@/components/anniversary/useBallTheme";
 import { Activities, Gallery, History } from "@/components/anniversary/Activities";
 import { Community } from "@/components/anniversary/Community";
 import { BallAdmin } from "@/components/anniversary/BallAdmin";
@@ -49,23 +52,19 @@ const tabs = [
 function Page() {
   const { user } = useSession();
   const { data } = useProfile(user);
-  return user ? (
-    <Ball key={user.id} uid={user.id} name={data?.display_name || data?.username || "Leitor"} />
-  ) : null;
-}
-function Countdown({ start, server }: { start: string; server: string }) {
-  const [now, tick] = useState(Date.now);
-  const [offset] = useState(() => Date.parse(server) - Date.now());
-  useEffect(() => {
-    const t = setInterval(() => tick(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const n = Math.max(0, Math.ceil((Date.parse(start + "T00:00:00-03:00") - now - offset) / 1000));
+  const brief = useBrief(user?.id);
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  if (!user) return null;
+  if (!brief.data)
+    return brief.isError ? (
+      <button onClick={() => void brief.refetch()}>Tentar novamente</button>
+    ) : null;
+  if (brief.data.day < 1 && !(brief.data.admin && hash === "gestao"))
+    return brief.data.active ? (
+      <BallCountdown data={brief.data} received={brief.dataUpdatedAt} />
+    ) : null;
   return (
-    <b>
-      Faltam {Math.floor(n / 86400)}d {Math.floor(n / 3600) % 24}h {Math.floor(n / 60) % 60}min{" "}
-      {n % 60}s
-    </b>
+    <Ball key={user.id} uid={user.id} name={data?.display_name || data?.username || "Leitor"} />
   );
 }
 function Ball({ uid, name }: { uid: string; name: string }) {
@@ -82,6 +81,8 @@ function Ball({ uid, name }: { uid: string; name: string }) {
       const state = await view<Home>("home");
       if (
         state.active &&
+        state.day >= 1 &&
+        state.day <= 6 &&
         (!state.introduced ||
           state.rules.some(
             (r) =>
@@ -100,6 +101,9 @@ function Ball({ uid, name }: { uid: string; name: string }) {
     retry: 1,
   });
   const home = homeQuery.data;
+  useEffect(() => {
+    if (home?.introduced) qc.setQueryData(sealKey(uid, home.start), true);
+  }, [home?.introduced, home?.start, qc, uid]);
   useEffect(() => {
     if (!home?.active || home.day > 6) return;
     const time = Date.parse(home.serverTime);
@@ -140,6 +144,7 @@ function Ball({ uid, name }: { uid: string; name: string }) {
     say("");
     try {
       const res = await action(op, key, payload);
+      if (op === "intro") qc.setQueryData(sealKey(uid, home.start), true);
       const rule = home.rules.find((r) => r.id === key);
       if (op !== "intro")
         say(
@@ -167,10 +172,18 @@ function Ball({ uid, name }: { uid: string; name: string }) {
     }
   };
   const controls = { home, uid, busy, live, run };
-  const intro = !skip && !home.introduced && home.active;
+  if (home.day < 1)
+    return home.admin ? (
+      <div className="ball">
+        {status && <p role="status">{status}</p>}
+        <BallAdmin {...controls} />
+      </div>
+    ) : null;
+  const sealed = live && !home.introduced;
+  const intro = !skip && sealed;
   function open(jump = false) {
     hide(true);
-    if (intro) void run("intro");
+    if (!jump && sealed) void run("intro");
     show(jump ? "" : "title");
   }
   const style = {
@@ -227,7 +240,9 @@ function Ball({ uid, name }: { uid: string; name: string }) {
               <small>Um convite real para</small>
               <h2>{name}</h2>
               <p>Há uma cadeira reservada para você no baile das seis noites.</p>
-              <button onClick={() => open()}>Romper o lacre</button>
+              <button disabled={busy} onClick={() => open()}>
+                Romper o lacre
+              </button>
             </div>
           )}
           <button className="skip" onClick={() => open(true)}>
@@ -247,16 +262,16 @@ function Ball({ uid, name }: { uid: string; name: string }) {
         </p>
         {!home.active ? (
           <b>Evento pausado</b>
-        ) : home.day < 1 ? (
-          <Countdown start={home.start} server={home.serverTime} />
         ) : home.day > 6 ? (
           <b>O baile terminou · Seu acervo permanece</b>
         ) : (
           <b>Noite {home.day} de 6</b>
         )}
-        <button className="replay" onClick={() => show("invite")}>
-          Rever convite
-        </button>
+        {home.active && home.day >= 1 && (
+          <button className="replay" onClick={() => show("invite")}>
+            {live && !home.introduced ? "Abrir convite" : "Rever convite"}
+          </button>
+        )}
       </header>
       <div className="ball-strip">
         <span>
