@@ -82,7 +82,7 @@ export function MobileNav({ username }: { username?: string }) {
           </li>
         ))}
         <li className="min-w-0 flex-1">
-          <Link to="/perfil/$username" params={{ username: username ?? "" }} onClick={() => setMore(false)} className="flex h-[68px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[9px] font-medium leading-none text-white/45 transition-colors min-[380px]:text-[10px]" activeProps={{ className: "text-primary-foreground" }}>
+          <Link {...(username ? { to: "/perfil/$username" as const, params: { username } } : { to: "/perfil" as const })} onClick={() => setMore(false)} className="flex h-[68px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[9px] font-medium leading-none text-white/45 transition-colors min-[380px]:text-[10px]" activeProps={{ className: "text-primary-foreground" }}>
             <User className="h-5 w-5" aria-hidden /><span className="max-w-full truncate">Perfil</span>
           </Link>
         </li>

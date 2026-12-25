@@ -67,7 +67,7 @@ function SupporterCard({ person, spotlight = false }: { person: Supporter; spotl
   );
 }
 
-export function HallDaFamaPage({ previewData, previewLevels }: { previewData?: Supporter[]; previewLevels?: SupporterLevel[] }) {
+function HallDaFamaPage({ previewData, previewLevels }: { previewData?: Supporter[]; previewLevels?: SupporterLevel[] }) {
   const [filter, setFilter] = useState("todos");
   const hall = useQuery({
     queryKey: ["hall-of-fame"],

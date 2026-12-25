@@ -11,6 +11,8 @@ import {
   PresenceSky,
   Knight,
 } from "@/components/cosmetics/Presence";
+import { useNearViewport } from "@/hooks/use-near-viewport";
+import { authDeadline } from "@/lib/auth-request";
 import { usePresence } from "@/lib/presence";
 import { ProfileOutfit } from "@/components/cosmetics/ProfileOutfit";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
@@ -83,6 +85,7 @@ export const Route = createFileRoute("/_authenticated/perfil/$username")({
     ],
   }),
   component: ProfilePage,
+  remountDeps: ({ params }) => params.username,
 });
 
 /** Perfil de um membro com todos os itens equipados. */
@@ -92,15 +95,18 @@ function ProfilePage() {
   const qc = useQueryClient();
   const [selection, setSelection] = useState<string[] | null>(null);
   const [shareStatus, setShareStatus] = useState<"idle" | "done" | "error">("idle");
+  const [editingTrophies, setEditingTrophies] = useState(false);
   const profile = useQuery({
     queryKey: ["profile-by-username", username],
+    staleTime: 20_000, retry: 1,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("public_profile_by_username", { p_username: username });
+      const { data, error } = await authDeadline(supabase.rpc("public_profile_by_username", { p_username: username }), 10_000);
       if (error) throw error;
       return (data?.[0] ?? null) as Profile | null;
     },
   });
   const p = profile.data;
+  const { ref: showcaseRef, near: nearShowcase } = useNearViewport<HTMLHeadingElement>("500px", false, !!p);
   const premiumIdentity = useQuery({
     queryKey: ["premium-public-identity", p?.id], enabled: !!p,
     queryFn: async () => (await fetchPremiumIdentities([p!.id])).get(p!.id) ?? null,
@@ -209,7 +215,7 @@ function ProfilePage() {
 
   const earnedTitles = useQuery({
     queryKey: ["achievement-titles", p?.id],
-    enabled: !!p,
+    enabled: !!p && nearShowcase, staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.from("user_achievement_titles")
         .select("title, earned_at").eq("user_id", p!.id).order("earned_at", { ascending: false });
@@ -219,7 +225,7 @@ function ProfilePage() {
   });
   const trophyQ = useQuery({
     queryKey: ["profile-achievements", p?.id],
-    enabled: !!p,
+    enabled: !!p && nearShowcase, staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("profile_achievements", { p_user: p!.id });
       if (error) throw error;
@@ -238,7 +244,15 @@ function ProfilePage() {
     },
   });
 
-  if (profile.isLoading) return <div className="p-8 text-muted-foreground">Carregando…</div>;
+  if (!p && (profile.isError || profile.isPaused)) return (
+    <div role="alert" className="p-8">
+      <p>{profile.isPaused ? "Você está sem conexão." : "Não foi possível carregar o perfil."}</p>
+      <button type="button" disabled={profile.isFetching} onClick={() => void profile.refetch()} className="mt-3 min-h-11 rounded-xl bg-primary px-4 text-primary-foreground">
+        {profile.isFetching ? "Carregando…" : "Tentar novamente"}
+      </button>
+    </div>
+  );
+  if (profile.isLoading) return <div role="status" className="p-8 text-muted-foreground">Carregando perfil…</div>;
   if (!p) return <div className="p-8">Perfil não encontrado.</div>;
   const lv = levelProgress(p.xp, p.level);
   const accountRank = getAccountRank(p.level);
@@ -660,7 +674,7 @@ function ProfilePage() {
         </section>
 
         <div className="mb-3 mt-8 flex items-center justify-between gap-2">
-          <h2 id="trofeus" className="text-xl font-semibold">Conquistas em destaque</h2>
+          <h2 ref={showcaseRef} id="trofeus" className="text-xl font-semibold">Conquistas em destaque</h2>
           {isMe && <Link to="/conquistas" className="text-sm text-primary hover:underline">Ver todas</Link>}
         </div>
         {trophyQ.isError ? <p role="alert" className="rounded-xl border border-border p-3 text-sm text-muted-foreground">Não foi possível carregar a vitrine. <button type="button" onClick={() => void trophyQ.refetch()} className="font-semibold text-primary underline">Tentar novamente</button></p> : trophyQ.isPending ? <p role="status" className="text-sm text-muted-foreground">Carregando troféus...</p> : (trophyQ.data ?? []).filter((a) => a.featured).length === 0 ? (
@@ -683,11 +697,11 @@ function ProfilePage() {
           </div>
         )}
         {isMe && trophyQ.isSuccess && (trophyQ.data ?? []).length > 0 && (
-          <details className="surface-panel mt-4 rounded-xl p-4">
+          <details onToggle={(event) => setEditingTrophies(event.currentTarget.open)} className="surface-panel mt-4 rounded-xl p-4">
             <summary className="cursor-pointer font-semibold">Escolher destaques (até 5) · {selected.length}/5</summary>
             <p className="mt-1 text-xs text-muted-foreground">Selecione conquistas já desbloqueadas para aparecerem no seu perfil.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {(trophyQ.data ?? []).map((a) => {
+              {editingTrophies && (trophyQ.data ?? []).map((a) => {
                 const checked = selected.includes(a.id);
                 return (
                   <label key={a.id} className={`flex min-h-14 min-w-0 cursor-pointer items-center gap-2 rounded-xl border p-2 text-sm ${checked ? "border-primary/50 bg-primary/10" : "border-border bg-background/20"}`}>
@@ -709,7 +723,7 @@ function ProfilePage() {
           </details>
         )}
         <h3 className="mb-3 mt-6 text-lg font-semibold">Conquistas recentes</h3>
-        {(trophyQ.data ?? []).length === 0 ? (
+        {!trophyQ.isSuccess ? null : (trophyQ.data ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhuma conquista desbloqueada ainda.</p>
         ) : (
           <div className="flex flex-wrap gap-2">

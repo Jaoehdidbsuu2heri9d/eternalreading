@@ -35,6 +35,11 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAdmin, isOwner } = useRoles(profile?.id);
 
+  function openProfile() {
+    if (profile?.username) void navigate({ to: "/perfil/$username", params: { username: profile.username } });
+    else void navigate({ to: "/perfil" });
+  }
+
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
@@ -101,9 +106,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
 
           <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Conta</p>
           <div className="space-y-1">
-            <button type="button" className={mobileItem} onClick={() => runMobileAction(() => {
-              if (profile) navigate({ to: "/perfil/$username", params: { username: profile.username } });
-            })}>
+            <button type="button" className={mobileItem} onClick={() => runMobileAction(openProfile)}>
               <User className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Meu perfil</span>
             </button>
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/configuracoes", hash: "foto" }))}>
@@ -181,7 +184,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="px-3 text-xs uppercase tracking-wide text-muted-foreground">Conta</DropdownMenuLabel>
         <DropdownMenuGroup>
-          <DropdownMenuItem className={item} onSelect={() => profile && navigate({ to: "/perfil/$username", params: { username: profile.username } })}><User className="h-4 w-4" />Meu perfil</DropdownMenuItem>
+          <DropdownMenuItem className={item} onSelect={openProfile}><User className="h-4 w-4" />Meu perfil</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/configuracoes", hash: "foto" })}><Camera className="h-4 w-4" />Alterar foto</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/personalizar" })}><Palette className="h-4 w-4" />Personalizar</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/loja" })}><Coins className="h-4 w-4" />Loja de Cosméticos</DropdownMenuItem>

@@ -190,3 +190,26 @@ test("visual equipado mostra as peças sem alterar o perfil no celular", async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(state.equipment).toHaveLength(0);
 });
+
+test("perfil no celular recupera falhas e carrega a vitrine ao aproximar da tela", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await installProfile(page);
+  let fail = true;
+  let requests = 0;
+  await page.route("**/rpc/public_profile_by_username", (route) =>
+    fail ? route.fulfill({ status: 503, json: { message: "indisponível" } }) : route.fallback(),
+  );
+  await page.route("**/rpc/profile_achievements", (route) => {
+    requests++;
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/tests/cosmetics-harness.html?page=profile");
+  await expect(page.getByText("Não foi possível carregar o perfil.")).toBeVisible();
+  fail = false;
+  await page.getByRole("button", { name: "Tentar novamente" }).first().click();
+  await expect(page.getByRole("heading", { name: ownProfile.display_name })).toBeVisible();
+  expect(requests).toBe(0);
+  await page.locator("#trofeus").scrollIntoViewIfNeeded();
+  await expect(page.getByText("Sua vitrine ainda está vazia")).toBeVisible();
+  expect(requests).toBe(1);
+});

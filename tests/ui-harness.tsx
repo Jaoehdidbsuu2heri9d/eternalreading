@@ -16,9 +16,12 @@ import { PixPaymentView, type PixViewState } from "../src/components/billing/Pix
 import type { Manga } from "../src/lib/types";
 import type { LibraryWork } from "../src/lib/library";
 import type { FactionWithStats, FactionMembership } from "../src/lib/faction-api";
-import { AchievementsPage, type Achievement } from "../src/routes/_authenticated/conquistas";
-import { HallDaFamaPage, type Supporter, type SupporterLevel } from "../src/routes/_authenticated/hall-da-fama";
+import { Route as AchievementsRoute, type Achievement } from "../src/routes/_authenticated/conquistas";
+import { Route as HallRoute, type Supporter, type SupporterLevel } from "../src/routes/_authenticated/hall-da-fama";
 import "../src/styles.css";
+
+const AchievementsPage = AchievementsRoute.options.component as React.ComponentType<{ previewData?: Achievement[] }>;
+const HallDaFamaPage = HallRoute.options.component as React.ComponentType<{ previewData?: Supporter[]; previewLevels?: SupporterLevel[] }>;
 
 const make = (id: string, name: string, progress: number, goal: number, rarity: string, secret = false): Achievement => ({
   id, name, description: secret ? "Algumas histórias só aparecem para quem procura." : "Conquista de teste para visualizar o layout.",

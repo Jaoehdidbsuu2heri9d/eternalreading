@@ -30,7 +30,7 @@ const statusLabels: Record<string,string> = {
 };
 const options = [10,25,50,100];
 
-export function ApoiarPage() {
+function ApoiarPage() {
   const { user } = useSession();
   const qc = useQueryClient();
   const startDonation = useServerFn(startDonationCheckout);

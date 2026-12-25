@@ -62,7 +62,7 @@ export const Route = createFileRoute("/_authenticated/conquistas")({
 
 const fmt = (value: number) => value.toLocaleString("pt-BR");
 
-export function AchievementsPage({ previewData }: { previewData?: Achievement[] }) {
+function AchievementsPage({ previewData }: { previewData?: Achievement[] }) {
   const { user } = useSession();
   const [category, setCategory] = useState("todas");
   const [rarity, setRarity] = useState("todas");

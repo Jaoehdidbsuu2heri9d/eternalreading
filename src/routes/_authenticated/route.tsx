@@ -22,7 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated")({
   staticData: { sitemap: "exclude-subtree" },
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ context }) => {
     const result = await authDeadline(supabase.auth.getUser()).catch(() => null);
     if (!result || (result.error && result.error.name !== "AuthSessionMissingError" &&
         ![400, 401, 403].includes(result.error.status ?? 0))) {
@@ -39,7 +39,17 @@ export const Route = createFileRoute("/_authenticated")({
       return {user:data.user};
     }
     // Garante que toda conta tenha perfil (contas antigas ou cadastros interrompidos).
-    await authDeadline(supabase.rpc("ensure_profile", {}), 5000).catch(() => undefined);
+    await context.queryClient.fetchQuery({
+      queryKey: ["ensure-profile", data.user.id],
+      staleTime: 300_000,
+      retry: false,
+      networkMode: "always",
+      queryFn: async () => {
+        const result = await authDeadline(supabase.rpc("ensure_profile", {}), 5000);
+        if (result.error) throw result.error;
+        return true;
+      },
+    }).catch(() => undefined);
     return { user: data.user };
   },
   component: AuthenticatedLayout,

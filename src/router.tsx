@@ -9,6 +9,22 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    defaultPendingComponent: function PagePending() {
+      return (
+        <div
+          role="status"
+          className="flex min-h-[45dvh] items-center justify-center gap-3 bg-background text-foreground"
+        >
+          <span
+            aria-hidden
+            className="size-5 rounded-full border-2 border-primary border-t-transparent motion-safe:animate-spin"
+          />
+          Carregando página…
+        </div>
+      );
+    },
+    defaultPendingMs: 350,
+    defaultPendingMinMs: 150,
     defaultPreloadStaleTime: 0,
   });
 

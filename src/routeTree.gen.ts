@@ -51,6 +51,7 @@ import { Route as AuthenticatedSejaParceiroRouteImport } from './routes/_authent
 import { Route as AuthenticatedSequenciaRouteImport } from './routes/_authenticated/sequencia'
 import { Route as AuthenticatedLojaMoldurasRouteImport } from './routes/_authenticated/loja_.molduras'
 import { Route as AuthenticatedObraSlugRouteImport } from './routes/_authenticated/obra.$slug'
+import { Route as AuthenticatedPerfilIndexRouteImport } from './routes/_authenticated/perfil.index'
 import { Route as AuthenticatedPerfilUsernameRouteImport } from './routes/_authenticated/perfil.$username'
 import { Route as AuthenticatedScanSlugRouteImport } from './routes/_authenticated/scan.$slug'
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas-webhook'
@@ -276,6 +277,12 @@ const AuthenticatedObraSlugRoute = AuthenticatedObraSlugRouteImport.update({
   path: '/obra/$slug',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPerfilIndexRoute =
+  AuthenticatedPerfilIndexRouteImport.update({
+    id: '/perfil/',
+    path: '/perfil/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPerfilUsernameRoute =
   AuthenticatedPerfilUsernameRouteImport.update({
     id: '/perfil/$username',
@@ -366,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/perfil/$username': typeof AuthenticatedPerfilUsernameRoute
   '/scan/$slug': typeof AuthenticatedScanSlugRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
+  '/perfil/': typeof AuthenticatedPerfilIndexRoute
   '/admin/obras/$id': typeof AuthenticatedAdminObrasIdRoute
   '/ler/$obra/$capitulo': typeof AuthenticatedLerObraCapituloRoute
   '/loja/colecoes/$slug': typeof AuthenticatedLojaColecoesSlugRoute
@@ -417,6 +425,7 @@ export interface FileRoutesByTo {
   '/perfil/$username': typeof AuthenticatedPerfilUsernameRoute
   '/scan/$slug': typeof AuthenticatedScanSlugRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
+  '/perfil': typeof AuthenticatedPerfilIndexRoute
   '/admin/obras/$id': typeof AuthenticatedAdminObrasIdRoute
   '/ler/$obra/$capitulo': typeof AuthenticatedLerObraCapituloRoute
   '/loja/colecoes/$slug': typeof AuthenticatedLojaColecoesSlugRoute
@@ -470,6 +479,7 @@ export interface FileRoutesById {
   '/_authenticated/perfil/$username': typeof AuthenticatedPerfilUsernameRoute
   '/_authenticated/scan/$slug': typeof AuthenticatedScanSlugRoute
   '/api/public/asaas-webhook': typeof ApiPublicAsaasWebhookRoute
+  '/_authenticated/perfil/': typeof AuthenticatedPerfilIndexRoute
   '/_authenticated/admin_/obras/$id': typeof AuthenticatedAdminObrasIdRoute
   '/_authenticated/ler/$obra/$capitulo': typeof AuthenticatedLerObraCapituloRoute
   '/_authenticated/loja/colecoes/$slug': typeof AuthenticatedLojaColecoesSlugRoute
@@ -523,6 +533,7 @@ export interface FileRouteTypes {
     | '/perfil/$username'
     | '/scan/$slug'
     | '/api/public/asaas-webhook'
+    | '/perfil/'
     | '/admin/obras/$id'
     | '/ler/$obra/$capitulo'
     | '/loja/colecoes/$slug'
@@ -574,6 +585,7 @@ export interface FileRouteTypes {
     | '/perfil/$username'
     | '/scan/$slug'
     | '/api/public/asaas-webhook'
+    | '/perfil'
     | '/admin/obras/$id'
     | '/ler/$obra/$capitulo'
     | '/loja/colecoes/$slug'
@@ -626,6 +638,7 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil/$username'
     | '/_authenticated/scan/$slug'
     | '/api/public/asaas-webhook'
+    | '/_authenticated/perfil/'
     | '/_authenticated/admin_/obras/$id'
     | '/_authenticated/ler/$obra/$capitulo'
     | '/_authenticated/loja/colecoes/$slug'
@@ -945,6 +958,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedObraSlugRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/perfil/': {
+      id: '/_authenticated/perfil/'
+      path: '/perfil'
+      fullPath: '/perfil/'
+      preLoaderRoute: typeof AuthenticatedPerfilIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/perfil/$username': {
       id: '/_authenticated/perfil/$username'
       path: '/perfil/$username'
@@ -1050,6 +1070,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedObraSlugRoute: typeof AuthenticatedObraSlugRoute
   AuthenticatedPerfilUsernameRoute: typeof AuthenticatedPerfilUsernameRoute
   AuthenticatedScanSlugRoute: typeof AuthenticatedScanSlugRoute
+  AuthenticatedPerfilIndexRoute: typeof AuthenticatedPerfilIndexRoute
   AuthenticatedAdminObrasIdRoute: typeof AuthenticatedAdminObrasIdRoute
   AuthenticatedLerObraCapituloRoute: typeof AuthenticatedLerObraCapituloRoute
 }
@@ -1089,6 +1110,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedObraSlugRoute: AuthenticatedObraSlugRoute,
   AuthenticatedPerfilUsernameRoute: AuthenticatedPerfilUsernameRoute,
   AuthenticatedScanSlugRoute: AuthenticatedScanSlugRoute,
+  AuthenticatedPerfilIndexRoute: AuthenticatedPerfilIndexRoute,
   AuthenticatedAdminObrasIdRoute: AuthenticatedAdminObrasIdRoute,
   AuthenticatedLerObraCapituloRoute: AuthenticatedLerObraCapituloRoute,
 }

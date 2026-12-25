@@ -148,6 +148,7 @@ export interface EquippedItem {
 export function useEquipped(userId: string | undefined) {
   return useQuery({
     queryKey: ["equipped", userId],
+    staleTime: 20_000,
     enabled: !!userId,
     queryFn: async () => {
       const { data, error } = await supabase
