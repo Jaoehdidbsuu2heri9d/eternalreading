@@ -575,6 +575,13 @@
       "when": 1798225200000,
       "tag": "0081_fundadores",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798232400000,
+      "tag": "0082_eternal_connect",
+      "breakpoints": true
     }
   ]
 }

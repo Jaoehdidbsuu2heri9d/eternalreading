@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <radialGradient id="night" cx=".58" cy=".78" r=".7">
+   <stop stop-color="#84fff1"/><stop offset=".16" stop-color="#2589ae"/><stop offset=".43" stop-color="#412985"/><stop offset=".8" stop-color="#101531"/><stop offset="1" stop-color="#070b20"/>
+  </radialGradient>
+  <linearGradient id="planet" x2=".5" y2="1"><stop stop-color="#69fff5"/><stop offset=".25" stop-color="#6155cc"/><stop offset=".85" stop-color="#160f37"/></linearGradient>
+  <linearGradient id="trail"><stop stop-color="#8a4ef4" stop-opacity="0"/><stop offset=".5" stop-color="#b3fff5"/><stop offset="1" stop-color="#74edff" stop-opacity="0"/></linearGradient>
+  <pattern id="dust" width="202" height="143" patternUnits="userSpaceOnUse"><g fill="white"><circle cx="19" cy="62" r="1"/><circle cx="138" cy="15" r="1.3"/><circle cx="75" cy="35" r=".8"/><circle cx="102" cy="132" r="1.3"/><circle cx="184" cy="87" r=".6"/></g></pattern>
+  <path id="star" d="M0-14 2-2 13 0 2 2 0 14-2 2-13 0-2-2Z" fill="#eefffe"/>
+ </defs>
+ <path fill="url(#night)" d="M0 0h1200v360H0z"/>
+ <path fill="url(#dust)" d="M0 0h1200v360H0z"/>
+ <g fill="none" stroke="url(#trail)"><path d="M0 310Q490 285 1150-40" stroke-width="11"/><path d="M0 294Q450 294 1150-60M50 330Q490 300 1150-10" stroke-width="2"/></g>
+ <g transform="translate(713 143) rotate(-22)">
+  <ellipse rx="215" ry="45" stroke="#aefff9" fill="none"/>
+  <circle r="94" fill="url(#planet)" stroke="#79faf5" stroke-width="2"/>
+  <path d="M-210 0C-200 64 200 64 210 0C197 47-197 47-210 0" fill="#b7fffa"/>
+  <ellipse rx="252" ry="58" stroke="#81e8f9" stroke-dasharray="2 8" fill="none"/>
+ </g>
+ <circle cx="513" cy="87" r="27" fill="url(#planet)"/>
+ <use href="#star" x="543" y="227"/><use href="#star" x="810" y="147"/><use href="#star" x="442" y="102"/>
+ <path fill="#111636" d="M0 96 280 216 340 167 423 260 468 248 600 320 740 272 790 281 925 198 956 218 1190 88 1200 360H0Z"/>
+ <path fill="#070b1e" d="M0 173 364 280 487 255 610 350 795 291 810 312 1200 185V360H0Z"/>
+ <path d="M445 361 621 265H661L910 361" fill="#111942" stroke="#a9fffd" stroke-width="3"/>
+ <path d="M610 276H690M567 300H750M509 332H833" stroke="#697ae5" stroke-width="2"/>
+</svg>

@@ -1,6 +1,6 @@
 import { authDeadline, authMessage } from "@/lib/auth-request";
 import { z } from "zod";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { KeyRound } from "lucide-react";
 
@@ -11,7 +11,11 @@ import { InviteCommunityCTA } from "@/components/InviteCommunityCTA";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/convite")({
-  validateSearch: z.object({ google: z.boolean().optional().catch(undefined) }),
+  validateSearch: z.object({
+    google: z.boolean().optional().catch(undefined),
+    ref: z.string().regex(/^EC-[a-f0-9]{12}$/i).optional().catch(undefined),
+    confirmar: z.boolean().optional().catch(undefined),
+  }),
   staticData: { sitemap: false },
   head: () => ({
     meta: [
@@ -33,8 +37,17 @@ const MAX_ATTEMPTS = 5;
 
 function InvitePage() {
   const navigate = useNavigate();
-  const { google } = Route.useSearch();
-  const [code, setCode] = useState("");
+  const hydrated = useHydrated();
+  const { google, ref, confirmar } = Route.useSearch();
+  const [code, setCode] = useState(() => {
+    if (ref) return ref;
+    if (google && typeof window !== "undefined") {
+      try { return sessionStorage.getItem("connect-invite") ?? ""; }
+      catch { return ""; }
+    }
+    return "";
+  });
+  const confirming = !!(confirmar && ref && !google);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Proteção simples contra tentativas repetidas de adivinhar o código.
@@ -50,6 +63,7 @@ function InvitePage() {
     setLoading(true);
     setError(null);
     let data: boolean | null;
+    let profileName: unknown;
     try {
       if (google) {
         const result = await authDeadline(supabase.auth.getUser());
@@ -59,13 +73,28 @@ function InvitePage() {
           return;
         }
       }
+      if (confirming) {
+        const { data: account } = await authDeadline(supabase.auth.getUser());
+        profileName = account.user?.user_metadata["connect_name"];
+        if (!account.user?.email_confirmed_at || account.user.user_metadata["connect_code"] !== ref) {
+          setLoading(false);
+          setError("Abra o link de confirmação enviado para seu e-mail.");
+          return;
+        }
+      }
       const result = await authDeadline(
-        supabase.rpc(google ? "redeem_invite_code" : "validate_invite_code", {
+        supabase.rpc(google || confirming ? "redeem_invite_code" : "validate_invite_code", {
           p_code: code.trim(),
         }),
       );
       if (result.error) throw result.error;
       data = result.data;
+      if (data && confirming) {
+        const created = await authDeadline(
+          supabase.rpc("ensure_profile", typeof profileName === "string" ? { p_username: profileName } : {}),
+        );
+        if (created.error) throw created.error;
+      }
     } catch {
       setLoading(false);
       setError(authMessage({}));
@@ -82,7 +111,8 @@ function InvitePage() {
       setError("Código inválido, expirado ou já utilizado.");
       return;
     }
-    if (google) {
+    if (google || confirming) {
+      try { sessionStorage.removeItem("connect-invite"); } catch { /* Storage is optional. */ }
       void navigate({ to: "/inicio", replace: true });
       return;
     }
@@ -97,24 +127,23 @@ function InvitePage() {
           <KeyRound className="h-5 w-5" aria-hidden />
         </span>
         <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">
-          {google ? "Google · Última etapa" : "Criar conta · Etapa 1 de 2"}
+          {google ? "Google · Última etapa" : ref ? "Eternal Connect" : "Criar conta · Etapa 1 de 2"}
         </p>
         <h1 className="text-2xl font-semibold">Seu convite para a Eternal</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {google
             ? "Esta conta Google ainda não tem perfil na Eternal. Use um convite ou volte e escolha o e-mail da sua conta existente."
-            : "Para criar sua conta, você precisa de um código de convite da comunidade oficial do WhatsApp."}
+            : confirming ? "Confirme o convite para finalizar seu cadastro."
+            : "Use o código de um leitor ou o convite da comunidade oficial do WhatsApp."}
         </p>
 
-        <div className="mt-6">
-          <InviteCommunityCTA />
-        </div>
+        {!ref && !google && <div className="mt-6"><InviteCommunityCTA /></div>}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4 border-t border-border pt-6">
           <Field
             label="Código de convite"
             htmlFor="codigo"
-            hint="Não compartilhe seu código com terceiros."
+            hint="Use o código que você recebeu."
           >
             <Input
               id="codigo"
@@ -125,6 +154,7 @@ function InvitePage() {
               aria-describedby={
                 error ? "invite-community-help invite-error" : "invite-community-help"
               }
+              readOnly={confirming}
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="XXXX-XXXX"
@@ -144,11 +174,16 @@ function InvitePage() {
             </p>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={!hydrated || loading}>
             {loading ? "Verificando..." : "Validar código"}
           </Button>
         </form>
 
+        {ref && !google && !confirming && (
+          <Link to="/login" className="mt-4 block rounded-xl border border-border p-3 text-center text-sm" onClick={() => {
+            try { sessionStorage.setItem("connect-invite", code.trim()); } catch { /* Manual entry remains available. */ }
+          }}>Acessar a tela de login com Google</Link>
+        )}
         {google ? (
           <Button
             type="button"

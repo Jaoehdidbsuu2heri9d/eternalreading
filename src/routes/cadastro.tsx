@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -39,10 +39,12 @@ const formSchema = z.object({
 
 function SignUpPage() {
   const navigate = useNavigate();
+  const hydrated = useHydrated();
   const { code } = Route.useSearch();
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,15 +61,25 @@ function SignUpPage() {
     }
 
     setLoading(true);
+    const connect = /^EC-[a-f0-9]{12}$/i.test(code);
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
-      options: { emailRedirectTo: window.location.origin },
+      options: connect ? {
+        emailRedirectTo: window.location.origin + "/convite?confirmar=true&ref=" + encodeURIComponent(code),
+        data: { connect_code: code, connect_name: parsed.data.username },
+      } : { emailRedirectTo: window.location.origin },
     });
 
     if (signUpError || !data.user) {
       setLoading(false);
       setError(signUpError?.message ?? "Não foi possível criar a conta.");
+      return;
+    }
+
+    if (connect && !data.session) {
+      setLoading(false);
+      setPendingEmail(true);
       return;
     }
 
@@ -90,6 +102,14 @@ function SignUpPage() {
     navigate({ to: "/inicio" });
   }
 
+  if (pendingEmail) return (
+    <main role="status" className="mx-auto max-w-md px-4 py-16">
+      <Logo className="mb-6" />
+      <h1 className="text-xl font-bold">Confirme seu e-mail</h1>
+      <p className="my-4">Abra o link enviado para {form.email} e valide o convite para finalizar seu cadastro.</p>
+      <Link to="/login" className="underline">Voltar ao login</Link>
+    </main>
+  );
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-8 sm:py-12">
       <div className="w-full max-w-md surface-panel p-5 sm:p-8">
@@ -139,7 +159,7 @@ function SignUpPage() {
             </p>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={loading || !code}>
+          <Button type="submit" className="w-full" disabled={!hydrated || loading || !code}>
             {loading ? "Criando conta..." : "Criar conta"}
           </Button>
         </form>

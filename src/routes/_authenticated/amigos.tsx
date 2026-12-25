@@ -1,3 +1,4 @@
+import { EternalConnect } from "@/components/social/EternalConnect";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -110,6 +111,7 @@ function Friends({ me, selected }: { me: string; selected: string | undefined })
           {all.filter((c) => c.state === "friend").length} amizades · {pending.length} pedidos
         </p>
       </div>
+      {!current && <EternalConnect uid={me} />}
       {contacts.isError ? (
         <div role="alert" className="space-y-3 rounded-2xl border border-border p-5">
           <p>Não foi possível carregar seus contatos.</p>

@@ -359,6 +359,7 @@ function ProfilePage() {
       <div className="reader-cover relative overflow-hidden">
         {quiet ? (
           <div aria-hidden className="size-full" style={{ background: bannerItem?.preview ?? "linear-gradient(140deg,#100d23,var(--reader-ink),#191127)" }}>
+            {bannerItem?.slug === "connect-orbit-banner" && <img alt="" className="size-full object-cover" src="/collections/connect/bridge.svg" />}
             {bannerItem?.slug === "first-dawn-banner" && <img alt="" className="size-full object-cover" src="/collections/dawn/sky.svg" />}
             {coverHouse && (
               <img alt="" decoding="async" className="size-full object-cover"

@@ -65,6 +65,14 @@ export function FrameLayer({
       </Tuned>
     );
   }
+  if (frame.slug === "connect-orbit-frame") return (
+    <span aria-hidden className="pointer-events-none absolute -inset-[6%] z-[2] rounded-full border-2 border-teal-200 shadow-[0_0_9px_#55f4da88]">
+      <span className={`absolute -inset-[7%] rounded-full border-2 border-x-violet-400 border-y-transparent ${still ? "" : "motion-safe:animate-[spin_7s_linear_infinite]"}`}>
+        <i className="absolute left-0 top-1/2 size-[13%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-100 shadow-[0_0_8px_cyan]" />
+        <i className="absolute right-0 top-1/2 size-[13%] -translate-y-1/2 translate-x-1/2 rotate-45 bg-violet-200 shadow-[0_0_8px_#a78bfa]" />
+      </span>
+    </span>
+  );
   if (frame.slug === "first-dawn-frame") return <DawnFrame active={!still} />;
   const house = houseFor(frame.slug, "frame");
   if (house)

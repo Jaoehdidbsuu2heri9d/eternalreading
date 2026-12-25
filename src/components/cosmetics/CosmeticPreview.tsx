@@ -30,7 +30,7 @@ export function CosmeticSurface({
   slug, preview, animation, mediaUrl, mediaPath, mediaType, className, children, paused = false,
 }: { slug?: string | null | undefined; preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined; mediaType?: string | null | undefined; className?: string; children?: React.ReactNode; paused?: boolean }) {
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
-  const src = useCosmeticMedia(mediaPath, mediaUrl) ?? (slug === "first-dawn-banner" ? "/collections/dawn/sky.svg" : null);
+  const src = useCosmeticMedia(mediaPath, mediaUrl) ?? (slug === "first-dawn-banner" ? "/collections/dawn/sky.svg" : slug === "connect-orbit-banner" ? "/collections/connect/bridge.svg" : null);
   const { reducedMotion, mode, frameMotion, ready } = usePerformance();
   const house = !mediaPath && !mediaUrl ? houseFor(slug, "banner") : undefined;
   const video = mediaType === "video" && src;

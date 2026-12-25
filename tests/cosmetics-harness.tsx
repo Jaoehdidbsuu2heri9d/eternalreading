@@ -1,3 +1,4 @@
+import { Route as FriendsRoute } from "../src/routes/_authenticated/amigos";
 import Launch from "../src/components/Launch";
 import {BulkChapterPublisher} from "../src/components/admin/BulkChapterPublisher";
 import { Route as RpgRoute } from "../src/routes/_authenticated/rpg";
@@ -47,13 +48,14 @@ const pages = [
   createRoute({ getParentRoute: () => rootRoute, path: "/awards", component: AwardRoute.options.component as ComponentType }),
   createRoute({ getParentRoute: () => rootRoute, path: "/obra/$slug", component: WorkRoute.options.component as ComponentType }),
   createRoute({ getParentRoute: () => rootRoute, path: "/ler/$obra/$capitulo", component: () => <h1>Leitor</h1> }),
-  authenticated.addChildren([shop.addChildren([collection])]),
+  authenticated.addChildren([shop.addChildren([collection]),FriendsRoute.update({getParentRoute:()=>authenticated,id:"/amigos",path:"/amigos"})]),
   createRoute({ getParentRoute: () => rootRoute, path: "/loja/molduras", component: Frames }),
   createRoute({ getParentRoute: () => rootRoute, path: "/personalizar", component: Customize }),
   createRoute({ getParentRoute: () => rootRoute, path: "/perfil/$username", component: Profile }),
   ...["planos", "imortais", "assinatura", "inicio", "explorar", "conquistas", "favoritos", "atualizacoes", "faccoes", "historico", "me-surpreenda", "me", "atividade", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
 ];
 const paths: Record<string, string> = {
+  connect: "/amigos",
   launch: "/launch",
   rpg: "/rpg",
   operations: "/operations",
