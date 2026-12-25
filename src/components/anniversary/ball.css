@@ -1,0 +1,551 @@
+.ball {
+  --line: #bda0ed35;
+  --gold: #f6d8a0;
+  --lilac: #d3baff;
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(12px, 2.5vw, 36px);
+  font-size: 15px;
+  line-height: 1.55;
+  color: #f8f3ff;
+  overflow-wrap: anywhere;
+  background: radial-gradient(ellipse at top right, #38205166, transparent 75%), #0c0916;
+  min-height: 85vh;
+  border-radius: 24px;
+}
+.ball :is(h1, h2, h3) {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.ball h1 {
+  font-size: clamp(29px, 4.3vw, 65px);
+  letter-spacing: 0.035em;
+  margin: 22px 0;
+  text-shadow: 0 2px 18px #180831;
+}
+.ball h1 em {
+  display: block;
+  font-size: 0.77em;
+  color: var(--gold);
+  letter-spacing: -0.02em;
+}
+.ball h2 {
+  font-size: clamp(26px, 3vw, 42px);
+  margin: 32px 0 14px;
+  color: #ffedd1;
+}
+.ball h3 {
+  font-size: clamp(21px, 2vw, 27px);
+  color: #fff3e1;
+}
+.ball p {
+  color: #d8cfe7;
+  max-width: 68ch;
+  margin: 6px 0;
+}
+.ball small {
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+}
+.ball :is(strong, b) {
+  color: var(--gold);
+  font-size: 14px;
+}
+.ball a {
+  color: var(--gold);
+  text-decoration: underline;
+}
+.ball header,
+.ball-castle {
+  background-size: cover;
+  background-position: 68% center;
+}
+.ball header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid #dbb97570;
+  padding: clamp(22px, 5vw, 70px);
+  box-shadow: inset 0 0 60px #08051990;
+}
+.ball header:before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid #ffe4af66;
+  border-radius: 18px;
+  pointer-events: none;
+}
+.ball header b {
+  display: block;
+  margin: 8px 0;
+}
+.ball button,
+.ball summary {
+  cursor: pointer;
+  min-height: 42px;
+  max-width: 100%;
+  padding: 10px 15px;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.35;
+  border-radius: 12px;
+  color: #f4e4ff;
+  border: 1px solid var(--line);
+  background: #503b7538;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.ball button:not(:disabled):not([aria-pressed="true"]):hover,
+.ball summary:hover {
+  background: #66409677;
+  transform: translateY(-1px);
+}
+.ball button:disabled {
+  cursor: default;
+  color: #c0b5d6;
+  background: #181326;
+}
+.ball :is(button, summary, a):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.ball button[aria-pressed="true"],
+.ball article.today > button:not(:disabled),
+.ball .letter button,
+.ball form > button:not(:disabled) {
+  color: #29152c;
+  background: linear-gradient(110deg, #ffd9c5, #ebc583);
+  box-shadow: 0 4px 24px #e0a55929;
+}
+.ball button[aria-pressed="true"]:hover,
+.ball .letter button:hover,
+.ball form > button:not(:disabled):hover,
+.ball article.today > button:not(:disabled):hover {
+  background: #ffdeb0;
+  color: #29152c;
+}
+.ball .replay {
+  background: #11092080;
+  margin-top: 10px;
+}
+.ball-strip,
+.ball-row,
+.ball nav,
+.ball-status {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 16px 0;
+}
+.ball-strip {
+  justify-content: space-between;
+  color: #efd9a4;
+  font-size: 14px;
+}
+.ball-strip span,
+.ball nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ball nav {
+  border-block: 1px solid var(--line);
+  gap: 6px;
+}
+.ball nav button {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.ball-status {
+  position: sticky;
+  top: 78px;
+  z-index: 8;
+  background: #312044f5;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-radius: 16px;
+  color: #ffddaa;
+  box-shadow: 0 10px 25px #0c0718a1;
+  max-height: 35vh;
+  overflow: auto;
+}
+.ball-heading {
+  margin: 32px 0 12px;
+}
+.ball-heading h2 {
+  margin-top: 6px;
+}
+.ball-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  gap: 15px;
+  margin: 20px 0;
+}
+.ball article,
+.ball-row,
+.ball details {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #37255099, #171123dd);
+}
+.ball article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 13px;
+  padding: 23px;
+  box-shadow: inset 0 1px 0 #fff1;
+}
+.ball article:before {
+  content: "";
+  display: block;
+  height: 1px;
+  background: linear-gradient(90deg, #f2ca8a77, transparent);
+  width: 52%;
+}
+.ball article.today {
+  border-color: #ffda9eaa;
+  background: radial-gradient(ellipse at top right, #a35c8b44, transparent 75%), #2b193d;
+}
+.ball article strong {
+  margin-top: auto;
+}
+.ball article p {
+  margin: 0;
+}
+.ball-row {
+  margin: 10px 0;
+  padding: 14px;
+}
+.ball-row > div {
+  flex: 1;
+  min-width: 110px;
+}
+.ball details {
+  border-radius: 12px;
+  margin: 8px 0;
+  background: #110e20aa;
+}
+.ball details[open] {
+  padding: 12px;
+}
+.ball details[open] summary {
+  margin-bottom: 10px;
+}
+.ball progress {
+  display: block;
+  accent-color: #dc9df2;
+  height: 12px;
+  width: 100%;
+  margin: 8px 0;
+}
+.ball input:not([type="checkbox"]),
+.ball select,
+.ball textarea {
+  background: #120d21;
+  color: #f9ecff;
+  border: 1px solid #b99eee55;
+  min-width: 0;
+  width: 100%;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 10px;
+  font-size: 16px;
+}
+.ball textarea {
+  min-height: 96px;
+}
+.ball label {
+  display: block;
+  min-width: 0;
+  color: var(--lilac);
+}
+.ball form {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+}
+.ball .ball-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 12px;
+}
+.ball .wide {
+  grid-column: 1/-1;
+}
+.ball .memory {
+  background: linear-gradient(125deg, #f7e1c5, #efd6ce);
+  box-shadow:
+    inset 0 0 0 6px #f4e0c0,
+    inset 0 0 0 7px #9e667955;
+}
+.ball .memory :is(h3, small, p, button) {
+  color: #441a32;
+}
+.ball .memory button {
+  background: #a0647e20;
+}
+.ball .memory h3 {
+  font-style: italic;
+  line-height: 1.36;
+}
+.ball-library {
+  position: relative;
+  aspect-ratio: 16/9;
+  min-height: 220px;
+  background: url(/anniversary/biblioteca.webp) center/100% 100%;
+  border-radius: 20px;
+  border: 1px solid #d8a48799;
+  margin-top: 18px;
+}
+.ball-library button {
+  position: absolute;
+  translate: -50% -50%;
+  background: #211233db;
+  border: 1px solid #ffe699;
+  color: #ffdfae;
+  border-radius: 50%;
+  box-shadow: 0 0 26px #ffe0a9;
+  padding: 12px;
+}
+.ball-preview {
+  display: grid;
+  place-items: center;
+  min-height: 118px;
+  width: 100%;
+  border-radius: 12px;
+  background: radial-gradient(#64448c66, transparent 68%);
+}
+.ball-bundle {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+  gap: 6px;
+}
+.ball-scene {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  color: inherit;
+  margin: 0;
+  border: 0;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  background: #060513;
+  text-align: center;
+  padding: 18px;
+  overflow-y: auto;
+}
+.ball-castle,
+.ball-dust {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.ball-dust {
+  background:
+    radial-gradient(circle, #fff 1px, transparent 2px) 0 0/107px 115px,
+    radial-gradient(circle, #ffe49c 1px, transparent 1.7px) 15px 22px/67px 82px;
+  opacity: 0.54;
+}
+.ball .letter {
+  width: min(100%, 430px);
+  padding: 40px 24px;
+  color: #ffdca6;
+  border-radius: 26px;
+  border: 1px solid #f1c686;
+  background: linear-gradient(145deg, #382343f7, #120c25f9);
+  outline: 1px solid #ffdba85c;
+  outline-offset: -9px;
+  box-shadow: 0 20px 60px #070111cf;
+}
+.ball .letter svg,
+.ball-envelope {
+  margin: 0 auto 20px;
+  width: 60px;
+  height: 60px;
+  color: #ffdbb0;
+  stroke-width: 1.25;
+}
+.ball .letter h2 {
+  margin: 12px 0;
+}
+.ball .letter button {
+  margin-top: 20px;
+}
+.ball .skip {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: #100921c9;
+}
+.ball-wheel {
+  width: 134px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  align-self: center;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#73469e 0 15deg, #24194c 15deg 30deg);
+  border: 3px double #ffe6aa;
+  box-shadow: 0 0 32px #9955ee55;
+}
+.ball-wheel svg {
+  width: 86px;
+  height: 86px;
+  padding: 17px;
+  background: #201339;
+  color: var(--gold);
+  border-radius: 50%;
+  border: 1px solid;
+}
+.ball .finale:before,
+.ball .finale:after {
+  content: "";
+  width: min(48vw, 600px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  background: repeating-conic-gradient(#ffe99e 0 1deg, transparent 1deg 12deg);
+  mask-image: radial-gradient(transparent 20%, black 40%, transparent 70%);
+}
+.ball .finale:after {
+  left: auto;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  background: repeating-conic-gradient(#ee9ee5 0 2deg, transparent 2deg 10deg);
+}
+@media (max-width: 640px) {
+  .ball header {
+    min-height: 390px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    background-position: 76% 0;
+  }
+  .ball header:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 16%, #0d0823ac 44%, #100820 97%);
+    z-index: -1;
+  }
+  .ball header h1 {
+    font-size: clamp(23px, 7vw, 36px);
+    margin: 12px 0;
+  }
+  .ball nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ball nav button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .ball article {
+    padding: 17px;
+  }
+  .ball-library {
+    min-height: 0;
+  }
+  .ball-library button {
+    padding: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ball-castle {
+    animation: ball-enter 1.5s ease both;
+  }
+  .ball-dust {
+    animation: ball-drift 16s linear infinite;
+  }
+  .ball .letter {
+    animation: ball-letter 1s 1.25s ease-out both;
+  }
+  .ball-scene h1 {
+    animation: ball-letter 1.2s ease-out both;
+  }
+  .ball-wheel.rolling {
+    animation: ball-turn 1.3s cubic-bezier(0.1, 0.75, 0.2, 1);
+  }
+  .ball-envelope,
+  .ball-wheel:not(.rolling) {
+    animation: ball-glow 2s infinite alternate;
+  }
+  .ball .finale:before,
+  .ball .finale:after {
+    animation: ball-fire 2.7s ease-out infinite;
+  }
+  .ball .finale:after {
+    animation-delay: -1.3s;
+  }
+}
+@keyframes ball-glow {
+  to {
+    filter: drop-shadow(0 0 13px #f9bcff);
+    transform: translateY(-4px);
+  }
+}
+@keyframes ball-turn {
+  to {
+    transform: rotate(1080deg);
+  }
+}
+@keyframes ball-fire {
+  from {
+    transform: scale(0.06);
+    opacity: 0.1;
+  }
+  42% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes ball-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ball-letter {
+  from {
+    opacity: 0;
+    transform: translateY(45px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ball-drift {
+  to {
+    background-position:
+      107px -115px,
+      15px -142px;
+  }
+}

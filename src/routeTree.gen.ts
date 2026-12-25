@@ -21,6 +21,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAmigosRouteImport } from './routes/_authenticated/amigos'
+import { Route as AuthenticatedAniversarioRouteImport } from './routes/_authenticated/aniversario'
 import { Route as AuthenticatedApoiarRouteImport } from './routes/_authenticated/apoiar'
 import { Route as AuthenticatedAssinaturaRouteImport } from './routes/_authenticated/assinatura'
 import { Route as AuthenticatedAtividadeRouteImport } from './routes/_authenticated/atividade'
@@ -118,6 +119,12 @@ const AuthenticatedAmigosRoute = AuthenticatedAmigosRouteImport.update({
   path: '/amigos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAniversarioRoute =
+  AuthenticatedAniversarioRouteImport.update({
+    id: '/aniversario',
+    path: '/aniversario',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedApoiarRoute = AuthenticatedApoiarRouteImport.update({
   id: '/apoiar',
   path: '/apoiar',
@@ -326,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/termos': typeof TermosRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/amigos': typeof AuthenticatedAmigosRoute
+  '/aniversario': typeof AuthenticatedAniversarioRoute
   '/apoiar': typeof AuthenticatedApoiarRoute
   '/assinatura': typeof AuthenticatedAssinaturaRoute
   '/atividade': typeof AuthenticatedAtividadeRoute
@@ -376,6 +384,7 @@ export interface FileRoutesByTo {
   '/termos': typeof TermosRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/amigos': typeof AuthenticatedAmigosRoute
+  '/aniversario': typeof AuthenticatedAniversarioRoute
   '/apoiar': typeof AuthenticatedApoiarRoute
   '/assinatura': typeof AuthenticatedAssinaturaRoute
   '/atividade': typeof AuthenticatedAtividadeRoute
@@ -428,6 +437,7 @@ export interface FileRoutesById {
   '/termos': typeof TermosRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/amigos': typeof AuthenticatedAmigosRoute
+  '/_authenticated/aniversario': typeof AuthenticatedAniversarioRoute
   '/_authenticated/apoiar': typeof AuthenticatedApoiarRoute
   '/_authenticated/assinatura': typeof AuthenticatedAssinaturaRoute
   '/_authenticated/atividade': typeof AuthenticatedAtividadeRoute
@@ -480,6 +490,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/admin'
     | '/amigos'
+    | '/aniversario'
     | '/apoiar'
     | '/assinatura'
     | '/atividade'
@@ -530,6 +541,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/admin'
     | '/amigos'
+    | '/aniversario'
     | '/apoiar'
     | '/assinatura'
     | '/atividade'
@@ -581,6 +593,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/_authenticated/admin'
     | '/_authenticated/amigos'
+    | '/_authenticated/aniversario'
     | '/_authenticated/apoiar'
     | '/_authenticated/assinatura'
     | '/_authenticated/atividade'
@@ -720,6 +733,13 @@ declare module '@tanstack/react-router' {
       path: '/amigos'
       fullPath: '/amigos'
       preLoaderRoute: typeof AuthenticatedAmigosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/aniversario': {
+      id: '/_authenticated/aniversario'
+      path: '/aniversario'
+      fullPath: '/aniversario'
+      preLoaderRoute: typeof AuthenticatedAniversarioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/apoiar': {
@@ -998,6 +1018,7 @@ const AuthenticatedLojaRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAmigosRoute: typeof AuthenticatedAmigosRoute
+  AuthenticatedAniversarioRoute: typeof AuthenticatedAniversarioRoute
   AuthenticatedApoiarRoute: typeof AuthenticatedApoiarRoute
   AuthenticatedAssinaturaRoute: typeof AuthenticatedAssinaturaRoute
   AuthenticatedAtividadeRoute: typeof AuthenticatedAtividadeRoute
@@ -1036,6 +1057,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAmigosRoute: AuthenticatedAmigosRoute,
+  AuthenticatedAniversarioRoute: AuthenticatedAniversarioRoute,
   AuthenticatedApoiarRoute: AuthenticatedApoiarRoute,
   AuthenticatedAssinaturaRoute: AuthenticatedAssinaturaRoute,
   AuthenticatedAtividadeRoute: AuthenticatedAtividadeRoute,

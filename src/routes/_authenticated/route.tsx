@@ -1,3 +1,4 @@
+import { Invitation } from "@/components/anniversary/Invitation";
 import { lazy, Suspense } from "react";
 import { googleState } from "@/lib/google-login";
 import { authDeadline } from "@/lib/auth-request";
@@ -64,6 +65,7 @@ function AuthenticatedLayout() {
       <div className="flex min-h-screen min-h-[100dvh] min-w-0 flex-1 flex-col">
         <Navbar profile={profile ?? null} />
         <main className="w-full min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] xl:pb-0">
+          {user && <Invitation key={user.id} uid={user.id} path={pathname} />}
           <Outlet />
         </main>
         <Footer />
