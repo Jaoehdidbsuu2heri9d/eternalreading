@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-160 -160 320 320">
+ <defs>
+  <linearGradient id="g" x2=".9" y2=".5"><stop stop-color="#a45414"/><stop offset=".26" stop-color="#ffda75"/><stop offset=".4" stop-color="#fffed6"/><stop offset=".55" stop-color="#e79b37"/><stop offset=".7" stop-color="#77380e"/><stop offset=".89" stop-color="#ffe28c"/><stop offset="1" stop-color="#fffbd7"/></linearGradient>
+  <linearGradient id="v" x2=".2" y2="1"><stop stop-color="#f6e9ff"/><stop offset=".3" stop-color="#ac70ff"/><stop offset=".68" stop-color="#6025c9"/><stop offset="1" stop-color="#210744"/></linearGradient>
+  <path id="spark" d="M0-15 2-2 11 0 2 2 0 15-2 2-11 0-2-2Z" fill="#fffcca"/>
+  <g id="wing" stroke="url(#g)" stroke-width="2" stroke-linejoin="round">
+   <path d="M89 86Q119 55 120 18L153-50Q150 46 89 86" fill="#35115c"/>
+   <path fill="url(#g)" d="M96 77Q131 33 119-7L151-69Q149-7 125 12Q117 59 96 77"/>
+   <path fill="url(#v)" d="M124 1 147-55Q143-21 124 1M118 43 148-10Q144 21 118 43M94 80 136 36Q127 66 94 80"/>
+   <path fill="url(#g)" d="M118 46 148 1Q139 39 118 46M83 89 137 51Q122 84 83 89M50 112 109 82Q98 103 50 112"/>
+   <path fill="none" d="M26 121Q81 139 121 74L94 96M74-104Q148-99 121-33L114-60M31-112 60-130 56-109 94-106 74-89"/>
+   <use href="#spark" transform="translate(116 -61)" stroke="none"/>
+  </g>
+  <g id="gem" stroke="url(#g)" stroke-width="3"><path d="M0-24 17 0 0 24-17 0Z" fill="url(#v)"/><path d="M0-19 4-4 13 0 0 5-10 0Z" stroke="none" fill="#ffffff98"/><use href="#spark" stroke="none"/></g>
+ </defs>
+ <g fill="none" stroke="url(#g)"><circle r="117" stroke-width="8"/><circle r="126"/><circle r="122" stroke-width="3" stroke-dasharray="2 10"/><circle r="111" stroke="#fff3ad" stroke-width="2"/></g>
+ <use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+ <g stroke="url(#g)" stroke-width="3" fill="#381161">
+  <path d="M-51-103-66-136-29-116-31-143 0-118 31-143 29-116 66-136 51-103Q0-116-51-103Z"/>
+  <path fill="url(#g)" d="M-63 99Q0 130 63 99L0 140Z"/>
+ </g>
+ <use href="#gem" y="-130"/><use href="#gem" y="125"/>
+ <use href="#spark" x="-78" y="-90"/><use href="#spark" x="84" y="81"/>
+</svg>

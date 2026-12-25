@@ -45,6 +45,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    void import("@/lib/reader-health").then(({ signal }) => signal("script")).catch(() => {});
   }, [error]);
 
   return (
@@ -66,6 +67,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             Tentar novamente
           </button>
+          {router.state.location.pathname.startsWith("/perfil/") && (
+            <button type="button" className="min-h-11 px-3 text-sm underline" onClick={() => {
+              try { localStorage.setItem("eternal-profile-light", "1"); }
+              catch { window.location.assign("/inicio"); return; }
+              window.location.reload();
+            }}>Abrir perfil leve</button>
+          )}
           <button type="button" onClick={() => window.location.reload()} className="min-h-11 px-3 text-sm underline">
             Recarregar
           </button>

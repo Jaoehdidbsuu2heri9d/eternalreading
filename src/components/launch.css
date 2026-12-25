@@ -1,0 +1,178 @@
+.eternal-app-shell:has(.dawn-season) {
+  background:
+    radial-gradient(ellipse 85% 440px at 70% 0, #43216f75, transparent), var(--background);
+  --primary: #ba8cff;
+  --ring: #eec874;
+}
+.dawn-ribbon,
+.dawn-panel {
+  color: #fff1c7;
+  border: 1px solid #dbad6066;
+  border-radius: 20px;
+  background: #100b20;
+}
+.dawn-ribbon {
+  width: min(calc(100% - 2rem), 72rem);
+  margin: 1rem auto;
+  padding: 1rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  text-align: left;
+  font-size: 14px;
+  background:
+    linear-gradient(90deg, #100920fa, transparent 46%, transparent 54%, #100920fa),
+    url(/collections/dawn/sky.svg) center 45% / cover;
+}
+.dawn-ribbon span:last-child {
+  text-align: right;
+}
+.dawn-ribbon small,
+.dawn-panel small {
+  display: block;
+  font: 700 10px/1.6 system-ui;
+  letter-spacing: 0.15em;
+  color: #fbd77e;
+}
+.dawn-ribbon span:first-child strong {
+  font:
+    bold clamp(20px, 2.8vw, 32px)/1.2 Georgia,
+    serif;
+}
+.dawn-panel[role="dialog"] {
+  padding: 0;
+  gap: 0;
+  width: min(94vw, 480px);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.dawn-sky {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  background:
+    linear-gradient(transparent 45%, #100b20),
+    url(/collections/dawn/sky.svg) center/cover;
+  overflow: hidden;
+}
+.dawn-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: #180d30;
+  box-shadow: 0 0 30px #ffd87680;
+}
+.dawn-panel h3 {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: bold;
+}
+.dawn-prize,
+.dawn-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.dawn-prize {
+  margin-top: 6px;
+  border: 1px solid #a486db60;
+  background: #201339;
+  color: white;
+  text-align: left;
+}
+.dawn-prize b {
+  margin-left: auto;
+  color: #ffdb86;
+  white-space: nowrap;
+}
+.dawn-prize:disabled {
+  opacity: 0.68;
+}
+.dawn-action {
+  font-weight: 800;
+  color: #241134;
+  background: linear-gradient(110deg, #ffd478, #fff2c5, #dfad59);
+}
+.dawn-prize:enabled:hover,
+.dawn-ribbon:hover {
+  border-color: #ffdb86;
+}
+.dawn-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.dawn-days span {
+  padding: 6px 0;
+  background: #281845;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.dawn-days [aria-current] {
+  outline: 1px solid #ffe5af;
+}
+.dawn-receipt:not(:empty) {
+  position: sticky;
+  top: 0;
+  padding: 10px;
+  background: #3d2161;
+  color: white;
+  z-index: 2;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .dawn-ribbon {
+    padding: 12px;
+    gap: 10px;
+    background:
+      linear-gradient(#100920aa, #100920de),
+      url(/collections/dawn/sky.svg) center/cover;
+    font-size: 12px;
+  }
+  .dawn-ribbon small {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dawn-panel[data-intro="true"] .dawn-sky {
+    height: min(44dvh, 320px);
+  }
+  .dawn-panel[data-intro="true"] .dawn-seal {
+    animation: dawn-rise 1.6s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  }
+  .dawn-panel[data-intro="true"] [role="heading"],
+  .dawn-panel[data-intro="true"] h2 {
+    animation: dawn-title 1s 0.35s both;
+  }
+}
+@keyframes dawn-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(80px) scale(0.2) rotate(-25deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes dawn-title {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}

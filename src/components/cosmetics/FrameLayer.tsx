@@ -1,3 +1,4 @@
+import { DawnFrame } from "./DawnFrame";
 import { houseFor } from "@/lib/supreme";
 import { SupremeFrame } from "./SupremeArt";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -64,6 +65,7 @@ export function FrameLayer({
       </Tuned>
     );
   }
+  if (frame.slug === "first-dawn-frame") return <DawnFrame active={!still} />;
   const house = houseFor(frame.slug, "frame");
   if (house)
     return (

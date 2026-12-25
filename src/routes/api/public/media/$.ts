@@ -160,7 +160,7 @@ export const Route = createFileRoute("/api/public/media/$")({
         // New R2 objects use the r2/ prefix. Legacy Supabase keys remain unchanged.
         try {
           const { getR2Object } = await import("@/lib/cloudflare-r2.server");
-          const object = await getR2Object(path);
+          const object = await getR2Object(path, request.signal);
           if (object) {
             return new Response(object.body, {
               headers: {
@@ -173,6 +173,7 @@ export const Route = createFileRoute("/api/public/media/$")({
             });
           }
         } catch (error) {
+          if (request.signal.aborted) return new Response(null, { status: 499 });
           console.error("[Media] R2 read failed; attempting legacy media store:", (error as Error)?.message ?? "unknown");
         }
 

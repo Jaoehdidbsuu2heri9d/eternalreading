@@ -73,19 +73,21 @@ export async function deleteR2Object(key: string) {
 }
 
 /** Returns the stored image, null only when the object is absent or R2 is not configured. */
-export async function getR2Object(key: string): Promise<{ body: ArrayBuffer; contentType: string } | null> {
+export async function getR2Object(key: string, signal: AbortSignal): Promise<{ body: ReadableStream<Uint8Array>; contentType: string } | null> {
   const config = getR2Config();
   if (!config) return null;
 
-  const response = await createR2Client(config).fetch(objectUrl(config, key), { method: "GET" });
+  const response = await createR2Client(config).fetch(objectUrl(config, key), { method: "GET", signal });
   if (response.status === 404) return null;
   if (!response.ok) {
     console.error("[Cloudflare R2] Read failed with status", response.status);
     throw new Error("cloudflare_r2_read_failed");
   }
 
+  // Forward the stream directly so simultaneous chapter reads do not buffer whole images.
+  if (!response.body) throw new Error("cloudflare_r2_empty_response");
   return {
-    body: await response.arrayBuffer(),
+    body: response.body,
     contentType: response.headers.get("content-type") ?? "application/octet-stream",
   };
 }

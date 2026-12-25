@@ -26,7 +26,7 @@ export function DomainBadge({
   size: number;
   standalone?: boolean;
 }) {
-  const domain = domainFor(slug, "badge");
+  const domain = slug === "first-dawn-badge" ? "dawn" : domainFor(slug, "badge");
   if (!domain) return null;
   return (
     <span
@@ -35,7 +35,13 @@ export function DomainBadge({
       className={standalone ? "domain-crest" : "domain-crest domain-pin"}
       style={{ width: size, height: size }}
     >
-      <SupremeInsignia house={domain} />
+      {domain === "dawn" ? (
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2">
+          <path fill="#622caf" d="M24 3 41 10 38 30 24 44 10 30 7 10Z" />
+          <path fill="#ffe09c" d="m13 16 7 5 4-10 4 10 7-5-4 12H17Z" />
+          <path d="M19 32h10l-5 5Z" />
+        </svg>
+      ) : <SupremeInsignia house={domain} />}
     </span>
   );
 }
@@ -58,7 +64,7 @@ export function DomainSignature({ domain }: { domain: Domain }) {
 }
 
 export function DomainPreview({ slug }: { slug?: string | null | undefined }) {
-  const domain = domainFor(slug, "theme");
+  const domain = slug === "first-dawn-theme" ? "dawn" : domainFor(slug, "theme");
   if (!domain) return null;
   return (
     <div className="domain-sample" data-domain={domain} aria-label="Prévia do tema">

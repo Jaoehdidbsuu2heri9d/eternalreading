@@ -359,6 +359,7 @@ function ProfilePage() {
       <div className="reader-cover relative overflow-hidden">
         {quiet ? (
           <div aria-hidden className="size-full" style={{ background: bannerItem?.preview ?? "linear-gradient(140deg,#100d23,var(--reader-ink),#191127)" }}>
+            {bannerItem?.slug === "first-dawn-banner" && <img alt="" className="size-full object-cover" src="/collections/dawn/sky.svg" />}
             {coverHouse && (
               <img alt="" decoding="async" className="size-full object-cover"
                 src={`/collections/supreme/${coverHouse}-banner.${coverHouse === "jubileu" ? "svg" : "webp"}`} />
@@ -416,6 +417,7 @@ function ProfilePage() {
                   avatarUrl={p.avatar_url}
                   motionPaused={quiet}
                   showFrame={!quiet}
+                  previewIcon={mobileEffects && quiet && equipped?.["badge"]?.slug === "first-dawn-badge" ? equipped["badge"] : null}
                   previewFrame={mobileEffects && quiet && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
                   size={120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
@@ -448,6 +450,11 @@ function ProfilePage() {
                   {domain && (quiet ? <Badge tone="primary">Domínio completo</Badge> : <DomainSignature domain={domain} />)}
                   {!domain && complete && (
                     <Badge tone="primary">Conjunto completo · {complete.name}</Badge>
+                  )}
+                  {frame?.slug === "first-dawn-frame" && frame.edition_no && (
+                    <span className="rounded-full border border-amber-200/40 bg-violet-950 px-3 py-1 text-xs font-bold tracking-wider text-amber-200">
+                      ✦ Fundador #{String(frame.edition_no).padStart(4, "0")}
+                    </span>
                   )}
                   {frame?.edition_no && frame.edition_size && (
                     <Badge tone="muted">

@@ -181,5 +181,6 @@ export function useEquipped(userId: string | undefined) {
 
 export function useDomain(userId?: string) {
   const { data } = useEquipped(userId);
-  return domainFor(data?.["theme"]?.slug, "theme");
+  const slug = data?.["theme"]?.slug;
+  return slug === "first-dawn-theme" ? "dawn" : domainFor(slug, "theme");
 }

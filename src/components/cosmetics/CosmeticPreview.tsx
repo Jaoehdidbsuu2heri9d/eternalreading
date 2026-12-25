@@ -30,7 +30,7 @@ export function CosmeticSurface({
   slug, preview, animation, mediaUrl, mediaPath, mediaType, className, children, paused = false,
 }: { slug?: string | null | undefined; preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined; mediaType?: string | null | undefined; className?: string; children?: React.ReactNode; paused?: boolean }) {
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
-  const src = useCosmeticMedia(mediaPath, mediaUrl);
+  const src = useCosmeticMedia(mediaPath, mediaUrl) ?? (slug === "first-dawn-banner" ? "/collections/dawn/sky.svg" : null);
   const { reducedMotion, mode, frameMotion, ready } = usePerformance();
   const house = !mediaPath && !mediaUrl ? houseFor(slug, "banner") : undefined;
   const video = mediaType === "video" && src;
@@ -73,7 +73,7 @@ export function CosmeticPreview({
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const resolvedMedia = useCosmeticMedia(mediaPath, mediaUrl);
 
-  if (kind === "theme" && domainFor(slug, "theme")) return <DomainPreview slug={slug} />;
+  if (kind === "theme" && (slug === "first-dawn-theme" || domainFor(slug, "theme"))) return <DomainPreview slug={slug} />;
   if (kind === "banner" || kind === "background") {
     return <CosmeticSurface slug={slug} preview={preview} animation={animation} mediaUrl={mediaUrl} mediaPath={mediaPath} mediaType={mediaType} className={cn("h-24 w-full", className)} />;
   }
@@ -121,7 +121,7 @@ export function CosmeticPreview({
         <span className="space-y-2"><span className="block h-1.5 w-20 rounded-full bg-white/25" /><span className="block h-1 w-12 rounded-full bg-white/10" /></span>
       </div>
     </div>;
-  } else if (kind === "badge" && !resolvedMedia && domainFor(slug, "badge")) {
+  } else if (kind === "badge" && !resolvedMedia && (slug === "first-dawn-badge" || domainFor(slug, "badge"))) {
     inner = <DomainBadge slug={slug} size={52} standalone />;
   } else if (kind === "badge") {
     const tone = cosmeticPalette(preview);

@@ -2,8 +2,8 @@ import { Invitation } from "@/components/anniversary/Invitation";
 import { lazy, Suspense } from "react";
 import { googleState } from "@/lib/google-login";
 import { authDeadline } from "@/lib/auth-request";
-import { useFaultSignals } from "@/lib/reader-health";
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { signal, useFaultSignals } from "@/lib/reader-health";
+import { CatchBoundary, createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 
 import { useDomain } from "@/lib/media";
 import { Footer } from "@/components/Footer";
@@ -55,6 +55,7 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
+const Launch = lazy(() => import("@/components/Launch"));
 const Notice = lazy(() => import("@/components/cosmetics/AnniversaryNotice").then(m => ({ default: m.AnniversaryNotice })));
 
 function AuthenticatedLayout() {
@@ -75,6 +76,11 @@ function AuthenticatedLayout() {
       <div className="flex min-h-screen min-h-[100dvh] min-w-0 flex-1 flex-col">
         <Navbar profile={profile ?? null} />
         <main className="w-full min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] xl:pb-0">
+          {user && (
+            <CatchBoundary getResetKey={() => pathname} onCatch={() => signal("script")} errorComponent={() => null}>
+              <Suspense fallback={null}><Launch key={user.id} uid={user.id} home={pathname === "/inicio"} /></Suspense>
+            </CatchBoundary>
+          )}
           {user && <Invitation key={user.id} uid={user.id} path={pathname} />}
           <Outlet />
         </main>
