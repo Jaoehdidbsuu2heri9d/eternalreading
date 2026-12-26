@@ -192,6 +192,6 @@ window.history.replaceState({}, "", page === "hall" ? "/hall-da-fama" : page ===
 const router = createRouter({ routeTree: rootRoute.addChildren(pages), context: {} });
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={fixtureClient}>
-    {page === "system" ? <><AchievementUnlockToast userId="fixture-reader" /><EternalSystem userId="fixture-reader" /></> : <RouterProvider router={router} />}
+    {page === "system" ? <><AchievementUnlockToast userId="fixture-reader" /><EternalSystem userId="fixture-reader" total={9} /></> : <RouterProvider router={router} />}
   </QueryClientProvider>,
 );

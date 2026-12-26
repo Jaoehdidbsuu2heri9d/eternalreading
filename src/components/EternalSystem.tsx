@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { paths, awakening } from "@/lib/awakenings";
-import { LockKeyhole, Check, ChevronRight } from "lucide-react";
+import { LockKeyhole, RotateCcw, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,12 +15,13 @@ async function system(code?: string) {
   if (error) throw error;
   return data ?? [];
 }
-type Props = { userId: string; notice?: string; close?: () => void };
-export function EternalSystem({ userId, notice, close }: Props) {
+type Props = { total?: number | undefined; userId: string; notice?: string; close?: () => void };
+export function EternalSystem({ userId, notice, close, total }: Props) {
   const qc = useQueryClient();
   const key = ["eternal-system", userId];
   const { mode, reducedMotion } = usePerformance();
   const [selected, pick] = useState(notice);
+  const [replay, setReplay] = useState(0);
   const query = useQuery({
     queryKey: key,
     queryFn: () => system(),
@@ -44,13 +45,16 @@ export function EternalSystem({ userId, notice, close }: Props) {
     save.reset();
     close?.();
   };
-  const active = current ?? paths[0]!;
+  const next = paths.find((p) => !rows.some((r) => r.code === p.code));
+  const pending = rows.filter((r) => !r.accepted).length;
+  const remaining = next && total != null ? next.goal - total : undefined;
+  const active = current ?? next ?? paths[0]!;
   const motion = !reducedMotion && mode !== "light";
   return (
     <>
       {!notice && (
         <details className="es-log mb-5" style={{ "--es": active.tone } as CSSProperties}>
-          <summary className="flex cursor-pointer items-center gap-3 p-4">
+          <summary className="flex flex-wrap cursor-pointer items-center gap-3 p-4">
             <active.Icon size={28} className="shrink-0" />
             <span className="min-w-0 flex-1">
               <span className="es-label">Eternal System</span>
@@ -58,6 +62,46 @@ export function EternalSystem({ userId, notice, close }: Props) {
                 {current?.name ?? "Despertares de leitura"}
               </strong>
             </span>
+            {query.isSuccess && (
+              <span className="es-track">
+                {pending > 0 && (
+                  <span className="es-pending">
+                    {pending === 1
+                      ? "1 despertar disponível"
+                      : pending + " despertares disponíveis"}
+                  </span>
+                )}
+                {next && remaining !== undefined ? (
+                  <>
+                    <span className="flex flex-wrap justify-between gap-1">
+                      <span>Próximo rank · {next.rank}</span>
+                      <span>
+                        {total} / {next.goal} capítulos
+                      </span>
+                    </span>
+                    <span
+                      className="es-meter"
+                      role="progressbar"
+                      aria-label={"Progresso para o rank " + next.rank}
+                      aria-valuenow={Math.min(total!, next.goal)}
+                      aria-valuemin={0}
+                      aria-valuemax={next.goal}
+                    >
+                      <span style={{ width: Math.min(100, (total! / next.goal) * 100) + "%" }} />
+                    </span>
+                    <span className="text-slate-300">
+                      {remaining > 1
+                        ? "Faltam " + remaining + " capítulos"
+                        : remaining === 1
+                          ? "Falta 1 capítulo"
+                          : "Meta atingida · Aguardando confirmação"}
+                    </span>
+                  </>
+                ) : (
+                  !next && <span>Rank S · Todos os marcos alcançados</span>
+                )}
+              </span>
+            )}
             <span className="text-xs">
               {rows.filter((r) => r.accepted).length}/{paths.length}
             </span>
@@ -83,15 +127,22 @@ export function EternalSystem({ userId, notice, close }: Props) {
                       type="button"
                       key={p.code}
                       className="es-item"
+                      data-state={
+                        status?.equipped
+                          ? "active"
+                          : status?.accepted
+                            ? "owned"
+                            : status
+                              ? "ready"
+                              : "locked"
+                      }
                       style={{ "--es": p.tone } as CSSProperties}
                       disabled={!status}
                       onClick={() => pick(p.code)}
                     >
-                      {status ? <p.Icon size={20} /> : <LockKeyhole size={17} />}
+                      <span className="es-grade">{p.rank}</span>
                       <span className="flex-1">
-                        <strong className="block">
-                          {status ? p.name : "Classe oculta · " + p.rank}
-                        </strong>
+                        <strong className="block">{status ? p.name : "Classe oculta"}</strong>
                         <span className="text-xs text-slate-300">
                           {p.goal === 1 ? "1 capítulo" : p.goal + " capítulos"}
                           {status &&
@@ -102,7 +153,7 @@ export function EternalSystem({ userId, notice, close }: Props) {
                                 : " · Despertar")}
                         </span>
                       </span>
-                      {status && <ChevronRight size={16} />}
+                      {status ? <p.Icon size={20} /> : <LockKeyhole size={15} />}
                     </button>
                   );
                 })}
@@ -124,7 +175,7 @@ export function EternalSystem({ userId, notice, close }: Props) {
             data-motion={motion}
           >
             <div className="es-label">[ Notificação do Sistema ]</div>
-            <div className="es-sigil" key={String(done)} aria-hidden>
+            <div className="es-sigil" key={String(done) + ":" + replay} aria-hidden>
               <svg viewBox="0 0 200 200" fill="none" stroke="currentColor">
                 <circle cx="100" cy="100" r="89" strokeDasharray="1 6" strokeWidth="5" />
                 <circle cx="100" cy="100" r="81" />
@@ -138,7 +189,29 @@ export function EternalSystem({ userId, notice, close }: Props) {
                   />
                 ))}
               </svg>
-              {done ? <Check size={56} /> : <choice.Icon size={52} strokeWidth={1.45} />}
+              <svg
+                className="es-wings"
+                viewBox="0 0 400 200"
+                fill="currentColor"
+                stroke="currentColor"
+              >
+                {[false, true].map((mirror) => (
+                  <g
+                    key={String(mirror)}
+                    transform={mirror ? "translate(400 0) scale(-1 1)" : undefined}
+                  >
+                    {Array.from({ length: paths.indexOf(choice) + 1 }, (_, i) => (
+                      <path
+                        key={i}
+                        transform={"rotate(" + -i * 12 + " 115 100)"}
+                        fillOpacity={0.13 + i * 0.085}
+                        d="M113 96 Q62 80 9 25 L31 62 65 81 41 75 Q74 101 113 101 L90 94 Z"
+                      />
+                    ))}
+                  </g>
+                ))}
+              </svg>
+              <choice.Icon size={52} strokeWidth={1.45} />
             </div>
             <div className="es-label" role="status">
               {done
@@ -189,6 +262,11 @@ export function EternalSystem({ userId, notice, close }: Props) {
                         : row.accepted
                           ? "Equipar classe"
                           : "Aceitar despertar"}
+              </button>
+            )}
+            {row?.accepted && motion && (
+              <button type="button" className="es-replay" onClick={() => setReplay((n) => n + 1)}>
+                <RotateCcw size={14} /> Rever animação
               </button>
             )}
             {!done && (

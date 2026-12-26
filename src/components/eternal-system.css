@@ -142,3 +142,135 @@
     transform: scaleX(0.5);
   }
 }
+.es-track {
+  order: 1;
+  flex-basis: 100%;
+  display: grid;
+  gap: 6px;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+}
+.es-meter {
+  background: #ffffff13;
+  height: 7px;
+  transform: skewX(-22deg);
+  overflow: hidden;
+}
+.es-meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--es) 55%, transparent),
+    var(--es),
+    white
+  );
+  mask-image: repeating-linear-gradient(
+    90deg,
+    #000 0 calc(5% - 2px),
+    transparent calc(5% - 2px) 5%
+  );
+}
+.es-pending {
+  color: #ffdd98;
+}
+.es-log button.es-item[data-state="active"],
+.es-log button.es-item[data-state="ready"] {
+  border-color: color-mix(in srgb, var(--es) 60%, transparent);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--es) 20%, #040918), #040918);
+}
+.es-grade {
+  width: 32px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font:
+    bold italic 20px Georgia,
+    serif;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  clip-path: polygon(50% 0, 100% 20%, 90% 76%, 50% 100%, 10% 76%, 0 20%);
+}
+.es-window .es-wings {
+  position: absolute;
+  width: min(205%, 81vw);
+  max-width: none;
+  pointer-events: none;
+}
+.es-sigil::before,
+.es-sigil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.es-sigil::before {
+  background: repeating-conic-gradient(currentColor 0 0.6deg, transparent 0.8deg 15deg);
+  mask-image: radial-gradient(circle, transparent 48%, black 52%, transparent 69%);
+}
+.es-sigil::after {
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: 0;
+}
+.es-replay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  min-height: 40px;
+}
+.es-window[data-motion="false"] {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .es-window[data-motion="true"] .es-wings {
+    animation: es-unfold 0.65s 0.26s cubic-bezier(0.16, 0.9, 0.25, 1.25) both;
+  }
+  .es-window[data-motion="true"] .es-sigil::after {
+    animation: es-wave 0.68s 0.25s ease-out both;
+  }
+  .es-window[data-motion="true"] .es-sigil::before {
+    animation: es-orbit 2s ease-out both;
+  }
+}
+@keyframes es-wave {
+  from {
+    transform: scale(0.4);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes es-unfold {
+  from {
+    transform: scale(0.15, 0.04);
+    opacity: 0;
+  }
+}
+@keyframes es-orbit {
+  from {
+    transform: rotate(110deg);
+    opacity: 0;
+  }
+}
+@media (max-height: 710px) {
+  .es-window[role="dialog"] {
+    gap: 7px;
+    padding-block: 29px 12px;
+  }
+  .es-sigil {
+    width: clamp(90px, 21dvh, 150px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .es-window[role="dialog"] {
+    animation: none;
+  }
+  .es-replay {
+    display: none;
+  }
+}

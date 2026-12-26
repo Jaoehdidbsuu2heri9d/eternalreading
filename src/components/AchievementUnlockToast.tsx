@@ -21,7 +21,8 @@ export function AchievementUnlockToast({ userId, profile }: { userId?: string | 
 function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean }) {
   const qc = useQueryClient();
   const { mode, reducedMotion } = usePerformance();
-  const [notice, setNotice] = useState<string | null>(null);
+  const [queue, setQueue] = useState<string[]>([]);
+  const notice = queue[0];
   const [shown, setShown] = useState<Unlocked | null>(null);
   const handled = useRef(new Set<string>());
 
@@ -31,7 +32,7 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
       if (!active || !enabled || !awakening(code) || handled.current.has(code)) return;
       handled.current.add(code);
       void qc.invalidateQueries({ queryKey: ["eternal-system", userId] });
-      setNotice(code);
+      setQueue((pending) => [...pending, code]);
     };
     const confirmed = (event: Event) => {
       const detail = (event as CustomEvent).detail;
@@ -76,7 +77,7 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
     return () => window.clearTimeout(timeout);
   }, [shown]);
 
-  if (userId && enabled && notice) return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={()=>setNotice(null)} />;
+  if (userId && enabled && notice) return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={() => setQueue((pending) => pending.slice(1))} />;
   if (!shown || !enabled) return null;
   const tier = achievementTier(shown.rarity);
   const animate = !reducedMotion && mode !== "light";

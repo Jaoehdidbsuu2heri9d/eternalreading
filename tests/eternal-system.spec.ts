@@ -58,3 +58,30 @@ test("a confirmação do capítulo abre o despertar uma vez", async ({ page }) =
   await notify();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("progresso, fila e repetição sem nova ativação", async ({ page }) => {
+  const codes = ["primeiro-capitulo", "leitor-curioso"];
+  let writes = 0;
+  await page.route("**/rpc/eternal_system", (r) => {
+    if (r.request().postDataJSON().p_activate !== undefined) writes++;
+    return r.fulfill({ json: [{ code: codes[0], accepted: true, equipped: true }] });
+  });
+  await page.goto("/tests/ui-harness.html?page=system");
+  await expect(page.getByText("Falta 1 capítulo", { exact: true })).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "9");
+  await page.evaluate(
+    (codes) =>
+      codes.forEach((code) =>
+        window.dispatchEvent(
+          new CustomEvent("eternal:awakening", { detail: { code, userId: "fixture-reader" } }),
+        ),
+      ),
+    codes,
+  );
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Portador da Centelha");
+  await dialog.getByText("Rever animação").click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toContainText("Batedor do Véu");
+  expect(writes).toBe(0);
+});

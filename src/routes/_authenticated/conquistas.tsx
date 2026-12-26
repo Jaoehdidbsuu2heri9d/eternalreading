@@ -13,6 +13,7 @@ import { useSession } from "@/hooks/useAuth";
 import { formatDate } from "@/lib/format";
 
 export type Achievement = {
+  slug?: string | null;
   id: string;
   name: string;
   description: string;
@@ -142,7 +143,7 @@ function AchievementsPage({ previewData }: { previewData?: Achievement[] }) {
         ].map(({ label, value, icon: Icon, tone }) => <div key={label} className="min-w-0 rounded-xl border border-border/60 bg-background/35 p-3"><Icon className="h-4 w-4" style={{ color: tone }} aria-hidden/><p className="mt-2 break-words text-xl font-black tabular-nums">{ready ? value : "—"}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{label}</p></div>)}
       </section>
     </header>
-      {!previewData && user && <EternalSystem key={user.id} userId={user.id} />}
+      {!previewData && user && <EternalSystem total={query.data?.find(a => a.slug === "lenda-da-leitura")?.progress} key={user.id} userId={user.id} />}
     <section aria-label="Coleção por raridade" className="mb-5 rounded-2xl border border-border bg-card/70 p-3 sm:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-bold">Coleção por raridade</h2>{rarity !== "todas" && <button type="button" onClick={() => setRarity("todas")} className="min-h-11 px-2 text-xs font-semibold text-primary">Ver todas</button>}</div>
       <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">

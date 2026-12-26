@@ -109,7 +109,7 @@ function Rpg() {
           <progress value={h.total} max={next ?? h.total} aria-label="Evolução da classe" />
         </div>
       </section>
-      {user && <EternalSystem key={user.id} userId={user.id} />}
+      {user && <EternalSystem total={h.total} key={user.id} userId={user.id} />}
       <div className="rpg-classes">
         {Object.entries(classes).map(([code, { Icon, name }]) => (
           <button
