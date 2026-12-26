@@ -65,3 +65,29 @@ test("a pesquisa de guildas filtra o diretório sem mudar a filiação", async (
   await expect(page.locator("article")).toHaveCount(4);
   await expect(page.getByTestId("join-count")).toHaveText("0");
 });
+
+for (const width of [320, 1280]) {
+  test("ateliê de guildas em " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 });
+    await page.route("**/rpc/guild_center", r => r.fulfill({ json: { inbox: {} } }));
+    await page.route("**/rpc/guild_design", r => r.fulfill({ json: "Guilda fundada!" }));
+    await page.goto("/tests/ui-harness.html?page=factions&designer=1");
+    await page.getByRole("button", { name: "Fundar guilda" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Nome", { exact: true }).fill("Solar");
+    await dialog.getByLabel("Sigla", { exact: true }).fill("sol");
+    await dialog.getByText("Imperial", { exact: true }).click();
+    await dialog.getByRole("button", { name: "Sol", exact: true }).click();
+    await expect(dialog.locator(".guild-mark")).toHaveText("SOL");
+    await expect(dialog.locator(".guild-mark")).toHaveAttribute("data-finish", "foil");
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await dialog.getByLabel("Lema da guilda").fill("Rumo ao sol");
+    await dialog.getByLabel("Apresentação").fill("Bem-vindos");
+    const request = page.waitForRequest("**/rpc/guild_design");
+    await dialog.getByText("Confirmar fundação").click();
+    expect((await request).postDataJSON().p_data).toMatchObject({
+      icon: "sun", finish: "foil", motto: "Rumo ao sol", color: "#FBBF24", pattern: "rays",
+    });
+    await expect(dialog).toBeHidden();
+  });
+}

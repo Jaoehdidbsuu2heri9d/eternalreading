@@ -101,7 +101,8 @@ export function useGuilds(
       slug: string;
       payload: Record<string, string>;
     }) => {
-      const { data, error } = await supabase.rpc("guild_action", {
+      const rpc = action === "edit" || action === "create" ? "guild_design" : "guild_action";
+      const { data, error } = await supabase.rpc(rpc, {
         p_action: action,
         p_slug: slug,
         p_data: payload,

@@ -1,3 +1,4 @@
+import { useGuilds } from "../src/lib/guilds";
 import { defaults as homeDefaults } from "../src/lib/home-v3";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -72,6 +73,7 @@ fixtureClient.setQueryData(["eternal-my-faction", "fixture-reader"], initialMemb
 fixtureClient.setQueryData(["eternal-factions-v2"], fixtureFactions);
 
 function FactionPreview() {
+  const guild = useGuilds("fixture-reader", params.has("designer"), () => {});
   const [membership, setMembership] = useState<FactionMembership | null>(initialMembership);
   const [tab, setTab] = useState<FactionTab>(initialMembership ? "base" : "orders");
   const [selected, setSelected] = useState<string | null>(null);
@@ -79,7 +81,7 @@ function FactionPreview() {
   const [message, setMessage] = useState<string | null>(null);
   const state: MembershipState = params.get("membership") === "error" ? "error" : "ready";
   return <><output data-testid="join-count" className="sr-only">{joinCount}</output>
-    <FactionHub factions={fixtureFactions} membership={membership} membershipState={state}
+    <FactionHub {...(params.has("designer") ? { guild } : {})} factions={fixtureFactions} membership={membership} membershipState={state}
       loading={false} loadError={false} statsAvailable tab={tab} onTab={setTab} selectedSlug={selected}
       onSelect={slug => setSelected(previous => previous === slug ? null : slug)}
       roster={[]} rosterState="ready" retryRoster={() => {}} retry={() => {}}

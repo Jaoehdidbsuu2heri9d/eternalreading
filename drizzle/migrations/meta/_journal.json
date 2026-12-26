@@ -582,6 +582,13 @@
       "when": 1798232400000,
       "tag": "0082_eternal_connect",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798236000000,
+      "tag": "0083_guild_identity",
+      "breakpoints": true
     }
   ]
 }

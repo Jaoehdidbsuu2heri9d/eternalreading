@@ -1,7 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
+export type GuildStyle = {
+  icon: string;
+  secondary: string;
+  shape: string;
+  font: string;
+  finish: string;
+  pattern: string;
+};
+
 export type Faction = {
+  guild_style?: Partial<GuildStyle>;
   guild_tag?: string;
   admission?: "open" | "invite" | "request";
   official?: boolean;

@@ -1,3 +1,4 @@
+import { GuildMark } from "./guilds/GuildTag";
 import { useState, type ReactNode } from "react";
 import { GuildAdmission, GuildEditor, GuildProgress, GuildQuarters, GuildWar } from "@/components/guilds/GuildPanels";
 import { levelOf, modes, type GuildControls } from "@/lib/guilds";
@@ -50,12 +51,12 @@ export function FactionHub(props: Props) {
     catch { /* The authoritative mutation error is displayed below. */ }
   }
   return <div className="mx-auto w-full min-w-0 max-w-6xl space-y-5 px-3 pb-28 pt-5 sm:px-6 sm:pt-8 xl:pb-10">
-    <section data-banner={myFaction?.banner} className="guild-banner overflow-hidden rounded-[1.5rem] border border-primary/25 p-4 sm:p-7" style={myFaction ? { borderColor: myFaction.accent_color + "66" } : undefined}>
+    <section data-weave={myFaction?.guild_style?.pattern} data-banner={myFaction?.banner} className="guild-banner overflow-hidden rounded-[1.5rem] border border-primary/25 p-4 sm:p-7" style={myFaction ? { borderColor: myFaction.accent_color + "66" } : undefined}>
       <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
         {myFaction ? <FactionEmblem faction={myFaction} className="h-14 w-14 sm:h-20 sm:w-20" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-primary/25 bg-primary/10 text-primary sm:h-20 sm:w-20"><Swords className="h-8 w-8" aria-hidden /></span>}
         <div className="min-w-0 flex-1 basis-40"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-200">Comunidade · Eternal Reading</p>
           <h1 className="mt-1 break-words text-2xl font-black sm:text-4xl">Guildas Eternal</h1>
-          <p className="mt-1 break-words text-sm text-slate-200">{myFaction ? "Minha guilda · " + myFaction.name : membershipState === "ready" && !membership ? "Funde uma guilda ou encontre leitores para a próxima temporada." : "Sua central de guildas, missões e temporadas."}</p>
+          <p className="mt-1 break-words text-sm text-slate-200">{myFaction?.guild_tag && <><GuildMark faction={myFaction}/> </>}{myFaction ? "Minha guilda · " + myFaction.name : membershipState === "ready" && !membership ? "Funde uma guilda ou encontre leitores para a próxima temporada." : "Sua central de guildas, missões e temporadas."}</p>
         </div>
 
       </div>
@@ -74,7 +75,7 @@ export function FactionHub(props: Props) {
     {loadError ? <section role="alert" className="rounded-2xl border border-border bg-card p-5 text-center"><p className="font-semibold">Não foi possível carregar as guildas.</p><Button className="mt-3" variant="outline" onClick={retry}>Tentar novamente</Button></section> : loading ? <div role="status" aria-label="Carregando guildas" className="grid gap-3 sm:grid-cols-2">{[0,1].map(i => <div key={i} className="h-40 animate-pulse rounded-2xl bg-card" />)}</div> : <>
       {tab === "base" && (myFaction && membership ? <div className="space-y-4">
         <section className="rounded-2xl border bg-gradient-to-br from-card to-background p-4 sm:p-6" style={{ borderColor: myFaction.accent_color + "55" }}>
-          <div className="flex items-start gap-3"><FactionEmblem faction={myFaction} className="h-14 w-14" /><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Minha guilda</p><h2 className="break-words text-xl font-black">{myFaction.name}</h2><p className="mt-1 break-words text-sm italic" style={{ color: myFaction.accent_color }}>{myFaction.official===false ? myFaction.description : myFaction.motto}</p></div></div>
+          <div className="flex items-start gap-3"><FactionEmblem faction={myFaction} className="h-14 w-14" /><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Minha guilda</p><h2 className="break-words text-xl font-black">{myFaction.name}</h2><p className="mt-1 break-words text-sm italic" style={{ color: myFaction.accent_color }}>{myFaction.official===false ? myFaction.description : myFaction.motto}</p>{myFaction.official===false && myFaction.motto !== "["+myFaction.guild_tag+"] · "+myFaction.name && <p className="mt-2 break-words text-xs">{myFaction.motto}</p>}</div></div>
           {guild?.center?.slug===myFaction.slug&&<GuildProgress guild={guild} f={myFaction}/>}
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3"><Stat label="Seus pontos totais" value={number(membership.contribution_points)} /><Stat label="Membros da guilda" value={statsAvailable ? number(myFaction.memberCount) : "—"} /><Stat label="Contribuição da guilda" value={statsAvailable ? number(myFaction.points) : "—"} /></div>
           <p className="mt-3 text-xs text-muted-foreground">Pontos acumulados da guilda. A pontuação da temporada é exibida na Guerra.</p>
@@ -93,8 +94,8 @@ export function FactionHub(props: Props) {
         <div className="grid gap-3 sm:grid-cols-2">{matches.map(faction => {
           const belongs = membership?.faction_slug === faction.slug, active = selectedSlug === faction.slug;
           return <article key={faction.slug} className="min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5" style={{ borderColor: faction.accent_color + "55", backgroundImage: "linear-gradient(145deg," + faction.accent_color + "16,transparent 55%)" }}>
-            <div className="flex items-start gap-3"><FactionEmblem faction={faction} className="h-12 w-12 sm:h-14 sm:w-14" /><div className="min-w-0 flex-1"><h3 className="break-words text-lg font-black">{faction.name}</h3><p className="mt-1 text-xs italic" style={{ color: faction.accent_color }}>{faction.motto}</p>{belongs && <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-300"><Check className="h-3.5 w-3.5" /> Sua guilda</span>}</div></div>
-            {faction.guild_tag&&<div className="guild-banner mt-3 rounded-xl px-3 py-2 text-xs font-semibold" data-banner={faction.banner}>[{faction.guild_tag}] · Nv. {levelOf(faction.guild_xp??0)} · {faction.official?"Oficial · ":""}{modes[faction.admission??"open"]}</div>}
+            <div className="flex items-start gap-3"><FactionEmblem faction={faction} className="h-12 w-12 sm:h-14 sm:w-14" /><div className="min-w-0 flex-1"><h3 className="break-words text-lg font-black">{faction.name}</h3><p className="mt-1 break-words text-xs italic" style={{ color: faction.accent_color }}>{faction.motto === "["+faction.guild_tag+"] · "+faction.name ? null : faction.motto}</p>{belongs && <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-300"><Check className="h-3.5 w-3.5" /> Sua guilda</span>}</div></div>
+            {faction.guild_tag&&<div className="guild-banner mt-3 rounded-xl px-3 py-2 text-xs font-semibold" data-weave={faction.guild_style?.pattern} data-banner={faction.banner}><GuildMark faction={faction}/> · Nv. {levelOf(faction.guild_xp??0)} · {faction.official?"Oficial · ":""}{modes[faction.admission??"open"]}</div>}
             <p className="mt-3 break-words text-sm leading-relaxed text-muted-foreground">{faction.description}</p>
             <div className="mt-3 flex flex-wrap gap-1.5">{(faction.virtues ?? []).map(virtue => <span key={virtue} className="rounded-full border px-2 py-1 text-[10px]" style={{ borderColor: faction.accent_color + "55", color: faction.accent_color }}>{virtue}</span>)}</div>
             <div className="mt-4 grid grid-cols-2 gap-2"><Stat label="Membros" value={statsAvailable ? number(faction.memberCount) : "—"} /><Stat label="Pontos totais" value={statsAvailable ? number(faction.points) : "—"} /></div>
@@ -114,7 +115,7 @@ export function FactionHub(props: Props) {
     <Dialog open={!!confirmFaction} onOpenChange={open => { if (!open && !joining) { setConfirmSlug(null); resetJoinError(); } }}>
       <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl p-5">
         <DialogTitle>Confirmar sua guilda</DialogTitle><DialogDescription>A entrada é gratuita. Você participa de uma guilda por vez. Seus pontos ficam com a equipe ao sair.</DialogDescription>
-        {confirmFaction && <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"><FactionEmblem faction={confirmFaction} className="h-12 w-12" /><div className="min-w-0"><p className="break-words font-black">{confirmFaction.name}</p><p className="text-xs text-muted-foreground">{confirmFaction.motto}</p></div></div>}
+        {confirmFaction && <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"><FactionEmblem faction={confirmFaction} className="h-12 w-12" /><div className="min-w-0"><p className="break-words font-black">{confirmFaction.name}</p><p className="break-words text-xs text-muted-foreground">{confirmFaction.motto}</p></div></div>}
         {joinError && <p role="alert" className="text-sm text-destructive">{joinError}</p>}
         <div className="grid gap-2 sm:grid-cols-2"><Button type="button" variant="outline" disabled={joining} onClick={() => { setConfirmSlug(null); resetJoinError(); }}>Cancelar</Button><Button type="button" disabled={joining || !canJoin} onClick={() => void confirmJoin()}>{joining ? "Confirmando..." : "Confirmar entrada"}</Button></div>
       </DialogContent>

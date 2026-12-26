@@ -3,7 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { roles } from "@/lib/guilds";
 
-type Badge = { tag: string; color: string; role_name: string; lvl: number };
+import { FactionEmblem } from "../FactionEmblem";
+import { design, type Insignia } from "./identity";
+type Badge = Pick<Insignia, "guild_style"> & {
+  emblem?: string;
+  tag: string;
+  color: string;
+  role_name: string;
+  lvl: number;
+};
 const Badges = createContext<Record<string, Badge>>({});
 export function GuildTags({ ids, children }: { ids: string[]; children: ReactNode }) {
   const users = [...new Set(ids)].sort();
@@ -19,7 +27,7 @@ export function GuildTags({ ids, children }: { ids: string[]; children: ReactNod
           p_users: users.slice(i, i + 200),
         });
         if (error) throw error;
-        for (const b of data ?? []) result[b.person] = b;
+        for (const b of data ?? []) result[b.person] = b as Badge;
       }
       return result;
     },
@@ -33,17 +41,42 @@ export function GuildTag({ id, full = false }: { id: string; full?: boolean }) {
   return (
     <span
       title={role + " · Guilda nível " + b.lvl}
-      className={
-        "mr-1 inline-flex items-center gap-1 text-[10px] font-bold tracking-wide " +
-        (b.lvl >= 10 ? "rounded-md border px-1.5 py-0.5 " : "")
-      }
+      className="mr-1 inline-flex flex-wrap items-center gap-1 text-[10px] font-bold"
+      style={{ color: b.color }}
+    >
+      <GuildMark
+        faction={{
+          guild_tag: b.tag,
+          emblem: b.emblem ?? "moon",
+          accent_color: b.color,
+          guild_xp: (b.lvl - 1) * 500,
+          guild_style: b.guild_style ?? {},
+        }}
+      />
+      {full && role + " · Nv. " + b.lvl}
+    </span>
+  );
+}
+export function GuildMark({ faction }: { faction: Insignia }) {
+  const { font, finish, secondary, color } = design(faction);
+  const xp = faction.guild_xp ?? 0;
+  if (!faction.guild_tag) return null;
+  return (
+    <span
+      className="guild-mark"
+      data-font={font}
+      data-finish={finish}
       style={{
-        color: b.color,
-        borderColor: b.color + "70",
-        textShadow: b.lvl >= 30 ? "0 0 10px " + b.color : undefined,
+        color,
+        borderColor: xp >= 4500 ? color : "transparent",
+        backgroundImage:
+          "linear-gradient(110deg," + secondary + "69, transparent 68%, " + color + "24)",
+        textShadow: xp >= 14500 ? "0 0 8px currentColor" : undefined,
       }}
     >
-      {b.lvl >= 50 ? "♛ " : ""}[{b.tag}]{full ? " " + role + " · Nv. " + b.lvl : ""}
+      <FactionEmblem faction={{ ...faction, guild_xp: 0 }} className="size-4" />
+      {faction.guild_tag}
+      {xp >= 24500 && " ♛"}
     </span>
   );
 }

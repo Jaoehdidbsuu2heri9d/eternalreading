@@ -1265,6 +1265,7 @@ export type Database = {
           founder: string
           founder_title: string
           gradient_class: string
+          guild_style: Json
           guild_tag: string
           guild_xp: number
           lore: string
@@ -1288,6 +1289,7 @@ export type Database = {
           founder: string
           founder_title: string
           gradient_class: string
+          guild_style?: Json
           guild_tag: string
           guild_xp?: number
           lore: string
@@ -1310,6 +1312,7 @@ export type Database = {
           founder?: string
           founder_title?: string
           gradient_class?: string
+          guild_style?: Json
           guild_tag?: string
           guild_xp?: number
           lore?: string
@@ -4342,10 +4345,16 @@ export type Database = {
         Args: { p_action: string; p_data?: Json; p_slug: string }
         Returns: string
       }
+      guild_design: {
+        Args: { p_action: string; p_data?: Json; p_slug: string }
+        Returns: string
+      }
       guild_badges: {
         Args: { p_users: string[] }
         Returns: {
           color: string
+          emblem: string
+          guild_style: Json
           lvl: number
           person: string
           role_name: string

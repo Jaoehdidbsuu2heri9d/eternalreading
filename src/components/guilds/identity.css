@@ -1,0 +1,88 @@
+.guild-crest {
+  display: grid;
+  place-items: center;
+  clip-path: polygon(50% 0, 96% 15%, 89% 69%, 75% 85%, 50% 100%, 25% 85%, 11% 69%, 4% 15%);
+}
+.guild-crest[data-shape="diamond"] {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.guild-crest[data-shape="circle"] {
+  clip-path: circle(49%);
+}
+.guild-crest[data-shape="hex"] {
+  clip-path: polygon(50% 0, 94% 24%, 94% 76%, 50% 100%, 6% 76%, 6% 24%);
+}
+.guild-crest > span {
+  display: grid;
+  place-items: center;
+  clip-path: inherit;
+  width: 87%;
+  height: 87%;
+  background-color: #100f21;
+}
+.guild-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  letter-spacing: 0.09em;
+  font: 900 11px/1.2 system-ui;
+  background-color: #131123;
+  border: 1px solid;
+  border-radius: 7px;
+  padding: 2px 7px 2px 3px;
+  box-shadow:
+    inset 0 1px #ffffff45,
+    inset 0 -1px #ffffff18;
+}
+.guild-mark[data-font="royal"] {
+  font-family: Georgia, serif;
+  font-size: 12px;
+  letter-spacing: 0.13em;
+}
+.guild-mark[data-font="mono"] {
+  font-family: monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.guild-mark[data-finish="foil"] {
+  border-radius: 2px 12px;
+  padding-inline: 6px 10px;
+  box-shadow:
+    inset 0 2px currentColor,
+    inset 0 -1px currentColor;
+}
+.guild-mark[data-finish="ink"] {
+  border-radius: 30px;
+  background-color: #060710;
+  box-shadow: inset 3px 0 currentColor;
+  padding-left: 6px;
+}
+.guild-banner[data-weave]:not([data-weave="plain"]) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.guild-banner[data-weave]:not([data-weave="plain"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.32;
+  background: var(--motif);
+  mask-image: linear-gradient(105deg, #0002, #000);
+}
+[data-weave="stars"] {
+  --motif:
+    radial-gradient(circle, #fff 1px, transparent 1.6px) 0 0/21px 25px,
+    radial-gradient(circle, #fff 1.4px, transparent 2px) 6px 7px/53px 41px;
+}
+[data-weave="rays"] {
+  --motif: repeating-conic-gradient(at 82% 45%, #fff5 0deg 3deg, transparent 3deg 12deg);
+}
+[data-weave="weave"] {
+  --motif:
+    repeating-linear-gradient(45deg, #fffa 0 1px, transparent 1px 15px),
+    repeating-linear-gradient(-45deg, #fffa 0 1px, transparent 1px 15px);
+}

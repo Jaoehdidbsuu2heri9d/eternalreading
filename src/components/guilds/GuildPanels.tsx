@@ -3,21 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Crown, Gem, ShieldPlus, Swords, X } from "lucide-react";
 import { Button } from "@/components/common/EButton";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { FactionEmblem } from "@/components/FactionEmblem";
+import { GuildDesigner } from "./GuildDesigner";
+import { GuildMark } from "./GuildTag";
+import { design } from "./identity";
 import { supabase } from "@/integrations/supabase/client";
 import type { FactionWithStats } from "@/lib/faction-api";
 import { capacity, league, levelOf, modes, roles, type GuildControls } from "@/lib/guilds";
 import "./guilds.css";
 
-const colors = {
-  "#FBBF24": "Ouro",
-  "#C4B5FD": "Lilás",
-  "#67E8F9": "Ciano",
-  "#FB7185": "Rosa",
-  "#6EE7B7": "Jade",
-  "#93C5FD": "Azul",
-};
-const emblems = { flame: "Chama", moon: "Lua", portal: "Portal", raven: "Corvo" };
 const banners = [
   ["stars", "Céu noturno", 0],
   ["dawn", "Aurora", 0],
@@ -31,15 +24,21 @@ const hint = "text-xs leading-relaxed text-muted-foreground";
 type Props = { guild: GuildControls; f: FactionWithStats };
 export function GuildEditor({ guild, f }: { guild: GuildControls; f?: FactionWithStats }) {
   const [open, setOpen] = useState(false);
-  const [color, setColor] = useState(f?.accent_color ?? "#C4B5FD");
-  const [emblem, setEmblem] = useState(f?.emblem ?? "moon");
+  const [look, setLook] = useState(() => design(f));
+  const [name, setName] = useState("");
+  const [tag, setTag] = useState("");
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button
         type="button"
         variant={f ? "outline" : "primary"}
         disabled={guild.busy}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setLook(design(f));
+          setName("");
+          setTag("");
+          setOpen(true);
+        }}
       >
         <ShieldPlus size={17} />
         {f ? "Editar guilda" : "Fundar guilda"}
@@ -58,7 +57,13 @@ export function GuildEditor({ guild, f }: { guild: GuildControls; f?: FactionWit
             const form = new FormData(e.currentTarget);
             const payload = Object.fromEntries(Array.from(form, ([k, v]) => [k, String(v).trim()]));
             if (
-              await guild.run(f ? "edit" : "create", f?.slug ?? "", { ...payload, color, emblem })
+              await guild.run(f ? "edit" : "create", f?.slug ?? "", {
+                ...payload,
+                ...look,
+                emblem: ["moon", "flame", "portal", "raven"].includes(look.icon)
+                  ? look.icon
+                  : (f?.emblem ?? "moon"),
+              })
             )
               setOpen(false);
           }}
@@ -70,6 +75,7 @@ export function GuildEditor({ guild, f }: { guild: GuildControls; f?: FactionWit
                 <input
                   className={field}
                   name="name"
+                  onChange={(e) => setName(e.target.value)}
                   required
                   minLength={3}
                   maxLength={32}
@@ -82,6 +88,7 @@ export function GuildEditor({ guild, f }: { guild: GuildControls; f?: FactionWit
                   className={field + " uppercase"}
                   required
                   name="tag"
+                  onChange={(e) => setTag(e.target.value.toUpperCase())}
                   placeholder="LUA"
                   pattern="[a-zA-Z0-9]{2,5}"
                   maxLength={5}
@@ -90,51 +97,23 @@ export function GuildEditor({ guild, f }: { guild: GuildControls; f?: FactionWit
               </label>
             </div>
           )}
-          <fieldset>
-            <legend className="mb-2">Brasão</legend>
-            <div className="flex flex-wrap gap-2">
-              {Object.entries(emblems).map(([key, title]) => (
-                <button
-                  type="button"
-                  key={key}
-                  title={title}
-                  aria-label={title}
-                  aria-pressed={emblem === key}
-                  className="rounded-2xl aria-pressed:ring-2"
-                  style={{ color }}
-                  onClick={() => setEmblem(key)}
-                >
-                  <FactionEmblem
-                    faction={{ emblem: key, accent_color: color }}
-                    className="size-12"
-                  />
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="mb-1">Cor da guilda</legend>
-            <div className="flex flex-wrap">
-              {Object.entries(colors).map(([key, title]) => (
-                <button
-                  type="button"
-                  className="grid size-10 place-items-center"
-                  key={key}
-                  aria-label={title}
-                  aria-pressed={key === color}
-                  onClick={() => setColor(key)}
-                >
-                  <span
-                    className={
-                      "size-6 rounded-full " +
-                      (color === key ? "ring-2 ring-white ring-offset-2 ring-offset-card" : "")
-                    }
-                    style={{ background: key }}
-                  />
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <GuildDesigner
+            look={look}
+            update={setLook}
+            name={f?.name || name}
+            tag={f?.guild_tag || tag}
+            faction={f}
+          />
+          <label>
+            Lema da guilda
+            <input
+              name="motto"
+              maxLength={70}
+              defaultValue={f?.motto === "[" + f?.guild_tag + "] · " + f?.name ? "" : f?.motto}
+              placeholder="Sob a mesma lua, mil histórias"
+              className={field}
+            />
+          </label>
           <label>
             Entrada
             <select name="mode" className={field} defaultValue={f?.admission ?? "open"}>
@@ -225,7 +204,7 @@ export function GuildQuarters({ guild, f }: Props) {
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong style={{ color: f.accent_color }}>
-          [{f.guild_tag}] {roles[c.role]} · {league(level)}
+          <GuildMark faction={f} /> {roles[c.role]} · {league(level)}
         </strong>
         <span className="inline-flex items-center gap-1 text-sm">
           <Gem size={15} className="text-cyan-300" />
