@@ -1,3 +1,5 @@
+import { awakening } from "@/lib/awakenings";
+import { EternalSystem } from "./EternalSystem";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Sparkles, X } from "lucide-react";
@@ -8,21 +10,34 @@ import { usePerformance } from "@/components/PerformanceProvider";
 import { supabase } from "@/integrations/supabase/client";
 import type { Profile } from "@/lib/types";
 
-type Unlocked = { id: string; name: string; icon: string | null; unlocked_at: string | null; rarity: string; xp_reward: number; coin_reward: number; cosmetic_name: string | null; unlock_text: string | null };
+type Unlocked = { slug: string; id: string; name: string; icon: string | null; unlocked_at: string | null; rarity: string; xp_reward: number; coin_reward: number; cosmetic_name: string | null; unlock_text: string | null };
 
 /** Um evento de desbloqueio real do banco, nunca calculado ou concedido pelo cliente. */
 export function AchievementUnlockToast({ userId, profile }: { userId?: string | undefined; profile?: Profile | null | undefined }) {
+  const enabled = (profile as (Profile & { achievement_animations?: boolean }) | null | undefined)?.achievement_animations !== false;
+  return userId ? <UnlockListener key={userId+String(enabled)} userId={userId} enabled={enabled} /> : null;
+}
+
+function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean }) {
   const qc = useQueryClient();
   const { mode, reducedMotion } = usePerformance();
+  const [notice, setNotice] = useState<string | null>(null);
   const [shown, setShown] = useState<Unlocked | null>(null);
   const handled = useRef(new Set<string>());
-  const enabled = (profile as (Profile & { achievement_animations?: boolean }) | null | undefined)?.achievement_animations !== false;
 
   useEffect(() => {
-    setShown(null);
-    handled.current.clear();
-    if (!userId) return;
     let active = true;
+    const announce = (code: string) => {
+      if (!active || !enabled || !awakening(code) || handled.current.has(code)) return;
+      handled.current.add(code);
+      void qc.invalidateQueries({ queryKey: ["eternal-system", userId] });
+      setNotice(code);
+    };
+    const confirmed = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail?.userId === userId) announce(detail.code);
+    };
+    window.addEventListener("eternal:awakening", confirmed);
     const channel = supabase.channel(`achievement-unlock-${userId}`).on(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "user_achievements", filter: `user_id=eq.${userId}` },
@@ -41,11 +56,18 @@ export function AchievementUnlockToast({ userId, profile }: { userId?: string | 
         const { data, error } = await supabase.rpc("my_achievements");
         if (error) return;
         const item = (data as Unlocked[] | null)?.find((a) => a.id === id);
-        if (active && item?.unlocked_at) setShown(item);
+        if (active && item?.unlocked_at) {
+          if (awakening(item.slug)) announce(item.slug);
+          else setShown(item);
+        }
       },
     ).subscribe();
 
-    return () => { active = false; void supabase.removeChannel(channel); };
+    return () => {
+      active = false;
+      window.removeEventListener("eternal:awakening", confirmed);
+      void supabase.removeChannel(channel);
+    };
   }, [userId, enabled, qc]);
 
   useEffect(() => {
@@ -54,6 +76,7 @@ export function AchievementUnlockToast({ userId, profile }: { userId?: string | 
     return () => window.clearTimeout(timeout);
   }, [shown]);
 
+  if (userId && enabled && notice) return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={()=>setNotice(null)} />;
   if (!shown || !enabled) return null;
   const tier = achievementTier(shown.rarity);
   const animate = !reducedMotion && mode !== "light";

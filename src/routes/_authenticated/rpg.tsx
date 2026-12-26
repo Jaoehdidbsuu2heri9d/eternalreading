@@ -1,3 +1,4 @@
+import { EternalSystem } from "@/components/EternalSystem";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
@@ -108,6 +109,7 @@ function Rpg() {
           <progress value={h.total} max={next ?? h.total} aria-label="Evolução da classe" />
         </div>
       </section>
+      {user && <EternalSystem key={user.id} userId={user.id} />}
       <div className="rpg-classes">
         {Object.entries(classes).map(([code, { Icon, name }]) => (
           <button

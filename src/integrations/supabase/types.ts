@@ -4424,6 +4424,10 @@ export type Database = {
           total_xp: number
         }[]
       }
+      eternal_system: {
+        Args: { p_activate?: string }
+        Returns: { code: string; accepted: boolean; equipped: boolean }[]
+      }
       my_achievements: {
         Args: Record<PropertyKey, never>
         Returns: {

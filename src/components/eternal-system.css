@@ -1,0 +1,144 @@
+.es-log,
+.es-window {
+  color: var(--es);
+  border: 1px solid color-mix(in srgb, var(--es) 64%, #162844);
+  background: linear-gradient(113deg, #091229, #060c19 70%, #142244);
+  box-shadow: inset 0 0 30px color-mix(in srgb, var(--es) 10%, transparent);
+  border-radius: 6px;
+}
+.es-label,
+.es-rank,
+.es-accept {
+  font:
+    700 11px/1.5 ui-monospace,
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.es-log[open] summary > svg:last-child {
+  transform: rotate(90deg);
+}
+.es-log button.es-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 14px;
+  color: var(--es);
+  padding: 12px;
+  border: 1px solid #ffffff29;
+  border-radius: 4px;
+  background: #040918;
+}
+.es-item:disabled {
+  color: #a7b1c7;
+  opacity: 0.7;
+}
+.es-item:enabled:hover {
+  border-color: currentColor !important;
+}
+.es-window[role="dialog"] {
+  z-index: 95;
+  width: min(92vw, 430px);
+  max-height: 91dvh;
+  overflow: auto;
+  text-align: center;
+  gap: 12px;
+  padding: 32px clamp(16px, 5vw, 32px) 18px;
+  background:
+    linear-gradient(90deg, transparent, var(--es), transparent) center top/100% 2px no-repeat,
+    repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 4px),
+    radial-gradient(
+      ellipse at 50% 30%,
+      color-mix(in srgb, var(--es) 19%, transparent),
+      transparent 65%
+    ),
+    #040d20;
+  box-shadow:
+    0 0 42px #08162c,
+    inset 0 0 48px color-mix(in srgb, var(--es) 15%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--es) 36%, transparent);
+  outline-offset: -7px;
+}
+.es-sigil {
+  position: relative;
+  width: clamp(92px, 24dvh, 184px);
+  aspect-ratio: 1;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #030819 0 32%, transparent 62%);
+  filter: drop-shadow(0 0 8px currentColor);
+}
+.es-sigil > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.es-rank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+}
+.es-rank:before,
+.es-rank:after {
+  content: "";
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+  flex: 1;
+}
+.es-rank:after {
+  transform: rotate(180deg);
+}
+.es-accept {
+  margin-top: 6px;
+  min-height: 48px;
+  font-size: 13px;
+  color: #020c20;
+  background: linear-gradient(105deg, var(--es), #fff, var(--es));
+  clip-path: polygon(
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px
+  );
+}
+.es-accept:hover {
+  filter: brightness(1.2);
+}
+.es-accept:disabled {
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .es-window[data-motion="true"] .es-sigil > svg:first-child {
+    animation: es-spin 1.1s cubic-bezier(0.13, 0.69, 0.2, 1) both;
+  }
+  .es-window[data-motion="true"] .es-sigil > svg:last-child {
+    animation: es-flare 0.55s 0.15s ease-out both;
+  }
+  .es-window[data-motion="true"] .es-accept {
+    animation: es-activate 0.3s 0.45s ease-out both;
+  }
+}
+@keyframes es-spin {
+  from {
+    opacity: 0;
+    transform: scale(0.25) rotate(-150deg);
+  }
+}
+@keyframes es-flare {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes es-activate {
+  from {
+    opacity: 0;
+    transform: scaleX(0.5);
+  }
+}

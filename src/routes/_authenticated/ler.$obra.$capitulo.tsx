@@ -282,7 +282,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       const readRpc = supabase.rpc.bind(supabase) as unknown as (
         name: string, args: { p_chapter: string },
       ) => Promise<{
-        data: { valid: boolean; chapter_added?: boolean; loot_drop: { name: string; rarity: string } | null } | null;
+        data: { valid: boolean; chapter_added?: boolean; awakening?: string; loot_drop: { name: string; rarity: string } | null } | null;
         error: { message: string; code?: string } | null;
       }>;
       try {
@@ -330,6 +330,9 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           if (data.loot_drop || data.chapter_added)
             void queryClient.invalidateQueries({ queryKey: ["loot-center", user.id] });
           if (!disposed) {
+            if (data.awakening) window.dispatchEvent(new CustomEvent("eternal:awakening", {
+              detail: { userId: user.id, code: data.awakening },
+            }));
             setConfirmation("confirmed");
             setNewRead(data.chapter_added === true);
             setReadingProgress(100);

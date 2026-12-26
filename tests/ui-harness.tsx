@@ -1,3 +1,5 @@
+import { AchievementUnlockToast } from "../src/components/AchievementUnlockToast";
+import { EternalSystem } from "../src/components/EternalSystem";
 import { useGuilds } from "../src/lib/guilds";
 import { defaults as homeDefaults } from "../src/lib/home-v3";
 import React, { useState } from "react";
@@ -189,5 +191,7 @@ const page = new URLSearchParams(window.location.search).get("page");
 window.history.replaceState({}, "", page === "hall" ? "/hall-da-fama" : page === "admin" ? "/admin" : page === "factions" ? "/faccoes" : page === "home" ? "/inicio" : page === "pix" ? "/assinatura" : "/conquistas");
 const router = createRouter({ routeTree: rootRoute.addChildren(pages), context: {} });
 createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={fixtureClient}><RouterProvider router={router} /></QueryClientProvider>,
+  <QueryClientProvider client={fixtureClient}>
+    {page === "system" ? <><AchievementUnlockToast userId="fixture-reader" /><EternalSystem userId="fixture-reader" /></> : <RouterProvider router={router} />}
+  </QueryClientProvider>,
 );
