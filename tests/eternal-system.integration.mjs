@@ -55,5 +55,31 @@ assert.ok((await save("")).every((x) => x.accepted && !x.equipped));
 await db.exec("SET app.uid='00000000-0000-4000-8000-000000000002'");
 assert.deepEqual(await save(null), []);
 await assert.rejects(save("primeiro-capitulo"), /Condição/);
+await db.exec("RESET ROLE");
+const update = await readEditorMigration("0085_awakening_paths", 85);
+const expansion = await readFile("drizzle/manual/0085_awakening_paths_editor.sql", "utf8");
+assert.ok(expansion.includes(update.original));
+await db.exec(expansion);
+const codes = (await run("select awakening_codes() codes"))[0].codes;
+assert.equal(new Set(codes).size, 46);
+await assert.rejects(save("imparavel"), /Condição/);
+await run(
+  "insert into achievements(slug,goal) select s,1 from unnest($1::text[]) s where not exists(select from achievements where slug=s)",
+  [codes],
+);
+const batch = await read();
+assert.equal(batch.awakenings.length, 45);
+assert.equal(batch.loot_drop, "kept");
+await db.exec("SET ROLE authenticated");
+for (const code of batch.awakenings) {
+  const inventory = await save(code);
+  assert.deepEqual(
+    inventory.filter((r) => r.equipped).map((r) => r.code),
+    [code],
+  );
+}
+await db.exec("SET app.uid='00000000-0000-4000-8000-000000000001'");
+assert.equal((await save(null)).filter((r) => r.accepted).length, 2);
+await assert.rejects(save("outra"), /Condição/);
 await db.close();
 console.log("Eternal System OK");

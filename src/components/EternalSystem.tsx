@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { paths, awakening } from "@/lib/awakenings";
+import { paths, readingPaths, awakening } from "@/lib/awakenings";
 import { LockKeyhole, RotateCcw, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { usePerformance } from "@/components/PerformanceProvider";
@@ -20,6 +20,7 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
   const qc = useQueryClient();
   const key = ["eternal-system", userId];
   const { mode, reducedMotion } = usePerformance();
+  const [group, setGroup] = useState("Todas");
   const [selected, pick] = useState(notice);
   const [replay, setReplay] = useState(0);
   const query = useQuery({
@@ -45,7 +46,12 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
     save.reset();
     close?.();
   };
-  const next = paths.find((p) => !rows.some((r) => r.code === p.code));
+  const next = readingPaths.find((p) => !rows.some((r) => r.code === p.code));
+  const filtered = paths.filter((p) => {
+    if (group === "Disponíveis") return rows.some((r) => r.code === p.code && !r.accepted);
+    if (group === "Adquiridas") return rows.some((r) => r.code === p.code && r.accepted);
+    return group === "Todas" || p.group === group;
+  });
   const pending = rows.filter((r) => !r.accepted).length;
   const remaining = next && total != null ? next.goal - total : undefined;
   const active = current ?? next ?? paths[0]!;
@@ -59,7 +65,7 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
             <span className="min-w-0 flex-1">
               <span className="es-label">Eternal System</span>
               <strong className="block text-sm text-white">
-                {current?.name ?? "Despertares de leitura"}
+                {current?.name ?? "Classes ocultas"}
               </strong>
             </span>
             {query.isSuccess && (
@@ -98,7 +104,7 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
                     </span>
                   </>
                 ) : (
-                  !next && <span>Rank S · Todos os marcos alcançados</span>
+                  !next && <span>Rank S · Trilha de capítulos completa</span>
                 )}
               </span>
             )}
@@ -119,45 +125,75 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
             ) : query.isPending ? (
               "Consultando o Sistema…"
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {paths.map((p) => {
-                  const status = rows.find((r) => r.code === p.code);
-                  return (
-                    <button
-                      type="button"
-                      key={p.code}
-                      className="es-item"
-                      data-state={
-                        status?.equipped
-                          ? "active"
-                          : status?.accepted
-                            ? "owned"
-                            : status
-                              ? "ready"
-                              : "locked"
-                      }
-                      style={{ "--es": p.tone } as CSSProperties}
-                      disabled={!status}
-                      onClick={() => pick(p.code)}
-                    >
-                      <span className="es-grade">{p.rank}</span>
-                      <span className="flex-1">
-                        <strong className="block">{status ? p.name : "Classe oculta"}</strong>
-                        <span className="text-xs text-slate-300">
-                          {p.goal === 1 ? "1 capítulo" : p.goal + " capítulos"}
-                          {status &&
-                            (status.equipped
-                              ? " · Ativa"
-                              : status.accepted
-                                ? " · Equipar"
-                                : " · Despertar")}
+              <>
+                <label className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span>
+                    Classes · {filtered.length} de {paths.length}
+                  </span>
+                  <select
+                    aria-label="Filtrar classes"
+                    className="min-h-11 rounded border border-white/25 bg-slate-950 px-3 text-white"
+                    value={group}
+                    onChange={(e) => setGroup(e.target.value)}
+                  >
+                    {[
+                      "Todas",
+                      "Disponíveis",
+                      "Adquiridas",
+                      ...new Set(paths.map((p) => p.group)),
+                    ].map((label) => (
+                      <option key={label}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+                {!filtered.length && (
+                  <p className="py-3 text-sm text-slate-300">
+                    {group === "Disponíveis"
+                      ? "Nenhuma classe aguardando despertar."
+                      : "Você ainda não aceitou um despertar."}
+                  </p>
+                )}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {filtered.map((p) => {
+                    const status = rows.find((r) => r.code === p.code);
+                    return (
+                      <button
+                        type="button"
+                        key={p.code}
+                        className="es-item"
+                        data-state={
+                          status?.equipped
+                            ? "active"
+                            : status?.accepted
+                              ? "owned"
+                              : status
+                                ? "ready"
+                                : "locked"
+                        }
+                        style={{ "--es": p.tone } as CSSProperties}
+                        disabled={!status}
+                        onClick={() => pick(p.code)}
+                      >
+                        <span className="es-grade">{p.rank}</span>
+                        <span className="flex-1">
+                          <span className="es-label">{p.group}</span>
+                          <strong className="block">{status ? p.name : "Classe oculta"}</strong>
+                          <span className="text-xs text-slate-300">
+                            {p.condition}
+                            {status &&
+                              (status.equipped
+                                ? " · Ativa"
+                                : status.accepted
+                                  ? " · Equipar"
+                                  : " · Despertar")}
+                          </span>
                         </span>
-                      </span>
-                      {status ? <p.Icon size={20} /> : <LockKeyhole size={15} />}
-                    </button>
-                  );
-                })}
-              </div>
+                        {status ? <p.Icon size={20} /> : <LockKeyhole size={15} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </details>
@@ -200,14 +236,17 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
                     key={String(mirror)}
                     transform={mirror ? "translate(400 0) scale(-1 1)" : undefined}
                   >
-                    {Array.from({ length: paths.indexOf(choice) + 1 }, (_, i) => (
-                      <path
-                        key={i}
-                        transform={"rotate(" + -i * 12 + " 115 100)"}
-                        fillOpacity={0.13 + i * 0.085}
-                        d="M113 96 Q62 80 9 25 L31 62 65 81 41 75 Q74 101 113 101 L90 94 Z"
-                      />
-                    ))}
+                    {Array.from(
+                      { length: readingPaths.findIndex((p) => p.rank === choice.rank) + 1 },
+                      (_, i) => (
+                        <path
+                          key={i}
+                          transform={"rotate(" + -i * 12 + " 115 100)"}
+                          fillOpacity={0.13 + i * 0.085}
+                          d="M113 96 Q62 80 9 25 L31 62 65 81 41 75 Q74 101 113 101 L90 94 Z"
+                        />
+                      ),
+                    )}
                   </g>
                 ))}
               </svg>
@@ -231,10 +270,7 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
             <DialogDescription className="text-pretty text-sm text-slate-200">
               {done ? "Sua classe oculta está ativa no Eternal RPG." : choice.line}
             </DialogDescription>
-            <p className="text-xs">
-              Condição cumprida ·{" "}
-              {choice.goal === 1 ? "1 capítulo lido" : choice.goal + " capítulos lidos"}
-            </p>
+            <p className="text-xs">Condição cumprida · {choice.condition}</p>
             {save.isError && (
               <p role="alert" className="text-sm text-red-200">
                 Falha ao salvar. Tente novamente.

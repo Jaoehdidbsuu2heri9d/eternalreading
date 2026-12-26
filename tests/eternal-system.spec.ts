@@ -15,7 +15,7 @@ for (const width of [320, 1280]) {
     });
     await page.goto("/tests/ui-harness.html?page=system");
     await page.locator(".es-log summary").click();
-    await expect(page.locator(".es-item:disabled")).toHaveCount(5);
+    await expect(page.locator(".es-item:disabled")).toHaveCount(45);
     const item = page.locator(".es-item:enabled");
     await item.click();
     const modal = page.getByRole("dialog");
@@ -84,4 +84,24 @@ test("progresso, fila e repetição sem nova ativação", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(dialog).toContainText("Batedor do Véu");
   expect(writes).toBe(0);
+});
+
+test("filtra classes por trilha e mantém as bloqueadas ocultas", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 670 });
+  await page.route("**/rpc/eternal_system", (r) =>
+    r.fulfill({ json: [{ code: "imparavel", accepted: false, equipped: false }] }),
+  );
+  await page.goto("/tests/ui-harness.html?page=system");
+  await page.locator("summary").click();
+  const filter = page.getByLabel("Filtrar classes");
+  await filter.selectOption("Sequência");
+  await expect(page.locator(".es-item")).toHaveCount(6);
+  await expect(page.locator(".es-item:disabled")).toHaveCount(5);
+  await expect(page.locator(".es-log")).not.toContainText("Fênix dos Cem Dias");
+  await filter.selectOption("Disponíveis");
+  await expect(page.locator(".es-item")).toHaveCount(1);
+  await page.getByText("Soberano das Estações").click();
+  await expect(page.getByRole("dialog")).toContainText("365 dias");
+  await expect(page.locator(".es-wings g").first().locator("path")).toHaveCount(6);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
