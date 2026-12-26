@@ -25,7 +25,35 @@ END $$;
 INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
 SET app.uid='00000000-0000-4000-8000-000000000001';
 `);
+const resume = await readFile("drizzle/manual/eternal_system_retomar_0086.sql", "utf8");
+const trial = resume.slice(0, resume.lastIndexOf("COMMIT;"));
+async function testResume() {
+  await db.exec(trial);
+  const { rows } = await db.query("SELECT count(*)::int n FROM drizzle.__drizzle_migrations");
+  assert.equal(rows[0].n, 87);
+  await db.exec("ROLLBACK");
+}
+await testResume();
+for (const [change, pattern] of [
+  [
+    "INSERT INTO drizzle.__drizzle_migrations SELECT * FROM drizzle.__drizzle_migrations WHERE created_at=1798236000000",
+    /divergente em 0083/,
+  ],
+  [
+    "DELETE FROM drizzle.__drizzle_migrations WHERE created_at=1798236000000",
+    /Falta a migração 0083/,
+  ],
+  [
+    "UPDATE drizzle.__drizzle_migrations SET hash='different' WHERE created_at=1798236000000",
+    /divergente em 0083/,
+  ],
+  ["DELETE FROM drizzle.__drizzle_migrations WHERE created_at=1798232400000", /divergente em 0082/],
+]) {
+  await assert.rejects(db.exec(trial.replace("BEGIN;", "BEGIN; " + change + ";")), pattern);
+  await db.exec("ROLLBACK");
+}
 await db.exec(manual);
+await testResume();
 const run = async (sql, p = []) => (await db.query(sql, p)).rows;
 const save = (code) => run("select * from eternal_system($1)", [code]);
 const read = async () =>
@@ -60,6 +88,7 @@ const update = await readEditorMigration("0085_awakening_paths", 85);
 const expansion = await readFile("drizzle/manual/0085_awakening_paths_editor.sql", "utf8");
 assert.ok(expansion.includes(update.original));
 await db.exec(expansion);
+await testResume();
 const codes = (await run("select awakening_codes() codes"))[0].codes;
 assert.equal(new Set(codes).size, 46);
 await assert.rejects(save("imparavel"), /Condição/);
@@ -103,7 +132,9 @@ await db.exec(
 const mastery = await readEditorMigration("0086_class_mastery", 86);
 const editor = await readFile("drizzle/manual/0086_class_mastery_editor.sql", "utf8");
 assert.ok(editor.includes(mastery.original));
+for (const sql of [original, update.original, mastery.original]) assert.ok(resume.includes(sql));
 await db.exec(editor);
+await db.exec(resume);
 assert.equal(
   (
     await run(
