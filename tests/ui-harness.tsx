@@ -1,3 +1,4 @@
+import { ClassIdentities, ClassIdentity } from "../src/components/ClassIdentity";
 import { AchievementUnlockToast } from "../src/components/AchievementUnlockToast";
 import { EternalSystem } from "../src/components/EternalSystem";
 import { useGuilds } from "../src/lib/guilds";
@@ -192,6 +193,6 @@ window.history.replaceState({}, "", page === "hall" ? "/hall-da-fama" : page ===
 const router = createRouter({ routeTree: rootRoute.addChildren(pages), context: {} });
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={fixtureClient}>
-    {page === "system" ? <><AchievementUnlockToast userId="fixture-reader" /><EternalSystem userId="fixture-reader" total={9} /></> : <RouterProvider router={router} />}
+    {page === "mastery" ? <ClassIdentities ids={["fixture-reader"]}><EternalSystem userId="fixture-reader" total={9}/><div className="relative m-6 size-28"><ClassIdentity id="fixture-reader" place="aura"/></div>{(["profile","ranking","comment"] as const).map(place=><div key={place}><ClassIdentity id="fixture-reader" place={place}/></div>)}</ClassIdentities> : page === "system" ? <><AchievementUnlockToast userId="fixture-reader" /><EternalSystem userId="fixture-reader" total={9} /></> : <RouterProvider router={router} />}
   </QueryClientProvider>,
 );

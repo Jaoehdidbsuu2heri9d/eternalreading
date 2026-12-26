@@ -1,3 +1,4 @@
+import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { RpgCrest } from "@/components/RpgCrest";
 import { PeerControls } from "@/components/social/PeerControls";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
@@ -405,11 +406,13 @@ function ProfilePage() {
           <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
             {!quiet && presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
+            <ClassIdentities ids={[p.id]}>
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
               <div
                 data-arrival-anchor
                 className="relative m-2 shrink-0 self-start sm:m-0 sm:self-center"
               >
+                {!quiet && <ClassIdentity id={p.id} place="aura"/>}
                 {!quiet && <PresenceAvatar scene={presence} />}
                 <UserAvatar
                   userId={p.id}
@@ -467,6 +470,7 @@ function ProfilePage() {
                       {frame.name} · {(auraFor(frame.slug) ? auraNames : stageNames)[frame.stage]}
                     </Badge>
                   )}
+                  <ClassIdentity id={p.id} place="profile"/>
                   <PremiumLoyaltyBadge identity={premiumIdentity.data ?? undefined} />
                   {badge && <Badge tone="primary">{badge}</Badge>}
                   {betaTesterBadgeQ.data ? (
@@ -524,7 +528,7 @@ function ProfilePage() {
                 </button>
                 {shareStatus === "error" ? <p role="status" className="w-full text-[10px] text-destructive">Não foi possível abrir o compartilhamento.</p> : null}
               </div>
-            </div>
+            </div></ClassIdentities>
             {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} />}
           </div>
         </ProfileBorder>

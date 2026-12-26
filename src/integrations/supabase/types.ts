@@ -4424,6 +4424,14 @@ export type Database = {
           total_xp: number
         }[]
       }
+      class_badges: {
+        Args: { p_users: string[] }
+        Returns: { person: string; code: string; branch: string; mastery: number }[]
+      }
+      class_progress: {
+        Args: { p_branch?: string; p_code?: string }
+        Returns: { code: string; branch: string; mastery: number; chapters: number; works: number; books: number; pages: number; skill: number; used: number }[]
+      }
       eternal_system: {
         Args: { p_activate?: string }
         Returns: { code: string; accepted: boolean; equipped: boolean }[]

@@ -1,3 +1,4 @@
+import { ClassMastery } from "./ClassMastery";
 import { useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { paths, readingPaths, awakening } from "@/lib/awakenings";
@@ -33,6 +34,8 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
     mutationFn: (code: string) => system(code),
     onSuccess: (data) => {
       qc.setQueryData(key, data);
+      void qc.invalidateQueries({ queryKey: ["class-badges"] });
+      void qc.invalidateQueries({ queryKey: ["class-progress", userId] });
       if (!data.some((r) => r.equipped)) dismiss();
     },
   });
@@ -114,10 +117,14 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
             <ChevronRight size={17} />
           </summary>
           <div className="px-4 pb-4">
-            <p className="mb-3 text-xs leading-relaxed text-slate-300">
-              Aceite uma classe oculta para exibi-la no seu salão. Sua classe de combate e suas
-              habilidades continuam iguais.
-            </p>
+            {current ? (
+              <ClassMastery key={current.code} userId={userId} code={current.code} />
+            ) : (
+              <p className="mb-3 text-xs leading-relaxed text-slate-300">
+                Equipe uma classe para ativar sua missão e seus bônus. Ela ficará visível no perfil,
+                no ranking e nos comentários.
+              </p>
+            )}
             {query.isError ? (
               <button onClick={() => void query.refetch()}>
                 Sistema indisponível · Tentar novamente

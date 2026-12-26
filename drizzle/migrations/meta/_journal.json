@@ -603,6 +603,13 @@
       "when": 1798243200000,
       "tag": "0085_awakening_paths",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798246800000,
+      "tag": "0086_class_mastery",
+      "breakpoints": true
     }
   ]
 }

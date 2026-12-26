@@ -105,3 +105,51 @@ test("filtra classes por trilha e mantém as bloqueadas ocultas", async ({ page 
   await expect(page.locator(".es-wings g").first().locator("path")).toHaveCount(6);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+for (const width of [320, 1280]) {
+  test("missão, passiva e subclasse pública em " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const code = "primeiro-capitulo";
+    let branch = "";
+    await page.route("**/rpc/eternal_system", (r) =>
+      r.fulfill({ json: [{ code, accepted: true, equipped: true }] }),
+    );
+    await page.route("**/rpc/class_progress", (r) => {
+      const args = r.request().postDataJSON();
+      if (args.p_branch) {
+        expect(args.p_code).toBe(code);
+        branch = args.p_branch;
+      }
+      return r.fulfill({
+        json: [
+          {
+            code,
+            branch,
+            mastery: 1,
+            chapters: 8,
+            works: 2,
+            books: 1,
+            pages: 5,
+            skill: 0,
+            used: 8,
+          },
+        ],
+      });
+    });
+    await page.route("**/rpc/class_badges", (r) =>
+      r.fulfill({ json: [{ person: "fixture-reader", code, branch, mastery: 1 }] }),
+    );
+    await page.goto("/tests/ui-harness.html?page=mastery");
+    await expect(page.locator(".class-orbit")).toBeVisible();
+    await page.locator("summary").click();
+    await expect(page.getByText(/Ritmo ·/)).toBeVisible();
+    await page.getByRole("button", { name: /Sábio/ }).click();
+    await expect(page.getByText(/\+4 XP · \+1 moeda/)).toBeVisible();
+    await expect(page.locator(".class-emblem")).toHaveText([/Sábio/, /Sábio/, /Sábio/]);
+    await page.getByRole("button", { name: /Caçador ·/ }).click();
+    await expect(page.getByText(/\+2 XP · \+2 moedas/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+}

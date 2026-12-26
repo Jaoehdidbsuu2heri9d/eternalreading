@@ -145,6 +145,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const [activePage, setActivePage] = useState(resume.index);
   const [lootDrop, setLootDrop] = useState<{ name: string; rarity: string } | null>(null);
   const [confirmation, setConfirmation] = useState<"idle" | "checking" | "confirmed" | "retry">("idle");
+  const [bonus, setBonus] = useState<{ xp: number; coins: number; tier: number; evolved: boolean } | null>(null);
   const [newRead, setNewRead] = useState(false);
   const [canFinish, setCanFinish] = useState(false);
   const [sync, setSync] = useState<"idle" | "saving" | "saved" | "local" | "error">(checkpointUnavailable ? "local" : "idle");
@@ -282,7 +283,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       const readRpc = supabase.rpc.bind(supabase) as unknown as (
         name: string, args: { p_chapter: string },
       ) => Promise<{
-        data: { valid: boolean; chapter_added?: boolean; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
+        data: { valid: boolean; chapter_added?: boolean; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
         error: { message: string; code?: string } | null;
       }>;
       try {
@@ -296,6 +297,12 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
         }
         if (data?.valid && !error) {
           xpGiven.current = true;
+          if (data.class_bonus) {
+            for (const key of ["class-progress", "wallet", "coin-history", "xp-history"]) {
+              void queryClient.invalidateQueries({ queryKey: [key, user.id] });
+            }
+            if (data.class_bonus.evolved) void queryClient.invalidateQueries({ queryKey: ["class-badges"] });
+          }
           void queryClient.invalidateQueries({ queryKey: ["catalog"] });
           void queryClient.invalidateQueries({ queryKey: ["manga"] });
           void queryClient.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
@@ -335,6 +342,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
             }
             setConfirmation("confirmed");
             setNewRead(data.chapter_added === true);
+            setBonus(data.class_bonus ?? null);
             setReadingProgress(100);
             if (data.loot_drop) setLootDrop(data.loot_drop);
             const lastPage = elements[elements.length - 1]!;
@@ -549,6 +557,10 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
                       ? "+10 XP · capítulo contabilizado no ranking."
                       : "Capítulo validado pelo servidor."}
                   </p>
+                  {newRead && bonus && <p className="mt-1 text-xs font-semibold text-cyan-200">
+                    {bonus.xp ? "Classe · +" + bonus.xp + " XP · +" + bonus.coins + " Eternal Coins" : "Missão atualizada · limite diário de bônus atingido"}
+                    {bonus.evolved && (bonus.tier === 1 ? " · Escolha sua subclasse no RPG!" : " · Maestria máxima!")}
+                  </p>}
                   {newRead && (
                     <Link
                       to="/passe"
