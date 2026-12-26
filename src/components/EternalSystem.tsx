@@ -1,21 +1,13 @@
 import { ClassMastery } from "./ClassMastery";
 import { useState, type CSSProperties } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { paths, readingPaths, awakening } from "@/lib/awakenings";
 import { LockKeyhole, RotateCcw, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { usePerformance } from "@/components/PerformanceProvider";
-import { supabase } from "@/integrations/supabase/client";
+import { system, useAwakenings } from "@/lib/character-status";
 import "./eternal-system.css";
 
-async function system(code?: string) {
-  const { data, error } = await supabase.rpc(
-    "eternal_system",
-    code === undefined ? {} : { p_activate: code },
-  );
-  if (error) throw error;
-  return data ?? [];
-}
 type Props = { total?: number | undefined; userId: string; notice?: string; close?: () => void };
 export function EternalSystem({ userId, notice, close, total }: Props) {
   const qc = useQueryClient();
@@ -24,12 +16,7 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
   const [group, setGroup] = useState("Todas");
   const [selected, pick] = useState(notice);
   const [replay, setReplay] = useState(0);
-  const query = useQuery({
-    queryKey: key,
-    queryFn: () => system(),
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
+  const query = useAwakenings(userId);
   const save = useMutation({
     mutationFn: (code: string) => system(code),
     onSuccess: (data) => {

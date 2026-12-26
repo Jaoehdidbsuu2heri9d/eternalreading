@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { classProgress, useClassProgress } from "@/lib/character-status";
 import { awakening } from "@/lib/awakenings";
 
 const abilities = [
@@ -14,17 +14,9 @@ const branches = [
 export function ClassMastery({ userId, code }: { userId: string; code: string }) {
   const qc = useQueryClient();
   const key = ["class-progress", userId, code];
-  const load = async (branch?: string) => {
-    const { data, error } = await supabase.rpc(
-      "class_progress",
-      branch ? { p_branch: branch, p_code: code } : {},
-    );
-    if (error || data?.[0]?.code !== code) throw new Error("Classe indisponível");
-    return data[0];
-  };
-  const query = useQuery({ queryKey: key, queryFn: () => load(), retry: false });
+  const query = useClassProgress(userId, code);
   const change = useMutation({
-    mutationFn: (branch: string) => load(branch),
+    mutationFn: (branch: string) => classProgress(code, branch),
     onSuccess: (data) => {
       qc.setQueryData(key, data);
       void qc.invalidateQueries({ queryKey: ["class-badges"] });

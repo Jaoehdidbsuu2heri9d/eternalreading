@@ -32,12 +32,62 @@ for (const width of [360, 1280]) {
       if (p_action === "raid") hero.sent = hero.strike;
       return route.fulfill({ json: hero });
     });
+    await page.route("**/rest/v1/profiles?*", (route) =>
+      route.fulfill({
+        json: {
+          id: "20000000-0000-4000-8000-000000000001",
+          username: "leitora_teste",
+          display_name: "Leitora de teste",
+          xp: 87286,
+          level: 30,
+        },
+      }),
+    );
+    await page.route("**/rpc/eternal_system", (route) =>
+      route.fulfill({ json: [{ code: "leitor-curioso", accepted: true, equipped: true }] }),
+    );
+    await page.route("**/rpc/class_progress", (route) =>
+      route.fulfill({
+        json: [
+          {
+            code: "leitor-curioso",
+            mastery: 1,
+            branch: "sage",
+            used: 4,
+            skill: 1,
+            works: 2,
+            books: 1,
+            chapters: 12,
+            pages: 6,
+          },
+        ],
+      }),
+    );
     await page.goto("/tests/cosmetics-harness.html?page=rpg");
+    const status = page.getByRole("region", { name: "Status" });
+    await expect(status).toContainText("Batedor do Véu");
+    await expect(status).toContainText("Ascendente · Sábio");
+    await expect(status).toContainText("Classe por escolher");
+    await expect(status).toContainText("Leitora de teste");
+    await expect(status.getByRole("progressbar", { name: "Experiência no nível" })).toHaveAttribute(
+      "aria-valuenow",
+      "54",
+    );
     await page.getByRole("button", { name: "Arquimago", exact: true }).click();
     await page.getByRole("button", { name: "Escolher classe" }).click();
     await expect(page.getByRole("button", { name: /Aura/ })).toBeDisabled();
     await page.getByRole("button", { name: /Brasão/ }).click();
     await expect(page.locator(".rpg-crest")).toHaveAttribute("data-skills", "sigil");
+    await expect(status).toContainText("Arquimago · Desperto");
+    await page.getByRole("button", { name: "Monarca", exact: true }).click();
+    await expect(status).toContainText("Arquimago · Desperto");
+    await status.screenshot({ path: info.outputPath("status.png") });
+    await status.getByText("Habilidades").click();
+    await expect(status).toContainText("Brasão · 1/6");
+    await status.getByText("Missões", { exact: true }).click();
+    await expect(status).toContainText("Leia 3 capítulos");
+    await status.getByText("Ver missões e recompensas").click();
+    await expect(page.locator("#rpg-missions")).toBeFocused();
     await page.screenshot({ path: info.outputPath("rpg.png") });
     await page.getByRole("button", { name: /Invadir/ }).click();
     await expect(page.getByText(/Investida enviada/)).toBeVisible();

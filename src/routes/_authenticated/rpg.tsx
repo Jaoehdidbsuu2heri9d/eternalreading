@@ -1,9 +1,10 @@
+import { StatusWindow } from "@/components/StatusWindow";
 import { EternalSystem } from "@/components/EternalSystem";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
 import { Gem, Check, Lock } from "lucide-react";
-import { useSession } from "@/hooks/useAuth";
+import { useProfile, useSession } from "@/hooks/useAuth";
 import { classes, levels, honors, rpg, type Hero, type Hub } from "@/lib/rpg";
 import { RpgBadge } from "@/components/RpgCrest";
 
@@ -32,6 +33,7 @@ const bosses = [
 ] as const;
 function Rpg() {
   const { user } = useSession();
+  const profile = useProfile(user);
   const qc = useQueryClient();
   const key = ["rpg", user?.id];
   const [pick, choose] = useState<Hero["role"] | null>(null);
@@ -94,13 +96,25 @@ function Rpg() {
       style={{ "--rune": spec.tone } as CSSProperties}
       disabled={save.isPending}
     >
+      {user && (
+        <StatusWindow
+          key={user.id}
+          userId={user.id}
+          profile={profile.data}
+          hub={h}
+          boss={boss[0]}
+          quests={quests}
+          branches={branches}
+        />
+      )}
       <section
+        id="rpg-classes"
         className="rpg-scene"
         style={{ backgroundImage: "url(/collections/supreme/" + spec.art + "-banner.webp)" }}
       >
         <div>
-          <small>Eternal RPG · Salão de classes</small>
-          <h1>{spec.name}</h1>
+          <small>Salão de classes · {selected === h.role ? "Equipada" : "Prévia"}</small>
+          <h2 className="my-3">{spec.name}</h2>
           <RpgBadge hero={{ role: selected, stage, skills: h.skills, honor: h.honor }} />
           <p>
             {h.total} capítulos validados ·{" "}
@@ -131,7 +145,7 @@ function Rpg() {
       {save.isError && (
         <p role="alert">A ação não foi salva. Confira o progresso atualizado e tente novamente.</p>
       )}
-      <section className="rpg-panel">
+      <section className="rpg-panel" id="rpg-skills">
         <div className="rpg-row">
           <h2>Árvore de habilidades</h2>
           <b>
@@ -168,6 +182,7 @@ function Rpg() {
         ))}
       </section>
       <section
+        id="rpg-boss"
         className="rpg-scene"
         style={{ backgroundImage: "url(/collections/supreme/" + boss[1] + "-banner.webp)" }}
       >
@@ -183,7 +198,7 @@ function Rpg() {
           {claim("boss", h.world >= 500 && h.week > 0)}
         </div>
       </section>
-      <h2>Missões de leitura</h2>
+      <h2 id="rpg-missions">Missões de leitura</h2>
       <p>Virada à meia-noite de Brasília. A semana começa na segunda. A missão secreta é única.</p>
       <div className="rpg-quests">
         {quests.map(([key, label, text, count, goal, reward]) => (
