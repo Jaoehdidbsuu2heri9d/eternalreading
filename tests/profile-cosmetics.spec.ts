@@ -255,6 +255,39 @@ test.describe("perfil no Android", () => {
     await expect(profile).toHaveAttribute("data-profile-quality", "light");
   });
 
+  test("a moldura Aureon fica fora do nome e da biografia no aniversário", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "deviceMemory", { value: 6 });
+      Object.defineProperty(navigator, "hardwareConcurrency", { value: 6 });
+    });
+    await installProfile(page);
+    await page.route("**/rest/v1/user_cosmetics?*", r => r.fulfill({
+      json: ["frame", "banner"].map(kind => ({ equipped: true, cosmetic: {
+        kind, slug: `supreme-aureon-${kind}`, name: "Aureon", preview: "#ffc571",
+      } })),
+    }));
+    await page.goto("/tests/cosmetics-harness.html?page=profile");
+    const frame = page.locator(".reader-identity .supreme-jewel img");
+    await expect(frame).toBeVisible();
+    await page.evaluate(() => {
+      document.documentElement.setAttribute("data-eternal-ball", "");
+      const event = document.createElement("div");
+      event.className = "event-global";
+      event.innerHTML = '<div class="event-atmosphere" data-event-decoration="stars"></div>';
+      document.body.appendChild(event);
+    });
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      const art = (await frame.boundingBox())!;
+      for (const selector of [".reader-handle", ".reader-identity h1", ".pr-bio"]) {
+        const text = (await page.locator(selector).boundingBox())!;
+        expect(art.x + art.width <= text.x || art.y + art.height <= text.y).toBe(true);
+      }
+      expect(art.x).toBeGreaterThanOrEqual(0);
+    }
+    await expect(page.locator(".event-global .event-atmosphere")).toHaveCSS("display", "none");
+  });
+
   test("queda de FPS interrompe a cena e reduz os efeitos sem perder o perfil", async ({ page }) => {
     const profile = await installCinema(page);
     await page.evaluate(() => { document.documentElement.dataset["step"] = "36"; });

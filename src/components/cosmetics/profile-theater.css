@@ -438,7 +438,11 @@
     grid-row: 1 / 3;
     align-self: center;
     justify-self: center;
-    zoom: .76;
+    margin: 12px;
+  }
+  /* A 178% jewel extends 33px beyond each side of the 84px portrait. */
+  .reader-profile[data-compact-profile] .reader-identity [data-wide-frame] {
+    margin: 34px;
   }
   .reader-profile[data-compact-profile] .profile-art-info > :is(.reader-handle,h1) {
     grid-column: 2;
@@ -608,4 +612,29 @@
   }
   .reader-summary article:nth-child(-n+2) > span { grid-row: span 2; }
   .reader-profile .reader-summary article:nth-child(-n+2) p:first-of-type { margin-top: 0; }
+}
+
+/* Avoid stacking the fixed, filtered meteor layer over the mobile avatar. */
+html[data-eternal-ball]:has(.reader-profile[data-compact-profile])
+  .event-global .event-atmosphere[data-event-decoration="stars"] {
+  display: none;
+}
+.reader-profile[data-compact-profile] [data-wide-frame] .supreme-jewel > :is(img, svg) {
+  filter: none;
+}
+.reader-profile[data-compact-profile] [data-wide-frame] .supreme-polish {
+  display: none;
+}
+@media (max-width: 399px) {
+  .reader-profile[data-compact-profile] .profile-art-content:has([data-wide-frame]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reader-profile[data-compact-profile] [data-wide-frame] {
+    grid-row: 1;
+  }
+  .reader-profile[data-compact-profile] [data-wide-frame] + .profile-art-info > :is(.reader-handle,h1) {
+    grid-column: 1;
+    justify-self: center;
+    text-align: center;
+  }
 }

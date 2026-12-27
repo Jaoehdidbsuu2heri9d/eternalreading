@@ -423,6 +423,7 @@ function ProfilePage() {
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
               <div
                 data-arrival-anchor
+                data-wide-frame={mobile && houseFor(frame?.slug, "frame") || undefined}
                 style={art?palette(art):undefined}
                 className={`relative m-2 shrink-0 self-start sm:m-0 sm:self-center ${art&&!quiet?"life-frame "+lifeMotion:""}`}
                 data-life-side={duet?(duet.left?"dawn":"dusk"):undefined}
@@ -438,7 +439,7 @@ function ProfilePage() {
                   showFrame={!quiet || liveFrame}
                   previewIcon={mobileEffects && quiet && equipped?.["badge"]?.slug === "first-dawn-badge" ? equipped["badge"] : null}
                   previewFrame={mobileEffects && !liveFrame && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
-                  size={120}
+                  size={mobile ? 84 : 120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
                   badge={<AccountRankEmblem rank={accountRank} size="xs" />}
                 />
