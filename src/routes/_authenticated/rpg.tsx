@@ -3,9 +3,9 @@ import { EternalSystem } from "@/components/EternalSystem";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
-import { Gem, Check, Lock } from "lucide-react";
+import { RpgSkills } from "@/components/RpgSkills";
 import { useProfile, useSession } from "@/hooks/useAuth";
-import { classes, levels, honors, rpg, type Hero, type Hub } from "@/lib/rpg";
+import { branches as allPaths, classes, levels, honors, rpg, type Hero, type Hub } from "@/lib/rpg";
 import { RpgBadge } from "@/components/RpgCrest";
 
 export const Route = createFileRoute("/_authenticated/rpg")({
@@ -13,18 +13,6 @@ export const Route = createFileRoute("/_authenticated/rpg")({
   head: () => ({ meta: [{ title: "Eternal RPG — Eternal Reading" }] }),
   component: Rpg,
 });
-const branches = [
-  [
-    ["sigil", "Brasão", "Recorte de cristal"],
-    ["aura", "Aura", "Luz da classe"],
-    ["halo", "Coroa", "Duplo anel"],
-  ],
-  [
-    ["rune", "Runa", "Inscrição dourada"],
-    ["shine", "Fulgor", "Brilho nas letras"],
-    ["stars", "Constelação", "Estrelas laterais"],
-  ],
-] as const;
 const bosses = [
   ["Leviatã das Estrelas", "astral"],
   ["Rainha dos Corvos", "corvus"],
@@ -67,6 +55,7 @@ function Rpg() {
       </div>
     );
   const selected = pick ?? h.role ?? "monarch";
+  const branches = h.bossBonus === undefined ? allPaths.slice(0, 2) : allPaths;
   const stage = levels.filter((n) => n <= h.total).length;
   const next = levels[stage];
   const spec = classes[selected];
@@ -145,42 +134,17 @@ function Rpg() {
       {save.isError && (
         <p role="alert">A ação não foi salva. Confira o progresso atualizado e tente novamente.</p>
       )}
-      <section className="rpg-panel" id="rpg-skills">
-        <div className="rpg-row">
-          <h2>Árvore de habilidades</h2>
-          <b>
-            <Gem size={15} />
-            {h.points} pontos
-          </b>
-        </div>
-        <p>
-          Comece com 1 ponto e ganhe mais 1 a cada 5 capítulos até o 30º. Cada melhoria custa 1 e
-          aparece no brasão. Abra cada caminho em ordem.
-        </p>
-        {branches.map((path) => (
-          <div className="rpg-path" key={path[0][0]}>
-            {path.map(([code, label, hint], i) => {
-              const active = h.skills.includes(code),
-                locked = !h.role || h.points < 1 || (i > 0 && !h.skills.includes(path[i - 1]![0]));
-              const Icon = active ? Check : locked ? Lock : Gem;
-              return (
-                <button
-                  key={code}
-                  disabled={active || locked}
-                  data-active={active}
-                  onClick={() => save.mutate(["skill", code])}
-                >
-                  <Icon size={16} />
-                  <span>
-                    {label}
-                    <small>{hint}</small>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </section>
+      <RpgSkills
+        hub={h}
+        pending={save.isPending}
+        learn={async (code) => {
+          try {
+            return (await save.mutateAsync(["skill", code])).skills.includes(code);
+          } catch {
+            return false;
+          }
+        }}
+      />
       <section
         id="rpg-boss"
         className="rpg-scene"
@@ -189,7 +153,10 @@ function Rpg() {
         <div>
           <small>Chefe mundial · Semana de {h.cycle.split("-").reverse().join("/")}</small>
           <h2>{boss[0]}</h2>
-          <p>Cada capítulo novo validado tira 1 de vida. Você causou {h.week} de dano.</p>
+          <p>
+            Você causou {h.week + (h.bossBonus ?? 0)} de dano · {h.week} por leitura e{" "}
+            {h.bossBonus ?? 0} por habilidades.
+          </p>
           <progress max={500} value={Math.max(0, 500 - h.world)} aria-label="Vida restante" />
           <p>
             {Math.max(0, 500 - h.world)} / 500 PV · Participe para ganhar 2 pontos e um título na
@@ -210,6 +177,11 @@ function Rpg() {
             <p>
               {h[key] ? goal : Math.min(count, goal)} / {goal}
             </p>
+            <progress
+              aria-label={"Progresso · " + label}
+              value={h[key] ? goal : Math.min(goal, count)}
+              max={goal}
+            />
             {claim(key, count >= goal)}
           </article>
         ))}
@@ -223,9 +195,14 @@ function Rpg() {
               Ataque {h.attack} × {h.defense} Defesa inimiga
             </p>
             <p>
-              Uma investida por pessoa a cada semana. Poder igual à contribuição semanal, limitado a
-              10 por capítulo e 300 por investida. Vence a maior soma no fim da semana.
+              Uma investida por pessoa a cada semana. Poder base pela contribuição semanal, limitado
+              a 10 por capítulo e 300 por investida. Vence a maior soma no fim da semana.
             </p>
+            {h.raidPct !== undefined && !h.sent && (
+              <p>
+                Base {h.baseStrike} · Bônus de cerco {h.raidPct}% · Limite de 300 de dano.
+              </p>
+            )}
             <button
               disabled={!h.role || !h.strike || !!h.sent}
               onClick={() => save.mutate(["raid", h.opponent!])}

@@ -61,12 +61,52 @@ INSERT INTO chapter_reads(user_id,chapter_id,manga_id) SELECT '${other}',gen_ran
     await hub("claim", reward);
     await assert.rejects(hub("claim", reward));
   }
+  await db.exec("RESET ROLE");
+  const skills = await readEditorMigration("0087_rpg_skills", 87);
+  for (const m of skills.previous.slice(72))
+    await db.query("insert into drizzle.__drizzle_migrations values ($1,$2)", [
+      m.hash,
+      m.folderMillis,
+    ]);
+  const upgrade = await readFile("drizzle/manual/0087_rpg_skills_editor.sql", "utf8");
+  assert.ok(upgrade.includes(skills.original));
+  await assert.rejects(
+    db.exec(
+      upgrade.replace(
+        "BEGIN;",
+        "BEGIN; DELETE FROM drizzle.__drizzle_migrations WHERE created_at=1798246800000;",
+      ),
+    ),
+    /0086_class_mastery/,
+  );
+  await db.exec("ROLLBACK");
+  await db.exec(upgrade);
+  await db.exec("SET ROLE authenticated");
+  assert.deepEqual((await hub()).skills, ["sigil"]);
+  await assert.rejects(hub("skill", "meteor"));
+  await assert.rejects(hub("skill", "siege"));
+  assert.equal((await hub("skill", "spark")).world, 502);
+  await assert.rejects(hub("skill", "spark"));
+  assert.equal((await hub("skill", "rupture")).bossBonus, 6);
+  assert.equal((await hub("skill", "meteor")).bossBonus, 6);
+  assert.equal((await hub("skill", "scout")).strike, 47);
+  assert.equal((await hub("skill", "breach")).strike, 51);
+  assert.equal((await hub("skill", "siege")).strike, 58);
+  await db.exec(`RESET ROLE;INSERT INTO chapter_reads(user_id,chapter_id,manga_id)
+    SELECT '${uid}',gen_random_uuid(),gen_random_uuid() FROM generate_series(1,5); SET ROLE authenticated;`);
+  assert.equal((await hub()).bossBonus, 14);
+  assert.equal((await hub()).world, 519);
   await hub("skill", "aura");
   await hub("skill", "halo");
   await hub("honor", "secret");
   assert.equal((await value(`rpg_card('${uid}')`)).stage, 1);
   await assert.rejects(hub("raid", "fake"));
-  assert.equal((await hub("raid", "blue")).attack, 45);
+  await db.exec(`RESET ROLE; BEGIN; UPDATE guild_weeks SET score=500;
+    INSERT INTO chapter_reads(user_id,chapter_id,manga_id)
+    SELECT '${uid}',gen_random_uuid(),gen_random_uuid() FROM generate_series(1,20); SET ROLE authenticated;`);
+  assert.equal((await hub("raid", "blue")).attack, 300);
+  await db.exec("ROLLBACK; SET ROLE authenticated;");
+  assert.equal((await hub("raid", "blue")).attack, 58);
   await assert.rejects(hub("raid", "blue"));
   await value(`reader_signal('active','${other}')`);
   await value(`reader_signal('image','${other}',1)`);

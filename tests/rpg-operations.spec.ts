@@ -14,6 +14,9 @@ for (const width of [360, 1280]) {
       total: 12,
       week: 7,
       world: 315,
+      bossBonus: 0,
+      raidPct: 0,
+      baseStrike: 10,
       variety: 2,
       opponent: "moon",
       opponentName: "Lua",
@@ -75,15 +78,23 @@ for (const width of [360, 1280]) {
     );
     await page.getByRole("button", { name: "Arquimago", exact: true }).click();
     await page.getByRole("button", { name: "Escolher classe" }).click();
-    await expect(page.getByRole("button", { name: /Aura/ })).toBeDisabled();
-    await page.getByRole("button", { name: /Brasão/ }).click();
+    await expect(page.getByRole("button", { name: /^Aura/ })).toBeDisabled();
+    await page.getByRole("button", { name: /^Brasão/ }).click();
+    await expect(page.getByRole("dialog")).toContainText("Saldo após aprender");
+    await page.getByText("Cancelar", { exact: true }).click();
+    expect(hero.points).toBe(1);
+    await expect(page.getByRole("button", { name: /Meteoro/ })).toBeDisabled();
+    await page.locator(".skill-map").screenshot({ path: info.outputPath("tree.png") });
+    await page.getByRole("button", { name: /^Brasão/ }).click();
+    await page.getByText("Aprender por 1 ponto").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator(".rpg-crest")).toHaveAttribute("data-skills", "sigil");
     await expect(status).toContainText("Arquimago · Desperto");
     await page.getByRole("button", { name: "Monarca", exact: true }).click();
     await expect(status).toContainText("Arquimago · Desperto");
     await status.screenshot({ path: info.outputPath("status.png") });
     await status.getByText("Habilidades").click();
-    await expect(status).toContainText("Brasão · 1/6");
+    await expect(status).toContainText("Habilidades · 1/12");
     await status.getByText("Missões", { exact: true }).click();
     await expect(status).toContainText("Leia 3 capítulos");
     await status.getByText("Ver missões e recompensas").click();

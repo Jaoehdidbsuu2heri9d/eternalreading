@@ -610,6 +610,13 @@
       "when": 1798246800000,
       "tag": "0086_class_mastery",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798250400000,
+      "tag": "0087_rpg_skills",
+      "breakpoints": true
     }
   ]
 }

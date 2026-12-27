@@ -1,0 +1,141 @@
+.rpg .skill-map {
+  padding: clamp(10px, 2vw, 22px);
+  min-width: 0;
+}
+.skill-income,
+.skill-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.skill-income {
+  font-size: 13px;
+  color: #d6d4f0;
+  margin-block: 10px;
+}
+.rpg .skill-income button {
+  background: transparent;
+  color: var(--rune);
+  border: 0;
+  padding: 4px;
+  font-size: 12px;
+}
+.skill-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 12px;
+}
+.skill-lane {
+  background:
+    radial-gradient(
+      ellipse at top,
+      color-mix(in srgb, var(--path) 10%, transparent),
+      transparent 80%
+    ),
+    #060b19;
+  border-radius: 14px;
+  padding: 14px 6px;
+  border: 1px solid color-mix(in srgb, var(--path) 24%, transparent);
+}
+.skill-title {
+  color: var(--path);
+  padding-inline: 9px;
+  font-weight: 800;
+  font-size: 14px;
+}
+.skill-title span {
+  font: 12px monospace;
+}
+.skill-nodes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+}
+.rpg .skill-nodes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: start;
+  position: relative;
+  padding: 4px;
+  gap: 7px;
+  border: 0;
+  color: white;
+  background: transparent;
+  text-align: center;
+  font-size: 13px;
+}
+.rpg .skill-nodes button:disabled {
+  opacity: 1;
+}
+.skill-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--path);
+  background: #0a1323;
+  border: 1px solid currentColor;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--path) 32%, transparent);
+  transition: transform 0.18s;
+}
+.skill-nodes button:not(:first-child):before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  left: calc(-50% + 24px);
+  width: calc(100% - 48px);
+  height: 2px;
+  background: var(--path);
+}
+.skill-nodes button[data-state="locked"]:before {
+  background: repeating-linear-gradient(90deg, #586783 0 5px, transparent 5px 9px);
+}
+.skill-nodes [data-state="learned"] .skill-icon,
+.skill-nodes button:enabled:hover .skill-icon {
+  background: var(--path);
+  color: #091021;
+}
+.skill-nodes [data-state="locked"] .skill-icon {
+  color: #8f9ab4;
+  box-shadow: none;
+}
+.skill-cost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--path);
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+.skill-desc {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #c3cada;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.skill-nodes [data-state="locked"] .skill-cost {
+  color: #a1afca;
+}
+@media (max-width: 390px) {
+  .rpg .skill-nodes button {
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+  .skill-cost {
+    font-size: 10px;
+  }
+  .skill-desc {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skill-nodes button:enabled:hover .skill-icon {
+    transform: scale(1.08);
+  }
+}

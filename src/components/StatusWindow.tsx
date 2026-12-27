@@ -125,7 +125,7 @@ export function StatusWindow({ userId, profile, hub: h, boss, quests, branches }
                     [
                       [BookOpen, "Capítulos", h.total],
                       [Diamond, "Pontos livres", h.points],
-                      [Swords, "Dano semanal", h.week],
+                      [Swords, "Dano semanal", h.week + (h.bossBonus ?? 0)],
                       [Target, "Obras na semana", h.variety],
                     ] as const
                   ).map(([Icon, label, value]) => (
@@ -171,7 +171,10 @@ export function StatusWindow({ userId, profile, hub: h, boss, quests, branches }
             {tab === 1 && (
               <>
                 <div className="sw-split">
-                  <strong>Brasão · {h.skills.length}/6</strong>
+                  <strong>
+                    {branches.length === 2 ? "Brasão" : "Habilidades"} · {h.skills.length}/
+                    {branches.length * 3}
+                  </strong>
                   <span>{h.points} pontos livres</span>
                 </div>
                 {branches.map((path) => (

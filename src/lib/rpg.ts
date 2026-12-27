@@ -15,6 +15,28 @@ export const honors = {
   raid: "Arauto da Invasão",
 };
 export const stages = ["Iniciado", "Desperto", "Ascendente", "Lendário"];
+export const branches = [
+  [
+    ["sigil", "Brasão", "Recorte de cristal"],
+    ["aura", "Aura", "Luz da classe"],
+    ["halo", "Coroa", "Duplo anel"],
+  ],
+  [
+    ["rune", "Runa", "Inscrição dourada"],
+    ["shine", "Fulgor", "Brilho nas letras"],
+    ["stars", "Constelação", "Estrelas laterais"],
+  ],
+  [
+    ["spark", "Faísca", "+2 de dano ao alcançar 5 capítulos na semana"],
+    ["rupture", "Ruptura", "+4 de dano ao alcançar 10 capítulos na semana"],
+    ["meteor", "Meteoro", "+8 de dano ao alcançar 20 capítulos na semana"],
+  ],
+  [
+    ["scout", "Vigia", "Bônus de 5% na investida"],
+    ["breach", "Brecha", "Eleva o bônus da investida para 15%"],
+    ["siege", "Conquista", "Eleva o bônus da investida para 30%"],
+  ],
+] as const;
 export const levels = [10, 50, 200];
 export type Hero = {
   role: keyof typeof classes;
@@ -29,6 +51,9 @@ export type Hub = Omit<Hero, "stage" | "role"> & {
   today: number;
   week: number;
   world: number;
+  bossBonus?: number;
+  raidPct?: number;
+  baseStrike?: number;
   variety: number;
   cycle: string;
   daily: boolean;
