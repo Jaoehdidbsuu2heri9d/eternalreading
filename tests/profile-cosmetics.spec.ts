@@ -285,6 +285,7 @@ test.describe("perfil no Android", () => {
 
   test("a moldura Aureon fica fora do nome e da biografia no aniversário", async ({ page }) => {
     await page.addInitScript(() => {
+      localStorage.setItem("eternal-performance-preference", "balanced");
       Object.defineProperty(navigator, "deviceMemory", { value: 6 });
       Object.defineProperty(navigator, "hardwareConcurrency", { value: 6 });
     });
@@ -356,6 +357,7 @@ test.describe("perfil no Android", () => {
 
   test("Jubileu completo mantém efeitos locais em celular intermediário", async ({ page }) => {
     await page.addInitScript(() => {
+      localStorage.setItem("eternal-performance-preference", "balanced");
       Object.defineProperty(navigator, "deviceMemory", { value: 6 });
       Object.defineProperty(navigator, "hardwareConcurrency", { value: 6 });
     });
@@ -378,10 +380,43 @@ test.describe("perfil no Android", () => {
     await expect(profile.locator(".reader-cover img")).toHaveAttribute("src", "/collections/supreme/jubileu-banner.svg");
     await expect(profile).toHaveAttribute("data-mobile-effects", "animated");
     await expect(layers).toHaveCount(0);
-    await expect(profile.locator(".supreme-frame[data-house=jubileu]")).toHaveAttribute("data-running", "false");
-    await expect.poll(() => profile.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(2);
+    await expect(profile.locator(".supreme-frame[data-house=jubileu]")).toHaveAttribute("data-running", "true");
+    await expect(profile.locator(".reader-local-seal[data-house=jubileu]")).toHaveCount(1);
+    await expect(profile.locator(".supreme-orbit").first()).toHaveCSS("animation-name", "supreme-turn");
+    await expect(profile.locator(".supreme-orbit").first()).toHaveCSS("animation-play-state", "running");
     await page.getByRole("button", { name: "Usar perfil leve" }).click();
     await expect(layers).toHaveCount(0);
+  });
+
+  test("Aureon em Android de 4 GB anima a arte mesmo no automático econômico", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("eternal-performance-preference", "auto");
+      Object.defineProperty(navigator, "deviceMemory", { value: 4 });
+      Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+    });
+    await installProfile(page);
+    await page.route("**/rest/v1/user_cosmetics?*", r => r.fulfill({
+      json: ["frame", "banner"].map(kind => ({ equipped: true, cosmetic: {
+        kind, slug: `supreme-aureon-${kind}`, name: "Aureon", preview: "#ffc571",
+      } })),
+    }));
+    await page.goto("/tests/cosmetics-harness.html?page=profile");
+    const profile = page.locator(".reader-profile");
+    await expect(profile.locator(".reader-local-seal[data-house=aureon]")).toHaveCount(1);
+    await expect(profile.locator(".supreme-orbit").first()).toHaveCSS("animation-name", "supreme-turn");
+    await expect(profile.locator(".supreme-orbit").first()).toHaveCSS("animation-play-state", "running");
+    const orbit = profile.locator(".supreme-orbit").first();
+    const before = await orbit.evaluate(el => getComputedStyle(el).rotate);
+    await expect.poll(() => orbit.evaluate(el => getComputedStyle(el).rotate)).not.toBe(before);
+    await expect(profile.locator(".reader-cover img")).toHaveCSS("animation-name", "reader-cover-drift");
+    await expect(profile.locator(".film-entry, video, .profile-ceremony")).toHaveCount(0);
+    await page.getByRole("button", { name: "Usar perfil leve" }).click();
+    await expect(profile.locator(".reader-local-seal")).toHaveCount(0);
+    await page.getByRole("button", { name: "Ver efeitos" }).click();
+    await expect(profile.locator(".reader-local-seal")).toHaveCount(1);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(profile.getByText("Movimento reduzido no aparelho")).toBeVisible();
+    await expect(profile.locator(".reader-local-seal")).toHaveCount(0);
   });
 
   test("abre sem cinema e permite ver os efeitos sem mudar os itens", async ({ page }) => {

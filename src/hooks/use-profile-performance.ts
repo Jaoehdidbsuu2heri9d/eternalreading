@@ -20,7 +20,7 @@ function blocked() {
 
 // Start with local artwork. Only promote once per visit, never oscillate after a slowdown.
 export function useProfilePerformance(active: boolean, inView = true) {
-  const { device, mode, preference, frameMotion, hidden, ready } = usePerformance();
+  const { device, protectedMode, preference, frameMotion, hidden, ready } = usePerformance();
   const [level, setLevel] = useState<PerformanceMode>("balanced");
   const attempted = useRef(false);
   const animate =
@@ -28,14 +28,15 @@ export function useProfilePerformance(active: boolean, inView = true) {
     ready &&
     !device.reducedMotion &&
     frameMotion !== "off" &&
-    mode !== "light" &&
+    !protectedMode &&
+    preference !== "light" &&
     !device.saveData &&
-    (device.memory ?? 8) > 4 &&
-    (device.cores ?? 8) > 4;
+    (device.memory ?? 8) >= 4 &&
+    (device.cores ?? 8) >= 4;
   const eligible =
     preference !== "balanced" &&
     (device.cores ?? 0) >= 6 &&
-    (device.memory === undefined || device.memory >= 8);
+    (device.memory === undefined || device.memory >= 6);
 
   // Suspend sampling in the background without losing the measured quality.
   if ((!animate || (!eligible && level === "full")) && level !== "balanced") setLevel("balanced");
@@ -49,6 +50,7 @@ export function useProfilePerformance(active: boolean, inView = true) {
       frames = 0,
       slow = 0,
       peak = 0,
+      windows = 0,
       id = 0;
     function sample(now: number) {
       if (document.hidden) return;
@@ -68,7 +70,9 @@ export function useProfilePerformance(active: boolean, inView = true) {
           setLevel(quality);
           if (quality === "light") return;
         } else if (probe) {
-          probe = false;
+          // Give asset decoding time to settle before ruling out the full intro.
+          windows++;
+          if (windows >= 3) probe = false;
           if (fps >= 48 && peak < 90) {
             // An interrupted tab leaves this short cooldown behind, including on renderer loss.
             try {
@@ -103,20 +107,30 @@ export function useProfilePerformance(active: boolean, inView = true) {
     };
   }, [active]);
 
-  if (!animate || hidden || !inView) return "light";
-  return level === "full" && !eligible ? "balanced" : level;
+  const quality: PerformanceMode = !animate || hidden || !inView ? "light"
+    : level === "full" && !eligible ? "balanced" : level;
+  return { quality, eligible };
 }
 
 // The intro owns the screen. After it finishes, release the portrait, cover and
 // scene in sequence. A slowdown or a hidden tab cancels all pending starts.
 export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: boolean, cardNear: boolean) {
   const { hidden, ready } = usePerformance();
-  const quality = useProfilePerformance(mobile && enabled, coverNear || cardNear);
+  const { quality, eligible } = useProfilePerformance(mobile && enabled, coverNear || cardNear);
   const [entered, setEntered] = useState(false);
   const finishEntry = useCallback(() => setEntered(true), []);
   const [stage, setStage] = useState(0);
   const [unlocked, setUnlocked] = useState(false);
   const full = quality === "full";
+  const [local, setLocal] = useState(false);
+  const balanced = mobile && enabled && quality === "balanced";
+  if (!balanced && local) setLocal(false);
+  useEffect(() => {
+    if (!balanced) return;
+    // Wait for the cinema probe before starting a second, smaller entrance.
+    const timer = window.setTimeout(() => setLocal(true), eligible ? 1950 : 180);
+    return () => window.clearTimeout(timer);
+  }, [balanced, eligible]);
   const intro = full && !entered && coverNear;
   useEffect(() => {
     if (!intro) return;
@@ -143,7 +157,7 @@ export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: b
   }, [playing]);
 
   return {
-    quality, intro, finishEntry, unlocked,
+    quality, intro, finishEntry, unlocked, local,
     portrait: !mobile || (playing && cardNear),
     cover: ready && !hidden && coverNear && (!mobile || (playing && stage >= 1)),
     scene: !mobile || (playing && cardNear && stage >= 2),

@@ -728,3 +728,44 @@ html[data-eternal-ball]:has(.reader-profile[data-compact-profile])
     70%, to { transform: translateX(400%); }
   }
 }
+
+/* Intermediate devices animate the equipped artwork inside the cover and avatar. */
+.reader-local-seal {
+  position: absolute;
+  pointer-events: none;
+  top: 9%;
+  left: 50%;
+  width: 76px;
+  margin-left: -38px;
+  color: var(--royal, var(--reader-ink));
+  opacity: 0;
+}
+.reader-local-seal svg { display: block; width: 100%; }
+.reader-profile[data-local-art] [data-wide-frame]::after,
+.reader-profile[data-local-art][data-mobile-house] .reader-cover::after {
+  content: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader-local-seal { animation: reader-seal-arrive 1.6s ease-out both; }
+  .reader-profile[data-local-art] .reader-cover > div:first-child > img {
+    animation: reader-cover-drift 9s ease-in-out infinite alternate;
+  }
+  .reader-profile[data-local-art] .supreme-jewel .supreme-orbit {
+    animation: supreme-turn 9s linear infinite;
+  }
+  .reader-profile[data-local-art] .supreme-jewel .supreme-flare {
+    animation: supreme-pulse 1.35s ease-in-out infinite alternate;
+  }
+  .reader-profile[data-local-art] .supreme-jewel .film-satellites {
+    animation: supreme-turn 13s linear infinite reverse;
+  }
+  @keyframes reader-seal-arrive {
+    0% { opacity: 0; transform: scale(.4) rotate(-28deg); }
+    32%, 58% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.35); }
+  }
+  @keyframes reader-cover-drift {
+    from { transform: scale(1.01); }
+    to { transform: scale(1.09) translateY(1%); }
+  }
+}

@@ -12,6 +12,7 @@ import {
 } from "@/lib/performance";
 
 type PerformanceState = {
+  protectedMode: boolean;
   device: DeviceSignals;
   frameMotion: FrameMotionPreference;
   setFrameMotion: (value: FrameMotionPreference) => void;
@@ -24,6 +25,7 @@ type PerformanceState = {
 };
 const desktop: DeviceSignals = { mobile: false, saveData: false, reducedMotion: false };
 const defaults: PerformanceState = {
+  protectedMode: false,
   device: desktop,
   frameMotion: "all",
   setFrameMotion: () => undefined,
@@ -147,6 +149,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   }, []);
   const value = useMemo(
     () => ({
+      protectedMode: protect,
       device,
       ready,
       mode,
@@ -157,7 +160,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
       frameMotion,
       setFrameMotion,
     }),
-    [ready, mode, preference, hidden, device, setPreference, frameMotion, setFrameMotion],
+    [protect, ready, mode, preference, hidden, device, setPreference, frameMotion, setFrameMotion],
   );
   return <PerformanceContext.Provider value={value}>{children}</PerformanceContext.Provider>;
 }

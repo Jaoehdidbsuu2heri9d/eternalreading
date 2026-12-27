@@ -3,6 +3,7 @@ import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { RpgCrest } from "@/components/RpgCrest";
 import { PeerControls } from "@/components/social/PeerControls";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
+import { SupremeInsignia } from "@/components/cosmetics/SupremeArt";
 import { DomainSignature } from "@/components/cosmetics/Domain";
 import { domainFor, fullDomain, houseFor } from "@/lib/supreme";
 import { useSetStatus } from "@/lib/atelier";
@@ -99,7 +100,7 @@ function ProfilePage() {
   const qc = useQueryClient();
   const [selection, setSelection] = useState<string[] | null>(null);
   const [shareStatus, setShareStatus] = useState<"idle" | "done" | "error">("idle");
-  const { ready, hidden, mode } = usePerformance();
+  const { ready, hidden, mode, reducedMotion, frameMotion, preference, protectedMode, device } = usePerformance();
   const [mobile] = useState(() => typeof navigator !== "undefined" &&
     (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
@@ -210,7 +211,7 @@ function ProfilePage() {
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const { ref: headerRef, near: headerNear } = useNearViewport<HTMLDivElement>("180px", true, !!p);
   const { ref: cardRef, near: cardNear } = useNearViewport<HTMLDivElement>("100px", true, !!p && mobile);
-  const { quality, intro, finishEntry, portrait, cover, scene, unlocked } = useProfileLayers(
+  const { quality, intro, finishEntry, portrait, cover, scene, unlocked, local } = useProfileLayers(
     mobile, effectsRequested && !!equipped, headerNear, cardNear,
   );
   const mobileEffects = mobile && effectsRequested && ready && !hidden && (headerNear || cardNear);
@@ -291,7 +292,15 @@ function ProfilePage() {
   const theme = equipped?.["theme"];
   const bgItem = equipped?.["background"] ?? (domainFor(theme?.slug, "theme") ? undefined : theme);
   const borderItem = equipped?.["border"];
-  const profileEffect = scene || (unlocked && effectsRequested && (hidden || !cardNear || quality === "full"))
+  const localHouse = local && (houseFor(frame?.slug, "frame") || coverHouse);
+  const localArt = local && mode !== "light" && cardNear;
+  const blockedReason = reducedMotion ? "Movimento reduzido no aparelho"
+    : frameMotion === "off" ? "Molduras pausadas nas configurações"
+    : preference === "light" ? "Modo leve nas configurações"
+    : device.saveData ? "Economia de dados ativa"
+    : protectedMode ? "Proteção gráfica ativa"
+    : "Efeitos reduzidos por desempenho";
+  const profileEffect = scene || localArt || (unlocked && effectsRequested && (hidden || !cardNear || quality === "full"))
     ? equipped?.["effect"] : undefined;
   const effectStyle = profileEffect?.effect?.style;
   const reserveArtSpace = !mobile && (isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies");
@@ -353,6 +362,7 @@ function ProfilePage() {
       {...(scene ? presence.props : {})}
       data-profile-quality={mobile ? quality : undefined}
       data-mobile-house={coverHouse || undefined}
+      data-local-art={local || undefined}
       data-mobile-effects={mobileEffects && !portrait ? (quality === "balanced" ? "animated" : "still") : undefined}
       data-compact-profile={mobile || undefined}
       data-profile-scene={mobile && scene ? true : undefined}
@@ -390,6 +400,11 @@ function ProfilePage() {
         ) : (
           <ReaderSky />
         )}
+        {localHouse && headerNear && (
+          <span aria-hidden className="reader-local-seal" data-house={localHouse}>
+            <SupremeInsignia house={localHouse} />
+          </span>
+        )}
         {mobile && cover && scene && <span aria-hidden className="reader-cover-stars" />}
         <div className="reader-horizon absolute inset-0" />
         <a href="#classe" className="reader-level" title={`${accountRank.name} · Nível ${accountRank.levelMin}+`}>
@@ -414,6 +429,11 @@ function ProfilePage() {
             frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
           }
         />}
+        {mobileEffects && quality === "light" && !!equipped && (
+          <span role="status" className="absolute top-2 right-2 z-10 rounded-full bg-black/85 px-3 py-1 text-xs text-white">
+            {blockedReason}
+          </span>
+        )}
         {mobile && (
           <button type="button" aria-pressed={effectsRequested}
             className="absolute right-3 bottom-14 z-10 min-h-11 rounded-full border border-white/20 bg-black/80 px-4 text-xs font-semibold text-white"
@@ -443,7 +463,7 @@ function ProfilePage() {
                   username={p.username}
                   avatarPath={p.avatar_path}
                   avatarUrl={p.avatar_url}
-                  motionPaused={!portrait}
+                  motionPaused={!portrait && !local}
                   showFrame={portrait}
                   previewIcon={mobileEffects && !portrait && equipped?.["badge"]?.slug === "first-dawn-badge" ? equipped["badge"] : null}
                   previewFrame={mobileEffects && !portrait && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
@@ -560,7 +580,7 @@ function ProfilePage() {
                 {shareStatus === "error" ? <p role="status" className="w-full text-[10px] text-destructive">Não foi possível abrir o compartilhamento.</p> : null}
               </div>
             </div></ClassIdentities>
-            {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} compact={mobile} suspended={!scene} />}
+            {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} compact={mobile} suspended={!scene && !localArt} />}
           </div>
         </ProfileBorder>
         </div>
