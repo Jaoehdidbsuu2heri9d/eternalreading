@@ -374,3 +374,83 @@
   12% { opacity: 1; }
   65%, 100% { transform: rotate(-32deg) translateX(-260px); opacity: 0; }
 }
+
+/* Keep the hero independent of the height of the library below it. */
+.reader-profile .reader-cover {
+  height: clamp(176px, 22vw, 312px);
+  background: var(--card);
+}
+.reader-level {
+  position: absolute;
+  z-index: 2;
+  bottom: 76px;
+  left: max(16px, calc(50% - 556px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--reader-ink) 45%, transparent);
+  border-radius: 16px;
+  background: #0c0b19eb;
+  color: white;
+  font-size: 13px;
+  font-weight: 750;
+}
+.reader-level small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: #dedbed;
+}
+.reader-profile .reader-jumps {
+  gap: 4px;
+  padding: 4px;
+  margin: 12px 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.reader-jumps a {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--foreground);
+}
+.reader-jumps a:is(:hover,:focus-visible) {
+  background: color-mix(in srgb, var(--reader-ink) 18%, var(--card));
+}
+.reader-profile .reader-summary article {
+  background: color-mix(in srgb, var(--background) 68%, transparent);
+}
+.reader-profile .reader-summary article p:first-of-type { margin-top: 6px; }
+@media (max-width: 639px) {
+  .reader-level { bottom: 56px; max-width: 48%; }
+  .reader-profile[data-compact-profile] .profile-art-content {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+  }
+  .reader-profile[data-compact-profile] .profile-art-info { display: contents; }
+  .reader-profile[data-compact-profile] [data-arrival-anchor] {
+    grid-row: 1 / 3;
+    align-self: center;
+    justify-self: center;
+    zoom: .76;
+  }
+  .reader-profile[data-compact-profile] .profile-art-info > :is(.reader-handle,h1) {
+    grid-column: 2;
+    overflow-wrap: anywhere;
+    margin: 0;
+  }
+  .reader-profile[data-compact-profile] .reader-handle { align-self: end; }
+  .reader-profile[data-compact-profile] .profile-art-info > :not(.reader-handle,h1),
+  .reader-profile[data-compact-profile] .profile-art-actions { grid-column: 1 / -1; }
+  .reader-profile .reader-jumps { gap: 2px; }
+  .reader-jumps a { min-height: 44px; padding-inline: 4px; }
+}
+@media (max-width: 349px) {
+  .reader-jumps a { flex-basis: 29%; }
+  .reader-level { font-size: 12px; padding-inline: 8px; }
+}

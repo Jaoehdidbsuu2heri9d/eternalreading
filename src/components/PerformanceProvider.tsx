@@ -42,32 +42,79 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   const [frameMotion, setFrameMotionState] = useState<FrameMotionPreference>("all");
   const [device, setDevice] = useState<DeviceSignals>(desktop);
   const [hidden, setHidden] = useState(false);
-  const mode = resolvePerformance(preference, device);
+  const [protect, setProtect] = useState(false);
+  const mode = !ready || protect ? "light" : resolvePerformance(preference, device);
+
+  // Keep emergency reductions local to this tab. A manual choice retries the requested quality.
+  useEffect(() => {
+    const fallback = () => setProtect(true);
+    if ((document as Document & { wasDiscarded?: boolean }).wasDiscarded) fallback();
+    document.addEventListener("webglcontextlost", fallback, true);
+    document.addEventListener("contextlost", fallback, true);
+    return () => {
+      document.removeEventListener("webglcontextlost", fallback, true);
+      document.removeEventListener("contextlost", fallback, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hidden || !device.mobile || mode === "light" || preference !== "auto" ||
+        typeof PerformanceObserver === "undefined" ||
+        !PerformanceObserver.supportedEntryTypes?.includes("long-animation-frame")) return;
+    // Only react to sustained stalls, without adding another animation loop.
+    const stalls: number[] = [];
+    const observer = new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        if (entry.duration < 120 || document.hidden) continue;
+        stalls.push(entry.startTime);
+        if (stalls.length > 5) stalls.shift();
+        if (stalls.length === 5 && entry.startTime - stalls[0]! < 2000) {
+          setProtect(true);
+          observer.disconnect();
+          break;
+        }
+      }
+    });
+    observer.observe({ type: "long-animation-frame" });
+    return () => observer.disconnect();
+  }, [hidden, device.mobile, mode, preference]);
 
   useEffect(() => {
     const nav = navigator as Navigator & {
       deviceMemory?: number;
       connection?: EventTarget & { saveData?: boolean; effectiveType?: string };
     };
-    const mobile = window.matchMedia("(max-width: 767px)");
+    const mobile = window.matchMedia("(max-width: 767px), (pointer: coarse) and (hover: none)");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setDevice({
-      mobile: mobile.matches, saveData: nav.connection?.saveData === true || (mobile.matches && ["2g","slow-2g"].includes(nav.connection?.effectiveType ?? "")),
-      ...(typeof nav.deviceMemory === "number" && nav.deviceMemory > 0 ? { memory: nav.deviceMemory } : {}),
-      ...(typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency > 0 ? { cores: nav.hardwareConcurrency } : {}),
-      reducedMotion: motion.matches,
-    });
+    const update = () => {
+      const next: DeviceSignals = {
+        mobile: mobile.matches, saveData: nav.connection?.saveData === true || (mobile.matches && ["2g","slow-2g"].includes(nav.connection?.effectiveType ?? "")),
+        ...(typeof nav.deviceMemory === "number" && nav.deviceMemory > 0 ? { memory: nav.deviceMemory } : {}),
+        ...(typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency > 0 ? { cores: nav.hardwareConcurrency } : {}),
+        reducedMotion: motion.matches,
+      };
+      setDevice(old => old.mobile === next.mobile && old.saveData === next.saveData &&
+        old.reducedMotion === next.reducedMotion && old.cores === next.cores &&
+        old.memory === next.memory ? old : next);
+    };
     const visibility = () => setHidden(document.visibilityState === "hidden");
-    try {
-      setPreferenceState(parsePerformancePreference(window.localStorage.getItem(PERFORMANCE_KEY)));
-      setFrameMotionState(parseFrameMotion(window.localStorage.getItem(FRAME_MOTION_KEY)));
-    } catch { /* Optional device preferences. */ }
-    update(); visibility(); setReady(true);
+    let disposed = false;
+    queueMicrotask(() => {
+      if (disposed) return;
+      try {
+        setPreferenceState(parsePerformancePreference(window.localStorage.getItem(PERFORMANCE_KEY)));
+        setFrameMotionState(parseFrameMotion(window.localStorage.getItem(FRAME_MOTION_KEY)));
+      } catch { /* Optional device preferences. */ }
+      update();
+      visibility();
+      setReady(true);
+    });
     mobile.addEventListener?.("change", update);
     motion.addEventListener?.("change", update);
     nav.connection?.addEventListener("change", update);
     document.addEventListener("visibilitychange", visibility);
     return () => {
+      disposed = true;
       mobile.removeEventListener?.("change", update);
       motion.removeEventListener?.("change", update);
       nav.connection?.removeEventListener("change", update);
@@ -85,6 +132,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
 
   const setPreference = useCallback((value: PerformancePreference) => {
     const safe = parsePerformancePreference(value);
+    setProtect(false);
     setPreferenceState(safe);
     try { window.localStorage.setItem(PERFORMANCE_KEY, safe); } catch { /* In-memory preference still works. */ }
   }, []);

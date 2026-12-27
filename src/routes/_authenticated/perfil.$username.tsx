@@ -99,7 +99,7 @@ function ProfilePage() {
   const qc = useQueryClient();
   const [selection, setSelection] = useState<string[] | null>(null);
   const [shareStatus, setShareStatus] = useState<"idle" | "done" | "error">("idle");
-  const { ready, hidden } = usePerformance();
+  const { ready, hidden, mode } = usePerformance();
   const [mobile] = useState(() => typeof navigator !== "undefined" &&
     (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
@@ -210,11 +210,15 @@ function ProfilePage() {
   });
   const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
-  const mobileEffects = mobile && ready && effectsRequested && !hidden;
-  const quality = useProfilePerformance(mobileEffects && !!equipped);
+  const { ref: headerRef, near: headerNear } = useNearViewport<HTMLDivElement>("180px", true, !!p);
+  const visible = ready && headerNear && !hidden;
+  const mobileEffects = mobile && effectsRequested && visible;
+  const quality = useProfilePerformance(mobile && effectsRequested && !!equipped, headerNear);
   const cinema = quality === "full";
   // Stage the intro and persistent artwork separately. Keep page-sized layers off mobile.
-  const quiet = mobile && !(cinema && entered);
+  const liveFrame = mobile && cinema && entered;
+  const quiet = mobile;
+  const liveCover = (visible && !quiet) || (liveFrame && !equipped?.["frame"]?.media_path && !equipped?.["frame"]?.media_url);
   const mobileMotion = quality === "balanced";
   const domain = fullDomain(equipped);
   const presence = usePresence(p?.id, domain === "umbra", mobile);
@@ -222,7 +226,7 @@ function ProfilePage() {
   const complete = combination && !combination.missing.length ? combination : undefined;
   const frame = equipped?.["frame"];
   // GIF só aparece se o dono ainda tiver plano (conferido também ao salvar).
-  const gifUrl = useSignedUrl("profile-banners", !quiet && p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
+  const gifUrl = useSignedUrl("profile-banners", liveCover && p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
 
   const stats = useQuery({
     queryKey: ["profile-public-stats", p?.id],
@@ -354,16 +358,16 @@ function ProfilePage() {
       {...(mobile ? {} : presence.props)}
       data-profile-quality={mobile ? quality : undefined}
       data-mobile-house={coverHouse || undefined}
-      data-mobile-effects={mobileEffects && quiet ? (mobileMotion ? "animated" : "still") : undefined}
+      data-mobile-effects={mobileEffects && !liveFrame ? (mobileMotion ? "animated" : "still") : undefined}
       data-compact-profile={quiet || undefined}
       data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
       style={profileTheme}
       data-domain={quiet ? undefined : domain}
       className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip"
     >
-      {!mobile && bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-0 -z-10" />}
-      <div className="reader-cover relative overflow-hidden">
-        {quiet ? (
+      {visible && !quiet && mode !== "light" && bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(100svh,900px)]" />}
+      <div ref={headerRef} className="reader-cover relative overflow-hidden">
+        {!liveCover || (mobile && coverHouse && !gifUrl) ? (
           <div aria-hidden className="size-full" style={{ background: bannerItem?.preview ?? "linear-gradient(140deg,#100d23,var(--reader-ink),#191127)" }}>
             {bannerItem?.slug === "connect-orbit-banner" && <img alt="" className="size-full object-cover" src="/collections/connect/bridge.svg" />}
             {bannerItem?.slug === "first-dawn-banner" && <img alt="" className="size-full object-cover" src="/collections/dawn/sky.svg" />}
@@ -380,7 +384,11 @@ function ProfilePage() {
           <ReaderSky />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent" />
-        {!quiet && <PresenceSky scene={presence} />}
+        <a href="#classe" className="reader-level">
+          <AccountRankEmblem rank={accountRank} size="xs" />
+          <span>{accountRank.name}<small>Nível {p.level}</small></span>
+        </a>
+        {visible && !quiet && <PresenceSky scene={presence} />}
         {!quiet && presence.enabled("guardian") && reserveArtSpace && (
           <div className="pr-knight pr-cover-guard">
             <Knight />
@@ -409,7 +417,6 @@ function ProfilePage() {
       <div className="relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
         <ProfileBorder item={!quiet && borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined} paused={quiet}>
           <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
-            <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
             {!quiet && presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
             <ClassIdentities ids={[p.id]}>
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
@@ -426,10 +433,10 @@ function ProfilePage() {
                   username={p.username}
                   avatarPath={p.avatar_path}
                   avatarUrl={p.avatar_url}
-                  motionPaused={quiet}
-                  showFrame={!quiet}
+                  motionPaused={quiet && !liveFrame}
+                  showFrame={!quiet || liveFrame}
                   previewIcon={mobileEffects && quiet && equipped?.["badge"]?.slug === "first-dawn-badge" ? equipped["badge"] : null}
-                  previewFrame={mobileEffects && quiet && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
+                  previewFrame={mobileEffects && !liveFrame && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
                   size={120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
                   badge={<AccountRankEmblem rank={accountRank} size="xs" />}
@@ -541,6 +548,13 @@ function ProfilePage() {
             {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} />}
           </div>
         </ProfileBorder>
+        <nav className="reader-jumps" aria-label="Seções do perfil">
+          <a href="#resumo">Resumo</a>
+          <a href="#classe">Classe</a>
+          <a href="#atividade">Atividade</a>
+          <a href="#trofeus">Conquistas</a>
+          <a href="#favoritos">Favoritos</a>
+        </nav>
         <PresenceExtras
           key={"extras-" + p.id}
           scene={presence}
@@ -559,13 +573,6 @@ function ProfilePage() {
           />
         )}
         <ProfileOutfit key={p.id} equipped={equipped} customBanner={!!gifUrl || (quiet && p.plan !== "free" && !!p.gif_banner_equipped && !!p.gif_banner_path)} />
-        <nav className="reader-jumps" aria-label="Seções do perfil">
-          <a href="#resumo">Resumo</a>
-          <a href="#classe">Classe</a>
-          <a href="#atividade">Atividade</a>
-          <a href="#trofeus">Conquistas</a>
-          <a href="#favoritos">Favoritos</a>
-        </nav>
         <section id="resumo" className="reader-summary mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumo do leitor">
           {statCards.map((item) => {
             const Icon = item.icon;

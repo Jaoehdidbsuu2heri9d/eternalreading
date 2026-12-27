@@ -35,9 +35,9 @@ export function UserAvatar({
   previewIcon?: FrameLike | null;
   badge?: React.ReactNode;
 }) {
-  const signed = useSignedUrl("avatars", avatarPath);
-  const { ref: avatarRef, pausedClass } = useVisibleAnim<HTMLSpanElement>();
-  const { data: equipped } = useEquipped(showFrame ? userId : undefined);
+  const { ref: avatarRef, near, pausedClass } = useVisibleAnim<HTMLSpanElement>(!userId);
+  const signed = useSignedUrl("avatars", near ? avatarPath : null);
+  const { data: equipped } = useEquipped(near && showFrame ? userId : undefined);
   const icon = previewIcon ?? (showFrame ? equipped?.["badge"] : undefined);
   const iconSrc = useCosmeticMedia(icon?.media_path, icon?.media_url);
   const frameItem: FrameLike | undefined = previewFrame ?? (showFrame ? equipped?.["frame"] : undefined);
@@ -47,7 +47,7 @@ export function UserAvatar({
 
   return (
     <span ref={avatarRef} className={`relative inline-flex shrink-0 ${motionPaused ? "cos-paused" : pausedClass}`} style={{ width: size, height: size }}>
-      {aura && <AuraEffect effect={aura.effect} color={aura.color} avatarSize={size} animation={motionPaused ? "none" : aura.animation ?? "glow"} />}
+      {near && aura && <AuraEffect effect={aura.effect} color={aura.color} avatarSize={size} animation={motionPaused ? "none" : aura.animation ?? "glow"} />}
       <span className={cn("relative inline-flex h-full w-full items-center justify-center overflow-hidden rounded-full", !src && "gradient-eternal", className)}>
         {src ? (
           <img src={src} alt={`Foto de ${username}`} loading="lazy" decoding="async" width={size} height={size} className="h-full w-full object-cover" />
@@ -57,9 +57,9 @@ export function UserAvatar({
           </span>
         )}
       </span>
-      {frameItem && <AvatarFrame frame={frameItem} size={size} paused={motionPaused} />}
-      {!iconSrc && <DomainBadge slug={icon?.slug} size={Math.max(14, size * 0.37)} />}
-      {iconSrc && icon?.media_type !== "video" && <span aria-hidden className="pointer-events-none absolute -bottom-[7%] -left-[7%] z-[2] aspect-square rounded-full bg-slate-950/95 p-[2%] shadow-md ring-1 ring-white/25" style={{ width: Math.max(14, size * .37) }}>
+      {(near || previewFrame) && frameItem && <AvatarFrame frame={frameItem} size={size} paused={motionPaused} />}
+      {near && !iconSrc && <DomainBadge slug={icon?.slug} size={Math.max(14, size * 0.37)} />}
+      {near && iconSrc && icon?.media_type !== "video" && <span aria-hidden className="pointer-events-none absolute -bottom-[7%] -left-[7%] z-[2] aspect-square rounded-full bg-slate-950/95 p-[2%] shadow-md ring-1 ring-white/25" style={{ width: Math.max(14, size * .37) }}>
         <CosmeticImage src={iconSrc} className="size-full object-contain" paused={motionPaused} />
       </span>}
       {badge && <span className="absolute -bottom-1 -right-1 z-10">{badge}</span>}

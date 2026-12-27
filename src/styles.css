@@ -1280,3 +1280,13 @@ html[data-performance="light"] .eternal-trending-artwork,
 html[data-performance="light"] .eternal-trending-segment-fill,
 html[data-page-hidden="true"] .eternal-trending-artwork,
 html[data-page-hidden="true"] .eternal-trending-segment-fill { animation: none !important; }
+
+/* Pause decorative layers in background tabs, including pseudo-elements. */
+html[data-page-hidden="true"] body *,
+html[data-page-hidden="true"] body *::before,
+html[data-page-hidden="true"] body *::after {
+  animation-play-state: paused !important;
+}
+html[data-performance="light"] :is(header, nav, .sticky, .fixed)[class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+}

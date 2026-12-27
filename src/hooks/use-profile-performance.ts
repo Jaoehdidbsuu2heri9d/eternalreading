@@ -19,8 +19,8 @@ function blocked() {
 }
 
 // Start with local artwork. Only promote once per visit, never oscillate after a slowdown.
-export function useProfilePerformance(active: boolean) {
-  const { device, preference, frameMotion, hidden, ready } = usePerformance();
+export function useProfilePerformance(active: boolean, inView = true) {
+  const { device, mode, preference, frameMotion, hidden, ready } = usePerformance();
   const [level, setLevel] = useState<PerformanceMode>("balanced");
   const attempted = useRef(false);
   const animate =
@@ -29,7 +29,7 @@ export function useProfilePerformance(active: boolean) {
     !hidden &&
     !device.reducedMotion &&
     frameMotion !== "off" &&
-    preference !== "light" &&
+    mode !== "light" &&
     !device.saveData &&
     (device.memory ?? 8) > 4 &&
     (device.cores ?? 8) > 4;
@@ -43,8 +43,8 @@ export function useProfilePerformance(active: boolean) {
   if ((!animate || (!eligible && level === "full")) && level !== "balanced") setLevel("balanced");
 
   useEffect(() => {
-    if (!animate) return;
-    let quality: PerformanceMode = "balanced";
+    if (!animate || !inView || level === "light") return;
+    let quality: PerformanceMode = level;
     let probe = eligible && !attempted.current && !blocked();
     let start = 0,
       previous = 0,
@@ -89,9 +89,12 @@ export function useProfilePerformance(active: boolean) {
       id = requestAnimationFrame(sample);
     }
     id = requestAnimationFrame(sample);
+    return () => cancelAnimationFrame(id);
+  }, [animate, eligible, inView, level]);
+
+  useEffect(() => {
     return () => {
-      cancelAnimationFrame(id);
-      if (quality === "full") {
+      if (attempted.current) {
         try {
           sessionStorage.removeItem(guard);
         } catch {
@@ -99,8 +102,8 @@ export function useProfilePerformance(active: boolean) {
         }
       }
     };
-  }, [animate, eligible]);
+  }, []);
 
-  if (!animate) return "light";
+  if (!animate || !inView) return "light";
   return level === "full" && !eligible ? "balanced" : level;
 }

@@ -35,10 +35,10 @@ export const animClass = (a: string | null | undefined) =>
   a && a !== "none" && a !== "shimmer" ? `cos-anim-${a}` : "";
 
 /** Pausa animações quando o elemento sai da tela (desempenho no celular). */
-export function useVisibleAnim<T extends Element>() {
-  const { ref, near } = useNearViewport<T>("100px", true);
+export function useVisibleAnim<T extends Element>(initial = true) {
+  const { ref, near } = useNearViewport<T>("100px", initial);
   const { hidden, reducedMotion } = usePerformance();
-  return { ref, pausedClass: near && !hidden && !reducedMotion ? "" : "cos-paused" };
+  return { ref, near, pausedClass: near && !hidden && !reducedMotion ? "" : "cos-paused" };
 }
 
 /** Keep date-sensitive catalog labels current while a shop tab stays open. */

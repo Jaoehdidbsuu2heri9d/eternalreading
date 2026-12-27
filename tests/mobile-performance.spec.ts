@@ -27,3 +27,20 @@ test("manual performance choice persists without changing the account", async ({
   await expect(page.locator("html")).toHaveAttribute("data-performance", "light");
   await expect(page.getByRole("button", { name: /^Leve/ })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("perda do contexto gráfico reduz efeitos sem apagar a preferência", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "full"));
+  await page.goto("/tests/mobile-performance-harness.html");
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-performance", "full");
+  await page.evaluate(() => {
+    const canvas = document.body.appendChild(document.createElement("canvas"));
+    canvas.dispatchEvent(new Event("webglcontextlost"));
+    canvas.remove();
+  });
+  await expect(root).toHaveAttribute("data-performance", "light");
+  expect(await page.evaluate(() => localStorage.getItem("eternal-performance-preference"))).toBe("full");
+  await expect(page.locator('[data-reader-page="page-0"]')).toBeVisible();
+  await page.getByRole("button", { name: /^Completo/ }).click();
+  await expect(root).toHaveAttribute("data-performance", "full");
+});

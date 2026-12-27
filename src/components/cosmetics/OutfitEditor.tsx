@@ -1,6 +1,6 @@
 import { FrameControls, PresetForm, SavedLooks, SetHint } from "./FrameControls";
 import { styled, applyStyledOutfit, type Atelier } from "@/lib/atelier";
-import { useState } from "react";
+import { memo, useDeferredValue, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Pause, Play, Sparkles } from "lucide-react";
@@ -21,6 +21,7 @@ type Props = {
   equipped: CosmeticRow[];
   options: CosmeticRow[];
 };
+const Preview = memo(CosmeticStudioPreview);
 const ids = (items: CosmeticRow[]) => items.map((item) => item.id).sort();
 export function OutfitEditor({ profile, equipped, options, atelier }: Props) {
   const qc = useQueryClient();
@@ -50,6 +51,7 @@ export function OutfitEditor({ profile, equipped, options, atelier }: Props) {
     onError: () => void qc.invalidateQueries({ queryKey: ["cosmetics"] }),
     retry: false,
   });
+  const preview = useDeferredValue(draft);
   const banner = draft?.find((c) => c.kind === "banner");
   const changePersonal = !!profile.gif_banner_equipped && !!banner && !initial.includes(banner.id);
   const frame = draft?.find((item) => item.kind === "frame");
@@ -120,9 +122,9 @@ export function OutfitEditor({ profile, equipped, options, atelier }: Props) {
               />
               <div className="grid min-w-0 gap-4 p-4 sm:p-5 md:grid-cols-2">
                 <div className="min-w-0">
-                  <CosmeticStudioPreview
+                  <Preview
                     profile={profile}
-                    outfit={draft}
+                    outfit={preview ?? draft}
                     showPersonalBanner={!changePersonal}
                     paused={paused}
                   />
