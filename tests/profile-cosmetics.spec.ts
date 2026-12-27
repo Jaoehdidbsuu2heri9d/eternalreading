@@ -344,6 +344,44 @@ test.describe("perfil no Android", () => {
     await expect(profile.locator(".profile-ceremony")).toHaveCount(0);
   });
 
+  for (const slug of ["supreme-umbra-frame", "aura-phoenix", "relic-cat", "nova-colecao"]) {
+    test("Cinema Lite em 2 GB · " + slug, async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "deviceMemory", { value: 2 });
+        Object.defineProperty(navigator, "hardwareConcurrency", { value: 2 });
+      });
+      await installProfile(page);
+      await page.route("**/rest/v1/user_cosmetics?*", r => r.fulfill({
+        json: [{ equipped: true, cosmetic: { kind: "frame", slug, name: slug, preview: "#bc91fa", animation: "pulse" } }],
+      }));
+      await page.goto("/tests/cosmetics-harness.html?page=profile");
+      const seal = page.locator('.reader-cover [data-cinema="lite"]');
+      await expect(seal).toHaveCSS("animation-duration", "1.5s");
+      await expect(seal).toHaveCSS("pointer-events", "none");
+      await expect(seal).toHaveAttribute("data-theme", slug === "supreme-umbra-frame" ? "umbra" : slug);
+      await expect(seal.locator("svg")).toHaveCount(2);
+      await expect(page.locator(".profile-ceremony, .film-entry, .reader-cover video, .reader-cover canvas")).toHaveCount(0);
+      await expect(seal).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: ownProfile.display_name })).toBeVisible();
+    });
+  }
+
+  test("Cinema Lite respeita modo leve e interrompe a entrada em perda gráfica", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "light"));
+    await installProfile(page);
+    await page.goto("/tests/cosmetics-harness.html?page=profile");
+    const seal = page.locator('[data-cinema="lite"]');
+    await expect(seal).toBeVisible();
+    await page.evaluate(() => {
+      const canvas = document.body.appendChild(document.createElement("canvas"));
+      canvas.dispatchEvent(new Event("webglcontextlost"));
+      canvas.remove();
+    });
+    await expect(seal).toHaveCount(0);
+    await expect(page.getByText("Proteção gráfica ativa")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Usar perfil leve" })).toBeEnabled();
+  });
+
   test("celular com pouca memória mantém a entrada pesada desativada mesmo em Completo", async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "deviceMemory", { value: 2 });
@@ -412,7 +450,7 @@ test.describe("perfil no Android", () => {
     await expect(profile).toHaveAttribute("data-mobile-effects", "animated");
     await expect(layers).toHaveCount(0);
     await expect(profile.locator(".supreme-frame[data-house=jubileu]")).toHaveAttribute("data-running", "true");
-    await expect(profile.locator(".reader-local-seal[data-house=jubileu]")).toHaveCount(1);
+    await expect(profile.locator(".reader-local-seal[data-house=jubileu]")).toHaveCSS("animation-duration", "2.5s");
     await expect(profile.locator(".supreme-orbit").first()).toHaveCSS("animation-name", "supreme-turn");
     await expect(profile.locator(".supreme-orbit").first()).toHaveCSS("animation-play-state", "running");
     await page.getByRole("button", { name: "Usar perfil leve" }).click();

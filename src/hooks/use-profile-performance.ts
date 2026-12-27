@@ -109,14 +109,14 @@ export function useProfilePerformance(active: boolean, inView = true) {
 
   const quality: PerformanceMode = !animate || hidden || !inView ? "light"
     : level === "full" && !eligible ? "balanced" : level;
-  return { quality, eligible };
+  return { quality, eligible, constrained: !animate };
 }
 
 // The intro owns the screen. After it finishes, release the portrait, cover and
 // scene in sequence. A slowdown or a hidden tab cancels all pending starts.
 export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: boolean, cardNear: boolean) {
   const { hidden, ready } = usePerformance();
-  const { quality, eligible } = useProfilePerformance(mobile && enabled, coverNear || cardNear);
+  const { quality, eligible, constrained } = useProfilePerformance(mobile && enabled, coverNear || cardNear);
   const [entered, setEntered] = useState(false);
   const finishEntry = useCallback(() => setEntered(true), []);
   const [stage, setStage] = useState(0);
@@ -131,6 +131,14 @@ export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: b
     const timer = window.setTimeout(() => setLocal(true), eligible ? 1950 : 180);
     return () => window.clearTimeout(timer);
   }, [balanced, eligible]);
+  // A deliberate low-cost mode gets the crest. A measured slowdown stops
+  // playback instead of immediately starting another animation.
+  const [wasFull, setWasFull] = useState(false);
+  if (full && !wasFull) setWasFull(true);
+  const canEnter = mobile && enabled && ready && coverNear && !hidden && !entered && !wasFull;
+  let compactEntry: "lite" | "balanced" | undefined;
+  if (canEnter && constrained) compactEntry = "lite";
+  if (canEnter && local && balanced) compactEntry = "balanced";
   const intro = full && !entered && coverNear;
   useEffect(() => {
     if (!intro) return;
@@ -157,7 +165,7 @@ export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: b
   }, [playing]);
 
   return {
-    quality, intro, finishEntry, unlocked, local,
+    quality, intro, finishEntry, unlocked, local, compactEntry,
     portrait: !mobile || (playing && cardNear),
     cover: ready && !hidden && coverNear && (!mobile || (playing && stage >= 1)),
     scene: !mobile || (playing && cardNear && stage >= 2),

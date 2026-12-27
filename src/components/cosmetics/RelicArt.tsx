@@ -160,6 +160,16 @@ function Enamel({ kind, id }: { kind: Relic; id: string }) {
   );
 }
 
+export function RelicCrest({ kind }: { kind: Relic }) {
+  const id = "crest" + useId().replace(/[^a-z0-9]/gi, "");
+  return (
+    <svg width="64" height="64" viewBox="-19 -19 38 38" aria-hidden>
+      <Enamel kind={kind} id={id} />
+      <use href={"#" + id + "charm"} />
+    </svg>
+  );
+}
+
 export function RelicFrame({
   kind,
   color,

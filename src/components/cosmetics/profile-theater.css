@@ -731,22 +731,45 @@ html[data-eternal-ball]:has(.reader-profile[data-compact-profile])
 
 /* Intermediate devices animate the equipped artwork inside the cover and avatar. */
 .reader-local-seal {
+  --ink: #150e24;
+  --duration: 1.5s;
   position: absolute;
   pointer-events: none;
-  top: 9%;
+  z-index: 3;
+  top: 10%;
   left: 50%;
   width: 76px;
+  height: 76px;
   margin-left: -38px;
-  color: var(--royal, var(--reader-ink));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ink) 42%, transparent 72%);
   opacity: 0;
 }
-.reader-local-seal svg { display: block; width: 100%; }
+.reader-local-seal[data-cinema="balanced"] { --duration: 2.5s; }
+.reader-local-seal .supreme-insignia { width: 100%; }
+.reader-local-seal .cinema-rays {
+  position: absolute;
+  width: 240px;
+  height: 100px;
+  top: -12px;
+  left: -82px;
+}
 .reader-profile[data-local-art] [data-wide-frame]::after,
+.reader-profile[data-mobile-effects] .reader-cover:has(.reader-local-seal)::after,
 .reader-profile[data-local-art][data-mobile-house] .reader-cover::after {
   content: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .reader-local-seal { animation: reader-seal-arrive 1.6s ease-out both; }
+  .reader-local-seal { animation: reader-seal-arrive var(--duration) ease-out both; }
+  .reader-local-seal .cinema-rays { animation: reader-rays var(--duration) ease-out both; }
+  @keyframes reader-rays {
+    0%, 16% { opacity: 0; transform: scaleX(.28); }
+    37% { opacity: 1; transform: scaleX(1.08); }
+    63% { opacity: .9; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(.82); }
+  }
   .reader-profile[data-banner-motion] .reader-cover > div:first-child > img {
     animation: reader-cover-drift 9s ease-in-out infinite alternate;
   }

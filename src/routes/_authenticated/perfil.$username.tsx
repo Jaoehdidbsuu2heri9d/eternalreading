@@ -3,7 +3,7 @@ import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { RpgCrest } from "@/components/RpgCrest";
 import { PeerControls } from "@/components/social/PeerControls";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
-import { SupremeInsignia } from "@/components/cosmetics/SupremeArt";
+import { CinemaLite } from "@/components/cosmetics/CinemaLite";
 import { DomainSignature } from "@/components/cosmetics/Domain";
 import { domainFor, fullDomain, houseFor } from "@/lib/supreme";
 import { useSetStatus } from "@/lib/atelier";
@@ -211,7 +211,7 @@ function ProfilePage() {
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const { ref: headerRef, near: headerNear } = useNearViewport<HTMLDivElement>("180px", true, !!p);
   const { ref: cardRef, near: cardNear } = useNearViewport<HTMLDivElement>("100px", true, !!p && mobile);
-  const { quality, intro, finishEntry, portrait, cover, scene, unlocked, local } = useProfileLayers(
+  const { quality, intro, finishEntry, portrait, cover, scene, unlocked, local, compactEntry } = useProfileLayers(
     mobile, effectsRequested && !!equipped, headerNear, cardNear,
   );
   const mobileEffects = mobile && effectsRequested && ready && !hidden && (headerNear || cardNear);
@@ -295,13 +295,18 @@ function ProfilePage() {
   const theme = equipped?.["theme"];
   const bgItem = equipped?.["background"] ?? (domainFor(theme?.slug, "theme") ? undefined : theme);
   const borderItem = equipped?.["border"];
-  const localHouse = local && (houseFor(frame?.slug, "frame") || coverHouse);
+  const entryTier = mediaActive && frameMotion !== "off" ? compactEntry : undefined;
+  const entryItem = frame ?? bannerItem ?? equipped?.["effect"] ??
+    Object.values(equipped ?? {}).find(item => item.collection_slug || item.slug?.startsWith("supreme-"));
+  const entryHouse = houseFor(frame?.slug, "frame") ?? coverHouse ??
+    houseFor(equipped?.["effect"]?.slug, "effect") ?? houseFor(borderItem?.slug, "border") ??
+    houseFor(equipped?.["title"]?.slug, "title");
   const localArt = local && mode !== "light" && cardNear;
   const blockedReason = reducedMotion ? "Movimento reduzido no aparelho"
     : frameMotion === "off" ? "Molduras pausadas nas configurações"
+    : protectedMode ? "Proteção gráfica ativa"
     : preference === "light" ? "Modo leve · Moldura e banner ativos"
     : device.saveData ? "Economia de dados ativa"
-    : protectedMode ? "Proteção gráfica ativa"
     : "Efeitos reduzidos por desempenho";
   const profileEffect = scene || localArt || (unlocked && effectsRequested && (hidden || !cardNear || quality === "full"))
     ? equipped?.["effect"] : undefined;
@@ -406,10 +411,14 @@ function ProfilePage() {
         ) : (
           <ReaderSky />
         )}
-        {localHouse && headerNear && (
-          <span aria-hidden className="reader-local-seal" data-house={localHouse}>
-            <SupremeInsignia house={localHouse} />
-          </span>
+        {mobile && effectsRequested && entryItem && (
+          <CinemaLite
+            tier={entryTier}
+            house={entryHouse}
+            frameSlug={frame?.slug}
+            theme={entryHouse ?? entryItem.collection_slug ?? entryItem.slug ?? entryItem.kind}
+            color={frame?.frame_tuning?.color ?? complete?.accent ?? cosmeticPalette(entryItem.preview, accountRank.color).base}
+          />
         )}
         {mobile && cover && scene && <span aria-hidden className="reader-cover-stars" />}
         <div className="reader-horizon absolute inset-0" />
@@ -435,7 +444,7 @@ function ProfilePage() {
             frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
           }
         />}
-        {mobileEffects && quality === "light" && !!equipped && (
+        {mobileEffects && quality === "light" && !!equipped && !(entryTier && entryItem) && (
           <span role="status" className="absolute top-2 right-2 z-10 rounded-full bg-black/85 px-3 py-1 text-xs text-white">
             {blockedReason}
           </span>
