@@ -344,7 +344,7 @@ test.describe("perfil no Android", () => {
     await expect(profile.locator(".profile-ceremony")).toHaveCount(0);
   });
 
-  test("celular com pouca memória mantém o perfil estático mesmo em Completo", async ({ page }) => {
+  test("celular com pouca memória mantém a entrada pesada desativada mesmo em Completo", async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "deviceMemory", { value: 2 });
       Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
@@ -354,6 +354,37 @@ test.describe("perfil no Android", () => {
     await expect(page.locator(".reader-profile")).toHaveAttribute("data-mobile-effects", "still");
     await expect(page.locator(".profile-ceremony, .film-entry, .reader-cover video")).toHaveCount(0);
   });
+
+  for (const mode of ["light", "balanced", "auto", "full"]) {
+    test(`perfil leve mantém moldura e banner animados no modo ${mode}`, async ({ page }) => {
+      await page.addInitScript(value => {
+        localStorage.setItem("eternal-performance-preference", value);
+        localStorage.setItem("eternal-profile-light", "1");
+      }, mode);
+      await installProfile(page);
+      await page.route("**/rest/v1/user_cosmetics?*", r => r.fulfill({
+        json: ["frame", "banner"].map(kind => ({ equipped: true, cosmetic: {
+          kind, slug: `supreme-aureon-${kind}`, name: "Aureon", preview: "#ffc571", animation: "pulse",
+        } })),
+      }));
+      await page.goto("/tests/cosmetics-harness.html?page=profile");
+      const profile = page.locator(".reader-profile");
+      await expect(profile.getByRole("button", { name: "Ver efeitos" })).toBeVisible();
+      const orbit = profile.locator(".supreme-orbit").first();
+      const banner = profile.locator(".reader-cover img");
+      await expect(orbit).toHaveCSS("animation-name", "supreme-turn");
+      await expect(banner).toHaveCSS("animation-name", "reader-cover-drift");
+      for (const el of [orbit, banner]) {
+        const time = () => el.evaluate(node => Number(node.getAnimations()[0]?.currentTime));
+        const start = await time();
+        await expect.poll(time).toBeGreaterThan(start);
+      }
+      await expect(profile.locator(".profile-ceremony, .pr-flight, .reader-mobile-art")).toHaveCount(0);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(banner).toHaveCSS("animation-name", "none");
+      await expect(orbit).toHaveCSS("animation-name", "none");
+    });
+  }
 
   test("Jubileu completo mantém efeitos locais em celular intermediário", async ({ page }) => {
     await page.addInitScript(() => {

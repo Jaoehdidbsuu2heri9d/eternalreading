@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { AscendantArt } from "./AscendantArt";
 import { RelicFrame } from "./RelicArt";
 import { auraFor, relicFor, styleFor, type Tuning } from "@/lib/frame-style";
-import { usePerformance } from "@/components/PerformanceProvider";
+import { CosmeticMotion, usePerformance } from "@/components/PerformanceProvider";
 import { hasEffect, type CosmeticEffect } from "@/lib/cosmetics";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
 import { AuraEffect } from "./AuraEffect";
@@ -28,7 +28,11 @@ export interface FrameLike {
 
 /** The same frame is used in the catalog, inventory, editor and public avatars.
  * A stationary item can receive a separate rim highlight without moving its art. */
-export function FrameLayer({
+export function FrameLayer(props: React.ComponentProps<typeof FrameArt>) {
+  return <CosmeticMotion><FrameArt {...props} /></CosmeticMotion>;
+}
+
+function FrameArt({
   frame,
   size,
   media,

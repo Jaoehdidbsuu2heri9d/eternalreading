@@ -153,7 +153,7 @@ test("the motion preference persists independently of the device mode and pauses
   }
 });
 
-test("light mode keeps a stationary gallery with an explanation and preserves the motion choice", async ({
+test("light mode keeps frame animations and preserves the motion choice", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -167,9 +167,9 @@ test("light mode keeps a stationary gallery with an explanation and preserves th
   await page.keyboard.press("Home");
   await expect(choice).toHaveValue("all");
   await page.goto(framesPath);
-  await expect(page.getByText(/O modo Leve pausa as molduras/)).toBeVisible();
+  await expect(page.getByText(/Molduras e banners continuam animados/)).toBeVisible();
   await expect(page.locator("article .cosmetic-ring-art")).toHaveCount(8);
-  await expect(page.locator(".frame-comet")).toHaveCount(0);
+  await expect(page.locator("article .frame-comet")).toHaveCount(9);
   await page.goto(settingsPath);
   await page.getByRole("button", { name: /^Equilibrado/ }).click();
   await expect(choice).toHaveValue("all");

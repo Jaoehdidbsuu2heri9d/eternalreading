@@ -10,7 +10,7 @@ import { Check, Coins, Crown, Sparkles, X } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Button } from "@/components/common/EButton";
 import { DialogClose, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CosmeticSurface } from "@/components/cosmetics/CosmeticPreview";
+import { BannerSurface, CosmeticSurface } from "@/components/cosmetics/CosmeticPreview";
 import { ProfileEffect } from "@/components/cosmetics/ProfileEffect";
 import { cosmeticText, hasEffect, RARITY_COLOR, useVisibleAnim, type CosmeticRow } from "@/lib/cosmetics";
 import { useEquipped, useSignedUrl, isVideoPath } from "@/lib/media";
@@ -112,7 +112,7 @@ export function CosmeticStudioPreview({
       <div className="cosmetic-studio__backdrop" aria-hidden="true" />
         <div className="cosmetic-studio__banner">
           {personal ? (
-            <CosmeticSurface
+            <BannerSurface
               preview="#201931"
               animation="none"
               mediaUrl={personal}
@@ -121,7 +121,7 @@ export function CosmeticStudioPreview({
               className="cosmetic-studio__banner-art"
             />
           ) : banner ? (
-            <CosmeticSurface
+            <BannerSurface
               {...surfaceProps(freeze(banner))}
               paused={paused}
               className="cosmetic-studio__banner-art"

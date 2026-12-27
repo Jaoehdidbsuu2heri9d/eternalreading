@@ -4,7 +4,7 @@ import { SupremeAtmosphere } from "./SupremeArt";
 import { CosmeticImage } from "./CosmeticImage";
 import { AuraEffect } from "@/components/cosmetics/AuraEffect";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
-import { usePerformance } from "@/components/PerformanceProvider";
+import { CosmeticMotion, usePerformance } from "@/components/PerformanceProvider";
 import { cosmeticText, hasEffect, useVisibleAnim, type CosmeticEffect } from "@/lib/cosmetics";
 import { useSignedUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,7 @@ export function CosmeticSurface({
 }: { slug?: string | null | undefined; preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined; mediaType?: string | null | undefined; className?: string; children?: React.ReactNode; paused?: boolean }) {
   const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
   const src = useCosmeticMedia(mediaPath, mediaUrl) ?? (slug === "first-dawn-banner" ? "/collections/dawn/sky.svg" : slug === "connect-orbit-banner" ? "/collections/connect/bridge.svg" : null);
-  const { reducedMotion, mode, frameMotion, ready } = usePerformance();
+  const { reducedMotion, mode, ready } = usePerformance();
   const house = !mediaPath && !mediaUrl ? houseFor(slug, "banner") : undefined;
   const video = mediaType === "video" && src;
   const still = paused || reducedMotion || mode === "light" || animation === "none";
@@ -39,13 +39,17 @@ export function CosmeticSurface({
   return (
     <div ref={ref} className={cn("relative isolate overflow-hidden", still && "cosmetic-surface--still", pausedClass, className)}
       style={{ background: preview }}>
-      {house && <SupremeAtmosphere house={house} compact active={ready && !still && frameMotion !== "off"} />}
+      {house && <SupremeAtmosphere house={house} compact active={ready && !still} />}
       {!video && !house && <span aria-hidden className={cn("cosmetic-surface__art", `cosmetic-surface__art--${movement}`)} style={{ background: preview }}>{src && <CosmeticImage src={src} className="size-full object-cover" paused={paused} />}</span>}
       {video && !paused && <BannerVideo src={src} className="absolute inset-0" />}
       {!video && animation === "shimmer" && <span aria-hidden className="cosmetic-surface__sheen" />}
       {children && <div className="relative z-[1] h-full">{children}</div>}
     </div>
   );
+}
+
+export function BannerSurface(props: React.ComponentProps<typeof CosmeticSurface>) {
+  return <CosmeticMotion><CosmeticSurface {...props} /></CosmeticMotion>;
 }
 
 /** Miniatura visual de um cosmético, por categoria. Animação pausa fora da tela. */
@@ -75,7 +79,8 @@ export function CosmeticPreview({
 
   if (kind === "theme" && (slug === "first-dawn-theme" || domainFor(slug, "theme"))) return <DomainPreview slug={slug} />;
   if (kind === "banner" || kind === "background") {
-    return <CosmeticSurface slug={slug} preview={preview} animation={animation} mediaUrl={mediaUrl} mediaPath={mediaPath} mediaType={mediaType} className={cn("h-24 w-full", className)} />;
+    const Surface = kind === "banner" ? BannerSurface : CosmeticSurface;
+    return <Surface slug={slug} preview={preview} animation={animation} mediaUrl={mediaUrl} mediaPath={mediaPath} mediaType={mediaType} className={cn("h-24 w-full", className)} />;
   }
 
   let inner: React.ReactNode;

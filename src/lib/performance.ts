@@ -15,10 +15,9 @@ export function frameMotionHint({
   frameMotion: FrameMotionPreference;
 }) {
   if (reducedMotion) return "A redução de movimento do aparelho está ativa.";
-  if (mode === "light")
-    return "O modo Leve pausa as molduras. Use Equilibrado ou Completo para ver os efeitos.";
   if (frameMotion === "off") return "Você pausou as molduras neste aparelho.";
   if (frameMotion === "original") return "As molduras com arte estática ficam paradas.";
+  if (mode === "light") return "Molduras e banners continuam animados no modo Leve.";
   return "Artes estáticas também ganham reflexos e partículas ao redor da foto.";
 }
 

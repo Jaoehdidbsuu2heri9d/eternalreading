@@ -165,3 +165,15 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   return <PerformanceContext.Provider value={value}>{children}</PerformanceContext.Provider>;
 }
 export const usePerformance = () => useContext(PerformanceContext);
+
+// Frames and banners keep moving in light mode with the smaller particle budget.
+// Never override a graphics failure, background tab or reduced-motion preference.
+export function CosmeticMotion({ children }: { children: ReactNode }) {
+  const performance = usePerformance();
+  const value = useMemo(() => {
+    if (!performance.ready || performance.hidden || performance.protectedMode || performance.reducedMotion)
+      return { ...performance, mode: "light" as const };
+    return performance.mode === "light" ? { ...performance, mode: "balanced" as const } : performance;
+  }, [performance]);
+  return <PerformanceContext.Provider value={value}>{children}</PerformanceContext.Provider>;
+}

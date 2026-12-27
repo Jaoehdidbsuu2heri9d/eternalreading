@@ -312,7 +312,7 @@
 .reader-profile[data-compact-profile] :is(.reader-cover, .reader-identity, .reader-summary) {
   backdrop-filter: none;
 }
-.reader-profile[data-compact-profile] :is(.reader-identity, .reader-cover) :is(.blur-3xl, .cosmetic-surface__sheen) {
+.reader-profile[data-compact-profile] :is(.reader-identity, .reader-cover) .blur-3xl {
   display: none;
 }
 .reader-profile[data-compact-profile] :is(.reader-handle, .supreme-name, .profile-art-info h1) {
@@ -747,7 +747,7 @@ html[data-eternal-ball]:has(.reader-profile[data-compact-profile])
 }
 @media (prefers-reduced-motion: no-preference) {
   .reader-local-seal { animation: reader-seal-arrive 1.6s ease-out both; }
-  .reader-profile[data-local-art] .reader-cover > div:first-child > img {
+  .reader-profile[data-banner-motion] .reader-cover > div:first-child > img {
     animation: reader-cover-drift 9s ease-in-out infinite alternate;
   }
   .reader-profile[data-local-art] .supreme-jewel .supreme-orbit {

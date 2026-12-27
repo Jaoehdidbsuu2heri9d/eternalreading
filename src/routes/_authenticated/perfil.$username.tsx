@@ -17,7 +17,7 @@ import {
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { authDeadline } from "@/lib/auth-request";
 import { useProfileLayers } from "@/hooks/use-profile-performance";
-import { usePerformance } from "@/components/PerformanceProvider";
+import { CosmeticMotion, usePerformance } from "@/components/PerformanceProvider";
 import { usePresence } from "@/lib/presence";
 import { ProfileOutfit } from "@/components/cosmetics/ProfileOutfit";
 import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
@@ -47,7 +47,7 @@ import { TitleProgress } from "@/components/TitleGallery";
 import { useSession } from "@/hooks/useAuth";
 import { cosmeticText } from "@/lib/cosmetics";
 import { CosmeticImage } from "@/components/cosmetics/CosmeticImage";
-import { CosmeticSurface } from "@/components/cosmetics/CosmeticPreview";
+import { BannerSurface, CosmeticSurface } from "@/components/cosmetics/CosmeticPreview";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
 import { isAnimeProfileStyle } from "@/lib/profile-effects";
 import { ProfileTheater, ReaderSky } from "@/components/cosmetics/ProfileTheater";
@@ -221,7 +221,9 @@ function ProfilePage() {
   const complete = combination && !combination.missing.length ? combination : undefined;
   const frame = equipped?.["frame"];
   // GIF só aparece se o dono ainda tiver plano (conferido também ao salvar).
-  const gifUrl = useSignedUrl("profile-banners", cover && p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
+  const mediaActive = ready && !hidden && !protectedMode && !reducedMotion;
+  const bannerVisible = ready && headerNear && !hidden && !intro;
+  const gifUrl = useSignedUrl("profile-banners", bannerVisible && p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
 
   const stats = useQuery({
     queryKey: ["profile-public-stats", p?.id],
@@ -288,7 +290,8 @@ function ProfilePage() {
   const accountRank = getAccountRank(p.level);
   const accountRankProgress = getAccountRankProgress(p.xp, p.level);
   const bannerItem = equipped?.["banner"];
-  const coverHouse = mobileEffects && houseFor(bannerItem?.slug, "banner");
+  const coverHouse = houseFor(bannerItem?.slug, "banner");
+  const compactCover = mobile && !cover && coverHouse && !gifUrl && !bannerItem?.media_path && !bannerItem?.media_url;
   const theme = equipped?.["theme"];
   const bgItem = equipped?.["background"] ?? (domainFor(theme?.slug, "theme") ? undefined : theme);
   const borderItem = equipped?.["border"];
@@ -296,7 +299,7 @@ function ProfilePage() {
   const localArt = local && mode !== "light" && cardNear;
   const blockedReason = reducedMotion ? "Movimento reduzido no aparelho"
     : frameMotion === "off" ? "Molduras pausadas nas configurações"
-    : preference === "light" ? "Modo leve nas configurações"
+    : preference === "light" ? "Modo leve · Moldura e banner ativos"
     : device.saveData ? "Economia de dados ativa"
     : protectedMode ? "Proteção gráfica ativa"
     : "Efeitos reduzidos por desempenho";
@@ -363,6 +366,7 @@ function ProfilePage() {
       data-profile-quality={mobile ? quality : undefined}
       data-mobile-house={coverHouse || undefined}
       data-local-art={local || undefined}
+      data-banner-motion={compactCover && bannerVisible && mediaActive || undefined}
       data-mobile-effects={mobileEffects && !portrait ? (quality === "balanced" ? "animated" : "still") : undefined}
       data-compact-profile={mobile || undefined}
       data-profile-scene={mobile && scene ? true : undefined}
@@ -383,7 +387,7 @@ function ProfilePage() {
         />
       )}
       <div ref={headerRef} className="reader-cover relative overflow-hidden">
-        {!cover ? (
+        {!bannerVisible || compactCover ? (
           <div aria-hidden className="size-full" style={{ background: bannerItem?.preview }}>
             {!bannerItem && <ReaderSky />}
             {bannerItem?.slug === "connect-orbit-banner" && <img alt="" className="size-full object-cover" src="/collections/connect/bridge.svg" />}
@@ -394,9 +398,11 @@ function ProfilePage() {
             )}
           </div>
         ) : gifUrl ? (
-          customIsVideo ? <BannerVideo src={gifUrl} /> : <CosmeticImage src={gifUrl} className="h-full w-full object-cover" />
+          <CosmeticMotion>
+            {customIsVideo ? <BannerVideo src={gifUrl} /> : <CosmeticImage src={gifUrl} className="h-full w-full object-cover" />}
+          </CosmeticMotion>
         ) : bannerItem ? (
-          <CosmeticSurface slug={bannerItem.slug} preview={bannerItem.preview} animation={bannerItem.animation} mediaUrl={bannerItem.media_url} mediaPath={bannerItem.media_path} mediaType={bannerItem.media_type} className="h-full w-full" />
+          <BannerSurface slug={bannerItem.slug} preview={bannerItem.preview} animation={bannerItem.animation} mediaUrl={bannerItem.media_url} mediaPath={bannerItem.media_path} mediaType={bannerItem.media_type} className="h-full w-full" />
         ) : (
           <ReaderSky />
         )}
@@ -463,10 +469,10 @@ function ProfilePage() {
                   username={p.username}
                   avatarPath={p.avatar_path}
                   avatarUrl={p.avatar_url}
-                  motionPaused={!portrait && !local}
+                  motionPaused={!mediaActive || intro}
                   showFrame={portrait}
                   previewIcon={mobileEffects && !portrait && equipped?.["badge"]?.slug === "first-dawn-badge" ? equipped["badge"] : null}
-                  previewFrame={mobileEffects && !portrait && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
+                  previewFrame={mobile && !portrait && cardNear ? (frame ?? null) : null}
                   size={mobile ? 84 : 120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
                   badge={<AccountRankEmblem rank={accountRank} size="xs" />}
