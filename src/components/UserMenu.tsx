@@ -113,6 +113,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/configuracoes", hash: "foto" }))}>
               <Camera className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Alterar foto</span>
             </button>
+            <button type="button" className={mobileItem} onClick={()=>runMobileAction(()=>navigate({to:"/vida"}))}><Palette className="size-5 text-amber-300"/>Eternal Life</button>
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/personalizar" }))}>
               <Palette className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Personalizar</span>
             </button>
@@ -187,6 +188,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
         <DropdownMenuGroup>
           <DropdownMenuItem className={item} onSelect={openProfile}><User className="h-4 w-4" />Meu perfil</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/configuracoes", hash: "foto" })}><Camera className="h-4 w-4" />Alterar foto</DropdownMenuItem>
+          <DropdownMenuItem className={item} onSelect={()=>navigate({to:"/vida"})}><Palette className="size-4"/>Eternal Life</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/personalizar" })}><Palette className="h-4 w-4" />Personalizar</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/loja" })}><Coins className="h-4 w-4" />Loja de Cosméticos</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/assinatura" })}><CreditCard className="h-4 w-4" />Minha assinatura</DropdownMenuItem>

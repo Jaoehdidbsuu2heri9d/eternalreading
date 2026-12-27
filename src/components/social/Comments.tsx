@@ -1,9 +1,12 @@
+import { CommentLife, useCommentLife } from "@/components/life/CommentLife";
+import { PlayVoice, Recorder, type Clip } from "@/components/life/Voice";
+import { eternalSupabase } from "@/lib/eternal-database";
 import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { EquippedTrace } from "@/components/cosmetics/SupremeTrace";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { Flag, Heart, MessageCircle, Pencil, Trash2 } from "lucide-react";
@@ -26,8 +29,10 @@ const box = "w-full rounded-xl border border-border bg-input px-3 py-2 text-sm f
 /** Formulário de comentário com marcação de spoiler. */
 function Composer({ initial = "", initialSpoiler = false, placeholder, submitLabel, onSubmit, onCancel }: {
   initial?: string; initialSpoiler?: boolean; placeholder: string; submitLabel: string;
-  onSubmit: (body: string, spoiler: boolean) => Promise<void>; onCancel?: () => void;
+  onSubmit: (body: string, spoiler: boolean, voice?:Clip|null) => Promise<void>; onCancel?: () => void;
 }) {
+  const [clip,setClip]=useState<Clip|null>(null);
+  const [recording,setRecording]=useState(false);
   const [body, setBody] = useState(initial);
   const [spoiler, setSpoiler] = useState(initialSpoiler);
   const [err, setErr] = useState<string | null>(null);
@@ -35,16 +40,18 @@ function Composer({ initial = "", initialSpoiler = false, placeholder, submitLab
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    const t = body.trim();
+    if(busy||recording)return;
+    const t = body.trim()||(clip?"🎙 Voz · "+new Date().toLocaleTimeString("pt-BR"):"");
     if (!t) return;
     if (t.length > 2000) return setErr("Máximo de 2000 caracteres.");
     setBusy(true);
-    try { await onSubmit(t, spoiler); setBody(""); setErr(null); } catch (x) { setErr(friendlyError(x)); } finally { setBusy(false); }
+    try { await onSubmit(t, spoiler,clip); setClip(null); setBody(""); setErr(null); } catch (x) { setErr(friendlyError(x)); } finally { setBusy(false); }
   }
 
   return (
     <form onSubmit={send} className="space-y-2">
       <textarea rows={3} maxLength={2000} className={box} placeholder={placeholder} value={body} onChange={(e) => setBody(e.target.value)} aria-label={placeholder} />
+      {!initial&&<Recorder value={clip} set={setClip} busy={setRecording} transcript={setBody}/>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <label className="flex items-center gap-1.5"><input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} />Comentário inteiro é spoiler</label>
@@ -52,7 +59,7 @@ function Composer({ initial = "", initialSpoiler = false, placeholder, submitLab
         </div>
         <div className="flex gap-2">
           {onCancel && <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancelar</Button>}
-          <Button type="submit" size="sm" disabled={busy || !body.trim()}>{busy ? "Enviando…" : submitLabel}</Button>
+          <Button type="submit" size="sm" disabled={busy || recording || (!body.trim()&&!clip)}>{busy ? "Enviando…" : submitLabel}</Button>
         </div>
       </div>
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
@@ -61,11 +68,12 @@ function Composer({ initial = "", initialSpoiler = false, placeholder, submitLab
 }
 
 function CommentItem({ c, me, isAdmin, onChange, onReply }: {
-  c: Comment; me: string; isAdmin: boolean; onChange: () => void; onReply?: ((body: string, spoiler: boolean) => Promise<void>) | undefined;
+  c: Comment; me: string; isAdmin: boolean; onChange: () => void; onReply?: ((body: string, spoiler: boolean, voice?:Clip|null) => Promise<void>) | undefined;
 }) {
   const [editing, setEditing] = useState(false);
   const [replying, setReplying] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const style=useCommentLife(c);
   const liked = c.likes.some((l) => l.user_id === me);
   const mine = c.user_id === me;
   const name = c.author?.display_name || c.author?.username || "Membro";
@@ -75,12 +83,12 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
   };
 
   return (
-    <li className="flex gap-3">
-      <UserAvatar userId={c.user_id} username={c.author?.username ?? "?"} avatarPath={c.author?.avatar_path} avatarUrl={c.author?.avatar_url} size={36} />
+    <li className="flex gap-3" style={style.tone}>
+      <div className={style.frame}><UserAvatar userId={c.user_id} username={c.author?.username ?? "?"} avatarPath={c.author?.avatar_path} avatarUrl={c.author?.avatar_url} size={36} /></div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-          {c.author ? <Link to="/perfil/$username" params={{ username: c.author.username }} className={`font-medium hover:underline ${premiumNameClass(c.author.premium?.plan)}`}>{name}</Link> : <span className="font-medium">{name}</span>}
-          <GuildTag id={c.user_id}/>
+          {c.author ? <Link to="/perfil/$username" params={{ username: c.author.username }} className={`${style.gradient} font-medium hover:underline ${premiumNameClass(c.author.premium?.plan)}`}>{name}</Link> : <span className="font-medium">{name}</span>}
+          {style.tag}<GuildTag id={c.user_id}/>
           <ClassIdentity id={c.user_id} place="comment"/>
           {c.author?.premium && <PremiumPlanBadge plan={c.author.premium.plan} compact />}
           {c.author && <TitleBadge level={c.author.level} />}
@@ -93,6 +101,8 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
         ) : (
           <p className="mt-1 break-words text-sm"><EquippedTrace userId={c.user_id} surface="comment" /><SpoilerText text={c.body} whole={c.is_spoiler} /></p>
         )}
+        {style.voice&&!editing&&<PlayVoice id={c.id} spoiler={c.is_spoiler||c.body.includes("||")}/>}
+        {style.signature&&<p className="mt-1 break-words text-xs italic text-muted-foreground">{style.signature}</p>}
         <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
           <button type="button" aria-pressed={liked} onClick={() => act(() => setLike(c.id, me, !liked))} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-secondary">
             <Heart className={liked ? "h-3.5 w-3.5 fill-primary text-primary" : "h-3.5 w-3.5"} />{c.likes.length || ""}<span className="sr-only">curtidas</span>
@@ -106,7 +116,7 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
         {msg && <p role="status" className="text-xs text-muted-foreground">{msg}</p>}
         {replying && onReply && (
           <div className="mt-2"><Composer placeholder={`Responder a ${name}`} submitLabel="Responder" onCancel={() => setReplying(false)}
-            onSubmit={async (b, s) => { await onReply(b, s); setReplying(false); }} /></div>
+            onSubmit={async (b, s,voice) => { await onReply(b, s,voice); setReplying(false); }} /></div>
         )}
         {!!c.replies?.length && (
           <ul className="mt-3 space-y-3 border-l border-border pl-3">
@@ -131,7 +141,7 @@ function DeferredComments(props: CommentProps) {
   const [requested, setRequested] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const load = ready && (mode === "full" || near || requested);
-  useEffect(() => { if (load) setLoaded(true); }, [load]);
+  if (load && !loaded) setLoaded(true);
   if (!props.me) return null;
   return <div ref={ref}>{loaded || load ? <LoadedComments {...props} /> : <section className="mt-10 rounded-2xl border border-border bg-card p-4" aria-label="Comentários">
     <h2 className="text-xl font-semibold">Comentários</h2>
@@ -154,8 +164,12 @@ function LoadedComments({ mangaId, chapterId, me }: CommentProps) {
   const list = q.data?.pages.flat() ?? [];
   if (!me) return null;
 
-  const post = (parent_id: string | null) => async (body: string, is_spoiler: boolean) => {
-    await postComment({ user_id: me, manga_id: mangaId, chapter_id: chapterId, parent_id, body, is_spoiler });
+  const post = (parent_id: string | null) => async (body: string, is_spoiler: boolean,voice?:Clip|null) => {
+    const input={user_id:me,manga_id:mangaId,chapter_id:chapterId,parent_id,body,is_spoiler};
+    if(voice){
+      const {error}=await eternalSupabase.rpc("life_voice",{args:{...input,...voice}});
+      if(error)throw error;
+    }else await postComment(input);
     refresh();
   };
 
@@ -167,9 +181,9 @@ function LoadedComments({ mangaId, chapterId, me }: CommentProps) {
       ) : (
         <div className="surface-panel rounded-2xl p-4"><Composer placeholder="Escreva um comentário…" submitLabel="Comentar" onSubmit={post(null)} /></div>
       )}
-      <ClassIdentities ids={list.flatMap(c=>[c.user_id,...(c.replies??[]).map(r=>r.user_id)])}><GuildTags ids={list.flatMap(c=>[c.user_id,...(c.replies??[]).map(r=>r.user_id)])}><ul className="mt-6 space-y-5">
+      <CommentLife items={list}><ClassIdentities ids={list.flatMap(c=>[c.user_id,...(c.replies??[]).map(r=>r.user_id)])}><GuildTags ids={list.flatMap(c=>[c.user_id,...(c.replies??[]).map(r=>r.user_id)])}><ul className="mt-6 space-y-5">
         {list.map((c) => <CommentItem key={c.id} c={c} me={me} isAdmin={isAdmin} onChange={refresh} onReply={banned.data ? undefined : post(c.id)} />)}
-      </ul></GuildTags></ClassIdentities>
+      </ul></GuildTags></ClassIdentities></CommentLife>
       {q.isSuccess && list.length === 0 && <p className="mt-4 text-sm text-muted-foreground">Seja o primeiro a comentar.</p>}
       {q.hasNextPage && <div className="mt-4 text-center"><Button size="sm" variant="secondary" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Carregar mais comentários</Button></div>}
     </section>

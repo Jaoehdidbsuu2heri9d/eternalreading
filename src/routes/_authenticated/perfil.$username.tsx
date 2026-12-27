@@ -1,3 +1,4 @@
+import { LifeProfile, useLifeProfile, palette, useMotion } from "@/components/life/Visuals";
 import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { RpgCrest } from "@/components/RpgCrest";
 import { PeerControls } from "@/components/social/PeerControls";
@@ -126,6 +127,10 @@ function ProfilePage() {
     },
   });
   const p = profile.data;
+  const lifeProfile=useLifeProfile(p?.id);
+  const lifeMotion=useMotion();
+  const art=lifeProfile?.art;
+  const duet=lifeProfile?.bonds.find(b=>b.wedding);
   const { ref: showcaseRef, near: nearShowcase } = useNearViewport<HTMLHeadingElement>("500px", false, !!p);
   const premiumIdentity = useQuery({
     queryKey: ["premium-public-identity", p?.id], enabled: !!p,
@@ -410,7 +415,9 @@ function ProfilePage() {
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
               <div
                 data-arrival-anchor
-                className="relative m-2 shrink-0 self-start sm:m-0 sm:self-center"
+                style={art?palette(art):undefined}
+                className={`relative m-2 shrink-0 self-start sm:m-0 sm:self-center ${art&&!quiet?"life-frame "+lifeMotion:""}`}
+                data-life-side={duet?(duet.left?"dawn":"dusk"):undefined}
               >
                 {!quiet && <ClassIdentity id={p.id} place="aura"/>}
                 {!quiet && <PresenceAvatar scene={presence} />}
@@ -431,10 +438,12 @@ function ProfilePage() {
               <div className="profile-art-info min-w-0 flex-1">
                 <div className="reader-handle">@{p.username}</div>
                 <h1
-                  className={`text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}
+                  style={art&&!quiet?palette(art):undefined}
+                  className={`${art&&!quiet?"life-name":""} text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}
                 >
                   {p.display_name ?? p.username}
                 </h1>
+                {lifeProfile&&<LifeProfile data={lifeProfile} quiet={quiet} name={p.display_name??p.username}/>}
                 {title && (
                   <p
                     data-house={houseFor(equipped?.["title"]?.slug, "title")}

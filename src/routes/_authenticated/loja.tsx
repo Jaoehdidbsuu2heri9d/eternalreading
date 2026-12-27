@@ -198,6 +198,13 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
     return { owned, on: !!items.data?.equipped.has(c.id), reason, cantAfford: (c.coin_price ?? 0) > balance };
   };
 
+  const weekday=new Date(now-10800000).getUTCDay();
+  const classics=[5,6,0].includes(weekday)?(items.data?.all??[]).filter(c=>{
+    if(!c.released_at||Date.parse(c.released_at)>now-90*86400000||c.edition_size||c.coin_price==null||packOffer(c))return false;
+    const eligibility=status(c);
+    return !eligibility.owned&&!eligibility.reason;
+  }):[];
+  const classic=classics.length?classics[Math.floor((now-10800000-86400000)/604800000)%classics.length]:undefined;
   const query = searchText(q.trim());
   const filterCount = [rarity, price, theme].filter(value => value !== "all").length;
   const filtered = !!(query || filterCount || kind !== "all" || wished);
@@ -295,6 +302,8 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
           {wallet.data ? formatCoins(balance) + " EC" : "—"}
         </button>
       </header>
+      {tab==="shop"&&<div className="mb-3 flex flex-wrap gap-4 text-sm font-semibold"><Link to="/vida" hash="mercado" className="py-2 text-amber-400">Mercado itinerante e galeria →</Link><Link to="/vida" hash="studio" className="py-2 text-primary">Criar visual →</Link></div>}
+      {tab==="shop"&&classic&&<button type="button" className="mb-4 block max-w-full break-words rounded-xl border border-amber-400/30 px-4 py-3 text-left text-sm" onClick={e=>openPreview(classic,e.currentTarget)}>Do baú do mercador · {classic.name} · {classic.coin_price} EC →</button>}
       {tab === "shop" && giftAvailable && (
         <Link to="/personalizar" className="mb-4 flex items-center gap-3 rounded-2xl border border-indigo-300/30 bg-gradient-to-r from-indigo-950 to-slate-950 p-4 text-sm text-indigo-100">
           <img src="/favicon.png" alt="" className="size-11 rounded-full" />

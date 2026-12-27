@@ -111,6 +111,7 @@ function Friends({ me, selected }: { me: string; selected: string | undefined })
           {all.filter((c) => c.state === "friend").length} amizades · {pending.length} pedidos
         </p>
       </div>
+      {!current&&<Link to="/vida" hash="lacos" className="block py-3 font-semibold text-primary">Laços, cerimônias e dinastias →</Link>}
       {!current && <EternalConnect uid={me} />}
       {contacts.isError ? (
         <div role="alert" className="space-y-3 rounded-2xl border border-border p-5">

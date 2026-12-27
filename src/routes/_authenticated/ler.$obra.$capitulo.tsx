@@ -1,3 +1,4 @@
+import { Nights } from "@/components/life/Nights";
 import { ReadingGoal } from "@/components/ReadingRhythm";
 import { signal, useReadingPulse } from "@/lib/reader-health";
 import { useDomain } from "@/lib/media";
@@ -153,6 +154,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const domain = useDomain(user.id);
   const [focusMode, setFocusMode] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
+  const [nightPanel,setNightPanel]=useState<HTMLDivElement|null>(null);
   const [settings, setSettings] = useState(false);
   const [width, setWidth] = useState<"compact" | "normal" | "wide">(() => {
     try {
@@ -479,6 +481,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       data-domain={focusMode ? undefined : domain}
       className="domain-reader min-h-screen bg-[#08080b] text-foreground"
     >
+      <Nights panel={nightPanel} />
       {!focusMode ? (
         <header ref={headerRef} className="sticky top-0 z-30 border-b border-white/10 bg-background/95 pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2.5 sm:gap-3">
@@ -496,6 +499,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
             <div className="gradient-eternal h-full motion-safe:transition-[width] duration-150" style={{ width: readingProgress + "%" }} />
           </div>
           {settings && <div className="mx-auto max-w-5xl space-y-3 border-t border-border p-3 sm:p-4">
+            <div ref={setNightPanel}/>
             <label className="flex items-center gap-2 text-sm"><List className="h-4 w-4 shrink-0" aria-hidden /><span className="shrink-0">Capítulo</span>
               <select aria-label="Ir para capítulo" className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-input px-3" value={chapter.id} onChange={(event) => {
                 const target = chapters.find((item) => item.id === event.target.value);

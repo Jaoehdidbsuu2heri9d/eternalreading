@@ -6,6 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 
 type EternalTables = {
+      life_audio: {
+        Row:{comment_id:string;clip:string;mime:string;peaks:number[]}
+        Insert:never
+        Update:never
+        Relationships:[]
+      }
       library_entries: {
         Row: { user_id: string; manga_id: string; reading_status: string | null; rating: number | null; updated_at: string }
         ComputedFields: never
@@ -47,6 +53,8 @@ type EternalTables = {
       }
 };
 type EternalFunctions = {
+      eternal_life: { Args: { op: string; args: Json }; Returns: Json }
+      life_voice: { Args: { args: Json }; Returns: string }
       eternal_pulse: { Args: { op: string; args: Json }; Returns: Json }
       // NULL pauses page sharing; the SQL RPC explicitly accepts it.
       peer_position: {

@@ -1,0 +1,40 @@
+.night-land {
+  inset: 0;
+  position: fixed;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.night-land svg {
+  height: 100%;
+  width: 50%;
+  position: absolute;
+  top: 0;
+}
+body:has(.night-land) .domain-reader {
+  background: transparent !important;
+}
+body:has(.night-land) .domain-reader main {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 38px #0007;
+}
+body:has(.night-land) .domain-reader [aria-label="Páginas do capítulo"] {
+  background: #08080b;
+}
+@media (max-width: 768px) {
+  body:has(.night-land) .domain-reader main {
+    width: calc(100% - 12px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night-land.life-motion text {
+    animation: night-flow 6s linear infinite alternate;
+  }
+  @keyframes night-flow {
+    to {
+      transform: translate(10px, 68px);
+      opacity: 0.12;
+    }
+  }
+}

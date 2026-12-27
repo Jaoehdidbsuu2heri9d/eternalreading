@@ -1,3 +1,5 @@
+import { life } from "@/components/life/api";
+import { PlayVoice } from "@/components/life/Voice";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -10,6 +12,8 @@ import { fetchBans, fetchReports, friendlyError, moderate, setCommentBan } from 
 export function AdminModeration() {
   const qc = useQueryClient();
   const reports = useQuery({ queryKey: ["admin-reports"], queryFn: fetchReports });
+  const ids=reports.data?.flatMap(r=>r.comment?[r.comment.id]:[])??[];
+  const audio=useQuery({queryKey:["life-comments","moderation",ids],enabled:!!ids.length,retry:false,queryFn:()=>life<{voices:string[]}>("comments",{comments:ids,authors:[]})});
   const bans = useQuery({ queryKey: ["admin-bans"], queryFn: fetchBans });
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -37,7 +41,7 @@ export function AdminModeration() {
               </p>
               <p className="mt-1 text-sm"><strong>Motivo:</strong> {r.reason}</p>
               <blockquote className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-surface-2 p-3 text-sm">
-                <span className="text-xs text-muted-foreground">@{r.author?.username ?? "?"}{r.comment.hidden ? " · já oculto" : ""}</span><br />{r.comment.body}
+                <span className="text-xs text-muted-foreground">@{r.author?.username ?? "?"}{r.comment.hidden ? " · já oculto" : ""}</span><br />{r.comment.body}{audio.data?.voices.includes(r.comment.id)&&<PlayVoice id={r.comment.id} spoiler/>}
               </blockquote>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" onClick={() => run(() => moderate(r.comment!.id, "hide"), "Comentário ocultado.")}>Ocultar</Button>

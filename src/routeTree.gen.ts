@@ -50,6 +50,7 @@ import { Route as AuthenticatedRpgRouteImport } from './routes/_authenticated/rp
 import { Route as AuthenticatedScansRouteImport } from './routes/_authenticated/scans'
 import { Route as AuthenticatedSejaParceiroRouteImport } from './routes/_authenticated/seja-parceiro'
 import { Route as AuthenticatedSequenciaRouteImport } from './routes/_authenticated/sequencia'
+import { Route as AuthenticatedVidaRouteImport } from './routes/_authenticated/vida'
 import { Route as AuthenticatedLojaMoldurasRouteImport } from './routes/_authenticated/loja_.molduras'
 import { Route as AuthenticatedObraSlugRouteImport } from './routes/_authenticated/obra.$slug'
 import { Route as AuthenticatedPerfilIndexRouteImport } from './routes/_authenticated/perfil.index'
@@ -272,6 +273,11 @@ const AuthenticatedSequenciaRoute = AuthenticatedSequenciaRouteImport.update({
   path: '/sequencia',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVidaRoute = AuthenticatedVidaRouteImport.update({
+  id: '/vida',
+  path: '/vida',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedLojaMoldurasRoute =
   AuthenticatedLojaMoldurasRouteImport.update({
     id: '/loja_/molduras',
@@ -375,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/scans': typeof AuthenticatedScansRoute
   '/seja-parceiro': typeof AuthenticatedSejaParceiroRoute
   '/sequencia': typeof AuthenticatedSequenciaRoute
+  '/vida': typeof AuthenticatedVidaRoute
   '/loja/molduras': typeof AuthenticatedLojaMoldurasRoute
   '/obra/$slug': typeof AuthenticatedObraSlugRoute
   '/perfil/$username': typeof AuthenticatedPerfilUsernameRoute
@@ -428,6 +435,7 @@ export interface FileRoutesByTo {
   '/scans': typeof AuthenticatedScansRoute
   '/seja-parceiro': typeof AuthenticatedSejaParceiroRoute
   '/sequencia': typeof AuthenticatedSequenciaRoute
+  '/vida': typeof AuthenticatedVidaRoute
   '/loja/molduras': typeof AuthenticatedLojaMoldurasRoute
   '/obra/$slug': typeof AuthenticatedObraSlugRoute
   '/perfil/$username': typeof AuthenticatedPerfilUsernameRoute
@@ -483,6 +491,7 @@ export interface FileRoutesById {
   '/_authenticated/scans': typeof AuthenticatedScansRoute
   '/_authenticated/seja-parceiro': typeof AuthenticatedSejaParceiroRoute
   '/_authenticated/sequencia': typeof AuthenticatedSequenciaRoute
+  '/_authenticated/vida': typeof AuthenticatedVidaRoute
   '/_authenticated/loja_/molduras': typeof AuthenticatedLojaMoldurasRoute
   '/_authenticated/obra/$slug': typeof AuthenticatedObraSlugRoute
   '/_authenticated/perfil/$username': typeof AuthenticatedPerfilUsernameRoute
@@ -538,6 +547,7 @@ export interface FileRouteTypes {
     | '/scans'
     | '/seja-parceiro'
     | '/sequencia'
+    | '/vida'
     | '/loja/molduras'
     | '/obra/$slug'
     | '/perfil/$username'
@@ -591,6 +601,7 @@ export interface FileRouteTypes {
     | '/scans'
     | '/seja-parceiro'
     | '/sequencia'
+    | '/vida'
     | '/loja/molduras'
     | '/obra/$slug'
     | '/perfil/$username'
@@ -645,6 +656,7 @@ export interface FileRouteTypes {
     | '/_authenticated/scans'
     | '/_authenticated/seja-parceiro'
     | '/_authenticated/sequencia'
+    | '/_authenticated/vida'
     | '/_authenticated/loja_/molduras'
     | '/_authenticated/obra/$slug'
     | '/_authenticated/perfil/$username'
@@ -963,6 +975,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSequenciaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/vida': {
+      id: '/_authenticated/vida'
+      path: '/vida'
+      fullPath: '/vida'
+      preLoaderRoute: typeof AuthenticatedVidaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/loja_/molduras': {
       id: '/_authenticated/loja_/molduras'
       path: '/loja/molduras'
@@ -1086,6 +1105,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedScansRoute: typeof AuthenticatedScansRoute
   AuthenticatedSejaParceiroRoute: typeof AuthenticatedSejaParceiroRoute
   AuthenticatedSequenciaRoute: typeof AuthenticatedSequenciaRoute
+  AuthenticatedVidaRoute: typeof AuthenticatedVidaRoute
   AuthenticatedLojaMoldurasRoute: typeof AuthenticatedLojaMoldurasRoute
   AuthenticatedObraSlugRoute: typeof AuthenticatedObraSlugRoute
   AuthenticatedPerfilUsernameRoute: typeof AuthenticatedPerfilUsernameRoute
@@ -1127,6 +1147,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedScansRoute: AuthenticatedScansRoute,
   AuthenticatedSejaParceiroRoute: AuthenticatedSejaParceiroRoute,
   AuthenticatedSequenciaRoute: AuthenticatedSequenciaRoute,
+  AuthenticatedVidaRoute: AuthenticatedVidaRoute,
   AuthenticatedLojaMoldurasRoute: AuthenticatedLojaMoldurasRoute,
   AuthenticatedObraSlugRoute: AuthenticatedObraSlugRoute,
   AuthenticatedPerfilUsernameRoute: AuthenticatedPerfilUsernameRoute,

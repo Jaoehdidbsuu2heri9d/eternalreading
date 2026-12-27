@@ -1,0 +1,246 @@
+.life {
+  --ink: #ffe0a0;
+  overflow-wrap: anywhere;
+}
+.life .life-hero {
+  background:
+    radial-gradient(ellipse at 95% -30%, #b3773866, transparent 55%),
+    repeating-radial-gradient(
+      circle at 95% 15%,
+      transparent 0 36px,
+      #ffe0a01a 37px,
+      transparent 38px
+    ),
+    linear-gradient(120deg, #151323, #282339);
+  position: relative;
+  color: #fff6e2;
+  border: 1px solid #f4ca842e;
+  border-radius: 24px;
+  padding: clamp(20px, 4vw, 44px);
+  overflow: hidden;
+}
+.life .life-hero:after {
+  content: "✴";
+  font: clamp(86px, 15vw, 190px)/1 serif;
+  position: absolute;
+  right: 2%;
+  top: 0;
+  opacity: 0.38;
+  color: #ffdc93;
+}
+.life .life-hero h1 {
+  font:
+    italic 600 clamp(2rem, 6vw, 4.8rem)/1.2 Georgia,
+    serif;
+  position: relative;
+  z-index: 1;
+}
+.life .chip[aria-pressed="true"] {
+  border-color: #d6b47e;
+  background: #c9924126;
+}
+.life .panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.life-art {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  color: white;
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 15% 45%,
+      color-mix(in srgb, var(--a) 34%, transparent),
+      transparent 45%
+    ),
+    linear-gradient(120deg, #0b0b16, #191826 55%, color-mix(in srgb, var(--b) 30%, #0c0c17));
+  border: 1px solid var(--a);
+  overflow: hidden;
+}
+.life-art:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(
+    123deg,
+    transparent 0 23px,
+    var(--b) 24px,
+    transparent 25px 35px
+  );
+  opacity: 0.16;
+}
+.life-name {
+  background: linear-gradient(90deg, var(--a), #fff, var(--b));
+  background-clip: text;
+  color: transparent;
+  font-weight: 900;
+}
+.life-frame {
+  position: relative;
+  border-radius: 50%;
+  outline: 2px solid var(--a);
+  outline-offset: 3px;
+  box-shadow: 0 0 14px var(--b);
+  flex: none;
+}
+.life-frame:after {
+  content: "";
+  inset: -7px;
+  position: absolute;
+  border-radius: 50%;
+  border: 1px dashed var(--b);
+  pointer-events: none;
+}
+.life-art .orbit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.life-art .orbit i {
+  position: absolute;
+  right: 8%;
+  top: 8%;
+  color: var(--b);
+  font-size: 19px;
+}
+.life-art .orbit i + i {
+  top: auto;
+  bottom: 9%;
+  right: 23%;
+  font-size: 13px;
+  color: var(--a);
+}
+.life-ceremony {
+  background: radial-gradient(ellipse at 50% 40%, #8f6934, #24152d 57%, #0e0d1d);
+  color: #fff2cc;
+  text-align: center;
+  border: 1px solid #ffd47b88;
+  border-radius: 18px;
+  padding: 32px 12px;
+}
+.life-ceremony i {
+  display: inline-block;
+  border: 5px double currentColor;
+  border-radius: 50%;
+  height: 62px;
+  width: 62px;
+  box-shadow:
+    0 0 18px currentColor,
+    inset 0 0 14px currentColor;
+}
+.life-ceremony i + i {
+  margin-left: -18px;
+}
+.life-book {
+  background: linear-gradient(96deg, #dcc294, #fff1d2 8%, #f9eace 90%, #efd5ae);
+  color: #3c271b;
+  box-shadow:
+    inset 7px 0 #885545,
+    inset 11px 0 #ae8361,
+    0 3px #b5926b;
+  min-width: 0;
+  text-align: center;
+  border-radius: 6px 22px 22px 6px;
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.life-seal {
+  margin: 16px auto;
+  width: min(170px, 100%);
+  aspect-ratio: 1;
+  border: 6px double currentColor;
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  outline: 1px dashed currentColor;
+  outline-offset: 4px;
+  transform: rotate(-9deg);
+  font:
+    700 0.8rem Georgia,
+    serif;
+}
+.life-pair {
+  display: inline-block;
+  position: relative;
+  margin-left: 6px;
+  color: #d3945a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .life-motion .life-frame:after {
+    animation: life-spin var(--speed, 8s) linear infinite;
+  }
+  .life-motion .orbit,
+  .life-motion.life-pair {
+    animation: life-drift var(--speed, 4s) ease-in-out infinite alternate;
+  }
+  .life-motion.life-ceremony i {
+    animation: life-bind 1.3s ease-out both;
+  }
+  .life-motion.life-ceremony i + i {
+    animation-name: life-bind2;
+  }
+  .life-motion.life-book {
+    animation: life-page 0.35s ease-out;
+    transform-origin: left;
+  }
+  @keyframes life-page {
+    from {
+      opacity: 0.4;
+      transform: perspective(600px) rotateY(24deg);
+    }
+  }
+  @keyframes life-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes life-drift {
+    from {
+      transform: translate(-5px, 4px);
+    }
+    to {
+      transform: translate(6px, -4px);
+    }
+  }
+  @keyframes life-bind {
+    from {
+      opacity: 0;
+      transform: translateX(-60%) rotate(-50deg);
+    }
+  }
+  @keyframes life-bind2 {
+    from {
+      opacity: 0;
+      transform: translateX(60%) rotate(50deg);
+    }
+  }
+}
+[data-life-side]::before {
+  content: "✧";
+  position: absolute;
+  z-index: 3;
+  bottom: 1%;
+  width: 30%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: #fff4cc;
+  background: linear-gradient(145deg, #dda253, #673059);
+  border: 2px solid #ffe099;
+  border-radius: 50%;
+}
+[data-life-side="dawn"]::before {
+  right: 0;
+  clip-path: inset(0 42% 0 0);
+}
+[data-life-side="dusk"]::before {
+  left: 0;
+  clip-path: inset(0 0 0 42%);
+}

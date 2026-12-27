@@ -1,3 +1,6 @@
+import { Life } from "../src/routes/_authenticated/vida";
+import { Nights } from "../src/components/life/Nights";
+function NightTest(){const [panel,setPanel]=React.useState<HTMLDivElement|null>(null);return <div className="domain-reader"><Nights panel={panel}/><main><div ref={setPanel}/></main></div>}
 import { NotificationBell } from "../src/components/NotificationBell";
 import { AdminPulse } from "../src/components/admin/AdminPulse";
 import { PulseCenter } from "../src/components/pulse/PulseCenter";
@@ -42,6 +45,8 @@ const authenticated = createRoute({getParentRoute: () => rootRoute, id: "_authen
 const shop = ShopRoute.update({getParentRoute: () => authenticated, id: "/loja", path: "/loja"});
 const collection = CollectionRoute.update({getParentRoute: () => shop, id: "/colecoes/$slug", path: "/colecoes/$slug"});
 const pages = [
+  createRoute({getParentRoute:()=>rootRoute,path:"/vida",component:()=> <Life uid={user.id}/>}),
+  createRoute({getParentRoute:()=>rootRoute,path:"/night",component:NightTest}),
   createRoute({getParentRoute:()=>rootRoute,path:"/notices",component:()=> <NotificationBell userId={user.id}/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/pulse",component:()=> <PulseCenter uid={user.id}/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/pulse-admin",component:()=> <AdminPulse/>}),
@@ -61,6 +66,7 @@ const pages = [
   ...["planos", "imortais", "assinatura", "inicio", "explorar", "conquistas", "favoritos", "atualizacoes", "faccoes", "historico", "me-surpreenda", "me", "atividade", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
 ];
 const paths: Record<string, string> = {
+  life: "/vida",night:"/night",
   notices: "/notices",
   pulse: "/pulse",
   editor: "/pulse-admin",
