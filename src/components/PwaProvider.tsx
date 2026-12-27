@@ -1,3 +1,5 @@
+import { AppUpdate } from "./AppUpdate";
+declare const __ETERNAL_BUILD__: string;
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 type InstallPrompt = Event & {
@@ -54,19 +56,22 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     window.addEventListener("offline", connection);
     const media = [standalone, fullscreen, minimal];
     media.forEach((item) => item.addEventListener?.("change", check));
-    check(); connection();
-    const frame = window.top !== window.self;
-    setEmbedded(frame);
-    setPlatform(detectPlatform(navigator));
-    setReady(true);
+    queueMicrotask(() => {
+      if (!active) return;
+      check(); connection();
+      const frame = window.top !== window.self;
+      setEmbedded(frame);
+      setPlatform(detectPlatform(navigator));
+      setReady(true);
 
-    // Never install a worker inside the Lovable preview iframe or during HMR.
-    if (import.meta.env.PROD && !frame && window.isSecureContext && "serviceWorker" in navigator) {
-      setWorker("registering");
-      void navigator.serviceWorker.register("/eternal-sw.js", { scope: "/", updateViaCache: "none" })
-        .then(() => { if (active) setWorker("registered"); })
-        .catch((error) => { console.warn("Eternal PWA: service worker indisponível", error); if (active) setWorker("error"); });
-    } else setWorker("unavailable");
+      // Never install a worker inside the Lovable preview iframe or during HMR.
+      if (import.meta.env.PROD && !frame && window.isSecureContext && "serviceWorker" in navigator) {
+        setWorker("registering");
+        void navigator.serviceWorker.register("/eternal-sw.js", { scope: "/", updateViaCache: "none" })
+          .then(() => { if (active) setWorker("registered"); })
+          .catch((error) => { console.warn("Eternal PWA: service worker indisponível", error); if (active) setWorker("error"); });
+      } else setWorker("unavailable");
+    });
 
     return () => {
       active = false;
@@ -99,6 +104,9 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  return <PwaContext.Provider value={{ ready, installed, embedded, platform, online, canPrompt, prompting, worker, notice, requestInstall }}>{children}</PwaContext.Provider>;
+  return <PwaContext.Provider value={{ ready, installed, embedded, platform, online, canPrompt, prompting, worker, notice, requestInstall }}>
+    {children}
+    {import.meta.env.PROD && ready && online && !embedded && <AppUpdate version={__ETERNAL_BUILD__} />}
+  </PwaContext.Provider>;
 }
 export function usePwaInstall() { return useContext(PwaContext); }

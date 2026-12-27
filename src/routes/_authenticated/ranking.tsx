@@ -421,7 +421,7 @@ function RankingPage() {
                 {(showPodium ? visibleRows.filter((row) => row.position > 3) : visibleRows).map((row) => {
                   const isMe = row.user_id === user?.id;
                   return (
-                    <li key={row.user_id}>
+                    <li key={row.user_id} className="[content-visibility:auto] [contain-intrinsic-size:auto_108px]">
                       <Link
                         to="/perfil/$username"
                         params={{ username: row.username }}

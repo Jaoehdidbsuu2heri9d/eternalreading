@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useVisibleClock } from "@/hooks/use-visible-clock";
 import { action, dateAt, useBrief, type Brief } from "./api";
 
 export function Invitation({ uid, path }: { uid: string; path: string }) {
@@ -69,11 +70,7 @@ export function Invitation({ uid, path }: { uid: string; path: string }) {
 }
 
 export function BallCountdown({ data, received }: { data: Brief; received: number }) {
-  const [now, tick] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => tick(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const { now, ref } = useVisibleClock<HTMLElement>(1000);
   const offset = data.serverTime ? Date.parse(data.serverTime) - received : 0;
   const seconds = Math.max(
     0,
@@ -86,7 +83,7 @@ export function BallCountdown({ data, received }: { data: Brief; received: numbe
     seconds % 60,
   ];
   return (
-    <section className="seal-clock" aria-label="Contagem regressiva de aniversário">
+    <section ref={ref} className="seal-clock" aria-label="Contagem regressiva de aniversário">
       <span>THE ANNIVERSARY</span>
       <div role="timer">
         {["dias", "horas", "min", "seg"].map((label, i) => (

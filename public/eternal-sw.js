@@ -37,7 +37,7 @@ self.addEventListener("fetch", (event) => {
   // Only a failed document navigation gets a public, generic offline response.
   // HTTP errors, redirects and all successful responses stay untouched.
   event.respondWith((async () => {
-    try { return await fetch(request); }
+    try { return await fetch(request, { cache: "no-cache" }); }
     catch {
       try {
         const cache = await caches.open(CACHE_NAME);

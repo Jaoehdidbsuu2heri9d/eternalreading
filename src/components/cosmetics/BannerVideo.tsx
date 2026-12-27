@@ -7,7 +7,7 @@ import { usePerformance } from "@/components/PerformanceProvider";
  * On constrained devices, remove the video source to release the decoder. */
 export function BannerVideo({ src, className, poster, style }: { src: string; className?: string; poster?: string; style?: CSSProperties }) {
   const { ref, near } = useNearViewport<HTMLVideoElement>("50px");
-  const { mode, ready, hidden, reducedMotion } = usePerformance();
+  const { mode, device, ready, hidden, reducedMotion } = usePerformance();
   const allowed = ready && near && !hidden && !reducedMotion && mode !== "light";
   useEffect(() => {
     const video = ref.current;
@@ -17,13 +17,13 @@ export function BannerVideo({ src, className, poster, style }: { src: string; cl
       void video.play().catch(() => undefined);
     } else {
       video.pause();
-      if ((mode !== "full" || reducedMotion) && video.hasAttribute("src")) { video.removeAttribute("src"); video.load(); }
+      if ((device.mobile || mode !== "full" || reducedMotion) && video.hasAttribute("src")) { video.removeAttribute("src"); video.load(); }
     }
-  }, [src, allowed, mode, reducedMotion]);
+  }, [src, allowed, mode, reducedMotion, device.mobile, ref]);
   useEffect(() => {
     const video = ref.current;
     return () => { if (video) { video.pause(); video.removeAttribute("src"); video.load(); } };
-  }, []);
+  }, [ref]);
   return <video ref={ref} muted loop playsInline preload="none" poster={poster} aria-hidden style={style}
     className={cn("h-full w-full object-cover", className)} />;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useVisibleClock } from "@/hooks/use-visible-clock";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEventChest } from "@/hooks/useEventChest";
@@ -6,14 +6,10 @@ import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
 import { classes, rpg, type Hub } from "@/lib/rpg";
 import { supabase } from "@/integrations/supabase/client";
 function Remaining({ end }: { end: string }) {
-  const [now, set] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => set(Date.now()), 30000);
-    return () => clearInterval(timer);
-  }, []);
+  const { now, ref } = useVisibleClock<HTMLSpanElement>(30_000);
   const min = Math.ceil((Date.parse(end) - now) / 60000);
   return (
-    <span>
+    <span ref={ref}>
       {min > 0
         ? ` · ${Math.floor(min / 1440)}d ${Math.floor(min / 60) % 24}h ${min % 60}min`
         : " · Encerrado"}

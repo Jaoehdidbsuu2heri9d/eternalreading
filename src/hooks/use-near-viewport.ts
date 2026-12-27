@@ -28,10 +28,17 @@ export function observeNearViewport(element: Element, margin: string, callback: 
 export function useNearViewport<T extends Element>(margin = "100px", initial = false, enabled = true) {
   const ref = useRef<T>(null);
   const [near, setNear] = useState(initial);
+  // Async content can attach or replace a node without changing the margin.
+  const binding = useRef<{ element: T; margin: string; stop: () => void } | null>(null);
   useEffect(() => {
-    const element = ref.current;
-    if (!enabled || !element) return;
-    return observeNearViewport(element, margin, setNear);
-  }, [margin, enabled]);
+    const element = enabled ? ref.current : null;
+    if (binding.current?.element === element && binding.current?.margin === margin) return;
+    binding.current?.stop();
+    binding.current = element ? { element, margin, stop: observeNearViewport(element, margin, setNear) } : null;
+  });
+  useEffect(() => () => {
+    binding.current?.stop();
+    binding.current = null;
+  }, []);
   return { ref, near: !enabled || near };
 }

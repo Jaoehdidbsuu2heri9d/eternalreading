@@ -83,7 +83,7 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
   };
 
   return (
-    <li className="flex gap-3" style={style.tone}>
+    <li className="flex gap-3 [content-visibility:auto] [overflow-clip-margin:16px] [contain-intrinsic-size:auto_128px]" style={style.tone}>
       <div className={style.frame}><UserAvatar userId={c.user_id} username={c.author?.username ?? "?"} avatarPath={c.author?.avatar_path} avatarUrl={c.author?.avatar_url} size={36} /></div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm">

@@ -397,6 +397,9 @@ a:has(> .supreme-trace[data-surface="rank"]) {
   inset: 0;
   background: linear-gradient(90deg, #0807188c, transparent);
 }
+.supreme-trace[data-compact="true"] :is(.supreme-vista, b, i) {
+  display: none;
+}
 .supreme-trace .supreme-insignia {
   position: absolute;
   width: 34px;

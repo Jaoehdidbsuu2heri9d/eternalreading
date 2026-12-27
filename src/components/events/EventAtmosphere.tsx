@@ -39,9 +39,10 @@ function particleStyle(kind: string, index: number) {
 }
 
 export function EventAtmosphere({ theme }: { theme: PublicEventTheme }) {
-  const { mode, ready, reducedMotion } = usePerformance();
+  const { mode, ready, hidden, device, reducedMotion } = usePerformance();
   const kind = theme.decoration;
-  const count = ready ? eventParticleCount(theme.effects_intensity, mode, reducedMotion) : 0;
+  const density = device.mobile && mode === "full" ? "balanced" : mode;
+  const count = ready && !hidden ? eventParticleCount(theme.effects_intensity, density, reducedMotion) : 0;
   if (!theme.animations_enabled || !count || kind === "none") return null;
   const total = kind === "fireworks" ? Math.ceil(count / 4) : count;
   return (

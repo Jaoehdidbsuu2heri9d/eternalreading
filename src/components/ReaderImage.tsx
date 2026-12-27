@@ -34,7 +34,7 @@ export const ReaderImage = memo(function ReaderImage({ page, chapterId, light, e
     <div ref={ref} data-reader-page={page.id} data-reader-loaded={status === "loaded" ? "true" : "false"}
       className="relative w-full min-w-0 bg-[#131218]" style={{ aspectRatio: ratio }}>
       {mounted && status !== "error" && <img key={attempt} src={src} alt={`Página ${page.page_number}`}
-        loading={eager || compactMemory ? "eager" : "lazy"} decoding="async"
+        loading={eager || compactMemory ? "eager" : "lazy"} decoding="async" fetchPriority={eager ? "high" : "auto"}
         className={`absolute inset-0 h-full w-full object-contain ${status === "loaded" ? "" : "opacity-0"}`}
         onLoad={(event) => {
           const { naturalWidth, naturalHeight } = event.currentTarget;

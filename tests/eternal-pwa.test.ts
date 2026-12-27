@@ -22,8 +22,13 @@ test("manifest has standalone start, valid icons, safe scope and no native-store
   expect(manifest.icons.some((icon: { purpose: string }) => icon.purpose === "maskable")).toBe(true);
 });
 
+type WorkerEvent = { waitUntil(value: Promise<void>): void } | {
+  request: { url: string; mode: string; method: string };
+  respondWith(value: Promise<Response>): void;
+};
+
 function harness() {
-  const listeners = new Map<string, (event: any) => void>();
+  const listeners = new Map<string, (event: WorkerEvent) => void>();
   const writes: string[] = [];
   const deleted: string[] = [];
   const fetched: Array<{ url: string; init?: RequestInit }> = [];
@@ -35,7 +40,7 @@ function harness() {
     match: async (key: string) => key === "/pwa/offline.html" ? new Response(offline) : undefined,
   };
   runInNewContext(worker, {
-    self: { location: { origin: "https://eternal.example" }, addEventListener: (name: string, fn: (event: any) => void) => listeners.set(name, fn), clients: { claim: async () => { claim = true; } } },
+    self: { location: { origin: "https://eternal.example" }, addEventListener: (name: string, fn: (event: WorkerEvent) => void) => listeners.set(name, fn), clients: { claim: async () => { claim = true; } } },
     caches: { open: async () => cache, keys: async () => ["eternal-pwa-public-v0", "eternal-pwa-public-v1", "unrelated-cache"], delete: async (key: string) => { deleted.push(key); return true; } },
     fetch: async (request: Request | URL | { url: string }, init?: RequestInit) => {
       const url = request instanceof URL ? request.href : request.url;
@@ -75,6 +80,7 @@ test("all API, protected media, mutations and cross-origin requests bypass worke
   expect(h.navigate("https://eternal.example/inicio", "navigate", "POST")).toBeUndefined();
   expect(h.navigate("https://backend.example/auth/v1/user", "navigate")).toBeUndefined();
   expect(await h.navigate("https://eternal.example/inicio")).toBe(h.onlineResponse);
+  expect(h.fetched.at(-1)?.init?.cache).toBe("no-cache");
   expect(h.writes).toEqual([]);
   h.setOffline();
   const response = await h.navigate("https://eternal.example/ler/obra/1");

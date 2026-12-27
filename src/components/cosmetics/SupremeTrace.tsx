@@ -9,10 +9,16 @@ type Surface = "comment" | "rank";
 
 // Observe the same cached inventory as UserAvatar. Replies use their own author.
 export function EquippedTrace({ userId, surface }: { userId: string; surface: Surface }) {
-  const { data } = useEquipped(userId);
+  const { ref, near } = useVisibleAnim<HTMLSpanElement>(false);
+  const { data } = useEquipped(near ? userId : undefined);
   const slot = surface === "comment" ? "border" : "title";
   const house = houseFor(data?.[slot]?.slug, slot);
-  return house ? <SupremeTrace surface={surface} house={house} /> : null;
+  return (
+    <>
+      <span ref={ref} aria-hidden className="pointer-events-none absolute size-px" />
+      {house && <SupremeTrace surface={surface} house={house} />}
+    </>
+  );
 }
 
 export function SupremeTrace({
@@ -24,7 +30,7 @@ export function SupremeTrace({
   surface: Surface;
   paused?: boolean;
 }) {
-  const { mode, frameMotion, ready, reducedMotion } = usePerformance();
+  const { mode, protectedMode, frameMotion, ready, reducedMotion } = usePerformance();
   const { ref, pausedClass } = useVisibleAnim<HTMLSpanElement>();
   return (
     <span
@@ -33,7 +39,8 @@ export function SupremeTrace({
       className={"supreme-trace " + pausedClass}
       data-surface={surface}
       data-house={house}
-      data-running={ready && mode !== "light" && frameMotion !== "off" && !reducedMotion && !paused}
+      data-compact={mode === "light"}
+      data-running={ready && !protectedMode && !pausedClass && frameMotion !== "off" && !reducedMotion && !paused}
     >
       <span className="supreme-vista" />
       <SupremeInsignia house={house} />

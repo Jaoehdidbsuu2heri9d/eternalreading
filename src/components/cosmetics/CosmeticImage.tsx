@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { observeNearViewport } from "@/hooks/use-near-viewport";
+import { observeNearViewport, useNearViewport } from "@/hooks/use-near-viewport";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { cosmeticMotion } from "@/lib/cosmetic-art";
 import { FrameAccents } from "./FrameAccents";
@@ -15,17 +15,18 @@ export function CosmeticImage({
   className: string;
   paused?: boolean;
 }) {
-  const { mode, reducedMotion } = usePerformance();
+  const { mode, reducedMotion, hidden, device } = usePerformance();
   const still =
     (paused || mode === "light" || reducedMotion) &&
     /\.(gif|apng|png|webp)(?:$|[?#])/i.test(src) &&
     !/^\/collections\/[^/]+\.png$/i.test(src);
+  const { ref, near } = useNearViewport<HTMLImageElement>("160px", false, device.mobile && !still);
   const canvas = useRef<HTMLCanvasElement>(null);
   // A still poster also preserves transparent WebP/PNG artwork. The image
   // never needs readback, so signed and cross-origin sources work alike.
   useEffect(() => {
     const target = canvas.current;
-    if (!still || !target) return;
+    if (hidden || !still || !target) return;
     let pending: HTMLImageElement | undefined;
     const release = () => {
       if (pending) {
@@ -44,7 +45,8 @@ export function CosmeticImage({
         if (pending !== image) return;
         // A small badge does not need a full banner-sized bitmap.
         const edge = Math.max(target.clientWidth, target.clientHeight);
-        const limit = Math.min(1024, edge ? Math.ceil(edge * window.devicePixelRatio) : 1024);
+        const cap = device.mobile ? 768 : 1024;
+        const limit = edge ? Math.min(cap, Math.ceil(edge * Math.min(window.devicePixelRatio, 2))) : cap;
         const scale = Math.min(1, limit / Math.max(image.naturalWidth, image.naturalHeight));
         target.width = Math.max(1, Math.round(image.naturalWidth * scale));
         target.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -59,11 +61,11 @@ export function CosmeticImage({
       stop();
       release();
     };
-  }, [src, still]);
+  }, [src, still, hidden, device.mobile]);
   return still ? (
     <canvas key={src} ref={canvas} aria-hidden className={className} />
   ) : (
-    <img aria-hidden src={src} alt="" loading="lazy" decoding="async" className={className} />
+    <img ref={ref} aria-hidden src={near && !hidden ? src : undefined} alt="" loading="lazy" decoding="async" className={className} />
   );
 }
 

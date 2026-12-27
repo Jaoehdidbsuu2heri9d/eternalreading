@@ -137,7 +137,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { mode, reducedMotion, ready: performanceReady } = usePerformance();
+  const { mode, device, reducedMotion, ready: performanceReady } = usePerformance();
   const contentRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const controls = useRef<{ retry: () => void; flush: () => void; finish: () => void; jump: (index: number) => void } | null>(null);
@@ -212,14 +212,15 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
     let saving = false;
 
     const viewTop = () => Math.max(0, headerRef.current?.getBoundingClientRect().bottom ?? 0);
+    // Avoid decoding intermediate pages as their measured heights change during a jump.
     const restore = () => {
       if (!restoring || interacted || disposed) return;
       const target = elements[resume.index];
       if (!target) return;
       const rect = target.getBoundingClientRect();
-      window.scrollTo({ top: Math.max(0, window.scrollY + rect.top + rect.height * resume.offset - viewTop()), behavior: "auto" });
+      window.scrollTo({ top: Math.max(0, window.scrollY + rect.top + rect.height * resume.offset - viewTop()), behavior: "instant" });
     };
-    if (restoring) restore(); else window.scrollTo({ top: 0, behavior: "auto" });
+    if (restoring) restore(); else window.scrollTo({ top: 0, behavior: "instant" });
 
     const remember = (point: ReadingCheckpoint) => {
       lastPoint = point;
@@ -410,7 +411,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
         // Acompanhar a dupla não confirma uma leitura.
         restoring = false;
         interacted = false;
-        window.scrollTo({ top: Math.max(0, window.scrollY + target.getBoundingClientRect().top - viewTop()), behavior: "auto" });
+        window.scrollTo({ top: Math.max(0, window.scrollY + target.getBoundingClientRect().top - viewTop()), behavior: "instant" });
         schedule();
       },
       retry: () => { if (inFlight || xpGiven.current || !reachedEnd) return; attempts = 0; window.clearTimeout(retryHandle); opened = false; void confirmRead(); },
@@ -539,7 +540,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               light={mode === "light"}
               key={page.id}
               page={page}
-              compactMemory={!performanceReady || mode !== "full"}
+              compactMemory={!performanceReady || mode !== "full" || device.mobile}
               eager={Math.abs(index - activePage) <= (mode === "light" ? 1 : 2)}
               refreshPage={refreshPage}
             />

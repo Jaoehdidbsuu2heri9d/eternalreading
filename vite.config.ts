@@ -11,7 +11,8 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 const PUBLIC_URL = "https://c--71ea1b67-94a5-4ed1-98d3-fcf85f2249e7-prod.lovable.cloud";
 const PUBLIC_KEY = "sb_publishable_FZ2-oLPHlQsuJc_ekqkvkQ_uCQysDBp";
 
-const define: Record<string, string> = {};
+const version = Date.now().toString(36);
+const define: Record<string, string> = { __ETERNAL_BUILD__: JSON.stringify(version) };
 if (!process.env["VITE_SUPABASE_URL"]) {
   process.env["VITE_SUPABASE_URL"] = PUBLIC_URL;
   define["import.meta.env.VITE_SUPABASE_URL"] = JSON.stringify(PUBLIC_URL);
@@ -29,5 +30,16 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  vite: { define },
+  vite: {
+    define,
+    plugins: [{
+      name: "eternal-version",
+      apply: "build",
+      generateBundle() {
+        if (this.environment.name === "client") {
+          this.emitFile({ type: "asset", fileName: "eternal-version.json", source: JSON.stringify({ version }) });
+        }
+      },
+    }],
+  },
 });

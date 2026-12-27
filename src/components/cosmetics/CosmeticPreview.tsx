@@ -29,8 +29,8 @@ export function useCosmeticMedia(mediaPath?: string | null, mediaUrl?: string | 
 export function CosmeticSurface({
   slug, preview, animation, mediaUrl, mediaPath, mediaType, className, children, paused = false,
 }: { slug?: string | null | undefined; preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined; mediaType?: string | null | undefined; className?: string; children?: React.ReactNode; paused?: boolean }) {
-  const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
-  const src = useCosmeticMedia(mediaPath, mediaUrl) ?? (slug === "first-dawn-banner" ? "/collections/dawn/sky.svg" : slug === "connect-orbit-banner" ? "/collections/connect/bridge.svg" : null);
+  const { ref, near, pausedClass } = useVisibleAnim<HTMLDivElement>(false);
+  const src = useCosmeticMedia(near ? mediaPath : null, near ? mediaUrl : null) ?? (slug === "first-dawn-banner" ? "/collections/dawn/sky.svg" : slug === "connect-orbit-banner" ? "/collections/connect/bridge.svg" : null);
   const { reducedMotion, mode, ready } = usePerformance();
   const house = !mediaPath && !mediaUrl ? houseFor(slug, "banner") : undefined;
   const video = mediaType === "video" && src;
@@ -39,7 +39,7 @@ export function CosmeticSurface({
   return (
     <div ref={ref} className={cn("relative isolate overflow-hidden", still && "cosmetic-surface--still", pausedClass, className)}
       style={{ background: preview }}>
-      {house && <SupremeAtmosphere house={house} compact active={ready && !still} />}
+      {house && <SupremeAtmosphere house={house} compact active={ready && near && !still} />}
       {!video && !house && <span aria-hidden className={cn("cosmetic-surface__art", `cosmetic-surface__art--${movement}`)} style={{ background: preview }}>{src && <CosmeticImage src={src} className="size-full object-cover" paused={paused} />}</span>}
       {video && !paused && <BannerVideo src={src} className="absolute inset-0" />}
       {!video && animation === "shimmer" && <span aria-hidden className="cosmetic-surface__sheen" />}
@@ -74,8 +74,9 @@ export function CosmeticPreview({
   kind: string; preview: string; animation: string; mediaUrl?: string | null | undefined; mediaPath?: string | null | undefined;
   mediaType?: string | null | undefined; effect?: CosmeticEffect | null | undefined; slug?: string | null | undefined; frameCategory?: string | null | undefined; rarity?: string | null | undefined; name?: string | undefined; className?: string | undefined;
 }) {
-  const { ref, pausedClass } = useVisibleAnim<HTMLDivElement>();
-  const resolvedMedia = useCosmeticMedia(mediaPath, mediaUrl);
+  const { ref, near, pausedClass } = useVisibleAnim<HTMLDivElement>(false);
+  const needsMedia = near && (kind === "frame" || kind === "badge");
+  const resolvedMedia = useCosmeticMedia(needsMedia ? mediaPath : null, needsMedia ? mediaUrl : null);
 
   if (kind === "theme" && (slug === "first-dawn-theme" || domainFor(slug, "theme"))) return <DomainPreview slug={slug} />;
   if (kind === "banner" || kind === "background") {
