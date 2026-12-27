@@ -44,7 +44,14 @@ for (const width of [360, 1280]) {
                 : true;
       await route.fulfill({ json });
     });
-    await page.goto("/tests/cosmetics-harness.html?page=life");
+    await page.goto("/tests/cosmetics-harness.html?page=night");
+    const menu = page.getByRole("navigation", {
+      name: width < 1280 ? "Navegação inferior" : "Navegação principal",
+    });
+    if (width < 1280) await menu.getByRole("button", { name: "Mais" }).click();
+    await menu.getByRole("link", { name: "Eternal Life" }).click();
+    await expect(page).toHaveURL(/\/vida$/);
+    await expect(page.getByRole("heading", { name: "Eternal Life" })).toBeVisible();
     await expect(page.getByText("Pedir em casamento")).toBeVisible();
     const link = async (name: string) =>
       page.locator(".life nav").getByText(name, { exact: true }).click();
@@ -104,4 +111,14 @@ test("Gravação, prévia, descarte e liberação do microfone", async ({ page }
     .toBe("ended");
   await page.getByText("Descartar áudio").click();
   await expect(page.locator("audio")).toHaveCount(0);
+});
+
+test("Eternal Life mantém a página acessível enquanto aguarda a migração", async ({ page }) => {
+  await installCosmeticShopFixture(page);
+  await page.route("**/rest/v1/rpc/eternal_life", (route) =>
+    route.fulfill({ status: 404, json: { code: "PGRST202", message: "Function missing" } }),
+  );
+  await page.goto("/tests/cosmetics-harness.html?page=life");
+  await expect(page.getByRole("heading", { name: "Eternal Life" })).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("0089");
 });

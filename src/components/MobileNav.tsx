@@ -16,6 +16,7 @@ import {
   Home,
   MessageSquare,
   UsersRound,
+  Orbit,
   MoreHorizontal,
   Package,
   Sparkles,
@@ -33,6 +34,7 @@ const primary = [
 ] as const;
 
 const secondary = [
+  { to: "/vida", label: "Eternal Life", Icon: Orbit },
   { to: "/amigos", label: "Amigos e mensagens", Icon: UsersRound },
   { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
   { to: "/rpg", label: "Eternal RPG", Icon: Gem },

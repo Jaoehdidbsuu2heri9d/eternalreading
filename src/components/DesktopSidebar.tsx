@@ -17,6 +17,7 @@ import {
   Home,
   MessageSquare,
   UsersRound,
+  Orbit,
   Radar,
   Sparkles,
   Swords,
@@ -40,6 +41,7 @@ const groups = [
   {
     label: "Comunidade",
     items: [
+      { to: "/vida", label: "Eternal Life", Icon: Orbit },
       { to: "/faccoes", label: "Guildas", Icon: Swords },
       { to: "/amigos", label: "Amigos e mensagens", Icon: UsersRound },
       { to: "/feed", label: "Eternal Feed", Icon: MessageSquare },
