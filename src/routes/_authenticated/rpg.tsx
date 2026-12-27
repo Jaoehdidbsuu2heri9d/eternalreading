@@ -1,3 +1,4 @@
+import { Hunters } from "@/components/Hunters";
 import { StatusWindow } from "@/components/StatusWindow";
 import { EternalSystem } from "@/components/EternalSystem";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -96,6 +97,7 @@ function Rpg() {
           branches={branches}
         />
       )}
+      {user && <Hunters uid={user.id} hub={h} />}
       <section
         id="rpg-classes"
         className="rpg-scene"
@@ -186,7 +188,7 @@ function Rpg() {
           </article>
         ))}
       </div>
-      <section className="rpg-panel">
+      <section id="hunter-raid" className="rpg-panel">
         <small>Invasão semanal</small>
         <h2>{h.opponentName ? "Cerco a " + h.opponentName : "Mobilize sua guilda"}</h2>
         {h.opponent ? (

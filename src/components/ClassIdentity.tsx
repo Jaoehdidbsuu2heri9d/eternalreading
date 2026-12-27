@@ -1,3 +1,4 @@
+import { HunterMarks, HunterIdentity } from "./HunterIdentity";
 import { createContext, useContext, type ReactNode, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,16 +27,24 @@ export function ClassIdentities({ ids, children }: { ids: string[]; children: Re
       return marks;
     },
   });
-  return <Marks.Provider value={query.data ?? {}}>{children}</Marks.Provider>;
+  return (
+    <Marks.Provider value={query.data ?? {}}>
+      <HunterMarks users={users}>{children}</HunterMarks>
+    </Marks.Provider>
+  );
 }
 
-export function ClassIdentity({
-  id,
-  place,
-}: {
-  id: string;
-  place: "profile" | "comment" | "ranking" | "aura";
-}) {
+type IdentityProps = { id: string; place: "profile" | "comment" | "ranking" | "aura" };
+export function ClassIdentity(props: IdentityProps) {
+  return (
+    <>
+      {props.place !== "aura" && <HunterIdentity id={props.id} />}
+      <AwakeningMark {...props} />
+    </>
+  );
+}
+
+function AwakeningMark({ id, place }: IdentityProps) {
   const mark = useContext(Marks)[id];
   const { mode, reducedMotion, hidden } = usePerformance();
   const spec = awakening(mark?.code ?? "");

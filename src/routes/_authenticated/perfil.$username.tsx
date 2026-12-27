@@ -1,3 +1,4 @@
+import { HunterIdentity } from "@/components/HunterIdentity";
 import { LifeProfile, useLifeProfile, palette, useMotion } from "@/components/life/Visuals";
 import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { RpgCrest } from "@/components/RpgCrest";
@@ -471,6 +472,7 @@ function ProfilePage() {
                 className={`relative m-2 shrink-0 self-start sm:m-0 sm:self-center ${art&&scene?"life-frame "+lifeMotion:""}`}
                 data-life-side={duet?(duet.left?"dawn":"dusk"):undefined}
               >
+                {!intro && cardNear && <HunterIdentity id={p.id} portrait/>}
                 {scene && <ClassIdentity id={p.id} place="aura"/>}
                 {scene && <PresenceAvatar scene={presence} />}
                 <UserAvatar

@@ -631,6 +631,13 @@
       "when": 1798257600000,
       "tag": "0089_eternal_life",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798261200000,
+      "tag": "0090_eternal_hunters",
+      "breakpoints": true
     }
   ]
 }

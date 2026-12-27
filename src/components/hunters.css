@@ -1,0 +1,177 @@
+.hunters {
+  --rune: #ffdc91;
+  scroll-margin-top: 6rem;
+  border: 1px solid #b999574f;
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(125deg, #1b192c, #0d0d19 75%);
+  color: #fff4df;
+  overflow-wrap: anywhere;
+}
+#hunter-raid {
+  scroll-margin-top: 6rem;
+}
+.hunters > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px clamp(14px, 4vw, 38px);
+  background:
+    linear-gradient(90deg, #100e1afc 0%, #120f21ee 36%, #10091f59),
+    url(/collections/supreme/ronin-banner.webp) center 34% / cover;
+}
+.hunters h2 {
+  font-size: clamp(23px, 4.6vw, 44px);
+  font-variant-numeric: tabular-nums;
+  margin-top: 8px;
+}
+.hunt-art {
+  flex: 0 0 clamp(64px, 18vw, 120px);
+  transform: rotate(24deg);
+}
+.hunt-art svg {
+  width: 100%;
+}
+.hunters > nav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid #ffffff1a;
+}
+.hunters > nav button {
+  padding: 5px;
+  font-size: 12px;
+}
+.hunt-body {
+  padding: clamp(14px, 3vw, 28px);
+}
+.hunt-body strong,
+.hunter-mark {
+  color: var(--rune, #ffdc91);
+}
+.hunt-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  margin-block: 16px;
+}
+.hunters article {
+  padding: 16px;
+  background: #ffffff06;
+  border: 1px solid #ffffff19;
+  border-radius: 16px;
+  margin-block: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.hunt-grid article p {
+  flex: 1;
+}
+.hunters article > svg {
+  height: 104px;
+  align-self: center;
+  margin: 8px;
+  transform: rotate(20deg);
+}
+.hunters article button {
+  width: 100%;
+}
+.hunt-body summary {
+  cursor: pointer;
+  padding-block: 12px;
+}
+.hunt-limit {
+  display: block;
+}
+.hunter-mark {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 11px;
+  gap: 5px;
+  max-width: 100%;
+  font-weight: 700;
+}
+.hunter-mini {
+  display: inline-flex;
+  width: 23px;
+  height: 25px;
+  transform: rotate(24deg);
+}
+.hunter-mini svg {
+  width: 100%;
+}
+.hunter-crown {
+  color: #ffeab6;
+  background: #462919;
+  border: 1px solid #cf9b50aa;
+  padding: 2px 7px;
+  border-radius: 8px;
+}
+.hunter-portrait {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  display: block;
+}
+.hunter-portrait[data-stars] {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px #ffce7560,
+    0 0 21px 7px #ffad3880;
+}
+.hunter-portrait > svg {
+  position: absolute;
+  height: 154%;
+  left: -16%;
+  top: -28%;
+  transform: rotate(-27deg);
+}
+@media (max-width: 640px) {
+  .hunters > nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hunter-portrait > svg {
+    height: 135%;
+    left: -11%;
+    top: -26%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hunter-mark[data-moving="true"] .hunter-mini,
+  .hunter-portrait[data-moving="true"] svg {
+    animation: hunt-flight 3.2s ease-in-out infinite alternate;
+  }
+  .hunter-mark[data-moving="true"] .hunter-crown {
+    animation: hunt-reign 2.4s ease-in-out 2;
+  }
+  .hunters[data-motion="true"] .hunt-limit {
+    animation: hunt-break 1.2s ease-out both;
+  }
+  .hunters[data-motion="true"] .hunt-art svg {
+    animation: hunt-flight 3s ease-in-out 2 alternate;
+  }
+}
+@keyframes hunt-flight {
+  to {
+    translate: 0 -5%;
+  }
+}
+@keyframes hunt-reign {
+  50% {
+    color: white;
+    transform: translateY(-2px);
+  }
+}
+@keyframes hunt-break {
+  from {
+    opacity: 0.2;
+    transform: translateY(7px);
+  }
+  40% {
+    color: white;
+    transform: translateY(-4px);
+  }
+}

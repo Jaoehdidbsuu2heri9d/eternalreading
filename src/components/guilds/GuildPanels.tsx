@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Crown, Gem, ShieldPlus, Swords, X } from "lucide-react";
@@ -668,6 +669,7 @@ export function GuildWar({ slug }: { slug: string | undefined }) {
               </div>
             ))}
           </div>
+          <Link to="/rpg" hash="hunters" className="block rounded-xl border border-amber-200/30 p-3 text-sm font-bold text-amber-200">Eternal Hunters · Chefes, guerras e títulos →</Link>
           <ol className="max-h-64 space-y-2 overflow-auto">
             {war.data.map((g, i) => (
               <li
