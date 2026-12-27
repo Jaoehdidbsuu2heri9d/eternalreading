@@ -136,7 +136,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { mode, ready: performanceReady } = usePerformance();
+  const { mode, reducedMotion, ready: performanceReady } = usePerformance();
   const contentRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const controls = useRef<{ retry: () => void; flush: () => void; finish: () => void; jump: (index: number) => void } | null>(null);
@@ -559,7 +559,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
                       ? "+10 XP · capítulo contabilizado no ranking."
                       : "Capítulo validado pelo servidor."}
                   </p>
-                  {newRead && bonus && <p className="mt-1 text-xs font-semibold text-cyan-200">
+                  {newRead && bonus && <p className={bonus.evolved&&performanceReady&&mode==="full"&&!reducedMotion?"pulse-prism pulse-burst relative mt-2 overflow-hidden rounded-xl border border-cyan-300/40 bg-cyan-500/10 p-3 text-sm font-bold text-cyan-200":"mt-1 text-xs font-semibold text-cyan-200"}>
+                    {bonus.evolved && <span className="block uppercase tracking-widest">✦ Evolução de classe</span>}
                     {bonus.xp ? "Classe · +" + bonus.xp + " XP · +" + bonus.coins + " Eternal Coins" : "Missão atualizada · limite diário de bônus atingido"}
                     {bonus.evolved && (bonus.tier === 1 ? " · Escolha sua subclasse no RPG!" : " · Maestria máxima!")}
                   </p>}

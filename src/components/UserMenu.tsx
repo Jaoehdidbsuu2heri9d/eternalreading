@@ -41,6 +41,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
   }
 
   async function signOut() {
+    await import("@/lib/pulse-push").then(m=>m.disablePush()).catch(()=>{});
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();

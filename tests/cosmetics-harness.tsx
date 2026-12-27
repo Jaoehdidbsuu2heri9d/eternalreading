@@ -1,3 +1,6 @@
+import { NotificationBell } from "../src/components/NotificationBell";
+import { AdminPulse } from "../src/components/admin/AdminPulse";
+import { PulseCenter } from "../src/components/pulse/PulseCenter";
 import { Route as FriendsRoute } from "../src/routes/_authenticated/amigos";
 import Launch from "../src/components/Launch";
 import {BulkChapterPublisher} from "../src/components/admin/BulkChapterPublisher";
@@ -39,6 +42,9 @@ const authenticated = createRoute({getParentRoute: () => rootRoute, id: "_authen
 const shop = ShopRoute.update({getParentRoute: () => authenticated, id: "/loja", path: "/loja"});
 const collection = CollectionRoute.update({getParentRoute: () => shop, id: "/colecoes/$slug", path: "/colecoes/$slug"});
 const pages = [
+  createRoute({getParentRoute:()=>rootRoute,path:"/notices",component:()=> <NotificationBell userId={user.id}/>}),
+  createRoute({getParentRoute:()=>rootRoute,path:"/pulse",component:()=> <PulseCenter uid={user.id}/>}),
+  createRoute({getParentRoute:()=>rootRoute,path:"/pulse-admin",component:()=> <AdminPulse/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/launch",component:()=> <Launch uid={user.id} home/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/schedule",component:()=> <BulkChapterPublisher work={{id:"20000000-0000-4000-8000-000000000001",title:"Obra",scan_id:null}} onDone={()=>{}} onBusyChange={()=>{}}/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/rpg",component:RpgRoute.options.component as ComponentType}),
@@ -55,6 +61,9 @@ const pages = [
   ...["planos", "imortais", "assinatura", "inicio", "explorar", "conquistas", "favoritos", "atualizacoes", "faccoes", "historico", "me-surpreenda", "me", "atividade", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
 ];
 const paths: Record<string, string> = {
+  notices: "/notices",
+  pulse: "/pulse",
+  editor: "/pulse-admin",
   connect: "/amigos",
   launch: "/launch",
   rpg: "/rpg",

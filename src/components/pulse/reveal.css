@@ -1,0 +1,41 @@
+@media (prefers-reduced-motion: no-preference) {
+  .pulse-prism::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      108deg,
+      transparent 30%,
+      #a1f4ff30 46%,
+      #fff6 50%,
+      #deafff33 54%,
+      transparent 70%
+    );
+    animation: pulse-sweep 0.85s ease-out both;
+  }
+  .pulse-rare::after {
+    animation-iteration-count: 2;
+  }
+  .pulse-burst {
+    animation: pulse-rise 0.55s ease-out both;
+  }
+  @keyframes pulse-sweep {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pulse-rise {
+    from {
+      opacity: 0.2;
+      transform: translateY(10px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

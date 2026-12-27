@@ -1,3 +1,4 @@
+import { AdminPulse } from "@/components/admin/AdminPulse";
 import { PrivateReports } from "@/components/admin/PrivateReports";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -242,7 +243,7 @@ function AdminPage() {
       </section>}
       {is("comunicacao","notificacoes") && <section className="space-y-3 rounded-2xl border border-border p-5">
         <h2 className="text-lg font-bold">Comunicação</h2>
-        <p className="text-sm text-muted-foreground">O sistema atual entrega notificações individuais. Um editor administrativo para anúncios em massa e segmentação por plano ainda não existe; esta seção não envia mensagens automaticamente.</p>
+        <AdminPulse />
         <Link to="/atualizacoes" className="inline-block rounded-xl border border-primary px-4 py-2 text-sm text-primary">Ver atualizações existentes →</Link>
       </section>}
       {!getAdminSection(area,view) && <section role="alert" className="rounded-xl border border-border p-5 text-sm">Seção não encontrada. Volte ao Dashboard pelo menu administrativo.</section>}

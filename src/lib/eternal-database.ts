@@ -47,6 +47,7 @@ type EternalTables = {
       }
 };
 type EternalFunctions = {
+      eternal_pulse: { Args: { op: string; args: Json }; Returns: Json }
       // NULL pauses page sharing; the SQL RPC explicitly accepts it.
       peer_position: {
         Args: { p_chapter: string; p_page: number | null; p_room: string }

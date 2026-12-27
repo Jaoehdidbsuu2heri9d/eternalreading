@@ -49,3 +49,30 @@ self.addEventListener("fetch", (event) => {
     }
   })());
 });
+
+// Only a category crosses the push service. Never expose messages or reader names.
+self.addEventListener("push", (event) => {
+  const labels = {
+    reading: "Novos capítulos no seu Radar", social: "Novidades de amigos e conversas",
+    gift: "Recompensas na Eternal", guild: "Convite de guilda", news: "Notícias da Eternal",
+    live: "Transmissão da comunidade", collection: "Nova coleção", event: "Novidades de eventos",
+    maintenance: "Aviso de manutenção", status: "Atualização de status",
+  };
+  let category;
+  try { category = event.data?.json().category; } catch { /* generic notice */ }
+  if (!Object.hasOwn(labels, category)) category = "system";
+  event.waitUntil(self.registration.showNotification("Eternal Pulse", {
+    body: labels[category] || "Há novidades na sua central.",
+    icon: "/favicon.png", tag: "eternal-" + category,
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const url = new URL("/pulse", self.location.origin);
+    const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const center = pages.find(client => client.url === url.href);
+    if (center) return center.focus();
+    return self.clients.openWindow(url.href);
+  })());
+});

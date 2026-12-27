@@ -68,7 +68,7 @@ function AuthenticatedLayout() {
 
   const domain = useDomain(isReader ? undefined : user?.id);
   return <PremiumAppearanceProvider>
-    {user && <Suspense fallback={null}><Notice key={user.id} userId={user.id} /></Suspense>}
+    {user && !isReader && <Suspense fallback={null}><Notice key={user.id} userId={user.id} /></Suspense>}
     {isReader ? <><Outlet /><AchievementUnlockToast userId={user?.id} profile={profile} /></> : (
 
     <div data-domain={domain} className="eternal-app-shell flex min-h-screen min-h-[100dvh] w-full min-w-0 overflow-x-clip">

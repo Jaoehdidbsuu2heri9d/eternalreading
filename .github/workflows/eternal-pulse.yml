@@ -1,0 +1,33 @@
+name: Eternal Pulse
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eternal-pulse-delivery
+  cancel-in-progress: false
+jobs:
+  deliver:
+    if: vars.PULSE_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: scripts/pulse
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node deliver.mjs
+        env:
+          PULSE_SUPABASE_URL: ${{ vars.PULSE_SUPABASE_URL }}
+          PULSE_CONTACT: ${{ vars.PULSE_CONTACT }}
+          PULSE_VAPID_PUBLIC: ${{ vars.PULSE_VAPID_PUBLIC }}
+          PULSE_SERVICE_KEY: ${{ secrets.PULSE_SERVICE_KEY }}
+          PULSE_VAPID_PRIVATE: ${{ secrets.PULSE_VAPID_PRIVATE }}

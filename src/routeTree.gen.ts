@@ -44,6 +44,7 @@ import { Route as AuthenticatedMeSurpreendaRouteImport } from './routes/_authent
 import { Route as AuthenticatedPasseRouteImport } from './routes/_authenticated/passe'
 import { Route as AuthenticatedPersonalizarRouteImport } from './routes/_authenticated/personalizar'
 import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
+import { Route as AuthenticatedPulseRouteImport } from './routes/_authenticated/pulse'
 import { Route as AuthenticatedRankingRouteImport } from './routes/_authenticated/ranking'
 import { Route as AuthenticatedRpgRouteImport } from './routes/_authenticated/rpg'
 import { Route as AuthenticatedScansRouteImport } from './routes/_authenticated/scans'
@@ -240,6 +241,11 @@ const AuthenticatedPlanosRoute = AuthenticatedPlanosRouteImport.update({
   path: '/planos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPulseRoute = AuthenticatedPulseRouteImport.update({
+  id: '/pulse',
+  path: '/pulse',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedRankingRoute = AuthenticatedRankingRouteImport.update({
   id: '/ranking',
   path: '/ranking',
@@ -363,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/passe': typeof AuthenticatedPasseRoute
   '/personalizar': typeof AuthenticatedPersonalizarRoute
   '/planos': typeof AuthenticatedPlanosRoute
+  '/pulse': typeof AuthenticatedPulseRoute
   '/ranking': typeof AuthenticatedRankingRoute
   '/rpg': typeof AuthenticatedRpgRoute
   '/scans': typeof AuthenticatedScansRoute
@@ -415,6 +422,7 @@ export interface FileRoutesByTo {
   '/passe': typeof AuthenticatedPasseRoute
   '/personalizar': typeof AuthenticatedPersonalizarRoute
   '/planos': typeof AuthenticatedPlanosRoute
+  '/pulse': typeof AuthenticatedPulseRoute
   '/ranking': typeof AuthenticatedRankingRoute
   '/rpg': typeof AuthenticatedRpgRoute
   '/scans': typeof AuthenticatedScansRoute
@@ -469,6 +477,7 @@ export interface FileRoutesById {
   '/_authenticated/passe': typeof AuthenticatedPasseRoute
   '/_authenticated/personalizar': typeof AuthenticatedPersonalizarRoute
   '/_authenticated/planos': typeof AuthenticatedPlanosRoute
+  '/_authenticated/pulse': typeof AuthenticatedPulseRoute
   '/_authenticated/ranking': typeof AuthenticatedRankingRoute
   '/_authenticated/rpg': typeof AuthenticatedRpgRoute
   '/_authenticated/scans': typeof AuthenticatedScansRoute
@@ -523,6 +532,7 @@ export interface FileRouteTypes {
     | '/passe'
     | '/personalizar'
     | '/planos'
+    | '/pulse'
     | '/ranking'
     | '/rpg'
     | '/scans'
@@ -575,6 +585,7 @@ export interface FileRouteTypes {
     | '/passe'
     | '/personalizar'
     | '/planos'
+    | '/pulse'
     | '/ranking'
     | '/rpg'
     | '/scans'
@@ -628,6 +639,7 @@ export interface FileRouteTypes {
     | '/_authenticated/passe'
     | '/_authenticated/personalizar'
     | '/_authenticated/planos'
+    | '/_authenticated/pulse'
     | '/_authenticated/ranking'
     | '/_authenticated/rpg'
     | '/_authenticated/scans'
@@ -909,6 +921,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlanosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/pulse': {
+      id: '/_authenticated/pulse'
+      path: '/pulse'
+      fullPath: '/pulse'
+      preLoaderRoute: typeof AuthenticatedPulseRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/ranking': {
       id: '/_authenticated/ranking'
       path: '/ranking'
@@ -1061,6 +1080,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPasseRoute: typeof AuthenticatedPasseRoute
   AuthenticatedPersonalizarRoute: typeof AuthenticatedPersonalizarRoute
   AuthenticatedPlanosRoute: typeof AuthenticatedPlanosRoute
+  AuthenticatedPulseRoute: typeof AuthenticatedPulseRoute
   AuthenticatedRankingRoute: typeof AuthenticatedRankingRoute
   AuthenticatedRpgRoute: typeof AuthenticatedRpgRoute
   AuthenticatedScansRoute: typeof AuthenticatedScansRoute
@@ -1101,6 +1121,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPasseRoute: AuthenticatedPasseRoute,
   AuthenticatedPersonalizarRoute: AuthenticatedPersonalizarRoute,
   AuthenticatedPlanosRoute: AuthenticatedPlanosRoute,
+  AuthenticatedPulseRoute: AuthenticatedPulseRoute,
   AuthenticatedRankingRoute: AuthenticatedRankingRoute,
   AuthenticatedRpgRoute: AuthenticatedRpgRoute,
   AuthenticatedScansRoute: AuthenticatedScansRoute,

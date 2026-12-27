@@ -1,0 +1,86 @@
+.pulse {
+  --pulse-line: color-mix(in srgb, var(--primary) 24%, var(--border));
+  overflow-wrap: anywhere;
+}
+.pulse .panel {
+  background: var(--card);
+  border: 1px solid var(--pulse-line);
+  padding: clamp(0.85rem, 2vw, 1.35rem);
+  border-radius: 1.3rem;
+  min-width: 0;
+}
+.pulse .flare {
+  background:
+    radial-gradient(ellipse at 88% 0%, #9146ef42, transparent 60%),
+    linear-gradient(120deg, #101325, #171329);
+  color: #fff;
+  border-color: #ae99ff50;
+}
+.pulse :is(input:not([type="checkbox"]), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.65rem;
+  border-radius: 0.8rem;
+  font-size: 0.88rem;
+}
+.pulse label {
+  display: block;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+.pulse input[type="checkbox"] {
+  accent-color: var(--primary);
+  margin-right: 0.45rem;
+}
+.pulse .chip,
+.pulse .cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition: background 0.18s;
+}
+.pulse .chip:hover,
+.pulse .chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  border-color: var(--primary);
+}
+.pulse .cta {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.pulse button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.pulse .tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.pulse article:target {
+  outline: 2px solid var(--primary);
+}
+.pulse .rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

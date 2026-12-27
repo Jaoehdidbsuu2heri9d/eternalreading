@@ -1,3 +1,4 @@
+import "./pulse/reveal.css";
 import { awakening } from "@/lib/awakenings";
 import { EternalSystem } from "./EternalSystem";
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +11,7 @@ import { usePerformance } from "@/components/PerformanceProvider";
 import { supabase } from "@/integrations/supabase/client";
 import type { Profile } from "@/lib/types";
 
-type Unlocked = { slug: string; id: string; name: string; icon: string | null; unlocked_at: string | null; rarity: string; xp_reward: number; coin_reward: number; cosmetic_name: string | null; unlock_text: string | null };
+type Unlocked = { is_secret?: boolean; slug: string; id: string; name: string; icon: string | null; unlocked_at: string | null; rarity: string; xp_reward: number; coin_reward: number; cosmetic_name: string | null; unlock_text: string | null };
 
 /** Um evento de desbloqueio real do banco, nunca calculado ou concedido pelo cliente. */
 export function AchievementUnlockToast({ userId, profile }: { userId?: string | undefined; profile?: Profile | null | undefined }) {
@@ -79,15 +80,15 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
 
   if (userId && enabled && notice) return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={() => setQueue((pending) => pending.slice(1))} />;
   if (!shown || !enabled) return null;
-  const tier = achievementTier(shown.rarity);
+  const tier = achievementTier(shown.rarity,shown.is_secret);
   const animate = !reducedMotion && mode !== "light";
   return (
-    <aside role="status" aria-live="polite" aria-label="Conquista desbloqueada"
-      className={`achievement-unlock-toast fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[80] mx-auto max-w-sm overflow-hidden rounded-2xl border bg-background p-4 shadow-2xl xl:inset-x-auto xl:bottom-5 xl:right-5 ${animate ? "motion-safe:animate-in motion-safe:slide-in-from-bottom-4" : ""}`} style={{ borderColor: tier.color + "88", backgroundImage: "linear-gradient(140deg," + tier.dark + ",transparent 80%)" }}>
+    <aside key={shown.id} role="status" aria-live="polite" aria-label="Conquista desbloqueada"
+      className={`achievement-unlock-toast fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[80] mx-auto max-w-sm overflow-hidden rounded-2xl border bg-background p-4 shadow-2xl xl:inset-x-auto xl:bottom-5 xl:right-5 ${animate ? "pulse-prism pulse-burst" + (tier.rank>=4?" pulse-rare":"") : ""}`} style={{ borderColor: tier.color + "88", backgroundImage: "linear-gradient(140deg," + tier.dark + ",transparent 80%)" }}>
       <div className="flex items-start gap-3">
         <AchievementEmblem rarity={shown.rarity} icon={shown.icon} size="md" celebrate={animate}/>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary"><Sparkles className="h-4 w-4" />Conquista desbloqueada!</p>
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary"><Sparkles className="h-4 w-4" />{shown.is_secret?"Conquista secreta revelada!":"Conquista desbloqueada!"}</p>
           <div className="mt-2"><AchievementRarity rarity={shown.rarity}/></div>
           <h3 className="mt-2 break-words text-lg font-black">{shown.name}</h3>
           <p className="text-xs text-muted-foreground">{shown.unlock_text || shown.rarity}</p>
