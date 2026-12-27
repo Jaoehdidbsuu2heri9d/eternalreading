@@ -11,4 +11,4 @@ function Harness() {
   const { mode, ready, device } = usePerformance();
   return <main className="mx-auto max-w-sm"><PerformanceSettings /><div data-testid="reader">{pages.map((page) => <ReaderImage key={page.id} page={page} eager={false} compactMemory={!ready || mode !== "full" || device.mobile} refreshPage={refresh} />)}</div></main>;
 }
-createRoot(document.getElementById("root")!).render(<PerformanceProvider><Harness />{location.search === "?update" && <AppUpdate version="v1" />}</PerformanceProvider>);
+createRoot(document.getElementById("root")!).render(<PerformanceProvider><Harness />{new URLSearchParams(location.search).has("update") && <AppUpdate version="v1" />}</PerformanceProvider>);
