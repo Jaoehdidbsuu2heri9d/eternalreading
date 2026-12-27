@@ -1,3 +1,4 @@
+import { ReadingRhythm } from "@/components/ReadingRhythm";
 import { useHomeTools } from "@/components/home/useHomeTools";
 import { readLocalCheckpoint } from "@/lib/reader-progress";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -116,6 +117,11 @@ function HomePage() {
     <HomeScreen
       key={user?.id ?? "loading"}
       displayName={displayName}
+      rhythm={user && !tools.layout.hidden.includes("discover") && (
+        <ReadingRhythm uid={user.id} overview={tools.overview}
+          works={[...planned, ...recommendations.slice(0, 12).map(item => item.manga)]
+            .filter((m, i, all) => all.findIndex(other => other.id === m.id) === i && !tools.layout.dismissed.includes(m.id))} />
+      )}
       tools={{...tools, catalog:readable, last:byId.get(historyMangaIds(history.data??[])[0]??""),
         omit:[...excluded,...discoveries.map(c=>c.manga.id),...planned.map(m=>m.id),...resumeItems.map(r=>r.key)],
         favorites:favoriteIds,busy:tools.favorite.isPending||(!library.isSuccess&&!favorites.isSuccess),

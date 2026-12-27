@@ -25,6 +25,7 @@ export type HomeScreenProps = {
   heroLabel: string;
   picks?: Manga[];
   awards?: ReactNode;
+  rhythm?: ReactNode;
   heroReadable: boolean | undefined;
   catalogState: HomeState;
   retryCatalog: () => void;
@@ -342,6 +343,7 @@ export function HomeScreen(p: HomeScreenProps) {
       <Link to="/explorar" className={sectionLink}><Compass className="h-4 w-4 shrink-0" aria-hidden/> Explorar catálogo <ArrowRight className="h-4 w-4 shrink-0" aria-hidden/></Link>
       {tools&&<Customize tools={tools}/>}
     </header>
+    {p.rhythm}
     {tools?.message&&<p role="status" className="mb-3">{tools.message}</p>}
 
     {order.map(k=>tools?.layout.hidden.includes(k)?null:<div key={k} className={"v3-section v3-"+k}>{tools&&["events","journey","shelves"].includes(k)?<Deferred>{parts[k]}</Deferred>:parts[k]}</div>)}

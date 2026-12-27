@@ -1,3 +1,4 @@
+import { ReadingGoal } from "@/components/ReadingRhythm";
 import { signal, useReadingPulse } from "@/lib/reader-health";
 import { useDomain } from "@/lib/media";
 import { ReadTogether } from "@/components/social/ReadTogether";
@@ -305,6 +306,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           }
           void queryClient.invalidateQueries({ queryKey: ["catalog"] });
           void queryClient.invalidateQueries({ queryKey: ["manga"] });
+          if (data.chapter_added) void queryClient.invalidateQueries({ queryKey: ["reading-goal", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["reading-leaderboard"] });
@@ -575,6 +577,22 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               : confirmation === "retry" ? <div><p className="text-sm text-amber-300">A leitura ainda não foi confirmada.</p><Button type="button" size="sm" variant="secondary" className="mt-2" onClick={() => controls.current?.retry()}><RefreshCw className="h-4 w-4" /> Tentar confirmar</Button></div>
               : <div><p className="text-sm font-semibold">Fim do capítulo</p><p className="mt-1 text-xs text-muted-foreground">A confirmação acontece ao chegar ao fim das páginas.</p>{canFinish && <Button type="button" size="sm" className="mt-3" onClick={() => controls.current?.finish()}>Confirmar leitura</Button>}</div>}
           </div>
+          {confirmation === "confirmed" && (
+            <div className="space-y-3 rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 to-card p-4">
+              <ReadingGoal uid={user.id} />
+              {next ? <div>
+                <p className="text-xs font-semibold text-primary">A seguir · {chapters.length - idx - 1} {chapters.length - idx === 2 ? "capítulo disponível" : "capítulos disponíveis"}</p>
+                <p className="mt-1 break-words font-bold">Capítulo {formatChapterNumber(next.number)}{next.title && " · " + next.title}</p>
+              </div> : <div>
+                <p className="font-bold">Você chegou ao último capítulo disponível!</p>
+                <p className="mt-1 text-sm text-muted-foreground">Encontre sua próxima história</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {manga.genres?.slice(0, 3).map(g => <Link key={g.slug} to="/explorar" search={{ genero: g.slug }} onClick={() => controls.current?.flush()} className="inline-flex min-h-11 items-center rounded-xl bg-secondary px-3 text-sm font-semibold hover:text-primary">{g.name} →</Link>)}
+                  <Link to="/inicio" onClick={() => controls.current?.flush()} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-primary">Sugestões do início →</Link>
+                </div>
+              </div>}
+            </div>
+          )}
           {confirmation === "confirmed" && newRead && (
             <EventReadReward userId={user.id} chapterId={chapter.id} />
           )}

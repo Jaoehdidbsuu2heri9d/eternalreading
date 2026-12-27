@@ -1,3 +1,4 @@
+import { ReadingRhythm } from "../src/components/ReadingRhythm";
 import { ClassIdentities, ClassIdentity } from "../src/components/ClassIdentity";
 import { AchievementUnlockToast } from "../src/components/AchievementUnlockToast";
 import { EternalSystem } from "../src/components/EternalSystem";
@@ -141,6 +142,10 @@ function HomePreview() {
     props.tools={layout,change,last:homeReading,catalog:[homeFeature,homeReading,homeDiscovery,homeSuggestion],favorites,
       favorite:id=>save(favorites.has(id)?new Set():new Set([id])),busy:false,sharingBusy:false,share:()=>{},events:null,message:"",omit:[],
       overview:{friends:[],sharing:false,crates:0,works:{featured:{first:0,total:120,next:1,exclusive:false,art:null,trailer:null,score:null,gain:6,fresh:1,debut:"2026-01-01"}}}};
+    if(params.has("rhythm") && props.tools.overview) {
+      props.tools.overview.works["suggested"] = {...props.tools.overview.works["featured"]!, first:2};
+      props.rhythm = <ReadingRhythm uid="fixture-reader" works={[homeFeature,homeSuggestion]} overview={props.tools.overview}/>;
+    }
     if(layout.dismissed.length)props.resumes.items=[];
   }
   return <HomeScreen {...props}/>;

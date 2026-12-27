@@ -68,3 +68,34 @@ test("Top 10 avança, pausa e volta ao início", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.getByRole("button", { name: "Pausar Top 10" })).toHaveCount(0);
 });
+
+for (const width of [320, 1360]) {
+  test("Ritmo de leitura " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 820 });
+    let requests = 0;
+    await page.route("**/rest/v1/chapter_reads?*", (route) => {
+      requests++;
+      const query = new URL(route.request().url()).searchParams;
+      expect(query.get("user_id")).toBe("eq.fixture-reader");
+      expect(query.get("read_on")).toMatch(/^eq\.\d{4}-\d\d-\d\d$/);
+      return route.fulfill({ status: 200, headers: { "content-range": "0-1/2", "access-control-expose-headers": "content-range" } });
+    });
+    await page.goto("/tests/ui-harness.html?page=home&v3&rhythm");
+    const panel = page.getByRole("region", { name: "Seu ritmo de leitura" });
+    const goal = panel.getByLabel("Meta diária de leitura");
+    await expect(goal).toHaveValue("0");
+    await expect(panel.getByText(/Ler cap\./)).toHaveAttribute("href", "/ler/featured/0");
+    await panel.getByText("Outra história").click();
+    await expect(panel.getByText(/Ler cap\./)).toHaveAttribute("href", "/ler/suggested/2");
+    expect(requests).toBe(0);
+    await goal.selectOption("3");
+    await expect(panel).toContainText("Falta um capítulo");
+    await page.goto("/tests/ui-harness.html?page=home&v3&rhythm");
+    await expect(goal).toHaveValue("3");
+    await goal.selectOption("1");
+    await expect(panel).toContainText("Meta alcançada");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    await goal.selectOption("0");
+    await expect(panel.getByRole("status")).toHaveCount(0);
+  });
+}
