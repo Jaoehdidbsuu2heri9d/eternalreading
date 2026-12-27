@@ -22,8 +22,9 @@ export function ReaderSky() {
       <svg fill="none" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop stopColor="var(--reader-ink)" stopOpacity=".12" />
-            <stop offset=".73" stopColor="var(--reader-ink)" stopOpacity=".56" />
+            <stop stopColor="#1c1842" />
+            <stop offset=".56" stopColor="var(--reader-ink)" stopOpacity=".64" />
+            <stop offset=".77" stopColor="#ffbc96" stopOpacity=".88" />
             <stop offset="1" stopColor="#0b0918" />
           </linearGradient>
           <radialGradient id={id + "m"}>
@@ -40,6 +41,11 @@ export function ReaderSky() {
             />
             <path fill="#ffe2b6" d="m83 49 1 5 5 1-5 1-1 5-1-5-5-1 5-1Z" />
           </pattern>
+          <g id={id + "tower"}>
+            <path fill="#15112d" d="M-12 0v-80l-4-5h4L0-137l12 52h4l-4 5V0Z" />
+            <path fill="#2d2045" d="M0-137l12 52H0ZM0-79h11V0H0Z" />
+            <path stroke="#ffd8a3" strokeWidth="2.5" d="M-6-73v11m7-11v11m6-11v11M-6-50v6m7-6v6M0-139v-6" />
+          </g>
         </defs>
         <path fill={`url(#${id})`} d="M0 0h1440v360H0Z" />
         <path fill={`url(#${id}s)`} opacity=".65" d="M0 0h1440v360H0Z" />
@@ -61,6 +67,20 @@ export function ReaderSky() {
             strokeWidth="2"
           />
           <ellipse cx="795" cy="152" rx="235" ry="41" transform="rotate(-12 795 152)" />
+        </g>
+        <g fill="#f9e4cc">
+          <path d="M434 96l1.8 9 9 2-9 2-1.8 9-2-9-9-2 9-2ZM956 42l2 9 9 2-9 2-2 9-2-9-9-2 9-2Z" />
+          <path d="M980 139q9-6 15 0 6-9 15-9-11 4-14 13-8-6-16-4Zm27-17q6-4 11 0 4-6 11-5-8 2-11 8-6-4-11-3Z" />
+        </g>
+        <g transform="translate(588 252)">
+          <path fill="#211735" d="M-188 20-50-65 6-62 37-48 151 33Z" />
+          <use href={`#${id}tower`} transform="translate(-49 -32) scale(.69)" />
+          <use href={`#${id}tower`} transform="translate(19 -31) scale(.97)" />
+          <use href={`#${id}tower`} transform="translate(-16 -24) scale(1.22)" />
+          <path fill="#100f25" d="M-55 0v-64l33-28 42 19 30 24V0Z" />
+          <use href={`#${id}tower`} transform="translate(-41) scale(.77)" />
+          <use href={`#${id}tower`} transform="translate(42) scale(.8)" />
+          <path stroke="#ffcf91" strokeWidth="3" d="M-21-65v10m8-10v10m8-10v10m14 2v8m8-8v8" />
         </g>
         <path
           fill="#19152c"

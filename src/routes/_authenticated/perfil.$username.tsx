@@ -24,7 +24,7 @@ import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState, type CSSProperties } from "react";
-import { BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, Share2, Shield, Sparkles, Trophy } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, Share2, Shield, Sparkles, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/common/EBadge";
 import { AccountRankEmblem } from "@/components/AccountRankEmblem";
@@ -368,7 +368,8 @@ function ProfilePage() {
       {visible && !quiet && mode !== "light" && bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(100svh,900px)]" />}
       <div ref={headerRef} className="reader-cover relative overflow-hidden">
         {!liveCover || (mobile && coverHouse && !gifUrl) ? (
-          <div aria-hidden className="size-full" style={{ background: bannerItem?.preview ?? "linear-gradient(140deg,#100d23,var(--reader-ink),#191127)" }}>
+          <div aria-hidden className="size-full" style={{ background: bannerItem?.preview }}>
+            {!bannerItem && <ReaderSky />}
             {bannerItem?.slug === "connect-orbit-banner" && <img alt="" className="size-full object-cover" src="/collections/connect/bridge.svg" />}
             {bannerItem?.slug === "first-dawn-banner" && <img alt="" className="size-full object-cover" src="/collections/dawn/sky.svg" />}
             {coverHouse && (
@@ -383,10 +384,10 @@ function ProfilePage() {
         ) : (
           <ReaderSky />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent" />
-        <a href="#classe" className="reader-level">
+        <div className="reader-horizon absolute inset-0" />
+        <a href="#classe" className="reader-level" title={`${accountRank.name} · Nível ${accountRank.levelMin}+`}>
           <AccountRankEmblem rank={accountRank} size="xs" />
-          <span>{accountRank.name}<small>Nível {p.level}</small></span>
+          <span>{accountRank.name}<small>Nível {p.level} · {Math.round(lv.pct)}%</small></span>
         </a>
         {visible && !quiet && <PresenceSky scene={presence} />}
         {!quiet && presence.enabled("guardian") && reserveArtSpace && (
@@ -414,7 +415,7 @@ function ProfilePage() {
           </button>
         )}
       </div>
-      <div className="relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
+      <div className="reader-content relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
         <ProfileBorder item={!quiet && borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined} paused={quiet}>
           <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             {!quiet && presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
@@ -466,7 +467,6 @@ function ProfilePage() {
                   ) : (
                     <PremiumPlanBadge plan={p.plan} />
                   )}
-                  <AccountRankEmblem rank={accountRank} size="sm" showLabel />
                   {domain && (quiet ? <Badge tone="primary">Domínio completo</Badge> : <DomainSignature domain={domain} />)}
                   {!domain && complete && (
                     <Badge tone="primary">Conjunto completo · {complete.name}</Badge>
@@ -502,8 +502,8 @@ function ProfilePage() {
                     </Link>
                   )}
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Membro desde {formatDate(p.created_at)}
+                <p className="reader-member mt-2 text-xs text-muted-foreground">
+                  <CalendarDays size={13} aria-hidden /> Membro desde {formatDate(p.created_at)}
                 </p>
                 {p.bio && (
                   <p className="pr-bio mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
@@ -514,6 +514,11 @@ function ProfilePage() {
                   <p className="pr-sign">✧ {p.display_name ?? p.username}</p>
                 )}
               </div>
+              <a className="reader-xp" href="#classe">
+                <span>Nível {p.level}</span>
+                <span aria-hidden className="reader-progress"><i style={{ width: `${lv.pct}%` }} /></span>
+                <span>{p.xp.toLocaleString("pt-BR")} XP</span>
+              </a>
               <div className="profile-art-actions flex w-full flex-wrap items-center gap-2">
                 {isMe && user && (
                   <>
@@ -526,6 +531,7 @@ function ProfilePage() {
                 {user && <PeerControls key={p.id} me={user.id} id={p.id} />}
                 <button
                   type="button"
+                  aria-label={shareStatus === "idle" ? "Compartilhar perfil" : undefined}
                   onClick={shareProfile}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background/70 px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-secondary/60"
                 >
@@ -540,7 +546,7 @@ function ProfilePage() {
                     ? "Link pronto"
                     : shareStatus === "error"
                       ? "Tentar compartilhar"
-                      : "Compartilhar perfil"}
+                      : "Compartilhar"}
                 </button>
                 {shareStatus === "error" ? <p role="status" className="w-full text-[10px] text-destructive">Não foi possível abrir o compartilhamento.</p> : null}
               </div>
@@ -549,12 +555,26 @@ function ProfilePage() {
           </div>
         </ProfileBorder>
         <nav className="reader-jumps" aria-label="Seções do perfil">
-          <a href="#resumo">Resumo</a>
-          <a href="#classe">Classe</a>
-          <a href="#atividade">Atividade</a>
-          <a href="#trofeus">Conquistas</a>
-          <a href="#favoritos">Favoritos</a>
+          <a href="#resumo"><BookOpen size={17} aria-hidden />Resumo</a>
+          <a href="#classe"><Shield size={17} aria-hidden />Classe</a>
+          <a href="#atividade"><Activity size={17} aria-hidden />Atividade</a>
+          <a href="#trofeus"><Trophy size={17} aria-hidden />Conquistas</a>
+          <a href="#favoritos"><Heart size={17} aria-hidden />Favoritos</a>
         </nav>
+        <section id="resumo" className="reader-summary mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumo do leitor">
+          {statCards.map((item) => {
+            const Icon = item.icon;
+            return (
+              <article key={item.label} className="group relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-br from-card/95 to-card/55 p-3.5 shadow-[0_12px_32px_-26px_rgba(0,0,0,.9)] transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/10 sm:p-4">
+                <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${item.wash} ${item.tone}`}>
+                  <Icon className="h-4 w-4" aria-hidden />
+                </span>
+                <p className="mt-3 truncate text-2xl font-black tabular-nums">{item.value == null ? "—" : item.value.toLocaleString("pt-BR")}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-muted-foreground sm:text-xs">{item.label}</p>
+              </article>
+            );
+          })}
+        </section>
         <PresenceExtras
           key={"extras-" + p.id}
           scene={presence}
@@ -573,20 +593,6 @@ function ProfilePage() {
           />
         )}
         <ProfileOutfit key={p.id} equipped={equipped} customBanner={!!gifUrl || (quiet && p.plan !== "free" && !!p.gif_banner_equipped && !!p.gif_banner_path)} />
-        <section id="resumo" className="reader-summary mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumo do leitor">
-          {statCards.map((item) => {
-            const Icon = item.icon;
-            return (
-              <article key={item.label} className="group relative min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-br from-card/95 to-card/55 p-3.5 shadow-[0_12px_32px_-26px_rgba(0,0,0,.9)] transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/10 sm:p-4">
-                <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${item.wash} ${item.tone}`}>
-                  <Icon className="h-4 w-4" aria-hidden />
-                </span>
-                <p className="mt-3 truncate text-2xl font-black tabular-nums">{item.value == null ? "—" : item.value.toLocaleString("pt-BR")}</p>
-                <p className="mt-0.5 text-[11px] font-medium text-muted-foreground sm:text-xs">{item.label}</p>
-              </article>
-            );
-          })}
-        </section>
         {isMe && <AwardsRibbon uid={user?.id} personal />}
         <div className="mt-4">
           <FollowPanel userId={p.id} me={user?.id} />
@@ -626,6 +632,7 @@ function ProfilePage() {
             <p className="mt-3 text-[11px] text-muted-foreground">Os cosméticos ficam na coleção para você equipar em Personalizar; o legado da temporada permanece registrado no perfil.</p>
           </section>
         ) : null}
+        <div className="reader-journey">
         <section id="classe"
           className="surface-panel relative mt-6 overflow-hidden rounded-3xl border p-4 sm:p-5"
           style={{ borderColor: `${accountRank.color}55` }}
@@ -676,8 +683,46 @@ function ProfilePage() {
           <TitleProgress level={p.level} />
         </section>
 
-        <section className="mt-4 rounded-3xl border border-border/80 bg-gradient-to-br from-card via-card to-background p-4 sm:p-5">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <section className="reader-activity surface-panel mt-4 rounded-3xl border-white/[0.07] bg-gradient-to-br from-card/85 to-card/50 p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><CalendarDays className="h-5 w-5" aria-hidden /></span>
+              <div>
+                <h2 id="atividade" className="font-bold">Ritmo de leitura</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">Atividade nos últimos sete dias</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-xl font-black tabular-nums">{(stats.data?.week_chapters ?? 0).toLocaleString("pt-BR")}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">capítulos</p>
+            </div>
+          </div>
+          {!weeklyActivity.length && <p className="my-5 rounded-xl border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">{stats.isPending ? "Carregando atividade…" : stats.isError ? "Atividade indisponível." : "Ainda não há leituras registradas nesta semana."}</p>}
+          <div className="reader-chart mt-5 grid grid-cols-7 gap-2 sm:gap-3">
+            {weeklyActivity.map((day) => {
+              const date = new Date(`${day.date}T12:00:00`);
+              const label = new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(date).replace(".", "");
+              const barHeight = day.count ? Math.max(12, Math.round((day.count / maxActivity) * 100)) : 0;
+              return (
+                <div key={day.date} className="flex min-w-0 flex-col items-center gap-2" aria-label={`${label}: ${day.count} capítulos`}>
+                  <div className="flex h-20 w-full items-end overflow-hidden rounded-xl bg-secondary/60 p-1.5">
+                    <div className={`w-full rounded-lg transition-all duration-500 ${day.count ? "reader-bar" : "bg-transparent"}`} style={{ height: `${barHeight}%` }} />
+                  </div>
+                  <span className="text-[10px] font-semibold capitalize text-muted-foreground">{label}</span>
+                  <span className={`text-xs font-bold tabular-nums ${day.count ? "text-foreground" : "text-muted-foreground"}`}>{day.count}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5"><Flame className="h-3.5 w-3.5 text-orange-300" aria-hidden /> Sequência atual: <strong className="text-foreground">{stats.data?.current_streak ?? 0} dias</strong></span>
+            <span>Recorde: <strong className="text-foreground">{stats.data?.best_streak ?? 0} dias</strong></span>
+          </div>
+        </section>
+
+        </div>
+        <details className="reader-ladder mt-4 rounded-3xl border border-border/80 bg-gradient-to-br from-card via-card to-background p-4 sm:p-5">
+          <summary className="flex cursor-pointer flex-wrap items-center gap-3">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Evolução</p>
               <h2 className="mt-1 text-lg font-black sm:text-xl">Escada de autoridade</h2>
@@ -686,8 +731,8 @@ function ProfilePage() {
             <span className="rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-wider" style={{ borderColor: `${accountRank.color}66`, color: accountRank.color }}>
               Classe atual · {accountRank.name}
             </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          </summary>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {ACCOUNT_RANKS.map((rank) => {
               const unlocked = p.level >= rank.levelMin;
               const current = accountRank.key === rank.key;
@@ -703,55 +748,19 @@ function ProfilePage() {
                     <p className="truncate text-xs font-black sm:text-sm" style={{ color: unlocked ? rank.color : undefined }}>{rank.name}</p>
                     <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">Nível {rank.levelMin}+</p>
                     <p className={`mt-1 text-[9px] font-bold uppercase tracking-wide ${current ? "text-primary" : unlocked ? "text-emerald-300" : "text-muted-foreground"}`}>
-                      {current ? "Sua classe" : unlocked ? "Conquistada" : "Bloqueada"}
+                      {current ? "Classe atual" : unlocked ? "Conquistada" : "Bloqueada"}
                     </p>
                   </div>
                 </article>
               );
             })}
           </div>
-        </section>
+        </details>
 
-
-        <section className="surface-panel mt-4 rounded-3xl border-white/[0.07] bg-gradient-to-br from-card/85 to-card/50 p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><CalendarDays className="h-5 w-5" aria-hidden /></span>
-              <div>
-                <h2 id="atividade" className="font-bold">Ritmo de leitura</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">Atividade nos últimos sete dias</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-xl font-black tabular-nums">{(stats.data?.week_chapters ?? 0).toLocaleString("pt-BR")}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">capítulos</p>
-            </div>
-          </div>
-          <div className="mt-5 grid grid-cols-7 gap-2 sm:gap-3">
-            {weeklyActivity.map((day) => {
-              const date = new Date(`${day.date}T12:00:00`);
-              const label = new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(date).replace(".", "");
-              const barHeight = day.count ? Math.max(12, Math.round((day.count / maxActivity) * 100)) : 0;
-              return (
-                <div key={day.date} className="flex min-w-0 flex-col items-center gap-2" aria-label={`${label}: ${day.count} capítulos`}>
-                  <div className="flex h-20 w-full items-end overflow-hidden rounded-xl bg-secondary/60 p-1.5">
-                    <div className={`w-full rounded-lg transition-all duration-500 ${day.count ? "bg-gradient-to-t from-violet-600 via-fuchsia-500 to-violet-300" : "bg-transparent"}`} style={{ height: `${barHeight}%` }} />
-                  </div>
-                  <span className="text-[10px] font-semibold capitalize text-muted-foreground">{label}</span>
-                  <span className={`text-xs font-bold tabular-nums ${day.count ? "text-foreground" : "text-muted-foreground"}`}>{day.count}</span>
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><Flame className="h-3.5 w-3.5 text-orange-300" aria-hidden /> Sequência atual: <strong className="text-foreground">{stats.data?.current_streak ?? 0} dias</strong></span>
-            <span>Recorde: <strong className="text-foreground">{stats.data?.best_streak ?? 0} dias</strong></span>
-          </div>
-        </section>
 
         <div className="mb-3 mt-8 flex items-center justify-between gap-2">
-          <h2 ref={showcaseRef} id="trofeus" className="text-xl font-semibold">Conquistas em destaque</h2>
-          {isMe && <Link to="/conquistas" className="text-sm text-primary hover:underline">Ver todas</Link>}
+          <h2 ref={showcaseRef} id="trofeus" className="reader-heading"><Trophy size={21} aria-hidden />Conquistas em destaque</h2>
+          {isMe && <Link to="/conquistas" className="shrink-0 py-3 text-sm text-primary hover:underline">Ver todas</Link>}
         </div>
         {trophyQ.isError ? <p role="alert" className="rounded-xl border border-border p-3 text-sm text-muted-foreground">Não foi possível carregar a vitrine. <button type="button" onClick={() => void trophyQ.refetch()} className="font-semibold text-primary underline">Tentar novamente</button></p> : trophyQ.isPending ? <p role="status" className="text-sm text-muted-foreground">Carregando troféus...</p> : (trophyQ.data ?? []).filter((a) => a.featured).length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/40 px-4 py-6 text-center sm:px-6">
@@ -821,7 +830,7 @@ function ProfilePage() {
             </div>
           </section>
         )}
-        <h2 id="favoritos" className="mb-3 mt-8 text-xl font-semibold">Favoritos</h2>
+        <h2 id="favoritos" className="reader-heading mb-3 mt-8"><Heart size={21} aria-hidden />Favoritos</h2>
         {favs.isPending ? <p role="status">Carregando favoritos…</p> : favs.isError ? (
           <button type="button" className="min-h-11 underline" onClick={() => void favs.refetch()}>Tentar carregar favoritos novamente</button>
         ) : !favs.data.items.length ? (
