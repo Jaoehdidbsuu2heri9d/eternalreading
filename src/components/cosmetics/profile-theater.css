@@ -638,3 +638,93 @@ html[data-eternal-ball]:has(.reader-profile[data-compact-profile])
     text-align: center;
   }
 }
+
+/* Mobile scenes use the cover and a bounded artwork panel, never a page-size filter. */
+.reader-mobile-art {
+  margin-top: 16px;
+  height: clamp(140px, 44vw, 220px);
+  border-radius: 16px;
+  contain: strict;
+}
+.reader-profile[data-compact-profile] .reader-backdrop {
+  height: 380px;
+  mask-image: linear-gradient(black 60%, transparent);
+}
+.reader-profile[data-profile-scene] .reader-identity {
+  animation: none;
+}
+.reader-profile[data-profile-scene] .reader-identity::before {
+  max-height: 190px;
+}
+.reader-profile[data-profile-scene] .pr-light {
+  inset: auto;
+  left: var(--px, -200px);
+  top: var(--py, -200px);
+  width: 144px;
+  height: 144px;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pr) 22%, transparent), transparent);
+}
+.reader-profile[data-profile-scene] :is(.pr-crown, .pr-knight, .pr-flight, .pr-orbit, .pr-heart, .pr-sky i, .pr-burst i) {
+  filter: none !important;
+}
+.reader-profile[data-profile-scene] .pr-sky i:nth-child(n+7) { display: none; }
+.reader-profile[data-profile-scene] .pr-cover-guard {
+  right: 5%;
+  width: min(30%, 120px);
+  height: 52%;
+  contain: paint;
+}
+.reader-profile[data-profile-scene] .pr-cover-guard :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.reader-profile[data-profile-scene] .pr-cover-guard::after { display: none; }
+.reader-profile[data-profile-scene] .supreme-atmosphere > i:nth-of-type(n+4) { display: none; }
+.reader-profile[data-profile-scene] .reader-mobile-art .supreme-atmosphere { display: none; }
+.reader-profile[data-profile-scene] .pr-pair { top: 10px; bottom: auto; }
+.reader-profile[data-profile-scene] .royal-radiance { mix-blend-mode: normal; opacity: .14; }
+.reader-profile[data-profile-scene] [data-wide-frame] .pr-crown { top: -43px; }
+.reader-profile[data-profile-scene] [data-wide-frame] .pr-orbit { inset: -24px; }
+.reader-profile[data-profile-scene] .reader-cover .pr-sky { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-eternal-ball] .reader-cover-stars {
+    position: absolute;
+    pointer-events: none;
+    left: 18%;
+    top: 0;
+    color: #ffdc96;
+    animation: reader-banner-fall 5s linear infinite;
+  }
+  .reader-cover-stars::after {
+    content: "✦";
+    text-shadow: 21vw -80px #efd5ff, 44vw -30px #fff, 68vw -120px #ffdc96;
+  }
+  @keyframes reader-banner-fall {
+    from { transform: translate(18px,-30px); }
+    to { transform: translate(-18px,480px); }
+  }
+}
+/* Only the narrow glint moves, not a bitmap as tall as the entire identity. */
+.reader-mobile-rim {
+  position: relative;
+  padding: 2px;
+  border-radius: 26px;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader-mobile-rim > i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 25%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, white, transparent);
+    animation: reader-rim-glint 4s ease-in-out infinite;
+  }
+  @keyframes reader-rim-glint {
+    from { transform: translateX(-100%); }
+    70%, to { transform: translateX(400%); }
+  }
+}

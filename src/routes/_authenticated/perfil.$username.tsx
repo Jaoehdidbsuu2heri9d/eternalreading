@@ -15,7 +15,7 @@ import {
 } from "@/components/cosmetics/Presence";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { authDeadline } from "@/lib/auth-request";
-import { useProfilePerformance } from "@/hooks/use-profile-performance";
+import { useProfileLayers } from "@/hooks/use-profile-performance";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { usePresence } from "@/lib/presence";
 import { ProfileOutfit } from "@/components/cosmetics/ProfileOutfit";
@@ -23,7 +23,7 @@ import { ProfileCeremony } from "@/components/cosmetics/ProfileCeremony";
 import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/lib/frame-style";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Activity, BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, Share2, Shield, Sparkles, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/common/EBadge";
@@ -103,8 +103,6 @@ function ProfilePage() {
   const [mobile] = useState(() => typeof navigator !== "undefined" &&
     (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
-  const [entered, setEntered] = useState(false);
-  const finishEntry = useCallback(() => setEntered(true), []);
   const [effectsRequested, requestEffects] = useState(() => {
     if (!mobile) return false;
     try { return localStorage.getItem("eternal-profile-light") !== "1"; }
@@ -211,22 +209,18 @@ function ProfilePage() {
   const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const { ref: headerRef, near: headerNear } = useNearViewport<HTMLDivElement>("180px", true, !!p);
-  const visible = ready && headerNear && !hidden;
-  const mobileEffects = mobile && effectsRequested && visible;
-  const quality = useProfilePerformance(mobile && effectsRequested && !!equipped, headerNear);
-  const cinema = quality === "full";
-  // Stage the intro and persistent artwork separately. Keep page-sized layers off mobile.
-  const liveFrame = mobile && cinema && entered;
-  const quiet = mobile;
-  const liveCover = (visible && !quiet) || (liveFrame && !equipped?.["frame"]?.media_path && !equipped?.["frame"]?.media_url);
-  const mobileMotion = quality === "balanced";
+  const { ref: cardRef, near: cardNear } = useNearViewport<HTMLDivElement>("100px", true, !!p && mobile);
+  const { quality, intro, finishEntry, portrait, cover, scene, unlocked } = useProfileLayers(
+    mobile, effectsRequested && !!equipped, headerNear, cardNear,
+  );
+  const mobileEffects = mobile && effectsRequested && ready && !hidden && (headerNear || cardNear);
   const domain = fullDomain(equipped);
-  const presence = usePresence(p?.id, domain === "umbra", mobile);
+  const presence = usePresence(p?.id, domain === "umbra", !scene);
   const combination = useSetStatus(Object.values(equipped ?? {}));
   const complete = combination && !combination.missing.length ? combination : undefined;
   const frame = equipped?.["frame"];
   // GIF só aparece se o dono ainda tiver plano (conferido também ao salvar).
-  const gifUrl = useSignedUrl("profile-banners", liveCover && p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
+  const gifUrl = useSignedUrl("profile-banners", cover && p && p.plan !== "free" && p.gif_banner_equipped ? p.gif_banner_path : null);
 
   const stats = useQuery({
     queryKey: ["profile-public-stats", p?.id],
@@ -297,9 +291,10 @@ function ProfilePage() {
   const theme = equipped?.["theme"];
   const bgItem = equipped?.["background"] ?? (domainFor(theme?.slug, "theme") ? undefined : theme);
   const borderItem = equipped?.["border"];
-  const profileEffect = quiet ? undefined : equipped?.["effect"];
+  const profileEffect = scene || (unlocked && effectsRequested && (hidden || !cardNear || quality === "full"))
+    ? equipped?.["effect"] : undefined;
   const effectStyle = profileEffect?.effect?.style;
-  const reserveArtSpace = isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies";
+  const reserveArtSpace = !mobile && (isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies");
   const profileTheme = {
     ...presence.vars,
     ...(!mobile && bgItem ? { background: bgItem.preview } : {}),
@@ -355,19 +350,30 @@ function ProfilePage() {
 
   return (
     <div
-      {...(mobile ? {} : presence.props)}
+      {...(scene ? presence.props : {})}
       data-profile-quality={mobile ? quality : undefined}
       data-mobile-house={coverHouse || undefined}
-      data-mobile-effects={mobileEffects && !liveFrame ? (mobileMotion ? "animated" : "still") : undefined}
-      data-compact-profile={quiet || undefined}
+      data-mobile-effects={mobileEffects && !portrait ? (quality === "balanced" ? "animated" : "still") : undefined}
+      data-compact-profile={mobile || undefined}
+      data-profile-scene={mobile && scene ? true : undefined}
       data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
       style={profileTheme}
-      data-domain={quiet ? undefined : domain}
+      data-domain={scene ? domain : undefined}
       className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip"
     >
-      {visible && !quiet && mode !== "light" && bgItem && <CosmeticSurface preview={bgItem.preview} animation={bgItem.animation} mediaUrl={bgItem.media_url} mediaPath={bgItem.media_path} mediaType={bgItem.media_type} className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(100svh,900px)]" />}
+      {cover && scene && mode !== "light" && bgItem && (
+        <CosmeticSurface
+          preview={bgItem.preview}
+          animation={bgItem.animation}
+          mediaUrl={bgItem.media_url}
+          mediaPath={bgItem.media_path}
+          mediaType={bgItem.media_type}
+          paused={mobile && !!(gifUrl || bannerItem?.media_type === "video" || frame?.media_type === "video")}
+          className="reader-backdrop pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(100svh,900px)]"
+        />
+      )}
       <div ref={headerRef} className="reader-cover relative overflow-hidden">
-        {!liveCover || (mobile && coverHouse && !gifUrl) ? (
+        {!cover ? (
           <div aria-hidden className="size-full" style={{ background: bannerItem?.preview }}>
             {!bannerItem && <ReaderSky />}
             {bannerItem?.slug === "connect-orbit-banner" && <img alt="" className="size-full object-cover" src="/collections/connect/bridge.svg" />}
@@ -384,18 +390,19 @@ function ProfilePage() {
         ) : (
           <ReaderSky />
         )}
+        {mobile && cover && scene && <span aria-hidden className="reader-cover-stars" />}
         <div className="reader-horizon absolute inset-0" />
         <a href="#classe" className="reader-level" title={`${accountRank.name} · Nível ${accountRank.levelMin}+`}>
           <AccountRankEmblem rank={accountRank} size="xs" />
           <span>{accountRank.name}<small>Nível {p.level} · {Math.round(lv.pct)}%</small></span>
         </a>
-        {visible && !quiet && <PresenceSky scene={presence} />}
-        {!quiet && presence.enabled("guardian") && reserveArtSpace && (
+        {scene && (!mobile || cover) && <PresenceSky scene={presence} />}
+        {scene && presence.enabled("guardian") && (mobile ? cover : reserveArtSpace) && (
           <div className="pr-knight pr-cover-guard">
-            <Knight />
+            <Knight monarch={mobile && presence.monarch} />
           </div>
         )}
-        {(!mobile || (cinema && !entered)) && <ProfileCeremony
+        {(!mobile || intro) && <ProfileCeremony
           key={p.id}
           enter={!!equipped || equipmentFailed}
           visitorKey={mobile ? undefined : p.id}
@@ -416,29 +423,30 @@ function ProfilePage() {
         )}
       </div>
       <div className="reader-content relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
-        <ProfileBorder item={!quiet && borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined} paused={quiet}>
+        <div ref={cardRef}>
+        <ProfileBorder compact={mobile} item={(!mobile || effectsRequested) && borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined} paused={!scene}>
           <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
-            {!quiet && presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
+            {!mobile && presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
             <ClassIdentities ids={[p.id]}>
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
               <div
                 data-arrival-anchor
                 data-wide-frame={mobile && houseFor(frame?.slug, "frame") || undefined}
                 style={art?palette(art):undefined}
-                className={`relative m-2 shrink-0 self-start sm:m-0 sm:self-center ${art&&!quiet?"life-frame "+lifeMotion:""}`}
+                className={`relative m-2 shrink-0 self-start sm:m-0 sm:self-center ${art&&scene?"life-frame "+lifeMotion:""}`}
                 data-life-side={duet?(duet.left?"dawn":"dusk"):undefined}
               >
-                {!quiet && <ClassIdentity id={p.id} place="aura"/>}
-                {!quiet && <PresenceAvatar scene={presence} />}
+                {scene && <ClassIdentity id={p.id} place="aura"/>}
+                {scene && <PresenceAvatar scene={presence} />}
                 <UserAvatar
                   userId={p.id}
                   username={p.username}
                   avatarPath={p.avatar_path}
                   avatarUrl={p.avatar_url}
-                  motionPaused={quiet && !liveFrame}
-                  showFrame={!quiet || liveFrame}
-                  previewIcon={mobileEffects && quiet && equipped?.["badge"]?.slug === "first-dawn-badge" ? equipped["badge"] : null}
-                  previewFrame={mobileEffects && !liveFrame && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
+                  motionPaused={!portrait}
+                  showFrame={portrait}
+                  previewIcon={mobileEffects && !portrait && equipped?.["badge"]?.slug === "first-dawn-badge" ? equipped["badge"] : null}
+                  previewFrame={mobileEffects && !portrait && !frame?.media_path && !frame?.media_url ? (frame ?? null) : null}
                   size={mobile ? 84 : 120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
                   badge={<AccountRankEmblem rank={accountRank} size="xs" />}
@@ -447,12 +455,12 @@ function ProfilePage() {
               <div className="profile-art-info min-w-0 flex-1">
                 <div className="reader-handle">@{p.username}</div>
                 <h1
-                  style={art&&!quiet?palette(art):undefined}
-                  className={`${art&&!quiet?"life-name":""} text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}
+                  style={art&&scene?palette(art):undefined}
+                  className={`${art&&scene?"life-name":""} text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}
                 >
                   {p.display_name ?? p.username}
                 </h1>
-                {lifeProfile&&<LifeProfile data={lifeProfile} quiet={quiet} name={p.display_name??p.username}/>}
+                {lifeProfile&&<LifeProfile data={lifeProfile} quiet={!scene} name={p.display_name??p.username}/>}
                 {title && (
                   <p
                     data-house={houseFor(equipped?.["title"]?.slug, "title")}
@@ -468,7 +476,7 @@ function ProfilePage() {
                   ) : (
                     <PremiumPlanBadge plan={p.plan} />
                   )}
-                  {domain && (quiet ? <Badge tone="primary">Domínio completo</Badge> : <DomainSignature domain={domain} />)}
+                  {domain && (!scene ? <Badge tone="primary">Domínio completo</Badge> : <DomainSignature domain={domain} />)}
                   {!domain && complete && (
                     <Badge tone="primary">Conjunto completo · {complete.name}</Badge>
                   )}
@@ -552,9 +560,10 @@ function ProfilePage() {
                 {shareStatus === "error" ? <p role="status" className="w-full text-[10px] text-destructive">Não foi possível abrir o compartilhamento.</p> : null}
               </div>
             </div></ClassIdentities>
-            {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} />}
+            {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} compact={mobile} suspended={!scene} />}
           </div>
         </ProfileBorder>
+        </div>
         <nav className="reader-jumps" aria-label="Seções do perfil">
           <a href="#resumo"><BookOpen size={17} aria-hidden />Resumo</a>
           <a href="#classe"><Shield size={17} aria-hidden />Classe</a>
@@ -593,7 +602,7 @@ function ProfilePage() {
             books={favs.data?.items ?? []}
           />
         )}
-        <ProfileOutfit key={p.id} equipped={equipped} customBanner={!!gifUrl || (quiet && p.plan !== "free" && !!p.gif_banner_equipped && !!p.gif_banner_path)} />
+        <ProfileOutfit key={p.id} equipped={equipped} customBanner={!!gifUrl || (mobile && p.plan !== "free" && !!p.gif_banner_equipped && !!p.gif_banner_path)} />
         {isMe && <AwardsRibbon uid={user?.id} personal />}
         <div className="mt-4">
           <FollowPanel userId={p.id} me={user?.id} />
@@ -854,8 +863,16 @@ function ProfilePage() {
 }
 
 /** Borda equipada ao redor do cabeçalho do perfil; animação pausa fora da tela. */
-function ProfileBorder({ item, children, paused }: { paused: boolean; item?: { preview: string; animation: string } | undefined; children: React.ReactNode }) {
+function ProfileBorder({ item, children, paused, compact }: { compact: boolean; paused: boolean; item?: { preview: string; animation: string } | undefined; children: React.ReactNode }) {
   if (!item) return <>{children}</>;
+  if (compact) {
+    return (
+      <div className="reader-mobile-rim" style={{ background: item.preview }}>
+        {!paused && item.animation !== "none" && <i aria-hidden />}
+        {children}
+      </div>
+    );
+  }
   return (
     <CosmeticSurface paused={paused} preview={item.preview} animation={item.animation} className="rounded-[20px] p-[2px]">
       {children}

@@ -217,7 +217,7 @@ test("perfil no celular recupera falhas e carrega a vitrine ao aproximar da tela
 test.describe("perfil no Android", () => {
   test.use({ userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36", viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
 
-  async function installCinema(page: Page) {
+  async function installCinema(page: Page, complete = false) {
     await page.addInitScript(() => {
       localStorage.setItem("eternal-performance-preference", "auto");
       Object.defineProperty(navigator, "deviceMemory", { value: 8 });
@@ -235,9 +235,11 @@ test.describe("perfil no Android", () => {
     });
     await installProfile(page);
     await page.route("**/rest/v1/user_cosmetics?*", r => r.fulfill({
-      json: [{ equipped: true, cosmetic: {
-        kind: "frame", slug: "supreme-umbra-frame", name: "Umbra", preview: "#bf91ff",
-      } }],
+      json: (complete ? ["frame", "banner", "border", "title", "effect", "badge", "background", "theme"] : ["frame"])
+        .map(kind => ({ equipped: true, cosmetic: {
+          kind, slug: `supreme-umbra-${kind}`, name: "Umbra", preview: "#bf91ff", animation: "pulse",
+          effect: kind === "effect" ? { style: "shadow-army" } : null,
+        } })),
     }));
     await page.goto("/tests/cosmetics-harness.html?page=profile");
     const profile = page.locator(".reader-profile");
@@ -253,6 +255,32 @@ test.describe("perfil no Android", () => {
     await expect(profile).toHaveAttribute("data-profile-quality", "full");
     await page.getByRole("button", { name: "Usar perfil leve" }).click();
     await expect(profile).toHaveAttribute("data-profile-quality", "light");
+  });
+
+  test("Umbra completo separa a entrada das camadas e retoma sem repetir a cena", async ({ page }) => {
+    const profile = await installCinema(page, true);
+    await expect(profile.locator(".pr-crown, .pr-flight, .pr-knight")).toHaveCount(0);
+    await expect(profile.locator(".supreme-frame[data-running=true]")).toBeVisible();
+    await expect(profile.locator(".reader-cover .supreme-atmosphere[data-running=true]")).toBeVisible();
+    await expect(profile.locator(".pr-crown")).toBeVisible();
+    await expect(profile.locator(".reader-cover .pr-knight")).toBeVisible();
+    await expect(profile.locator(".domain-signature")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await profile.locator(".reader-mobile-art").scrollIntoViewIfNeeded();
+    await expect(profile.locator(".reader-mobile-art [data-profile-effect=shadow-army]")).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const visibility = (hidden: boolean) => page.evaluate(value => {
+      Object.defineProperty(document, "hidden", { configurable: true, value });
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: value ? "hidden" : "visible" });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    await visibility(true);
+    await expect(profile.locator(".pr-crown, .pr-flight, [data-profile-effect]")).toHaveCount(0);
+    await visibility(false);
+    await expect(profile.locator(".pr-crown")).toBeVisible();
+    await expect(profile.locator(".film-entry")).toHaveCount(0);
+    await page.getByRole("button", { name: "Usar perfil leve" }).click();
+    await expect(profile.locator(".reader-mobile-art, .pr-flight, .pr-crown, .domain-signature")).toHaveCount(0);
   });
 
   test("a moldura Aureon fica fora do nome e da biografia no aniversário", async ({ page }) => {

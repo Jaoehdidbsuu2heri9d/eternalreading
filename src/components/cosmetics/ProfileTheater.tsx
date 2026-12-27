@@ -8,6 +8,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { usePerformance } from "@/components/PerformanceProvider";
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useVisibleAnim } from "@/lib/cosmetics";
 import type { EquippedItem } from "@/lib/media";
 import { ProfileEffect } from "./ProfileEffect";
@@ -98,10 +99,15 @@ export function ReaderSky() {
     </div>
   );
 }
-export function ProfileTheater({ item }: { item: EquippedItem }) {
+export function ProfileTheater({ item, compact = false, suspended = false }: {
+  item: EquippedItem;
+  compact?: boolean;
+  suspended?: boolean;
+}) {
   const { ready, reducedMotion, mode } = usePerformance();
   const [paused, setPaused] = useState(false);
   const [open, setOpen] = useState(false);
+  const { ref: artRef, near } = useNearViewport<HTMLDivElement>("80px", false, compact);
   const still = !ready || reducedMotion || mode === "light" || item.animation === "none";
   const motionControl = !still && (
     <button
@@ -116,13 +122,18 @@ export function ProfileTheater({ item }: { item: EquippedItem }) {
   );
   return (
     <>
-      <ProfileEffect
-        slug={item.slug}
-        effect={item.effect}
-        color={item.preview}
-        animation={paused || open ? "none" : item.animation}
-        className="profile-effects--profile"
-      />
+      <div ref={artRef} className={compact ? "reader-cinema reader-mobile-art" : "contents"}>
+        {near && !suspended && !open && (
+          <ProfileEffect
+            compact={compact}
+            slug={item.slug}
+            effect={item.effect}
+            color={item.preview}
+            animation={paused ? "none" : item.animation}
+            className="profile-effects--profile"
+          />
+        )}
+      </div>
       <div className="reader-controls">
         <span>
           <Sparkles size={15} aria-hidden />
@@ -138,6 +149,7 @@ export function ProfileTheater({ item }: { item: EquippedItem }) {
             <DialogContent className="reader-theater max-w-3xl overflow-hidden rounded-2xl p-0">
               <div className="reader-cinema">
                 <ProfileEffect
+                  compact={compact}
                   slug={item.slug}
                   effect={item.effect}
                   color={item.preview}

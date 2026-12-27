@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import type { PerformanceMode } from "@/lib/performance";
 
@@ -26,7 +26,6 @@ export function useProfilePerformance(active: boolean, inView = true) {
   const animate =
     active &&
     ready &&
-    !hidden &&
     !device.reducedMotion &&
     frameMotion !== "off" &&
     mode !== "light" &&
@@ -38,12 +37,11 @@ export function useProfilePerformance(active: boolean, inView = true) {
     (device.cores ?? 0) >= 6 &&
     (device.memory === undefined || device.memory >= 8);
 
-  // Reset before rendering after a visibility or preference change, so a stale
-  // full-quality frame cannot remount the intro on the way back to the profile.
+  // Suspend sampling in the background without losing the measured quality.
   if ((!animate || (!eligible && level === "full")) && level !== "balanced") setLevel("balanced");
 
   useEffect(() => {
-    if (!animate || !inView || level === "light") return;
+    if (!animate || hidden || !inView || level === "light") return;
     let quality: PerformanceMode = level;
     let probe = eligible && !attempted.current && !blocked();
     let start = 0,
@@ -90,11 +88,12 @@ export function useProfilePerformance(active: boolean, inView = true) {
     }
     id = requestAnimationFrame(sample);
     return () => cancelAnimationFrame(id);
-  }, [animate, eligible, inView, level]);
+  }, [animate, eligible, inView, level, hidden]);
 
   useEffect(() => {
     return () => {
       if (attempted.current) {
+        attempted.current = false;
         try {
           sessionStorage.removeItem(guard);
         } catch {
@@ -102,8 +101,51 @@ export function useProfilePerformance(active: boolean, inView = true) {
         }
       }
     };
-  }, []);
+  }, [active]);
 
-  if (!animate || !inView) return "light";
+  if (!animate || hidden || !inView) return "light";
   return level === "full" && !eligible ? "balanced" : level;
+}
+
+// The intro owns the screen. After it finishes, release the portrait, cover and
+// scene in sequence. A slowdown or a hidden tab cancels all pending starts.
+export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: boolean, cardNear: boolean) {
+  const { hidden, ready } = usePerformance();
+  const quality = useProfilePerformance(mobile && enabled, coverNear || cardNear);
+  const [entered, setEntered] = useState(false);
+  const finishEntry = useCallback(() => setEntered(true), []);
+  const [stage, setStage] = useState(0);
+  const [unlocked, setUnlocked] = useState(false);
+  const full = quality === "full";
+  const intro = full && !entered && coverNear;
+  useEffect(() => {
+    if (!intro) return;
+    const interrupt = () => { if (document.hidden) finishEntry(); };
+    document.addEventListener("visibilitychange", interrupt);
+    return () => document.removeEventListener("visibilitychange", interrupt);
+  }, [intro, finishEntry]);
+  const playing = full && (entered || !coverNear);
+
+  // Do not start a new entrance if the visitor already scrolled past the cover.
+  if (full && !coverNear && !entered) setEntered(true);
+  if (!playing && stage) setStage(0);
+  useEffect(() => {
+    if (!playing) return;
+    const cover = window.setTimeout(() => setStage(1), 240);
+    const scene = window.setTimeout(() => {
+      setStage(2);
+      setUnlocked(true);
+    }, 700);
+    return () => {
+      window.clearTimeout(cover);
+      window.clearTimeout(scene);
+    };
+  }, [playing]);
+
+  return {
+    quality, intro, finishEntry, unlocked,
+    portrait: !mobile || (playing && cardNear),
+    cover: ready && !hidden && coverNear && (!mobile || (playing && stage >= 1)),
+    scene: !mobile || (playing && cardNear && stage >= 2),
+  };
 }
