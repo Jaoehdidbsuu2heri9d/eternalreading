@@ -1,3 +1,4 @@
+import { runChapterLanes } from "./chapter-lanes";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { publishBatch, type QueueBatch } from "./chapter-publisher";
@@ -49,64 +50,68 @@ async function run({ key, jobs, token }: Task, port: MessagePort) {
         }
       }
       // New folders can arrive while the first batch is uploading.
-      const queue = jobs.map((job) => Promise.resolve<QueueBatch | null>(job));
-      port.onmessage = ({ data }) => {
-        if (data.type === "ping") port.postMessage({ type: "alive" });
-        if (data.type === "session") token = data.token;
-        if (data.type === "append") {
-          const job: QueueBatch = data.job;
-          queue.push(
-            stage(key, [job])
-              .then(() => {
-                port.postMessage({ type: "ready", id: job.id });
-                return job;
-              })
-              .catch(() => {
-                port.postMessage({ type: "deferred" });
-                return null;
-              }),
-          );
-        }
-      };
-      port.postMessage({ type: "ready" });
       let interrupted = !navigator.onLine;
-      for (const pending of queue) {
-        const job = await pending;
-        if (!job || interrupted) continue;
-        let complete = false;
-        const report = (update: unknown) => port.postMessage({ type: "update", update });
-        try {
-          await publishBatch(
-            job,
-            (event) => {
-              if (!("chapterId" in event) && event.change.status === "completed") complete = true;
-              report(event);
-            },
-            { client, token: () => token, save: (chapter) => checkpoint(key, job.id, chapter) },
-          );
-          if (complete) await discardBatch(...key, job.id);
-          else if (!navigator.onLine || !token || expired) interrupted = true;
-          else await pauseBatch(key, job);
-        } catch (error) {
-          if (
-            !navigator.onLine ||
-            !token ||
-            expired ||
-            /fetch|network|timeout|aborted/i.test(String((error as Error)?.message))
-          ) {
-            interrupted = true;
-            continue;
+      await runChapterLanes(
+        jobs,
+        async (job) => {
+          if (interrupted) return;
+          let complete = false;
+          const report = (update: unknown) => port.postMessage({ type: "update", update });
+          try {
+            await publishBatch(
+              job,
+              (event) => {
+                if (!("chapterId" in event) && event.change.status === "completed") complete = true;
+                report(event);
+              },
+              { client, token: () => token, save: (chapter) => checkpoint(key, job.id, chapter) },
+            );
+            if (complete) await discardBatch(...key, job.id);
+            else if (!navigator.onLine || !token || expired) interrupted = true;
+            else await pauseBatch(key, job);
+          } catch (error) {
+            if (
+              !navigator.onLine ||
+              !token ||
+              expired ||
+              /fetch|network|timeout|aborted/i.test(String((error as Error)?.message))
+            ) {
+              interrupted = true;
+              return;
+            }
+            await pauseBatch(key, job);
+            report({
+              batchId: job.id,
+              change: {
+                status: "partial",
+                error: "Envio interrompido. Confira a conexão e a sessão para retomar.",
+              },
+            });
           }
-          await pauseBatch(key, job);
-          report({
-            batchId: job.id,
-            change: {
-              status: "partial",
-              error: "Envio interrompido. Confira a conexão e a sessão para retomar.",
-            },
-          });
-        }
-      }
+        },
+        (add) => {
+          port.onmessage = ({ data }) => {
+            if (data.type === "ping") port.postMessage({ type: "alive" });
+            if (data.type === "session") token = data.token;
+            if (data.type === "append") {
+              const job: QueueBatch = data.job;
+              add(
+                job,
+                stage(key, [job])
+                  .then(() => {
+                    port.postMessage({ type: "ready", id: job.id });
+                    return job;
+                  })
+                  .catch(() => {
+                    port.postMessage({ type: "deferred" });
+                    return null;
+                  }),
+              );
+            }
+          };
+          port.postMessage({ type: "ready" });
+        },
+      );
       port.postMessage({ type: interrupted ? "interrupted" : "done" });
       port.close();
     });

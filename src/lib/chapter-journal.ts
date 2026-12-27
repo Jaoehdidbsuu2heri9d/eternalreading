@@ -129,7 +129,7 @@ export async function readQueue(key: QueueKey, summary = false) {
         error: job.error || "",
       });
     }
-    return batches;
+    return batches.sort((a, b) => (a.queuedAt ?? 0) - (b.queuedAt ?? 0));
   } finally {
     db.close();
   }

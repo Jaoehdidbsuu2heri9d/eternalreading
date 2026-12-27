@@ -182,7 +182,7 @@ async function transfer(
         if (data.id) outstanding.delete(data.id);
         if (!outstanding.size)
           notice(
-            "Fila salva neste aparelho. Se o navegador pausar o envio, ele será retomado ao reabrir o app com a mesma conta.",
+            "Fila salva neste aparelho. Aguarde a confirmação do servidor antes de desligar. Se o envio parar, reabra o app com a mesma conta.",
           );
       }
       if (data.type === "deferred")

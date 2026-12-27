@@ -1,3 +1,4 @@
+import { runChapterLanes } from "@/lib/chapter-lanes";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { listChapterNumbers } from "@/lib/catalog-admin";
@@ -151,6 +152,7 @@ export function useChapterQueue(scope = "multi") {
     work: WorkOption | undefined,
     mode: QueueMode,
     replace = false,
+    plan?: { start: number; interval: number },
   ) {
     const files = Array.from(e.currentTarget.files ?? []);
     e.currentTarget.value = "";
@@ -160,11 +162,17 @@ export function useChapterQueue(scope = "multi") {
       return;
     }
 
-    preparingRef.current = prepareBatch(files, work, mode, replace);
+    preparingRef.current = prepareBatch(files, work, mode, replace, plan);
     return preparingRef.current;
   }
 
-  async function prepareBatch(files: File[], work: WorkOption, mode: QueueMode, replace: boolean) {
+  async function prepareBatch(
+    files: File[],
+    work: WorkOption,
+    mode: QueueMode,
+    replace: boolean,
+    plan?: { start: number; interval: number },
+  ) {
     setPreparing("Conferindo capítulos…");
     setError(null);
     setEmptyReport(null);
@@ -190,7 +198,19 @@ export function useChapterQueue(scope = "multi") {
         setEmptyReport(report);
         return;
       }
+      if (
+        plan &&
+        (!Number.isFinite(plan.start) ||
+          plan.start <= Date.now() ||
+          !Number.isInteger(plan.interval) ||
+          plan.interval < 0 ||
+          plan.interval > 43200 ||
+          plan.start + (chapters.length - 1) * plan.interval * 60000 > 253402300799000)
+      ) {
+        throw new Error("Escolha uma data futura e um intervalo de 0 a 43.200 minutos.");
+      }
       const batch: QueueBatch = {
+        queuedAt: Date.now(),
         id: newId(),
         workId: work.id,
         workTitle: work.title,
@@ -198,8 +218,11 @@ export function useChapterQueue(scope = "multi") {
         folderName: files[0]?.webkitRelativePath?.split("/")[0] || "Pasta selecionada",
         mode,
         status: "queued",
-        chapters: chapters.map((chapter) => ({
+        chapters: chapters.map((chapter, index) => ({
           ...chapter,
+          scheduledAt: plan
+            ? new Date(plan.start + index * plan.interval * 60000).toISOString()
+            : "",
           id: newId(),
           status: "queued",
           uploaded: 0,
@@ -259,20 +282,30 @@ export function useChapterQueue(scope = "multi") {
           const handed = owner && (await handOff(owner, scope, pending, update, setNotice, append));
           if (!handed) {
             setNotice("Segundo plano indisponível. Mantenha esta tela aberta até terminar.");
-            for (const job of jobs) {
-              try {
-                await publishBatch(job, update);
-                if (
-                  owner &&
-                  batchesRef.current.find((b) => b.id === job.id)?.status === "completed"
-                )
-                  await discardBatch(owner, scope, job.id);
-              } catch {
-                patchBatch(job.id, {
-                  status: "partial",
-                  error: "Confira a conexão e tente novamente.",
-                });
-              }
+            try {
+              await runChapterLanes(
+                jobs,
+                async (job) => {
+                  try {
+                    await publishBatch(job, update);
+                    if (
+                      owner &&
+                      batchesRef.current.find((b) => b.id === job.id)?.status === "completed"
+                    )
+                      await discardBatch(owner, scope, job.id);
+                  } catch {
+                    patchBatch(job.id, {
+                      status: "partial",
+                      error: "Confira a conexão e tente novamente.",
+                    });
+                  }
+                },
+                (add) => {
+                  append.current = add;
+                },
+              );
+            } finally {
+              append.current = null;
             }
           }
         } catch (cause) {

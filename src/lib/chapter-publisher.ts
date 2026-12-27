@@ -24,6 +24,7 @@ export type QueueChapter = {
 
 export type QueueBatch = {
   restored?: boolean;
+  queuedAt?: number;
   id: string;
   workId: string;
   workTitle: string;

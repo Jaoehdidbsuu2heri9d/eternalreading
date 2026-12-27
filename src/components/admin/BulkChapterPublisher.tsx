@@ -68,7 +68,7 @@ export function BulkChapterPublisher({ work, onDone, onBusyChange }: {
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm text-muted-foreground">Escolha um capítulo ou uma pasta com subpastas numeradas. A fila pula números já cadastrados, inclusive rascunhos.</p>
             <p className="text-xs text-muted-foreground">
-              {CHAPTER_FORMATS} · {CHAPTER_SIZE_HINT}.
+              {CHAPTER_FORMATS} · {CHAPTER_SIZE_HINT}. Aguarde o envio completo antes de desligar. O servidor libera os capítulos agendados automaticamente.
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
               <Button type="button" size="sm" variant="secondary" disabled={!!preparing} onClick={() => pickFolder(false)}>
