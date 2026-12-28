@@ -325,7 +325,7 @@ export function HomeScreen(p: HomeScreenProps) {
       </section>
       <section data-home-section="trending" className="eternal-home-trending min-w-0">
         <SectionHeader title={p.trendTitle}><TrendingUp className="eternal-home-accent h-5 w-5 shrink-0" aria-hidden/></SectionHeader>
-        {p.trends.items.length ? <TrendingCarousel items={p.trends.items} light={light}/> : <EmptyState state={p.trends.state} retry={p.trends.retry} message={p.trends.state === "error" ? "Não foi possível carregar as obras em alta." : "Ainda não há obras disponíveis para esta seleção."}/>}
+        {p.trends.items.length ? <TrendingCarousel items={p.trends.items} light={!!tools?.layout.save}/> : <EmptyState state={p.trends.state} retry={p.trends.retry} message={p.trends.state === "error" ? "Não foi possível carregar as obras em alta." : "Ainda não há obras disponíveis para esta seleção."}/>}
       </section>
     </div>,
     discover: <div data-home-section="discover"><DiscoverySection recommendations={p.recommendations} planned={p.planned} discoveries={p.discoveries} tasteGenres={p.tasteGenres}/></div>,

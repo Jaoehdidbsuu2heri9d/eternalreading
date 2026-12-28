@@ -56,7 +56,9 @@ test("painel, estatísticas, títulos, notificações e animação têm suporte"
   expect(profileDetails).toContain("achievement_animations: animations");
   expect(profileDetails).toContain("Animações de conquistas");
   expect(toast).toContain("user_achievements");
-  expect(toast).toContain("motion-safe:animate-in");
+  expect(toast).toContain('!reducedMotion && mode !== "light"');
+  expect(toast).toContain('animate ? "pulse-prism pulse-burst"');
+  expect(file("src/components/pulse/reveal.css")).toContain("@media (prefers-reduced-motion: no-preference)");
 });
 
 test("relics share the actual icons and rarity across collection, profile and server-confirmed toast", () => {

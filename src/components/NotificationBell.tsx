@@ -63,7 +63,8 @@ export function NotificationBell({ userId }: { userId?: string }) {
         console.warn("Falha na sincronização do Radar:", error);
       }
       try {
-        return { ...(await pulse<Inbox>("inbox")), legacy: false };
+        const inbox = await pulse<Inbox>("inbox");
+        if (Array.isArray(inbox?.items)) return { ...inbox, legacy: false };
       } catch (e) {
         if (!(e instanceof Error && e.message.includes("0088"))) throw e;
       }
@@ -75,9 +76,9 @@ export function NotificationBell({ userId }: { userId?: string }) {
         .limit(20);
       if (error) throw error;
       return {
-        items: data.map((n) => ({ ...n, category: "system" as const, campaign: null })),
+        items: (data ?? []).map((n) => ({ ...n, category: "system" as const, campaign: null })),
         legacy: true,
-        unread: data.filter((n) => !n.read).length,
+        unread: (data ?? []).filter((n) => !n.read).length,
         quiet: false,
         popup: null,
         sound: false,
@@ -143,12 +144,23 @@ export function NotificationBell({ userId }: { userId?: string }) {
   });
 
   useEffect(() => {
+    if (!open) return;
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        ref.current?.querySelector("button")?.focus();
+      }
+    };
     const close = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, [open]);
 
   return (
     <div className="relative" ref={ref}>
@@ -160,6 +172,7 @@ export function NotificationBell({ userId }: { userId?: string }) {
       <Button
         variant="ghost"
         size="icon"
+        className="relative size-11"
         aria-label={`Notificações${unread ? ` (${unread} novas)` : ""}`}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -175,7 +188,7 @@ export function NotificationBell({ userId }: { userId?: string }) {
         )}
       </Button>
       {open && (
-        <div className="surface-panel fixed right-2 top-16 sm:absolute sm:right-0 sm:top-12 z-50 w-[min(20rem,calc(100vw_-_2rem))] overflow-hidden rounded-2xl shadow-2xl">
+        <div className="surface-panel fixed right-2 top-[calc(4rem+env(safe-area-inset-top))] sm:absolute sm:right-0 sm:top-12 z-50 w-[min(20rem,calc(100vw_-_2rem))] overflow-hidden rounded-2xl shadow-2xl">
           <div className="flex items-center justify-between border-b border-border p-3">
             <p className="text-sm font-semibold">Notificações</p>
             {unread > 0 && (
@@ -184,7 +197,7 @@ export function NotificationBell({ userId }: { userId?: string }) {
               </button>
             )}
           </div>
-          <div className="max-h-[50dvh] overflow-y-auto">
+          <div className="max-h-[min(50dvh,calc(100dvh-12rem))] overflow-y-auto overscroll-contain">
             {list.isPending ? (
               <p className="p-4 text-sm">Carregando avisos…</p>
             ) : list.isError ? (

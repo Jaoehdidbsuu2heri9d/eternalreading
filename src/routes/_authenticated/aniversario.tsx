@@ -1,4 +1,4 @@
-import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -58,11 +58,18 @@ function Page() {
   if (!brief.data)
     return brief.isError ? (
       <button onClick={() => void brief.refetch()}>Tentar novamente</button>
-    ) : null;
+    ) : <p className="p-6 text-center" role="status">Consultando o evento…</p>;
   if (brief.data.day < 1 && !(brief.data.admin && hash === "gestao"))
     return brief.data.active ? (
       <BallCountdown data={brief.data} received={brief.dataUpdatedAt} />
-    ) : null;
+    ) : (
+      <section className="mx-auto max-w-lg px-4 py-16 text-center">
+        <Mail className="mx-auto mb-4 text-primary" aria-hidden />
+        <h1 className="text-2xl font-bold">Aniversário da Eternal</h1>
+        <p className="mt-2 text-muted-foreground">O evento está fechado no momento.</p>
+        <Link to="/inicio" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-secondary px-5 font-semibold">Voltar ao início</Link>
+      </section>
+    );
   return (
     <Ball key={user.id} uid={user.id} name={data?.display_name || data?.username || "Leitor"} />
   );

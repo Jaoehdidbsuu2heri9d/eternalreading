@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Crown, Download, Gem, HeartHandshake, LogOut, Palette, Settings, Shield, User } from "lucide-react";
+import { Download, LogOut, Palette, Settings, Shield, User } from "lucide-react";
 import { Coins, CreditCard } from "lucide-react";
 
 import {
@@ -63,7 +63,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
     return (
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetTrigger
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-11 min-w-11 justify-center shrink-0 items-center gap-2 rounded-xl px-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Abrir menu da conta"
         >
           <UserAvatar
@@ -81,14 +81,14 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
           aria-describedby="mobile-account-menu-description"
           className="max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-3xl border-x-0 border-b-0 border-t border-border bg-background px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-5"
         >
-          <SheetHeader className="mb-4 pr-9 text-left">
+          <SheetHeader className="sr-only">
             <SheetTitle>Menu da conta</SheetTitle>
             <SheetDescription id="mobile-account-menu-description">
               Acesse seu perfil, personalize sua conta e gerencie sua assinatura.
             </SheetDescription>
           </SheetHeader>
 
-          <div className="mb-4 flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-card p-3">
+          <div className="mb-3 mr-8 flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-card p-3">
             <UserAvatar
               userId={profile?.id}
               username={username}
@@ -110,10 +110,9 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
             <button type="button" className={mobileItem} onClick={() => runMobileAction(openProfile)}>
               <User className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Meu perfil</span>
             </button>
-            <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/configuracoes", hash: "foto" }))}>
-              <Camera className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Alterar foto</span>
+            <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/configuracoes" }))}>
+              <Settings className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Configurações<span className="block text-xs text-muted-foreground">Foto, dados e desempenho</span></span>
             </button>
-            <button type="button" className={mobileItem} onClick={()=>runMobileAction(()=>navigate({to:"/vida"}))}><Palette className="size-5 text-amber-300"/>Eternal Life</button>
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/personalizar" }))}>
               <Palette className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Personalizar</span>
             </button>
@@ -123,26 +122,14 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/assinatura" }))}>
               <CreditCard className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Minha assinatura</span>
             </button>
-            <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/imortais" }))}>
-              <Gem className="h-5 w-5 shrink-0 text-violet-300" /> <span className="min-w-0 flex-1">Salão dos Imortais</span>
-            </button>
-            <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/hall-da-fama" }))}>
-              <Crown className="h-5 w-5 shrink-0 text-amber-300" /> <span className="min-w-0 flex-1">Hall da Fama</span>
-            </button>
-            <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/apoiar" }))}>
-              <HeartHandshake className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Minhas contribuições</span>
-            </button>
             <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/instalar" }))}>
               <Download className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Aplicativo Eternal</span>
-            </button>
-            <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/configuracoes" }))}>
-              <Settings className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Configurações</span>
             </button>
           </div>
 
           {isAdmin && (
             <>
-              <div className="my-4 border-t border-border" />
+              <div className="my-2 border-t border-border" />
               <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Administrativo</p>
               <button type="button" className={mobileItem} onClick={() => runMobileAction(() => navigate({ to: "/admin", search: { area: "visao-geral", view: "dashboard" } }))}>
                 <Shield className="h-5 w-5 shrink-0 text-primary" /> <span className="min-w-0 flex-1">Administração</span>
@@ -150,7 +137,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
             </>
           )}
 
-          <div className="my-4 border-t border-border" />
+          <div className="my-2 border-t border-border" />
           <button type="button" className={`${mobileItem} text-destructive hover:text-destructive`} onClick={() => runMobileAction(() => { void signOut(); })}>
             <LogOut className="h-5 w-5 shrink-0" /> <span className="min-w-0 flex-1">Sair</span>
           </button>
@@ -162,7 +149,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="inline-flex h-10 items-center gap-2 rounded-xl px-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-11 min-w-11 justify-center items-center gap-2 rounded-xl px-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="Abrir menu da conta"
       >
         <UserAvatar userId={profile?.id} username={username} avatarPath={profile?.avatar_path} avatarUrl={profile?.avatar_url} size={28} />
@@ -174,7 +161,7 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
         side="bottom"
         sideOffset={8}
         collisionPadding={8}
-        className="w-64 max-w-[calc(100vw-16px)] rounded-2xl border-border bg-popover p-2"
+        className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-64 overflow-y-auto overscroll-contain max-w-[calc(100vw-16px)] rounded-2xl border-border bg-popover p-2"
       >
         <div className="flex items-center gap-3 px-2 py-2">
           <UserAvatar userId={profile?.id} username={username} avatarPath={profile?.avatar_path} avatarUrl={profile?.avatar_url} size={40} />
@@ -187,16 +174,11 @@ export function UserMenu({ profile }: { profile?: Profile | null }) {
         <DropdownMenuLabel className="px-3 text-xs uppercase tracking-wide text-muted-foreground">Conta</DropdownMenuLabel>
         <DropdownMenuGroup>
           <DropdownMenuItem className={item} onSelect={openProfile}><User className="h-4 w-4" />Meu perfil</DropdownMenuItem>
-          <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/configuracoes", hash: "foto" })}><Camera className="h-4 w-4" />Alterar foto</DropdownMenuItem>
-          <DropdownMenuItem className={item} onSelect={()=>navigate({to:"/vida"})}><Palette className="size-4"/>Eternal Life</DropdownMenuItem>
+          <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/configuracoes" })}><Settings className="h-4 w-4" /><span>Configurações<span className="block text-xs text-muted-foreground">Foto, dados e desempenho</span></span></DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/personalizar" })}><Palette className="h-4 w-4" />Personalizar</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/loja" })}><Coins className="h-4 w-4" />Loja de Cosméticos</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/assinatura" })}><CreditCard className="h-4 w-4" />Minha assinatura</DropdownMenuItem>
-          <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/imortais" })}><Gem className="h-4 w-4 text-violet-300" />Salão dos Imortais</DropdownMenuItem>
-          <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/hall-da-fama" })}><Crown className="h-4 w-4 text-amber-300" />Hall da Fama</DropdownMenuItem>
-          <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/apoiar" })}><HeartHandshake className="h-4 w-4" />Minhas contribuições</DropdownMenuItem>
           <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/instalar" })}><Download className="h-4 w-4" />Aplicativo Eternal</DropdownMenuItem>
-          <DropdownMenuItem className={item} onSelect={() => navigate({ to: "/configuracoes" })}><Settings className="h-4 w-4" />Configurações</DropdownMenuItem>
         </DropdownMenuGroup>
         {isAdmin && (
           <>

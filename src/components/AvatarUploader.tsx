@@ -68,22 +68,22 @@ export function AvatarUploader({ profile }: { profile: Profile }) {
   }
 
   return (
-    <div id="foto" className="surface-panel mb-6 flex scroll-mt-24 flex-col items-center gap-4 rounded-2xl p-6 target:ring-2 target:ring-primary sm:flex-row">
+    <div id="foto" className="surface-panel mb-5 flex scroll-mt-24 flex-col items-center gap-4 rounded-2xl p-4 min-[360px]:flex-row sm:p-6 target:ring-2 target:ring-primary sm:flex-row">
       <UserAvatar userId={profile.id} username={profile.username} avatarPath={profile.avatar_path} avatarUrl={profile.avatar_url} previewSrc={preview} size={96} />
-      <div className="flex-1 space-y-2 text-center sm:text-left">
+      <div className="min-w-0 flex-1 space-y-2 text-center min-[360px]:text-left">
         <p className="font-medium">Foto de perfil</p>
         <p className="text-xs text-muted-foreground">JPG, PNG ou WEBP, até 2 MB.</p>
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={pick} aria-label="Escolher foto" />
-        <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
+        <div className="flex flex-wrap justify-center gap-2 min-[360px]:justify-start">
           {file ? (
             <>
-              <Button size="sm" onClick={save} disabled={busy}>{busy ? "Salvando…" : "Salvar foto"}</Button>
-              <Button size="sm" variant="secondary" onClick={cancel} disabled={busy}>Cancelar</Button>
+              <Button className="min-h-11" size="sm" onClick={save} disabled={busy}>{busy ? "Salvando…" : "Salvar foto"}</Button>
+              <Button className="min-h-11" size="sm" variant="secondary" onClick={cancel} disabled={busy}>Cancelar</Button>
             </>
           ) : (
             <>
-              <Button size="sm" onClick={() => input.current?.click()}>Alterar foto</Button>
-              {profile.avatar_path && <Button size="sm" variant="ghost" onClick={remove} disabled={busy}>Remover</Button>}
+              <Button className="min-h-11" size="sm" onClick={() => input.current?.click()}>Alterar foto</Button>
+              {profile.avatar_path && <Button className="min-h-11" size="sm" variant="ghost" onClick={remove} disabled={busy}>Remover</Button>}
             </>
           )}
         </div>

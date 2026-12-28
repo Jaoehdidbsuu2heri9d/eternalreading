@@ -10,27 +10,36 @@ function recoverLogo(img: HTMLImageElement | null) {
 }
 
 /** Marca do Eternal. */
-export function Logo({ className, to = "/" }: { className?: string; to?: string }) {
+export function Logo({ className, to = "/", compact = false }: { className?: string; to?: string; compact?: boolean }) {
   const { data: theme } = useGlobalEventTheme();
-  const brandName = theme?.brand_name?.trim() || "Eternal";
+  const eventName = theme?.brand_name?.trim();
+  const brandName = eventName || "Eternal Reading";
+  const standard = !eventName || /^eternal( reading)?$/i.test(eventName);
   return (
     <Link
       to={to}
-      className={cn("group inline-flex items-center gap-2", className)}
+      className={cn("group inline-flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:ring-2 focus-visible:ring-ring", className)}
+      title={brandName}
       aria-label={brandName}
     >
-      <span className="relative inline-block h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-border sm:h-12 sm:w-12">
+      <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-white/80 via-primary/65 to-transparent p-px shadow-[0_0_20px_-8px_var(--primary)] sm:size-11">
         <img
           src={logoAsset.url}
           alt=""
-          className="h-full w-full object-cover"
+          width={44} height={44}
+          className="size-full rounded-full bg-background object-cover"
           ref={recoverLogo}
           onError={({ currentTarget }) => recoverLogo(currentTarget)}
         />
       </span>
-      <span className="min-w-0 truncate font-display text-base font-semibold tracking-tight text-gradient-eternal sm:text-lg">
-        {brandName}
-      </span>
+      {!compact && (standard ? (
+        <span className="flex flex-col gap-1 font-display leading-none">
+          <span className="text-xl font-black tracking-[-0.045em] text-foreground sm:text-2xl">Eternal</span>
+          <span className="text-gradient-eternal text-[9px] font-bold uppercase tracking-[0.31em] sm:text-[10px]">Reading</span>
+        </span>
+      ) : (
+        <span className="line-clamp-2 min-w-0 break-words font-display text-sm font-bold leading-tight text-foreground sm:text-base">{eventName}</span>
+      ))}
     </Link>
   );
 }

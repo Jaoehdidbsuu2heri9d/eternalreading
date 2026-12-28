@@ -1,8 +1,13 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useGlobalEventTheme } from "@/hooks/useGlobalEventTheme";
 
 export function SiteLegalFooter() {
   const { data: theme } = useGlobalEventTheme();
+  // The community layout already includes legal links in its own footer.
+  const community = useRouterState({
+    select: state => state.matches.some(match => match.routeId === "/_authenticated") && !state.location.pathname.startsWith("/ler/"),
+  });
+  if (community) return null;
   const brandName = theme?.brand_name?.trim() || "Eternal Reading";
   return (
     <footer className="mt-12 border-t border-border/70 bg-background/70 px-4 py-6">

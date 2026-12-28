@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/configuracoes")({
 function SettingsPage() {
   const { user } = useSession();
   const { data: profile } = useProfile(user);
-  // Atalho "Alterar foto" do menu: rola até a área da foto.
+  // Preserva links antigos para a seção de foto.
   useEffect(() => {
     if (profile && window.location.hash === "#foto") {
       document.getElementById("foto")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -40,7 +40,7 @@ function SettingsPage() {
         <ProfileDetailsForm key={profile.id} profile={profile} userId={user.id} showAnimations />
       )}
       <PerformanceSettings />
-      <p className="mt-4 text-xs text-muted-foreground">E-mail da conta: {user?.email} <SecretDiscovery kind="easter_egg" /></p>
+      <p className="mt-4 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">E-mail da conta: {user?.email} <SecretDiscovery kind="easter_egg" /></p>
     </div>
   );
 }

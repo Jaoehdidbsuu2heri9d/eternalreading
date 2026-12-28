@@ -36,7 +36,7 @@ function TermsPage() {
 
       <div className="prose-eternal mt-8 space-y-7 text-sm leading-7 text-muted-foreground">
         <section>
-          <h2 className="text-lg font-bold text-foreground">1. Sobre a Eternal</h2>
+          <h2 id="sobre" className="scroll-mt-6 text-lg font-bold text-foreground">1. Sobre a Eternal</h2>
           <p>A Eternal Reading é uma comunidade de leitura e descoberta de obras, atualmente em beta fechada e acessível por convite. Durante a beta, recursos, interface e disponibilidade podem mudar conforme os testes e o feedback dos membros.</p>
         </section>
         <section>
@@ -45,11 +45,11 @@ function TermsPage() {
           <p>Menores de idade devem obter autorização e acompanhamento de seu responsável legal antes de contratar planos pagos. Não use dados de pagamento de outra pessoa sem autorização.</p>
         </section>
         <section>
-          <h2 className="text-lg font-bold text-foreground">3. Obras e direitos autorais</h2>
+          <h2 id="direitos" className="scroll-mt-6 text-lg font-bold text-foreground">3. Obras e direitos autorais</h2>
           <p>As obras devem ser disponibilizadas apenas com autorização adequada de seus titulares ou parceiros responsáveis. Não use a plataforma para publicar, solicitar ou redistribuir material sem os direitos necessários. Titulares, autores, editoras e representantes podem solicitar análise ou remoção de conteúdo; o canal oficial de contato precisa ser publicado antes da abertura pública.</p>
         </section>
         <section>
-          <h2 className="text-lg font-bold text-foreground">4. Conduta na comunidade</h2>
+          <h2 id="conduta" className="scroll-mt-6 text-lg font-bold text-foreground">4. Conduta na comunidade</h2>
           <p>Trate outros membros com respeito. Não publique ameaças, informações pessoais de terceiros, spam, conteúdo ilegal ou material que viole as regras da comunidade. Marque spoilers quando as ferramentas oferecerem essa opção e não tente abusar de missões, rankings, Coins, convites ou recompensas.</p>
         </section>
         <section>
@@ -66,7 +66,7 @@ function TermsPage() {
           <p>Durante a beta, podem ocorrer interrupções, manutenção, correções ou perda temporária de funcionalidades. A equipe envidará esforços razoáveis para proteger contas e dados, mas os membros devem manter credenciais seguras e comunicar problemas sem publicar segredos, documentos ou dados de pagamento em canais públicos.</p>
         </section>
         <section>
-          <h2 className="text-lg font-bold text-foreground">8. Alterações e contato</h2>
+          <h2 id="contato" className="scroll-mt-6 text-lg font-bold text-foreground">8. Alterações e contato</h2>
           <p>Estes termos podem ser atualizados à medida que a beta evolui. A versão atual e a data de atualização devem permanecer disponíveis nesta página. A identificação do responsável pela operação e um canal de contato oficial precisam ser preenchidos antes de abrir a Eternal ao público.</p>
         </section>
       </div>

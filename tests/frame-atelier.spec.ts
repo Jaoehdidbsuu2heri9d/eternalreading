@@ -885,10 +885,14 @@ test("Supremos, Transcendentes e Domínios • treze prévias, cobrança única,
   await page.getByRole("button", { name: "Pausar repetição" }).click();
   await page.screenshot({ path: info.outputPath("supreme-still.png") });
   await page.goto(base + "ranking");
-  const traces = page.locator('a .supreme-trace[data-surface="rank"]');
-  await expect(traces).toHaveCount(4);
-  await expect(traces.first()).toHaveAttribute("data-running", "true");
-  await traces.first().scrollIntoViewIfNeeded();
+  // Offscreen rows release cosmetics. Exercise each real profile link in turn.
+  for (const i of [4, 3, 2, 1]) {
+    const row = page.locator('a[href="/perfil/autor' + i + '"]');
+    await row.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const trace = row.locator('.supreme-trace[data-surface="rank"]');
+    await expect(trace).toHaveCount(1);
+    await expect(trace).toHaveAttribute("data-running", "true");
+  }
   await page.screenshot({ path: info.outputPath("supreme-rank.png") });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -1179,6 +1183,7 @@ test("Eternal Presence • catálogo, perfil, escolha de efeitos e música opcio
     }),
   );
   await page.goto(base + "ranking");
+  await page.locator('main a[href="/perfil/leitora_teste"]').first().scrollIntoViewIfNeeded();
   const rank = page.locator('a .supreme-trace[data-house="umbra"][data-surface="rank"]');
   await expect(rank.first()).toHaveAttribute("data-running", "true");
   await expect(rank.first().locator(".supreme-insignia")).toHaveCSS("animation-name", /umbra-seal/);

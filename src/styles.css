@@ -358,14 +358,14 @@ body {
   box-shadow: inset 2px 0 0 oklch(0.76 0.14 296), 0 8px 24px -18px oklch(0.55 0.22 300 / 65%);
 }
 
-.eternal-app-shell header {
+.eternal-app-shell .eternal-app-topbar {
   border-color: oklch(1 0 0 / 7%);
   background: oklch(0.145 0.016 286 / 82%);
-  backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(125%);
 }
 
 @media (max-width: 1279px) {
-  .eternal-app-shell main {
+  .eternal-app-shell > div > main {
     min-width: 0;
   }
 }
@@ -375,7 +375,7 @@ body {
     background-attachment: scroll;
   }
 
-  .eternal-app-shell main {
+  .eternal-app-shell > div > main {
     padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
   }
 }
