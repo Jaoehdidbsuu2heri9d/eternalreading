@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Pause,
@@ -21,7 +21,7 @@ import { colors, defaults, sections, shelves, type Layout, type Overview } from 
 import type { Manga } from "@/lib/types";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { observeNearViewport, useNearViewport } from "@/hooks/use-near-viewport";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 export type Tools = {
   catalog: Manga[];
@@ -180,11 +180,12 @@ export function Customize({ tools: t }: { tools: Tools }) {
     </Dialog>
   );
 }
-export function Favorite({ m, t }: { m: Manga; t: Tools }) {
+export function Favorite({ m, t, clone }: { m: Manga; t: Tools; clone?: boolean }) {
   const on = t.favorites.has(m.id);
   return (
     <button
       className="v3-action"
+      tabIndex={clone ? -1 : undefined}
       disabled={t.busy}
       aria-label={(on ? "Remover dos favoritos: " : "Favoritar: ") + m.title}
       aria-pressed={on}
@@ -208,85 +209,79 @@ export function Read({ m, t }: { m: Manga; t: Tools }) {
     </Link>
   );
 }
-function ShelfTrack({
-  children,
-  top,
-  blocked,
-  count,
-}: {
-  children: ReactNode;
+function ShelfTrack({ top, count, blocked, children }: {
   top: boolean;
-  blocked: boolean;
   count: number;
+  blocked: boolean;
+  children: (index: number, clone: boolean) => ReactNode;
 }) {
   const { ref, near } = useNearViewport<HTMLDivElement>("0px", false, top);
-  const { ready, hidden, reducedMotion, mode } = usePerformance();
+  const track = useRef<HTMLDivElement>(null);
+  const { ready, hidden, reducedMotion, protectedMode } = usePerformance();
+  const touch = useRef({ x: 0, y: 0 });
   const [paused, pause] = useState(false);
-  const [hover, hold] = useState(false);
-  const [focused, focus] = useState(false);
-  const [overflow, measure] = useState(false);
+  const [layout, measure] = useState({ stride: 0, extra: 0 });
+  const auto = top && count > 1 && ready && !reducedMotion && !protectedMode;
   useEffect(() => {
-    const track = ref.current;
-    if (!top || !track) return;
-    const observer = new ResizeObserver(() => measure(track.scrollWidth > track.clientWidth + 1));
-    observer.observe(track);
-    if (track.firstElementChild) observer.observe(track.firstElementChild);
+    const box = ref.current, row = track.current;
+    const first = row?.children[0], second = row?.children[1];
+    if (!auto || !box || !first || !second) return;
+    const observer = new ResizeObserver(() => {
+      const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+      if (stride > 0) measure({ stride, extra: Math.ceil(box.clientWidth / stride) });
+    });
+    observer.observe(box);
+    observer.observe(first);
     return () => observer.disconnect();
-  }, [top, count, ref]);
-  const auto = top && ready && overflow && !reducedMotion && mode !== "light";
-  const running = auto && !paused && !blocked && !hidden && near && !hover && !focused;
-  useEffect(() => {
-    const track = ref.current;
-    if (!track || !running) return;
-    let timer: number;
-    function schedule() {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (!track || document.hidden) return;
-        const first = track.children[0],
-          second = track.children[1];
-        if (!first || !second) return;
-        const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
-        const next =
-          track.scrollLeft + track.clientWidth >= track.scrollWidth - 2
-            ? 0
-            : (Math.round(track.scrollLeft / stride) + 1) * stride;
-        track.scrollTo({ left: next, behavior: "smooth" });
-        schedule();
-      }, 4000);
+  }, [auto, count, ref]);
+  const rolling = auto && !paused && layout.stride > 0;
+  const distance = count * layout.stride;
+  const offset = useRef(0);
+  function toggleMotion() {
+    const row = track.current;
+    if (!row) return;
+    offset.current = paused ? row.scrollLeft : Math.max(0, row.parentElement!.getBoundingClientRect().left - row.getBoundingClientRect().left);
+    pause(!paused);
+  }
+  useLayoutEffect(() => {
+    const row = track.current;
+    if (!row || !auto) return;
+    if (paused) row.scrollLeft = offset.current;
+    else if (rolling) {
+      row.scrollLeft = 0;
+      const motion = row.getAnimations()[0];
+      if (motion) motion.currentTime = offset.current / 32 * 1000;
     }
-    schedule();
-    track.addEventListener("scroll", schedule);
-    track.addEventListener("touchstart", schedule);
-    return () => {
-      clearTimeout(timer);
-      track.removeEventListener("scroll", schedule);
-      track.removeEventListener("touchstart", schedule);
-    };
-  }, [ref, running]);
+  }, [auto, paused, rolling]);
   return (
     <>
       {auto && (
-        <button
-          type="button"
-          className="ml-auto flex min-h-11 items-center gap-2 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
-          onClick={() => pause(!paused)}
-        >
+        <button type="button" className="ml-auto flex min-h-11 items-center gap-2 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          onClick={toggleMotion}>
           {paused ? <Play size={15} aria-hidden /> : <Pause size={15} aria-hidden />}
           {paused ? "Retomar Top 10" : "Pausar Top 10"}
         </button>
       )}
-      <div
-        className="v3-scroll"
-        ref={ref}
-        onPointerEnter={(e) => {
-          if (e.pointerType === "mouse") hold(true);
-        }}
-        onPointerLeave={() => hold(false)}
-        onFocus={(e) => focus(e.target.matches(":focus-visible"))}
-        onBlur={() => focus(false)}
-      >
-        {children}
+      <div ref={ref} className="min-w-0 overflow-clip">
+        <div ref={track} className="v3-scroll" data-rolling={rolling || undefined}
+          style={rolling ? {
+            "--lap": -distance + "px", animationDuration: distance / 32 + "s",
+            animationPlayState: near && !hidden && !blocked ? "running" : "paused",
+          } as React.CSSProperties : undefined}
+          onFocus={e => { if (rolling && e.target.matches(":focus-visible")) pause(true); }}
+          onTouchStart={e => {
+            const point = e.touches[0];
+            if (point) touch.current = { x: point.clientX, y: point.clientY };
+          }}
+          onTouchMove={e => {
+            const point = e.touches[0];
+            if (!rolling || !point) return;
+            const dx = Math.abs(point.clientX - touch.current.x);
+            if (dx > 8 && dx > Math.abs(point.clientY - touch.current.y)) toggleMotion();
+          }}>
+          {Array.from({ length: count + (rolling ? layout.extra : 0) },
+            (_, i) => <Fragment key={i}>{children(i % count, i >= count)}</Fragment>)}
+        </div>
       </div>
     </>
   );
@@ -322,7 +317,8 @@ export function Shelves({ t }: { t: Tools }) {
         blocked={!!selected}
         count={row.items.length}
       >
-        {row.items.map((m, i) => {
+        {(i, clone) => {
+          const m = row.items[i]!;
           const s = t.overview?.works[m.id];
           const label = s?.exclusive
             ? "EXCLUSIVO"
@@ -332,11 +328,12 @@ export function Shelves({ t }: { t: Tools }) {
                 ? "NOVO"
                 : null;
           return (
-            <article className="v3-book" key={m.id}>
-              {row.id === "top" && <b className="v3-place">{i + 1}</b>}
+            <article className="v3-book" key={m.id} aria-hidden={clone || undefined}>
+              {row.id === "top" && <b className="v3-place" data-rank={i+1}>{i + 1}</b>}
               <div className="v3-cover">
                 <button
                   className="block size-full"
+                  tabIndex={clone ? -1 : undefined}
                   aria-label={"Sinopse de " + m.title}
                   onClick={() => select(m)}
                 >
@@ -358,11 +355,12 @@ export function Shelves({ t }: { t: Tools }) {
                   />
                 </button>
                 {label && <small>{label}</small>}
-                <Favorite m={m} t={t} />
+                <Favorite m={m} t={t} clone={clone} />
               </div>
               <Link
                 to="/obra/$slug"
                 params={{ slug: m.slug }}
+                tabIndex={clone ? -1 : undefined}
                 className="mt-2 line-clamp-2 text-sm font-bold"
               >
                 {m.title}
@@ -384,7 +382,7 @@ export function Shelves({ t }: { t: Tools }) {
               </p>
             </article>
           );
-        })}
+        }}
       </ShelfTrack>
       <Dialog
         open={!!selected}

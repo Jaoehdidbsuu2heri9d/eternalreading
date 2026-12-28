@@ -2,7 +2,8 @@ import { DomainBadge } from "@/components/cosmetics/Domain";
 import { CosmeticImage } from "@/components/cosmetics/CosmeticImage";
 import { FrameLayer, type FrameLike } from "@/components/cosmetics/FrameLayer";
 
-import { useSignedUrl, useEquipped } from "@/lib/media";
+import { usePerformance } from "@/components/PerformanceProvider";
+import { avatarStill, useSignedUrl, useEquipped } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { hasEffect, useVisibleAnim, type CosmeticEffect } from "@/lib/cosmetics";
 import { AuraEffect } from "@/components/cosmetics/AuraEffect";
@@ -35,8 +36,11 @@ export function UserAvatar({
   previewIcon?: FrameLike | null;
   badge?: React.ReactNode;
 }) {
-  const { ref: avatarRef, near, pausedClass } = useVisibleAnim<HTMLSpanElement>(!userId);
-  const signed = useSignedUrl("avatars", near ? avatarPath : null);
+  const { ref: avatarRef, near, pausedClass } = useVisibleAnim<HTMLSpanElement>(!userId || size >= 80);
+  const { device, reducedMotion, protectedMode } = usePerformance();
+  const still = motionPaused || device.saveData || reducedMotion || protectedMode;
+  const path = still && avatarPath ? avatarStill(avatarPath) : avatarPath;
+  const signed = useSignedUrl("avatars", near ? path : null);
   const { data: equipped } = useEquipped(near && showFrame ? userId : undefined);
   const icon = previewIcon ?? (showFrame ? equipped?.["badge"] : undefined);
   const iconSrc = useCosmeticMedia(icon?.media_path, icon?.media_url);
@@ -50,7 +54,7 @@ export function UserAvatar({
       {near && aura && <AuraEffect effect={aura.effect} color={aura.color} avatarSize={size} animation={motionPaused ? "none" : aura.animation ?? "glow"} />}
       <span className={cn("relative inline-flex h-full w-full items-center justify-center overflow-hidden rounded-full", !src && "gradient-eternal", className)}>
         {src ? (
-          <img src={src} alt={`Foto de ${username}`} loading="lazy" decoding="async" width={size} height={size} className="h-full w-full object-cover" />
+          <img src={src} alt={`Foto de ${username}`} loading={size >= 80 ? "eager" : "lazy"} fetchPriority={size >= 80 ? "high" : "auto"} decoding="async" width={size} height={size} className="h-full w-full object-cover" />
         ) : (
           <span className="font-semibold text-primary-foreground" style={{ fontSize: size * 0.4 }}>
             {username.charAt(0).toUpperCase()}

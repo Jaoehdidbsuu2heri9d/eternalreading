@@ -129,6 +129,7 @@ function ProfilePage() {
     },
   });
   const p = profile.data;
+  const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const lifeProfile=useLifeProfile(p?.id);
   const lifeMotion=useMotion();
   const art=lifeProfile?.art;
@@ -211,7 +212,6 @@ function ProfilePage() {
     staleTime: 60_000,
   });
   const favs = useQuery({ queryKey: ["public-favorites", p?.id], enabled: !!p, queryFn: () => fetchPublicFavorites(p!.id) });
-  const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const { ref: headerRef, near: headerNear } = useNearViewport<HTMLDivElement>("180px", true, !!p);
   const { ref: cardRef, near: cardNear } = useNearViewport<HTMLDivElement>("100px", true, !!p && mobile);
   const { quality, intro, finishEntry, portrait, cover, scene, unlocked, local, compactEntry, ambientOnly, replayKey, replayEntry } = useProfileLayers(
@@ -413,7 +413,7 @@ function ProfilePage() {
                   {bannerItem?.slug === "first-dawn-banner" && <img alt="" className="size-full object-cover" src="/collections/dawn/sky.svg" />}
                   {coverHouse && (
                     <img alt="" decoding="async" className="size-full object-cover"
-                      src={`/collections/supreme/${coverHouse}-banner.${coverHouse === "jubileu" ? "svg" : "webp"}`} />
+                      fetchPriority="high" src={`/collections/supreme/${coverHouse}-banner.${coverHouse === "jubileu" ? "svg" : "webp"}`} />
                   )}
                 </div>
               ) : gifUrl ? (

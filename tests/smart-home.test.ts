@@ -90,15 +90,15 @@ test("ranking reel preserves order and respects visibility and device preference
   const reel = readFileSync("src/components/home/TrendingCarousel.tsx", "utf8");
   const screen = readFileSync("src/components/home/HomeScreen.tsx", "utf8");
   expect(screen).toContain("<TrendingCarousel items={p.trends.items}");
-  expect(reel).toContain("const ROTATION_MS = 5_000");
+  expect(reel).toContain("animationDuration: count * SLIDE_MS");
   expect(reel).toContain("items[(index + 1)");
   expect(reel).toContain("window.clearTimeout(timer)");
   expect(reel).toContain('useNearViewport<HTMLDivElement>("0px", false)');
-  expect(reel).toContain("!hovered && !focused && !hidden && near");
+  expect(reel).toContain("!focused && !hidden && near");
   expect(reel).toContain('playback === "playing" || (playback === "auto" && !reducedMotion)');
   expect(reel).toContain('e.target.matches(":focus-visible")');
   expect(reel).toContain("ready && count > 1 && playbackEnabled");
-  expect(reel).toContain('!reducedMotion && mode !== "light"');
+  expect(reel).toContain('const rolling = ready && count > 1 && !reducedMotion');
   expect(reel).toContain("count > 1");
   expect(reel).not.toContain(".sort(");
   expect(reel).not.toContain("supabase");
@@ -112,8 +112,8 @@ test("ranking uses full-bleed cover art, readable scrim and no decorative extra 
   expect(reel).toContain('aria-hidden="true"');
   expect(css).toContain(".eternal-trending-artwork, .eternal-trending-scrim");
   expect(css).toContain("object-fit: cover");
-  expect(css).toContain("eternal-trending-timer 5s");
-  expect(css).toContain('html[data-performance="light"] .eternal-trending-segment-fill');
+  expect(css).toContain(".eternal-trending-strip > .eternal-trending-slide");
+  expect(css).toContain('.eternal-trending-segment[data-active="true"] .eternal-trending-segment-fill');
 });
 
 test("recent taste explains the suggestion but ignores discarded and poorly rated works", () => {

@@ -76,7 +76,9 @@ export function PlansExperience({ plans, currentPlan, loading, error, premiumRea
                 {allowance ? <div><strong>{allowance.coins.toLocaleString("pt-BR")} Eternal Coins</strong> por ciclo pago</div> : <div><strong>Leitura ilimitada</strong>Todos os capítulos sem anúncios</div>}
               </div>}
               <div className="premium-perks-title">{paid ? "Seu apoio desbloqueia" : "Você já faz parte"}</div>
-              <ul className="premium-plan-perks">{allowance && <>
+              <ul className="premium-plan-perks">
+                {paid && !plan.perks.some(perk => /(?:foto|avatar).*gif/i.test(perk)) && <li><Check size={15} aria-hidden="true" /><span>Foto de perfil em GIF</span></li>}
+                {allowance && <>
                 {allowance.talents && <li><Sparkles size={15} aria-hidden="true" /><span>{allowance.talents} pontos iniciais de talento para ganhar Coins diariamente</span></li>}
                 <li><Check size={15} aria-hidden="true" /><span>{allowance.choices} {allowance.choices === 1 ? "cosmético à sua escolha" : "cosméticos à sua escolha"} por ciclo pago</span></li>
                 <li><Check size={15} aria-hidden="true" /><span>{allowance.presets} composições de perfil salvas</span></li>

@@ -1260,26 +1260,9 @@ html[data-performance="light"] .eternal-home-work img { transition: none; }
 .eternal-trending-segment[data-active="true"] { background: color-mix(in srgb, var(--home-accent) 24%, var(--secondary)); }
 .eternal-trending-segment-fill { display: block; height: 100%; border-radius: inherit; }
 .eternal-trending-segment[data-active="true"] .eternal-trending-segment-fill { background: var(--home-accent); }
-.eternal-trending-carousel[data-autoplay="running"] .eternal-trending-segment[data-active="true"] .eternal-trending-segment-fill {
-  transform-origin: left center;
-  animation: eternal-trending-timer 5s linear both;
-}
-.eternal-trending-slide[data-motion="on"] .eternal-trending-artwork { animation: eternal-trending-in .4s cubic-bezier(.22,.68,0,1) both; }
-@keyframes eternal-trending-in {
-  from { opacity: .3; transform: scale(1.035); }
-  to { opacity: 1; transform: scale(1); }
-}
-@keyframes eternal-trending-timer {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .eternal-trending-artwork, .eternal-trending-segment-fill { animation: none !important; }
-}
-html[data-performance="light"] .eternal-trending-artwork,
-html[data-performance="light"] .eternal-trending-segment-fill,
-html[data-page-hidden="true"] .eternal-trending-artwork,
-html[data-page-hidden="true"] .eternal-trending-segment-fill { animation: none !important; }
+.eternal-trending-strip { display: flex; }
+.eternal-trending-strip > .eternal-trending-slide { flex: 0 0 100%; min-width: 0; }
+.eternal-trending-strip .eternal-trending-work { height: 100%; }
 
 /* Pause decorative layers in background tabs, including pseudo-elements. */
 html[data-page-hidden="true"] body *,

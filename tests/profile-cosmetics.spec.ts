@@ -585,3 +585,37 @@ for (const width of [360, 1440]) {
     await page.close();
   });
 }
+
+test("foto em GIF valida o arquivo, mostra a animação e salva a capa estática antes do original", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installProfile(page);
+  const files: string[] = [];
+  await page.route("**/storage/v1/object/avatars/**", route => {
+    files.push(new URL(route.request().url()).pathname.split("/").pop()!);
+    return route.fulfill({ json: { Key: files.at(-1) } });
+  });
+  let path = "";
+  await page.route("**/rest/v1/profiles?*", route => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    path = route.request().postDataJSON().avatar_path;
+    return route.fulfill({ json: { id: ownProfile.id } });
+  });
+  await page.goto("/tests/cosmetics-harness.html?page=profile");
+  await page.getByRole("button", { name: "Editar perfil" }).click({ timeout: 12000 });
+  const editor = page.locator("#foto");
+  const picker = editor.getByLabel("Escolher foto");
+  await expect(picker).toHaveAttribute("accept", /image\/gif/);
+  const gif = { name: "foto.gif", mimeType: "image/gif", buffer: Buffer.from("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==", "base64") };
+  await picker.setInputFiles({ ...gif, mimeType: "image/png" });
+  await expect(editor.getByRole("status")).toContainText("formato informado");
+  const large = Buffer.from(gif.buffer);
+  large.writeUInt16LE(513, 6);
+  await picker.setInputFiles({ ...gif, buffer: large });
+  await expect(editor.getByRole("status")).toContainText("512");
+  await picker.setInputFiles(gif);
+  await expect(editor.locator('img[src^="blob:"]')).toBeVisible();
+  await editor.getByRole("button", { name: "Salvar foto" }).click();
+  await expect(editor.getByRole("status")).toContainText("Foto atualizada");
+  expect(path).toMatch(/\/\d+\.gif$/);
+  expect(files).toEqual([path.split("/")[1] + ".png", path.split("/")[1]]);
+});

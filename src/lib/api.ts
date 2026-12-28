@@ -25,6 +25,11 @@ function mediaKeyFromUrl(value: string | null | undefined): string | null {
   return key && !key.includes("..") ? key : null;
 }
 
+// Keep catalog artwork URLs stable across the home, profile and discovery queries.
+// Never share them across sessions or cache individual reader pages here.
+type CoverLink = { url: string; until: number };
+let artwork: { token: string; links: Map<string, CoverLink> } | undefined;
+
 /**
  * Issue short-lived URLs only after the authenticated session reaches the
  * server-side signer. Never place a Supabase access token in an image URL.
@@ -38,9 +43,19 @@ export async function signMediaUrls(values: Array<string | null | undefined>): P
   const token = sessionData.session?.access_token;
   if (!token) throw new Error("Faça login novamente para carregar as imagens protegidas.");
 
+  if (typeof window !== "undefined" && artwork?.token !== token) {
+    artwork = { token, links: new Map() };
+  }
+  const links = artwork?.links;
   const signedByKey = new Map<string, string>();
-  for (let index = 0; index < keys.length; index += 100) {
-    const batch = keys.slice(index, index + 100);
+  const missing = keys.filter((key) => {
+    const cached = links?.get(key);
+    if (!cached || cached.until <= Date.now()) return true;
+    signedByKey.set(key, cached.url);
+    return false;
+  });
+
+  async function signBatch(batch: string[]) {
     const response = await fetch("/api/public/media/sign", {
       method: "POST",
       headers: {
@@ -51,15 +66,32 @@ export async function signMediaUrls(values: Array<string | null | undefined>): P
       cache: "no-store",
     });
     const result = await response.json().catch(() => null) as
-      | { signed?: Array<{ key: string; url: string }>; error?: string }
+      | { signed?: Array<{ key: string; url: string }>; error?: string; expiresAt?: string }
       | null;
     if (!response.ok || !result?.signed) {
       throw new Error(result?.error === "membership_required"
         ? "A conta precisa estar ativa para acessar as obras."
         : "Não foi possível autorizar o acesso às imagens. Atualize sua sessão e tente novamente.");
     }
-    for (const item of result.signed) signedByKey.set(item.key, item.url);
+    const until = Math.min(Date.now() + 300_000, Date.parse(result.expiresAt ?? "") - 60_000);
+    for (const item of result.signed) {
+      signedByKey.set(item.key, item.url);
+      if (links && until > Date.now() && /^(?:r2\/)?(?:covers|banners)\//.test(item.key)) {
+        links.set(item.key, { url: item.url, until });
+        if (links.size > 1200) links.delete(links.keys().next().value!);
+      }
+    }
   }
+
+  let cursor = 0;
+  async function worker() {
+    while (cursor < missing.length) {
+      const start = cursor;
+      cursor += 100;
+      await signBatch(missing.slice(start, cursor));
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, Math.ceil(missing.length / 100)) }, worker));
 
   return values.map((value) => {
     const key = mediaKeyFromUrl(value);

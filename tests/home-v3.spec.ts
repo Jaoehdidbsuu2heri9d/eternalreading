@@ -43,28 +43,26 @@ test("Top 10 avança, pausa e volta ao início", async ({ page }) => {
   await page.goto("/tests/ui-harness.html?page=home&v3");
   await page.locator(".v3-shelves").scrollIntoViewIfNeeded();
   const track = page.locator(".v3-shelves .v3-scroll").last();
-  await page.mouse.move(0, 0);
-  await expect
-    .poll(() => track.evaluate((el) => el.scrollLeft), { timeout: 8000 })
-    .toBeGreaterThan(80);
+  await expect(track).toHaveCSS("animation-play-state", "running");
+  await expect(track).toHaveAttribute("data-rolling", "true");
+  const offsets = await track.evaluate((el) => {
+    const anim = el.getAnimations()[0]!;
+    anim.pause();
+    const duration = Number(anim.effect!.getTiming().duration);
+    anim.currentTime = 0;
+    const start = el.firstElementChild!.getBoundingClientRect().left;
+    return [0, 500, 1000, duration - 1, duration].map(ms => {
+      anim.currentTime = ms;
+      const child = ms === duration - 1 ? el.querySelector('[aria-hidden="true"].v3-book')! : el.firstElementChild!;
+      return child.getBoundingClientRect().left - start;
+    });
+  });
+  [0, -16, -32, 0, 0].forEach((x, i) => expect(Math.abs(offsets[i]! - x)).toBeLessThan(1));
   await page.getByRole("button", { name: "Pausar Top 10" }).click();
   await track.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: "instant" }));
-  await page.waitForTimeout(4400);
-  expect(
-    await track.evaluate((el) => el.scrollWidth - el.clientWidth - el.scrollLeft),
-  ).toBeLessThan(2);
+  expect(await track.evaluate((el) => el.scrollWidth - el.clientWidth - el.scrollLeft)).toBeLessThan(2);
   await page.getByRole("button", { name: "Retomar Top 10" }).click();
-  await expect
-    .poll(
-      () =>
-        track.evaluate((el) =>
-          Math.abs(
-            el.firstElementChild!.getBoundingClientRect().left - el.getBoundingClientRect().left,
-          ),
-        ),
-      { timeout: 8000 },
-    )
-    .toBeLessThanOrEqual(2);
+  await expect(track).toHaveAttribute("data-rolling", "true");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.getByRole("button", { name: "Pausar Top 10" })).toHaveCount(0);
 });

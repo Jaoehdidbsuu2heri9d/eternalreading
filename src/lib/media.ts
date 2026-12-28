@@ -4,6 +4,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
+import { detectImageType } from "./chapter-images";
 import { evolves, type Tuning } from "./frame-style";
 import { domainFor } from "./supreme";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -50,10 +51,45 @@ export function useSignedUrl(bucket: MediaBucket, path: string | null | undefine
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
 
-export function validateAvatar(file: File): string | null {
-  if (!AVATAR_TYPES.includes(file.type)) return "Use uma imagem JPG, PNG ou WEBP.";
+export function validateAvatar(file: File, paid = false): string | null {
+  if (file.type === "image/gif" && !paid) return "Fotos em GIF exigem Eternal ou Eternal Sunshine.";
+  if (file.type !== "image/gif" && !AVATAR_TYPES.includes(file.type)) return "Use uma imagem JPG, PNG ou WEBP.";
   if (file.size > AVATAR_MAX_BYTES) return "A imagem deve ter no máximo 2 MB.";
   return null;
+}
+
+export const avatarStill = (path: string) => /[.]gif$/i.test(path) ? path + ".png" : path;
+
+/** Decode only the first frame for the small static alternative. Keep the original GIF intact. */
+export async function prepareAvatar(input: File, paid: boolean) {
+  const file = normalizeMediaFile(input);
+  const error = validateAvatar(file, paid);
+  if (error) throw new Error(error);
+  const header = await file.slice(0, 16).arrayBuffer();
+  if (detectImageType(new Uint8Array(header), file.size) !== file.type) {
+    throw new Error("A imagem não corresponde ao formato informado.");
+  }
+  if (file.type !== "image/gif") return { file, poster: null };
+  const view = new DataView(header);
+  if (view.getUint16(6, true) > 512 || view.getUint16(8, true) > 512) {
+    throw new Error("Escolha um GIF de até 512 × 512 pixels.");
+  }
+  const invalid = new Error("Não foi possível abrir este GIF. Escolha outro arquivo.");
+  const image = await createImageBitmap(file).catch(() => { throw invalid; });
+  const canvas = document.createElement("canvas");
+  try {
+    const scale = Math.min(1, 256 / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw invalid;
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  } finally {
+    image.close();
+  }
+  const poster = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(invalid), "image/png"));
+  return { file, poster };
 }
 
 export function validateGif(file: File): string | null {
@@ -91,21 +127,41 @@ export async function validateVideo(file: File, maxBytes = VIDEO_MAX_BYTES): Pro
   }
 }
 
-/** Envia a foto, troca o caminho no perfil e apaga a antiga. */
-export async function uploadAvatar(userId: string, file: File, oldPath: string | null) {
+function avatarFiles(path: string) {
+  const original = path.replace(/[.]gif[.]png$/i, ".gif");
+  return /[.]gif$/i.test(original) ? [original, avatarStill(original)] : [path];
+}
+
+/** Only retire the previous photo after both images and the profile change are saved. */
+export async function uploadAvatar(userId: string, file: File, oldPath: string | null, poster?: Blob | null) {
   const path = `${userId}/${Date.now()}.${EXT[file.type]}`;
-  const up = await supabase.storage.from("avatars").upload(path, file, { contentType: file.type });
-  if (up.error) throw up.error;
-  const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", userId);
-  if (error) throw error;
-  if (oldPath) await supabase.storage.from("avatars").remove([oldPath]);
+  const bucket = supabase.storage.from("avatars");
+  const uploaded: string[] = [];
+  async function send(name: string, blob: Blob) {
+    const { error } = await bucket.upload(name, blob, { contentType: blob.type });
+    if (error) throw error;
+    uploaded.push(name);
+  }
+  try {
+    if (file.type === "image/gif") {
+      if (!poster) throw new Error("Prévia ausente.");
+      await send(avatarStill(path), poster);
+    }
+    await send(path, file);
+    const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", userId).select("id").single();
+    if (error) throw error;
+  } catch (error) {
+    if (uploaded.length) await bucket.remove(uploaded);
+    throw error;
+  }
+  if (oldPath) await bucket.remove(avatarFiles(oldPath));
   return path;
 }
 
 export async function removeAvatar(userId: string, oldPath: string | null) {
   const { error } = await supabase.from("profiles").update({ avatar_path: null }).eq("id", userId);
   if (error) throw error;
-  if (oldPath) await supabase.storage.from("avatars").remove([oldPath]);
+  if (oldPath) await supabase.storage.from("avatars").remove(avatarFiles(oldPath));
 }
 
 /** Envia o GIF (o banco recusa quem não é assinante) e já equipa. */

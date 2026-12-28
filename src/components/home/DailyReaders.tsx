@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { UserAvatar, type FrameLike } from "@/components/UserAvatar";
 import { useNearViewport } from "@/hooks/use-near-viewport";
+import { avatarStill } from "@/lib/media";
 import { supabase } from "@/integrations/supabase/client";
 
 type Reader = {
@@ -25,10 +26,11 @@ async function sign(bucket: string, paths: (string | null | undefined)[]) {
   return new Map((data ?? []).map((item) => [item.path, item.signedUrl]));
 }
 
-async function loadReaders() {
+async function loadReaders(still: boolean) {
   const { data, error } = await (supabase as SupabaseClient).rpc("daily_reading_leaders");
   if (error) throw error;
-  const rows = (data ?? []) as Reader[];
+  const rows = ((data ?? []) as Reader[]).map(r =>
+    still && r.avatar_path ? { ...r, avatar_path: avatarStill(r.avatar_path) } : r);
   const [avatars, frames] = await Promise.all([
     sign(
       "avatars",
@@ -76,7 +78,8 @@ const step = 176;
 const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" });
 
 export function DailyReaders() {
-  const { hidden, reducedMotion, protectedMode } = usePerformance();
+  const { hidden, reducedMotion, protectedMode, device } = usePerformance();
+  const still = reducedMotion || protectedMode || device.saveData;
   const { ref, near } = useNearViewport<HTMLElement>("150px");
   const [width, setWidth] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -91,8 +94,8 @@ export function DailyReaders() {
   }, [active]);
 
   const { data: rows = [] } = useQuery({
-    queryKey: ["daily-reading-leaders", day],
-    queryFn: loadReaders,
+    queryKey: ["daily-reading-leaders", day, still],
+    queryFn: () => loadReaders(still),
     enabled: active,
     staleTime: 120000,
     refetchInterval: active ? 180000 : false,

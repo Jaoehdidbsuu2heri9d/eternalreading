@@ -44,29 +44,29 @@ test("rotação automática avança, pausa por interação e sai de execução f
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "full"));
-  await page.clock.install();
   await page.goto("/tests/ui-harness.html?page=home&trends=3");
   const reel = page.getByTestId("trending-carousel");
   await reel.scrollIntoViewIfNeeded();
-  await page.mouse.move(1, 1);
+  await reel.hover();
   await expect(reel).toHaveAttribute("data-autoplay", "running");
-  await page.clock.runFor(5100);
-  await expect(reel).toHaveAttribute("data-active-rank", "2");
+  const strip = reel.locator(".eternal-trending-strip");
   await reel.getByRole("button", { name: "Pausar rotação automática" }).click();
-  await expect(reel).toHaveAttribute("data-autoplay", "paused");
-  await page.clock.runFor(5200);
-  await expect(reel).toHaveAttribute("data-active-rank", "2");
+  await expect(strip).toHaveCSS("animation-play-state", "paused");
+  const offsets = await strip.evaluate(el => {
+    const anim = el.getAnimations()[0]!;
+    return [0, 500, 1000, 29999, 30000].map(ms => {
+      anim.currentTime = ms;
+      const child = el.children[ms === 29999 ? 3 : 0]!;
+      return (child.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left) / el.clientWidth;
+    });
+  });
+  [0, -.05, -.1, 0, 0].forEach((x, i) => expect(offsets[i]).toBeCloseTo(x, 3));
   await reel.getByRole("button", { name: "Retomar rotação automática" }).click();
-  await expect(reel).toHaveAttribute("data-autoplay", "running");
-  // Continue through the end, back to the beginning, and into another cycle.
-  for (const rank of ["3", "1", "2", "3", "1"]) {
-    await page.clock.runFor(5100);
+  await expect(strip).toHaveCSS("animation-play-state", "running");
+  for (const [i, rank] of ["2", "3", "1", "2"].entries()) {
+    await strip.evaluate((el, ms) => { el.getAnimations()[0]!.currentTime = ms; }, (i + 1) * 10000);
     await expect(reel).toHaveAttribute("data-active-rank", rank);
   }
-  await reel.getByRole("link").hover();
-  await expect(reel).toHaveAttribute("data-autoplay", "paused");
-  await page.mouse.move(1, 1);
-  await expect(reel).toHaveAttribute("data-autoplay", "running");
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
   await expect(reel).toHaveAttribute("data-autoplay", "paused");
 });
@@ -83,23 +83,22 @@ test("modo Leve mantém o ciclo automático sem efeitos pesados, inclusive depoi
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "light"));
-  await page.clock.install();
   await page.goto("/tests/ui-harness.html?page=home&trends=3");
   const reel = page.getByTestId("trending-carousel");
   await reel.scrollIntoViewIfNeeded();
   await page.mouse.move(1, 1);
   await expect(reel).toHaveAttribute("data-autoplay", "running");
-  await expect(reel.locator(".eternal-trending-slide")).toHaveAttribute("data-motion", "off");
+  await expect(reel.locator(".eternal-trending-slide").first()).toHaveAttribute("data-motion", "off");
   for (const rank of ["2", "3", "1"]) {
-    await page.clock.runFor(5100);
+    await reel.locator(".eternal-trending-strip").evaluate(el => { const anim = el.getAnimations()[0]!; anim.currentTime = Number(anim.currentTime) + 10000; });
     await expect(reel).toHaveAttribute("data-active-rank", rank);
   }
   await reel.getByRole("button", { name: "Próxima obra" }).click();
   await expect(reel).toHaveAttribute("data-active-rank", "2");
   await expect(reel).toHaveAttribute("data-autoplay", "running");
-  await page.clock.runFor(5100);
+  await reel.locator(".eternal-trending-strip").evaluate(el => { const anim = el.getAnimations()[0]!; anim.currentTime = Number(anim.currentTime) + 10000; });
   await expect(reel).toHaveAttribute("data-active-rank", "3");
-  await page.clock.runFor(5100);
+  await reel.locator(".eternal-trending-strip").evaluate(el => { const anim = el.getAnimations()[0]!; anim.currentTime = Number(anim.currentTime) + 10000; });
   await expect(reel).toHaveAttribute("data-active-rank", "1");
 });
 test("preferência por movimento reduzido oferece reprodução explícita sem animações", async ({ page }) => {

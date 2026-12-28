@@ -27,6 +27,7 @@ for (const [width, count] of [
     const track = strip.locator(".daily-track");
     await expect(track.getByRole("link")).toHaveCount(count);
     await expect(track.getByRole("link").first()).toHaveAttribute("href", "/perfil/leitor0");
+    await expect(track.locator(".daily-reader b").first()).toHaveCSS("font-size", "18px");
     await expect(track.locator(".supreme-frame").first()).toBeVisible();
     await expect(track.locator('img[alt="Foto de leitor0"]').first()).toBeVisible();
     const sample = await track.evaluate((el, n) => {
