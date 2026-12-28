@@ -1,3 +1,4 @@
+import { SystemV2 } from "./SystemV2";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -55,6 +56,7 @@ export function Hunters({ uid, hub }: { uid: string; hub: Hub }) {
       rpg<Hunter>("hunters_hub", { p_action, p_code }),
     onSuccess: (data) => {
       qc.setQueryData(key, data);
+      void qc.invalidateQueries({ queryKey: ["system-v2", uid], refetchType: "none" });
       ask("");
       void qc.invalidateQueries({ queryKey: ["hunter-marks"] });
       void qc.invalidateQueries({ queryKey: ["hunter-power"] });
@@ -108,7 +110,7 @@ export function Hunters({ uid, hub }: { uid: string; hub: Hub }) {
   const board = tab === "Poder" ? ranking : tab === "Guerra" || tab === "Tronos" ? war : null;
   const moving = ready && !hidden && !protectedMode && !reducedMotion;
   const stage = (h?.reads ?? 0) >= 250 ? 3 : (h?.reads ?? 0) >= 75 ? 2 : 1;
-  return (
+  const panel = (
     <section className="hunters" id="hunters" data-motion={moving}>
       <header>
         <div>
@@ -352,5 +354,21 @@ export function Hunters({ uid, hub }: { uid: string; hub: Hub }) {
         )}
       </div>
     </section>
+  );
+  return (
+    <>
+      <SystemV2
+        key={uid}
+        uid={uid}
+        hub={hub}
+        weapon={h?.weapon ?? ""}
+        openWeapons={() => {
+          select("Arsenal");
+          ask("");
+          document.getElementById("hunters")?.scrollIntoView({ block: "start" });
+        }}
+      />
+      {panel}
+    </>
   );
 }

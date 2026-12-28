@@ -1,0 +1,234 @@
+.sv2 {
+  --rune: #94edff;
+  color: #edf7ff;
+  background:
+    radial-gradient(
+      ellipse 75% 190px at 100% 0,
+      color-mix(in srgb, var(--rune) 14%, transparent),
+      transparent
+    ),
+    linear-gradient(120deg, #071125, #100e21);
+  border: 1px solid #354c6c;
+  border-radius: 20px;
+  padding: clamp(14px, 2.6vw, 26px);
+  min-width: 0;
+  isolation: isolate;
+}
+.sv2 header,
+.sv2 .sv-line,
+.sv-totals,
+.sv-actions,
+.sv-tags,
+.sv-search,
+.sv-flash {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sv2 header,
+.sv-line,
+.sv-totals {
+  justify-content: space-between;
+}
+.sv2 header {
+  margin-bottom: 14px;
+}
+.sv2 h2 {
+  margin-top: 5px;
+  color: var(--rune);
+}
+.sv2 nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.sv2 button,
+.sv2 input,
+.sv2 select {
+  margin: 0;
+  min-width: 0;
+  min-height: 44px;
+  background: #0d1a30;
+  color: #cbe4ff;
+  border: 1px solid #293d59;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.sv2 button {
+  transition:
+    background-color 0.16s,
+    color 0.16s;
+}
+.sv2 p {
+  color: #bfcee4;
+  margin: 10px 0;
+}
+.sv2 > p:last-child {
+  margin-bottom: 0;
+}
+.sv-body {
+  min-width: 0;
+}
+.sv2 svg {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.sv2 .sv-totals {
+  border-block: 1px solid #aadfff22;
+  padding: 14px 0;
+  margin: 16px 0;
+  color: #ccdbef;
+  font-size: 14px;
+}
+.sv-totals b:first-child {
+  color: #ff9ab3;
+}
+.sv-totals b:nth-child(2) {
+  color: #84d3ff;
+}
+.sv2 .sv-actions,
+.sv-search {
+  margin: 14px 0;
+  gap: 6px;
+}
+.sv-search input {
+  flex: 1 1 140px;
+}
+.sv2 .sv-tags button {
+  color: #ffd989;
+}
+.sv-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sv-grid article {
+  --tone: #95dfff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--tone) 8%, #0a1120), #0b1122);
+  border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
+  border-radius: 14px;
+}
+.sv-grid article[data-worn="true"] {
+  border-color: var(--tone);
+}
+.sv-grid article small,
+.sv-grid article em {
+  color: var(--tone);
+}
+.sv-grid article strong {
+  flex: 1;
+  font-size: 14px;
+}
+.sv-grid article em {
+  font:
+    700 21px ui-monospace,
+    monospace;
+}
+.sv-grid article p {
+  margin: 0 0 auto;
+  padding-bottom: 8px;
+  font-size: 13px;
+}
+.sv-grid article h3 {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.sv-grid article button {
+  width: 100%;
+}
+.sv-list {
+  max-height: min(72svh, 760px);
+  overflow: auto;
+  align-items: stretch;
+  scrollbar-color: #485982 transparent;
+  padding: 3px;
+}
+.sv-list article {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 205px;
+}
+.sv2 .sv-flash {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 15px 12px;
+  border-block: 1px solid #63ddff99;
+  background: linear-gradient(90deg, #114362, #15375e50);
+  color: #acf7ff;
+  font-weight: 700;
+  margin: 10px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sv2[data-motion="true"] .sv-flash::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, transparent 30%, #8eeaff55, transparent 70%);
+    animation: sv-awaken 1s ease-out forwards;
+  }
+  @keyframes sv-awaken {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+}
+@media (max-width: 800px) {
+  .sv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 590px) {
+  .sv2 nav button {
+    padding: 9px 1px;
+    font-size: clamp(10px, 3vw, 12px);
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sv2 .sv-grid {
+    gap: 7px;
+  }
+  .sv2 article {
+    padding: 10px;
+  }
+  .sv2 article button,
+  .sv2 .sv-actions button {
+    font-size: 12px;
+    padding: 8px 5px;
+  }
+  .sv2 article h3 {
+    font-size: 16px;
+  }
+  .sv2 article small {
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+  .sv2 .sv-line {
+    gap: 4px;
+  }
+  .sv2 article em {
+    width: 100%;
+  }
+  .sv2 .sv-totals {
+    font-size: 13px;
+  }
+}
+@media (max-width: 350px) {
+  .sv2 .sv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sv2 article em {
+    width: auto;
+  }
+}
