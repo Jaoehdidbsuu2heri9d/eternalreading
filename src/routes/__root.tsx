@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteLegalFooter } from "@/components/SiteLegalFooter";
 import { GlobalEventTheme } from "@/components/GlobalEventTheme";
+import { watchUpdates } from "@/lib/silent-update";
 import { PwaProvider } from "@/components/PwaProvider";
 import { PerformanceProvider } from "@/components/PerformanceProvider";
 
@@ -136,8 +137,27 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+declare const __ETERNAL_BUILD__: number;
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => {
+    if (!import.meta.env.PROD || window.top !== window.self) return;
+    const updates = watchUpdates(__ETERNAL_BUILD__, () =>
+      router.state.status !== "idle" || queryClient.isMutating() > 0
+    );
+    const before = router.subscribe("onBeforeNavigate", updates.cancel);
+    const after = router.subscribe("onResolved", (event) => {
+      if (event.pathChanged) updates.navigated();
+    });
+    return () => {
+      before();
+      after();
+      updates.dispose();
+    };
+  }, [router, queryClient]);
+
   useEffect(() => {
     function wake() {
       try {
