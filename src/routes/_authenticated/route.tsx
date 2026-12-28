@@ -1,3 +1,4 @@
+import { AnomalyNotice } from "@/components/EternalAnomaly";
 import { Invitation } from "@/components/anniversary/Invitation";
 import { lazy, Suspense } from "react";
 import { googleState } from "@/lib/google-login";
@@ -88,6 +89,7 @@ function AuthenticatedLayout() {
         <Footer />
       </div>
       <MobileNav {...(profile ? { username: profile.username } : {})} />
+      {user && pathname !== "/rpg" && <AnomalyNotice key={user.id} uid={user.id} />}
       <AchievementUnlockToast userId={user?.id} profile={profile} />
     </div>)}
   </PremiumAppearanceProvider>;

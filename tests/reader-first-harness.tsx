@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PerformanceProvider } from "../src/components/PerformanceProvider";
+import { AnomalyNotice } from "../src/components/EternalAnomaly";
 import { ReaderSession } from "../src/components/ReaderSession";
 import { supabase } from "../src/integrations/supabase/client";
 import { Route as Reader } from "../src/routes/_authenticated/ler.$obra.$capitulo";
@@ -62,7 +63,10 @@ const authenticated = createRoute({
         <Outlet />
       </ReaderSession>
     ) : (
-      <Outlet />
+      <>
+        <Outlet />
+        <AnomalyNotice uid={user.id} />
+      </>
     ),
 });
 const routes = [

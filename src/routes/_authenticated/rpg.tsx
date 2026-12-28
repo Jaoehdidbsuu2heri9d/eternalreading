@@ -1,3 +1,4 @@
+import { AnomalyPanel } from "@/components/EternalAnomaly";
 import { Hunters } from "@/components/Hunters";
 import { StatusWindow } from "@/components/StatusWindow";
 import { EternalSystem } from "@/components/EternalSystem";
@@ -86,9 +87,10 @@ function Rpg() {
       style={{ "--rune": spec.tone } as CSSProperties}
       disabled={save.isPending}
     >
+      {user && <AnomalyPanel key={"anomaly-" + user.id} uid={user.id} />}
       {user && (
         <StatusWindow
-          key={user.id}
+          key={"status-" + user.id}
           userId={user.id}
           profile={profile.data}
           hub={h}

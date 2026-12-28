@@ -238,6 +238,14 @@ test("só leitura preserva o registro e permite cancelar a maratona sem antecipa
         valid: true,
         chapter_added: true,
         loot_drop: { name: "Baú de teste", rarity: "comum" },
+        anomaly_hit: {
+          id: 42,
+          boss: "Nix",
+          skill: "Extração Sombria",
+          damage: 15,
+          hp: 200,
+          maximum: 400,
+        },
         reading_drop: {
           id: id(70),
           goal: 1,
@@ -249,6 +257,7 @@ test("só leitura preserva o registro e permite cancelar a maratona sem antecipa
   await complete(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(/Baú de teste/)).toHaveCount(0);
+  await expect(page.locator(".rift-hit")).toHaveCount(0);
   await expect(page.getByText(/Passe de temporada/i)).toHaveCount(0);
   await page.getByRole("button", { name: "Ficar aqui" }).click();
   await expect(page.getByText(/Avanço automático cancelado/)).toBeVisible();
@@ -306,4 +315,85 @@ test("rede 3G reduz o carregamento e recupera uma falha sem baixar o capítulo s
   await expect(page.getByRole("button", { name: "Ficar aqui" })).toHaveCount(0);
   expect(events.pageLists).toEqual([id(11)]);
   expect(events.errors).toEqual([]);
+});
+
+test("Anomalia Eterna avisa uma vez e exibe o golpe sem interromper a leitura", async ({
+  page,
+}, info) => {
+  const events = await fixture(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const event = {
+    id: 42,
+    boss: "Nix, a Senhora do Eclipse",
+    maximum: 400,
+    hp: 310,
+    state: "active",
+    refresh: 900,
+    hits: 0,
+    pending: [],
+  };
+  await page.route("**/rpc/eternal_anomaly", (route) => route.fulfill({ json: event }));
+  await page.route("**/rpc/record_chapter_read_with_rewards", (route) => {
+    events.reads++;
+    return route.fulfill({
+      json: {
+        valid: true,
+        chapter_added: true,
+        anomaly_hit: { ...event, skill: "Extração Sombria", damage: 13, hp: 297 },
+      },
+    });
+  });
+  await page.goto(harness);
+  const notice = page.getByLabel("Aviso de Anomalia Eterna");
+  await expect(notice).toContainText("Os deuses do Eterno");
+  await notice.screenshot({ path: info.outputPath("notice.png") });
+  await notice.getByRole("button").click();
+  await complete(page);
+  const hit = page.locator(".rift-hit");
+  await expect(hit).toContainText("Extração Sombria");
+  await expect(hit).toContainText("13 de dano");
+  await expect(hit).toContainText("297 / 400");
+  await hit.screenshot({ path: info.outputPath("hit.png") });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await fits(page);
+  expect(events.reads).toBe(1);
+  await Promise.all([page.waitForResponse("**/rpc/eternal_anomaly"), page.goto(harness)]);
+  await page.locator("[data-reader-page]").first().waitFor();
+  await expect(notice).toHaveCount(0);
+  expect(events.errors).toEqual([]);
+});
+
+test("Anomalia Eterna aparece fora do leitor e anuncia o resultado por participante", async ({
+  page,
+}, info) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 320, height: 680 });
+  let state = "active";
+  await page.route("**/rpc/eternal_anomaly", (route) =>
+    route.fulfill({
+      json: {
+        id: 9,
+        boss: "Névara, a Voz do Vazio",
+        maximum: 400,
+        hp: state === "won" ? 0 : 376,
+        state,
+        refresh: 500,
+        hits: 2,
+        pending: [],
+      },
+    }),
+  );
+  await page.goto(harness + "?path=/historico");
+  const notice = page.getByLabel("Aviso de Anomalia Eterna");
+  await expect(notice).toContainText("Recompensa desconhecida");
+  await expect(notice.getByRole("link")).toHaveAttribute("href", "/rpg");
+  await notice.screenshot({ path: info.outputPath("emergency.png") });
+  await notice.getByRole("button").click();
+  state = "won";
+  await page.goto(harness + "?path=/favoritos");
+  await expect(notice).toContainText("Anomalia selada");
+  await expect(notice.getByRole("link", { name: /Resgatar recompensa/ })).toHaveAttribute(
+    "href",
+    "/rpg",
+  );
 });

@@ -12,6 +12,7 @@ import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapterPages, fetchChapters, fetchMangaBySlug, fetchReadingCheckpoint, saveProgress } from "@/lib/api";
+import { AnomalyImpact, type AnomalyHit } from "@/components/EternalAnomaly";
 import { EventReadReward } from "@/components/loot/EventChestPanel";
 import { useReaderOptions } from "@/hooks/use-reader-options";
 import { MarathonNext, ReaderSwitches } from "@/components/ReaderSession";
@@ -151,6 +152,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const [lootDrop, setLootDrop] = useState<{ name: string; rarity: string } | null>(null);
   const [confirmation, setConfirmation] = useState<"idle" | "checking" | "confirmed" | "retry">("idle");
   const [bonus, setBonus] = useState<{ xp: number; coins: number; tier: number; evolved: boolean } | null>(null);
+  const [hit, setHit] = useState<AnomalyHit | null>(null);
   const [newRead, setNewRead] = useState(false);
   const [canFinish, setCanFinish] = useState(false);
   const [sync, setSync] = useState<"idle" | "saving" | "saved" | "local" | "error">(checkpointUnavailable ? "local" : "idle");
@@ -292,7 +294,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       const readRpc = supabase.rpc.bind(supabase) as unknown as (
         name: string, args: { p_chapter: string },
       ) => Promise<{
-        data: { valid: boolean; chapter_added?: boolean; reading_drop?: import("@/components/ReadingDropDialog").ReadingDrop; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
+        data: { valid: boolean; chapter_added?: boolean; anomaly_hit?: AnomalyHit; reading_drop?: import("@/components/ReadingDropDialog").ReadingDrop; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
         error: { message: string; code?: string } | null;
       }>;
       try {
@@ -349,6 +351,10 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           if (data.chapter_added) {
             void queryClient.invalidateQueries({ queryKey: ["system-v2", user.id] });
             void queryClient.invalidateQueries({ queryKey: ["rpg", user.id] });
+            if (data.anomaly_hit) {
+              if (!disposed) setHit(data.anomaly_hit);
+              void queryClient.invalidateQueries({ queryKey: ["eternal-anomaly", user.id], refetchType: data.anomaly_hit.hp === 0 ? "active" : "none" });
+            }
             if (!disposed && data.reading_drop) {
               window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId: user.id, drop: data.reading_drop } }));
             }
@@ -581,6 +587,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
                       ? "+10 XP · capítulo contabilizado no ranking."
                       : "Capítulo validado pelo servidor."}
                   </p>}
+                  {!quiet && newRead && hit && <AnomalyImpact hit={hit} />}
                   {!quiet && newRead && bonus && <p className={bonus.evolved&&performanceReady&&mode==="full"&&!reducedMotion?"pulse-prism pulse-burst relative mt-2 overflow-hidden rounded-xl border border-cyan-300/40 bg-cyan-500/10 p-3 text-sm font-bold text-cyan-200":"mt-1 text-xs font-semibold text-cyan-200"}>
                     {bonus.evolved && <span className="block uppercase tracking-widest">✦ Evolução de classe</span>}
                     {bonus.xp ? "Classe · +" + bonus.xp + " XP · +" + bonus.coins + " Eternal Coins" : "Missão atualizada · limite diário de bônus atingido"}

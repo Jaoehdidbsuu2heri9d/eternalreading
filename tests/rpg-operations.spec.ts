@@ -161,3 +161,64 @@ test("lote ordena, avisa sobre páginas faltantes e espaça os horários", async
   await page.getByText("Limpar horários").click();
   await expect(page.getByLabel("Agendar capítulo 2")).toHaveValue("");
 });
+
+test("Anomalia Eterna exibe a vida coletiva e permite resgatar vitórias anteriores", async ({
+  page,
+}, info) => {
+  await installCosmeticShopFixture(page);
+  await page.route("**/rpc/rpg_hub", (route) =>
+    route.fulfill({
+      json: {
+        role: null,
+        cycle: "2026-10-05",
+        skills: [],
+        titles: [],
+        points: 0,
+        today: 1,
+        total: 4,
+        week: 4,
+        world: 10,
+        variety: 1,
+        attack: 0,
+        defense: 0,
+        strike: 0,
+      },
+    }),
+  );
+  const claims: number[] = [];
+  await page.route("**/rpc/eternal_anomaly", (route) => {
+    const id = route.request().postDataJSON().p_claim;
+    if (id) claims.push(id);
+    return route.fulfill({
+      json: {
+        id: 8,
+        boss: "Varkhos, o Devorador de Páginas",
+        state: "active",
+        refresh: 900,
+        endsAt: "2027-01-01T12:00:00Z",
+        fighters: 123,
+        hp: 500,
+        maximum: 900,
+        damage: 76,
+        hits: 5,
+        claimed: false,
+        pending: claims.length ? [] : [{ id: 6, boss: "Nix", coins: 14 }],
+      },
+    });
+  });
+  await page.goto("/tests/cosmetics-harness.html?page=rpg");
+  const panel = page.getByRole("region", { name: "Anomalia Eterna" });
+  await expect(panel).toContainText("500 / 900");
+  await expect(panel).toContainText("Dano causado · 76");
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    if (width === 320 || width === 1440)
+      await panel.screenshot({ path: info.outputPath("anomaly-" + width + ".png") });
+  }
+  const claim = panel.getByRole("button", { name: /Resgatar 14 Eternal Coins/ });
+  await claim.click();
+  await expect(panel).toContainText("Recompensa creditada");
+  await expect(claim).toHaveCount(0);
+  expect(claims).toEqual([6]);
+});

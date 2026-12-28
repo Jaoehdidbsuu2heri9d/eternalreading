@@ -1,0 +1,225 @@
+.rift-card {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: #fff7ee;
+  border: 1px solid #c46769;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 85% -15%, #75253788, transparent 68%),
+    repeating-linear-gradient(120deg, #ffffff04 0 1px, transparent 1px 14px), #160e1c;
+  box-shadow:
+    inset 0 0 0 4px #1f111888,
+    0 12px 32px #07030f38;
+  padding: clamp(16px, 3vw, 28px);
+  text-align: left;
+}
+.rift-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 14% auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ff9783, #ffedba, #ff9783, transparent);
+}
+.rift-eye {
+  color: #ff937e;
+  width: 64px;
+  flex: none;
+  background: radial-gradient(circle, #ec342e80, transparent 69%);
+}
+.rift-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffa492;
+  font:
+    800 11px/1.6 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  margin-bottom: 9px;
+}
+.rift-card time {
+  font-size: 13px;
+  color: #ffdaab;
+  font-weight: 650;
+}
+.rift-card p {
+  color: #e5d2da;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 5px 0;
+}
+.rift-card strong {
+  color: #fff0d7;
+  line-height: 1.15;
+}
+.rift-intro {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 32px);
+}
+.rift-intro .rift-eye {
+  width: clamp(76px, 16vw, 155px);
+}
+.rift-panel h2 {
+  font-size: clamp(21px, 3vw, 34px);
+  color: #fff4e8;
+}
+.rift-life {
+  margin-block: 14px;
+}
+.rift-track {
+  margin-top: 6px;
+  height: 8px;
+  border-radius: 4px;
+  background: #ffffff1c;
+  overflow: hidden;
+}
+.rift-track span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #dd2148, #ff795c, #ffce8b);
+}
+.rift-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 13px;
+  color: #ffe5cf;
+  margin: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.rift-stats span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.rift-card .rift-link,
+.rpg .rift-card .rift-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  background: #ffb59c;
+  color: #2f0d20;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 10px 16px;
+  border-radius: 10px;
+  margin: 10px 8px 0 0;
+  max-width: 100%;
+}
+.rift-card .rift-link:hover,
+.rpg .rift-card .rift-link:hover {
+  background: #ffe1c9;
+  color: #2f0d20;
+}
+.rift-notice {
+  position: fixed;
+  z-index: 49;
+  inset: auto 16px calc(5.5rem + env(safe-area-inset-bottom)) auto;
+  width: min(380px, 100% - 32px);
+  padding: 18px;
+  max-height: 70dvh;
+  overflow: auto;
+  box-shadow: 0 14px 42px #06030caa;
+}
+.rift-notice .rift-kicker {
+  margin-right: 23px;
+}
+.rift-notice .rift-link {
+  width: 100%;
+}
+.rift-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+}
+.rift-hit {
+  padding: 14px;
+  margin-top: 12px;
+}
+.rift-hit .rift-life {
+  margin-bottom: 0;
+}
+.rift-notice[data-reader="true"] {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.rift-notice[data-reader="true"] .rift-close {
+  pointer-events: auto;
+}
+@media (min-width: 1280px) {
+  .rift-notice {
+    bottom: 24px;
+    right: 24px;
+  }
+}
+@media (max-width: 520px) {
+  .rift-panel .rift-kicker {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .rift-panel .rift-stats {
+    gap: 6px 12px;
+    font-size: 12px;
+  }
+  .rpg .rift-panel p {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .rpg .rift-panel .rift-link {
+    width: 100%;
+    margin-right: 0;
+    flex-wrap: nowrap;
+    font-size: 13px;
+  }
+  .rift-panel h2 {
+    font-size: 20px;
+  }
+  .rift-intro {
+    display: block;
+  }
+  .rift-intro .rift-eye {
+    float: right;
+    margin-left: 8px;
+  }
+  .rift-panel .rift-life {
+    clear: both;
+  }
+  .rift-notice .rift-eye {
+    width: 45px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rift-notice,
+  .rift-hit {
+    animation: rift-open 0.32s ease-out both;
+  }
+  .rift-eye {
+    animation: rift-emerge 0.65s ease-out both;
+  }
+  .rift-track span {
+    transition: width 0.45s ease-out;
+  }
+}
+@keyframes rift-open {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes rift-emerge {
+  from {
+    opacity: 0;
+    transform: scale(0.76) rotate(-14deg);
+  }
+}

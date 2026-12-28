@@ -5,6 +5,7 @@ import { fetchChapterPages } from "@/lib/api";
 import { currentRoom } from "@/lib/peers";
 import { formatChapterNumber } from "@/lib/format";
 import type { Chapter, Profile } from "@/lib/types";
+import { AnomalyNotice } from "./EternalAnomaly";
 import { AchievementUnlockToast } from "./AchievementUnlockToast";
 import { ReaderContext, useReaderOptions, useReaderPreferences } from "@/hooks/use-reader-options";
 
@@ -21,6 +22,7 @@ export function ReaderSession({
   return (
     <ReaderContext.Provider value={options}>
       {children}
+      {!options.quiet && uid && <AnomalyNotice key={uid} uid={uid} reader />}
       {!options.quiet && <AchievementUnlockToast userId={uid} profile={profile} />}
     </ReaderContext.Provider>
   );
