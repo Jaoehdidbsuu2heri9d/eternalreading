@@ -6,7 +6,7 @@
   min-width: 0;
 }
 .v3-hero {
-  margin-top: 1.4rem;
+  margin-top: 1rem;
 }
 .v3-action {
   display: inline-flex;
@@ -255,7 +255,6 @@
 }
 @media (max-width: 639px) {
   .eternal-home > header .eternal-home-greeting {
-    width: 100%;
     font-size: 18px;
   }
   .eternal-home > header .v3-action,
@@ -281,4 +280,59 @@
     width: 28px;
     height: 28px;
   }
+}
+
+/* The moving strip owns a single transform, independent of the chapter carousels. */
+.daily-readers:not(:empty) {
+  margin-top: 12px;
+  padding-bottom: 4px;
+}
+.daily-window { overflow-x: auto; scrollbar-width: thin; }
+.daily-window[data-moving="true"] {
+  overflow: clip;
+  position: relative;
+}
+.daily-window[data-moving="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, var(--background), transparent 16px calc(100% - 16px), var(--background));
+}
+.daily-track { display: flex; width: max-content; }
+.daily-window[data-moving="true"] .daily-track {
+  animation-name: daily-lap;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes daily-lap { to { transform: translateX(var(--lap)); } }
+.daily-reader {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: var(--reader-step);
+  padding: 16px 13px;
+  border-radius: 14px;
+  outline-offset: -2px;
+}
+.daily-reader:hover, .daily-reader:focus-visible { background: var(--secondary); }
+.daily-reader b { color: var(--v3); font-variant-numeric: tabular-nums; }
+.daily-reader[data-rank="1"] b { color: #ffdb87; }
+.daily-reader[data-rank="2"] b { color: #c1daf8; }
+.daily-reader[data-rank="3"] b { color: #f2af88; }
+.eternal-home .aw-ribbon {
+  margin: 12px 0 0;
+  min-height: 0;
+  padding: 10px 14px;
+  gap: 12px;
+  border-radius: 14px;
+}
+.eternal-home .aw-ribbon .aw-crest { width: 48px; }
+.eternal-home .aw-ribbon strong { font-size: 20px; }
+.eternal-home .aw-ribbon p { margin: 0; font-size: 12px; }
+@media (max-width: 639px) {
+  .eternal-home .aw-ribbon .aw-crest { width: 32px; }
+  .eternal-home .aw-ribbon strong { font-size: 17px; }
+  .eternal-home .aw-ribbon p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .eternal-home-shortcuts a { font-size: 11px; line-height: 1.2; padding-inline: 0; justify-content: start; }
 }

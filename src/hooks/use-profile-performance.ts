@@ -132,13 +132,14 @@ export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: b
     const timer = window.setTimeout(() => setLocal(true), eligible ? 1950 : 180);
     return () => window.clearTimeout(timer);
   }, [balanced, eligible]);
-  // A deliberate low-cost mode gets the crest. A measured slowdown stops
-  // playback instead of immediately starting another animation.
+  // On a measured slowdown continue the small trail without replaying the intro.
   const [wasFull, setWasFull] = useState(false);
   if (full && !wasFull) setWasFull(true);
   const canEnter = mobile && enabled && ready && coverNear && !hidden && !entered && !wasFull;
   let compactEntry: "lite" | "balanced" | undefined;
-  if (canEnter && constrained) compactEntry = "lite";
+  const ambientOnly = mobile && enabled && ready && coverNear && !hidden &&
+    (quality === "light" || (balanced && wasFull)) && (wasFull || !constrained);
+  if ((canEnter && constrained) || ambientOnly) compactEntry = "lite";
   if (canEnter && local && balanced) compactEntry = "balanced";
   const intro = full && !entered && coverNear;
   useEffect(() => {
@@ -171,7 +172,7 @@ export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: b
   }, [playing]);
 
   return {
-    quality, intro, finishEntry, unlocked, local, compactEntry, replayKey,
+    quality, intro, finishEntry, unlocked, local, compactEntry, ambientOnly, replayKey,
     replayEntry: () => {
       if (full) setEntered(false);
       setReplayKey(n => n + 1);

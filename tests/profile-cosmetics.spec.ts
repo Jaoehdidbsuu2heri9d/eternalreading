@@ -328,7 +328,9 @@ test.describe("perfil no Android", () => {
     await page.evaluate(() => { document.documentElement.dataset["step"] = "300"; });
     await expect(profile).toHaveAttribute("data-profile-quality", "light");
     await expect(profile.getByRole("heading", { name: ownProfile.display_name })).toBeVisible();
-    await expect(profile).toHaveAttribute("data-mobile-effects", "still");
+    await expect(profile).toHaveAttribute("data-mobile-effects", "animated");
+    await expect(profile.locator(".cinema-trail")).toHaveCount(1);
+    await expect(profile.locator(".reader-local-seal")).toHaveCount(0);
   });
 
   test("recarregar durante a entrada não inicia outra cena", async ({ page }) => {
@@ -365,6 +367,13 @@ test.describe("perfil no Android", () => {
       await expect(seal.locator("svg")).toHaveCount(2);
       await expect(page.locator(".profile-ceremony, .film-entry, .reader-cover video, .reader-cover canvas")).toHaveCount(0);
       await expect(seal).toHaveCount(0);
+      const loop = page.locator(".reader-cover .cinema-trail");
+      await expect(loop).toBeVisible();
+      const position = () => loop.evaluate(el => getComputedStyle(el).transform);
+      const before = await position();
+      await expect.poll(position).not.toBe(before);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(loop).toHaveCount(0);
       await expect(page.getByRole("heading", { name: ownProfile.display_name })).toBeVisible();
     });
   }
@@ -392,7 +401,7 @@ test.describe("perfil no Android", () => {
     });
     await installProfile(page);
     await page.goto("/tests/cosmetics-harness.html?page=profile");
-    await expect(page.locator(".reader-profile")).toHaveAttribute("data-mobile-effects", "still");
+    await expect(page.locator(".reader-profile")).toHaveAttribute("data-mobile-effects", "animated");
     await expect(page.locator(".profile-ceremony, .film-entry, .reader-cover video")).toHaveCount(0);
   });
 

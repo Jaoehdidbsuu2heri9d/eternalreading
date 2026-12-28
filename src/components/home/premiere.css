@@ -30,14 +30,14 @@
     linear-gradient(0deg, #0a0815a6, transparent 75%);
 }
 .premiere-body {
-  padding: clamp(32px, 4.8cqw, 66px);
+  padding: clamp(24px, 3.5cqw, 46px);
   display: grid;
   position: relative;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-content: center;
   align-items: center;
   gap: 16px 30px;
-  min-height: clamp(365px, 39cqw, 474px);
+  min-height: clamp(304px, 32cqw, 404px);
 }
 .premiere-copy {
   align-self: end;
@@ -55,7 +55,7 @@
   flex-shrink: 0;
 }
 .premiere .eternal-home-hero-title {
-  font-size: clamp(32px, 4.9cqw, 67px);
+  font-size: clamp(30px, 4.2cqw, 56px);
   font-weight: 800;
   letter-spacing: -0.049em;
   line-height: 1.03;
@@ -221,14 +221,14 @@
 @container (width < 720px) {
   .premiere-body {
     grid-template-columns: minmax(0, 1fr) minmax(88px, 31%);
-    padding: 24px 20px 20px;
-    gap: 18px 14px;
+    padding: 18px 16px 14px;
+    gap: 10px 14px;
     min-height: 0;
   }
   .premiere-art {
     grid-row: 1;
     grid-column: 2;
-    width: 90%;
+    width: 84%;
     max-width: 150px;
   }
   .premiere-copy {
@@ -237,7 +237,7 @@
   .premiere .eternal-home-hero-title {
     font-size: clamp(23px, 6.6cqw, 36px);
     line-height: 1.08;
-    margin: 12px 0;
+    margin: 8px 0;
   }
   .premiere-details,
   .premiere-eyebrow {
@@ -274,7 +274,7 @@
 }
 @container (width < 343px) {
   .premiere-body {
-    padding: 20px 15px;
+    padding: 16px 12px;
   }
   .premiere-read {
     flex: 1;

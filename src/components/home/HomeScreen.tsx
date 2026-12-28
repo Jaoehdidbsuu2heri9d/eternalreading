@@ -1,3 +1,4 @@
+import { DailyReaders } from "./DailyReaders";
 import { Customize, Deferred, Favorite, Read, Shelves, type Tools } from "./HomeTools";
 import { tone, type Section } from "@/lib/home-v3";
 import { usePerformance } from "@/components/PerformanceProvider";
@@ -314,8 +315,9 @@ export function HomeScreen(p: HomeScreenProps) {
     </section>}
     {p.awards}
     </div>,
-    links: <nav aria-label="Atalhos da Home" className="eternal-home-shortcuts mt-5 grid grid-cols-3 gap-2 border-y border-border py-2 sm:grid-cols-5">
-      {quickLinks.map(({ to, label, icon: Icon }) => <Link key={to} to={to} className={"group flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:flex-row sm:gap-2 sm:text-sm " + focus}><Icon className="eternal-home-accent h-5 w-5 shrink-0" aria-hidden/><span className="min-w-0 break-words">{label}</span></Link>)}
+    readers: <DailyReaders/>,
+    links: <nav aria-label="Atalhos da Home" className="eternal-home-shortcuts mt-3 grid grid-cols-5 gap-1 border-y border-border py-1">
+      {quickLinks.map(({ to, label, icon: Icon }) => <Link key={to} to={to} className={"group flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:flex-row sm:gap-2 sm:text-sm " + focus}><Icon className="eternal-home-accent h-5 w-5 shrink-0" aria-hidden/><span className="min-w-0 break-words">{to === "/me-surpreenda" ? <><span className="sm:hidden" aria-hidden>Surpresa</span><span className="max-sm:sr-only">{label}</span></> : label}</span></Link>)}
     </nav>,
     news: <div className="eternal-home-news mt-7 grid min-w-0 gap-7 lg:mt-9">
       <section data-home-section="updates" className="min-w-0">
@@ -338,14 +340,20 @@ export function HomeScreen(p: HomeScreenProps) {
   };
   const order:Section[]=tools?.layout.order??["hero","resume","links","news","discover","journey"];
   return <div data-light={light} data-compact={tools?.layout.compact} style={{"--v3":tone(p.hero,tools?.layout.color??"auto")} as CSSProperties} className="eternal-home mx-auto w-full min-w-0 max-w-[1360px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6 lg:px-8">
-    <header className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
-      <h1 className="eternal-home-greeting min-w-0 break-words text-xl font-bold sm:text-2xl">Olá, {p.displayName}</h1>
-      <Link to="/explorar" className={sectionLink}><Compass className="h-4 w-4 shrink-0" aria-hidden/> Explorar catálogo <ArrowRight className="h-4 w-4 shrink-0" aria-hidden/></Link>
+    <header className="mb-2 flex min-w-0 items-center gap-2">
+      <h1 className="eternal-home-greeting mr-auto min-w-0 truncate text-xl font-bold sm:text-2xl">Olá, {p.displayName}</h1>
+      <Link to="/explorar" className={sectionLink+" max-sm:sr-only max-sm:focus:not-sr-only"}><Compass className="h-4 w-4 shrink-0" aria-hidden/> Explorar catálogo <ArrowRight className="h-4 w-4 shrink-0" aria-hidden/></Link>
       {tools&&<Customize tools={tools}/>}
     </header>
-    {p.rhythm}
     {tools?.message&&<p role="status" className="mb-3">{tools.message}</p>}
 
-    {order.map(k=>tools?.layout.hidden.includes(k)?null:<div key={k} className={"v3-section v3-"+k}>{tools&&["events","journey","shelves"].includes(k)?<Deferred>{parts[k]}</Deferred>:parts[k]}</div>)}
+    {order.map(k => tools?.layout.hidden.includes(k) ? null : (
+      <div key={k} className={"v3-section v3-" + k}>
+        {k === "discover" && p.rhythm}
+        {tools && ["events", "journey", "shelves", "discover", "news"].includes(k)
+          ? <Deferred margin="100px">{parts[k]}</Deferred>
+          : parts[k]}
+      </div>
+    ))}
   </div>;
 }

@@ -214,7 +214,7 @@ function ProfilePage() {
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const { ref: headerRef, near: headerNear } = useNearViewport<HTMLDivElement>("180px", true, !!p);
   const { ref: cardRef, near: cardNear } = useNearViewport<HTMLDivElement>("100px", true, !!p && mobile);
-  const { quality, intro, finishEntry, portrait, cover, scene, unlocked, local, compactEntry, replayKey, replayEntry } = useProfileLayers(
+  const { quality, intro, finishEntry, portrait, cover, scene, unlocked, local, compactEntry, ambientOnly, replayKey, replayEntry } = useProfileLayers(
     mobile, effectsRequested && !!equipped, headerNear, cardNear,
   );
   const mobileEffects = mobile && effectsRequested && ready && !hidden && (headerNear || cardNear);
@@ -378,10 +378,10 @@ function ProfilePage() {
     <div
       {...(scene ? presence.props : {})}
       data-profile-quality={mobile ? quality : undefined}
-      data-mobile-house={coverHouse || undefined}
-      data-local-art={local || undefined}
+      data-mobile-house={entryHouse || undefined}
+      data-local-art={((local || (mobile && entryTier === "lite" && !ambientOnly)) && canPlay) || undefined}
       data-banner-motion={compactCover && bannerVisible && mediaActive || undefined}
-      data-mobile-effects={mobileEffects && !portrait ? (quality === "balanced" ? "animated" : "still") : undefined}
+      data-mobile-effects={mobileEffects && !portrait ? (canPlay && (quality === "balanced" || entryTier === "lite") ? "animated" : "still") : undefined}
       data-compact-profile={mobile || undefined}
       data-profile-scene={mobile && scene ? true : undefined}
       data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
@@ -428,6 +428,7 @@ function ProfilePage() {
               {((mobile && effectsRequested) || desktopLite) && entryItem && (
                 <CinemaLite key={replayKey}
                   tier={entryTier}
+                  ambientOnly={ambientOnly && !replayKey}
                   house={entryHouse}
                   frameSlug={frame?.slug}
                   theme={entryHouse ?? entryItem.collection_slug ?? entryItem.slug ?? entryItem.kind}
@@ -475,7 +476,7 @@ function ProfilePage() {
           <div data-compact-set={compactSet || undefined} className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             {!mobile && presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
             {compactSet && entryHouse && (
-              <span aria-hidden="true" className="reader-set-crest" data-house={entryHouse} data-moving={canPlay && !!entryTier}>
+              <span aria-hidden="true" className="reader-set-crest" data-house={entryHouse} data-moving={canPlay && cardNear}>
                 <SupremeInsignia house={entryHouse} />
               </span>
             )}

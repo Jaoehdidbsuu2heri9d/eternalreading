@@ -22,6 +22,7 @@ export type Overview = {
 export const sections = {
   resume: "Continue lendo",
   hero: "Destaque",
+  readers: "Leitores do dia",
   links: "Atalhos",
   news: "Lançamentos e tendências",
   shelves: "Estantes",
@@ -41,9 +42,14 @@ const ids = Object.keys(sections) as Section[];
 const schema = z.object({
   order: z
     .array(z.string())
-    .transform(
-      (ks) => [...new Set([...ks.filter((k) => ids.includes(k as Section)), ...ids])] as Section[],
-    ),
+    .transform((ks) => {
+      const order = [...new Set([...ks.filter((k) => ids.includes(k as Section)), ...ids])] as Section[];
+      if (!ks.includes("readers")) {
+        order.splice(order.indexOf("readers"), 1);
+        order.splice(order.indexOf("hero") + 1, 0, "readers");
+      }
+      return order;
+    }),
   hidden: z.array(z.string()),
   genres: z.array(z.string()),
   dismissed: z.array(z.string()),

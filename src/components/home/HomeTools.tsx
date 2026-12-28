@@ -38,16 +38,16 @@ export type Tools = {
   message: string;
   omit: string[];
 };
-export function Deferred({ children }: { children: ReactNode }) {
+export function Deferred({ children, margin = "500px" }: { children: ReactNode; margin?: string }) {
   const [ready, set] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ready && ref.current)
-      return observeNearViewport(ref.current, "500px", (visible) => {
+      return observeNearViewport(ref.current, margin, (visible) => {
         if (visible) set(true);
       });
     return undefined;
-  }, [ready]);
+  }, [ready, margin]);
   return (
     <div ref={ref} style={{ minHeight: ready ? undefined : 230 }}>
       {ready && children}
@@ -71,7 +71,7 @@ export function Customize({ tools: t }: { tools: Tools }) {
     <Dialog>
       <DialogTrigger className="v3-action">
         <SlidersHorizontal size={16} />
-        Personalizar
+        <span className="max-sm:sr-only">Personalizar</span>
       </DialogTrigger>
       <DialogContent className="max-h-[86dvh] overflow-y-auto">
         <DialogTitle>Seu início</DialogTitle>
