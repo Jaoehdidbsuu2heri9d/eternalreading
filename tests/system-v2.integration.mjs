@@ -105,6 +105,74 @@ create schema drizzle;create table drizzle.__drizzle_migrations(hash text,create
   assert.equal(state.learned["mage-1"], 5);
   assert.equal(state.weapon, "book");
   assert.equal(state.mantle, "hidden");
+  await db.exec(`reset role;
+    create function public.record_chapter_read_with_rewards(p_chapter uuid) returns jsonb language plpgsql as $$
+    begin
+      if p_chapter is null then return '{"valid":true,"chapter_added":false}'; end if;
+      insert into public.chapter_reads values(auth.uid());
+      return '{"valid":true,"chapter_added":true,"class_bonus":{"xp":3}}';
+    end $$;`);
+  const next = await readEditorMigration("0092_reading_drops", 92);
+  const manual = await readFile(
+    new URL("../drizzle/manual/0092_reading_drops_editor.sql", import.meta.url),
+    "utf8",
+  );
+  assert(manual.includes(next.original));
+  await db.exec(manual);
+  await db.exec("set role authenticated");
+  await act();
+  assert.equal(state.learned["mage-1"], 5);
+  assert.equal(state.mantle, "hidden");
+  assert(!state.pending.flatMap((d) => d.items).some((i) => i.code === "mage-1"));
+  await act("allocate", "1:1");
+  assert(Array.isArray(state.pending));
+  await assert.rejects(act("learn", "mage-7"), /descoberta/);
+  await assert.rejects(act("awaken", "abyss"), /descoberta/);
+  await db.exec(
+    `reset role;set test.uid='${b}';insert into chapter_reads select '${b}' from generate_series(1,99);set role authenticated`,
+  );
+  const read = async (id) =>
+    (await db.query("select public.record_chapter_read_with_rewards($1) as result", [id])).rows[0]
+      .result;
+  const accept = (id) => db.query("select public.accept_reading_drop($1)", [id]);
+  assert.equal((await read(null)).reading_drop, undefined);
+  const result = await read(a);
+  assert.equal(result.class_bonus.xp, 3);
+  const drop = result.reading_drop;
+  assert.equal(drop.goal, 100);
+  assert.equal(drop.items[0].code, "abyss");
+  assert.equal(drop.items.length, 4);
+  assert.equal((await read(null)).reading_drop, undefined);
+  await act();
+  assert(state.pending.some((d) => d.id === drop.id));
+  await db.exec(`set test.uid='${a}'`);
+  await assert.rejects(accept(drop.id), /indisponível/);
+  await db.exec(`set test.uid='${b}'`);
+  await accept(drop.id);
+  await act();
+  const rev = state.revision;
+  await accept(drop.id);
+  await act();
+  assert.equal(state.revision, rev);
+  assert(!state.pending.some((d) => d.id === drop.id));
+  assert(state.unlocked.includes("abyss"));
+  for (const item of drop.items.slice(1)) assert.equal(state.learned[item.code], 1);
+  await act("equip", "abyss");
+  await act("equip", "necromancer-3");
+  assert.equal(state.mantle, "abyss");
+  await db.exec(
+    `reset role;delete from rpg_players where player='${b}';insert into chapter_reads select '${b}' from generate_series(1,149);set role authenticated`,
+  );
+  const last = (await read(a)).reading_drop;
+  assert(last && last.goal < 250);
+  await accept(last.id);
+  await db.exec(`set test.uid='${a}'`);
+  await act();
+  await act("accept_pending");
+  assert.equal(state.pending.length, 0);
+  assert.equal(Object.keys(state.learned).length, 100);
+  assert.equal(state.unlocked.length, 7);
+  assert.equal(state.learned["mage-1"], 5);
   console.log("System V2 OK");
 } finally {
   await db.close();

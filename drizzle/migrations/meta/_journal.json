@@ -645,6 +645,13 @@
       "when": 1798377600000,
       "tag": "0091_eternal_system_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1798464000000,
+      "tag": "0092_reading_drops",
+      "breakpoints": true
     }
   ]
 }

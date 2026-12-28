@@ -205,47 +205,11 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
             data-motion={motion}
           >
             <div className="es-label">[ Notificação do Sistema ]</div>
-            <div className="es-sigil" key={String(done) + ":" + replay} aria-hidden>
-              <svg viewBox="0 0 200 200" fill="none" stroke="currentColor">
-                <circle cx="100" cy="100" r="89" strokeDasharray="1 6" strokeWidth="5" />
-                <circle cx="100" cy="100" r="81" />
-                <circle cx="100" cy="100" r="58" strokeDasharray="40 6" />
-                {[0, 45, 90, 135].map((angle) => (
-                  <path
-                    key={angle}
-                    transform={"rotate(" + angle + " 100 100)"}
-                    d="M100 3 115 37 100 24 85 37Z M100 197 115 163 100 176 85 163Z M100 27 173 100 100 173 27 100Z"
-                    strokeOpacity=".68"
-                  />
-                ))}
-              </svg>
-              <svg
-                className="es-wings"
-                viewBox="0 0 400 200"
-                fill="currentColor"
-                stroke="currentColor"
-              >
-                {[false, true].map((mirror) => (
-                  <g
-                    key={String(mirror)}
-                    transform={mirror ? "translate(400 0) scale(-1 1)" : undefined}
-                  >
-                    {Array.from(
-                      { length: readingPaths.findIndex((p) => p.rank === choice.rank) + 1 },
-                      (_, i) => (
-                        <path
-                          key={i}
-                          transform={"rotate(" + -i * 12 + " 115 100)"}
-                          fillOpacity={0.13 + i * 0.085}
-                          d="M113 96 Q62 80 9 25 L31 62 65 81 41 75 Q74 101 113 101 L90 94 Z"
-                        />
-                      ),
-                    )}
-                  </g>
-                ))}
-              </svg>
-              <choice.Icon size={52} strokeWidth={1.45} />
-            </div>
+            <AwakeningSigil
+              key={String(done) + ":" + replay}
+              Icon={choice.Icon}
+              wings={readingPaths.findIndex((p) => p.rank === choice.rank) + 1}
+            />
             <div className="es-label" role="status">
               {done
                 ? "Despertar concluído"
@@ -312,5 +276,40 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
         </Dialog>
       )}
     </>
+  );
+}
+
+export function AwakeningSigil({ Icon, wings }: { Icon: typeof LockKeyhole; wings: number }) {
+  return (
+    <div className="es-sigil" aria-hidden>
+      <svg viewBox="0 0 200 200" fill="none" stroke="currentColor">
+        <circle cx="100" cy="100" r="89" strokeDasharray="1 6" strokeWidth="5" />
+        <circle cx="100" cy="100" r="81" />
+        <circle cx="100" cy="100" r="58" strokeDasharray="40 6" />
+        {[0, 45, 90, 135].map((angle) => (
+          <path
+            key={angle}
+            transform={"rotate(" + angle + " 100 100)"}
+            d="M100 3 115 37 100 24 85 37Z M100 197 115 163 100 176 85 163Z M100 27 173 100 100 173 27 100Z"
+            strokeOpacity=".68"
+          />
+        ))}
+      </svg>
+      <svg className="es-wings" viewBox="0 0 400 200" fill="currentColor" stroke="currentColor">
+        {[false, true].map((mirror) => (
+          <g key={String(mirror)} transform={mirror ? "translate(400 0) scale(-1 1)" : undefined}>
+            {Array.from({ length: wings }, (_, i) => (
+              <path
+                key={i}
+                transform={"rotate(" + -i * 12 + " 115 100)"}
+                fillOpacity={0.13 + i * 0.085}
+                d="M113 96 Q62 80 9 25 L31 62 65 81 41 75 Q74 101 113 101 L90 94 Z"
+              />
+            ))}
+          </g>
+        ))}
+      </svg>
+      <Icon size={52} strokeWidth={1.45} />
+    </div>
   );
 }

@@ -274,3 +274,27 @@
     display: none;
   }
 }
+
+.es-reading[role="dialog"] {
+  scroll-padding-block: 18px;
+  overscroll-behavior: contain;
+}
+.es-reading .es-sigil {
+  width: clamp(74px, 18dvh, 156px);
+}
+.es-reading[data-motion="false"] .es-sigil {
+  filter: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .es-reading[data-motion="true"] :is(h2, li) {
+    animation: es-reading-reveal 420ms ease-out backwards;
+  }
+  .es-reading[data-motion="true"] h2 {
+    animation-delay: 160ms;
+    text-shadow: 0 0 18px color-mix(in srgb, var(--es) 64%, transparent);
+  }
+  @keyframes es-reading-reveal {
+    from { opacity: 0; transform: translateY(9px) scale(.96); }
+    to { opacity: 1; transform: none; }
+  }
+}

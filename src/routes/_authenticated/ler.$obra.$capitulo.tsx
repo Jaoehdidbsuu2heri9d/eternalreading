@@ -287,7 +287,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       const readRpc = supabase.rpc.bind(supabase) as unknown as (
         name: string, args: { p_chapter: string },
       ) => Promise<{
-        data: { valid: boolean; chapter_added?: boolean; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
+        data: { valid: boolean; chapter_added?: boolean; reading_drop?: import("@/components/ReadingDropDialog").ReadingDrop; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
         error: { message: string; code?: string } | null;
       }>;
       try {
@@ -341,6 +341,13 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           void queryClient.invalidateQueries({ queryKey: ["event-chest", user.id] });
           if (data.loot_drop || data.chapter_added)
             void queryClient.invalidateQueries({ queryKey: ["loot-center", user.id] });
+          if (data.chapter_added) {
+            void queryClient.invalidateQueries({ queryKey: ["system-v2", user.id] });
+            void queryClient.invalidateQueries({ queryKey: ["rpg", user.id] });
+            if (!disposed && data.reading_drop) {
+              window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId: user.id, drop: data.reading_drop } }));
+            }
+          }
           if (!disposed) {
             for (const code of data.awakenings ?? (data.awakening ? [data.awakening] : [])) {
               window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId: user.id, code } }));

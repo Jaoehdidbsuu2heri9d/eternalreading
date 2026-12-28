@@ -1,3 +1,5 @@
+import { ReadingDropDialog, type ReadingDrop } from "./ReadingDropDialog";
+import { rarities, tones } from "@/lib/reading-drops";
 import { useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -52,8 +54,6 @@ const symbols = {
   relic: Gem,
   class: Sparkles,
 };
-const rarities = ["", "Comum", "Incomum", "Rara", "Épica", "Lendária", "Mítica", "Secreta"];
-const tones = ["", "#c6d6ed", "#70efbe", "#81ccff", "#c99fff", "#ffcf74", "#ff8a99", "#fbadff"];
 const tabs = ["Ficha", "Despertar", "Códice", "Mochila"];
 const seals = [Activity, Crown, BookOpen, Backpack];
 type Item = {
@@ -71,10 +71,9 @@ type Sheet = {
   revision: number;
   reads: number;
   points: number;
-  books: number;
+  pending?: ReadingDrop[];
   fragments: number;
   stones: number;
-  scrolls: number;
   stats: number[];
   allocation: number[];
   unlocked: string[];
@@ -97,22 +96,6 @@ async function request(action = "view", code = "", revision?: number) {
   if (error || !data?.catalog) throw new Error("Ficha indisponível");
   return data as Sheet;
 }
-function chime() {
-  try {
-    const ctx = new AudioContext(),
-      osc = ctx.createOscillator(),
-      gain = ctx.createGain();
-    osc.frequency.value = 740;
-    gain.gain.value = 0.045;
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42);
-    osc.connect(gain).connect(ctx.destination);
-    osc.onended = () => void ctx.close();
-    osc.start();
-    osc.stop(ctx.currentTime + 0.45);
-  } catch {
-    /* Optional feedback. */
-  }
-}
 export function SystemV2({
   uid,
   hub,
@@ -130,7 +113,14 @@ export function SystemV2({
   const [term, search] = useState("");
   const [owned, onlyOwned] = useState(false);
   const [amount, step] = useState(1);
-  const [sound, toggleSound] = useState(false);
+  const [sound, toggleSound] = useState(() => {
+    try {
+      return localStorage.getItem("eternal-drop-sound") === "on";
+    } catch {
+      return false;
+    }
+  });
+  const [offer, inspect] = useState<ReadingDrop | null>(null);
   const [message, notify] = useState("");
   const { reducedMotion, mode, protectedMode, hidden } = usePerformance();
   const qc = useQueryClient();
@@ -151,25 +141,22 @@ export function SystemV2({
       qc.setQueryData(key, data);
       const item = data.catalog.find((i) => i.code === code);
       const result =
-        action === "awaken"
-          ? "Classe despertada"
-          : action === "learn"
-            ? "Habilidade aprendida"
-            : action === "upgrade"
-              ? "Maestria elevada"
-              : action === "claim"
-                ? "Item recebido"
-                : action === "reset"
-                  ? "Pontos devolvidos"
-                  : action === "allocate"
-                    ? "Atributos salvos"
-                    : data.equipped.includes(code) ||
-                        data.mantle === code ||
-                        Object.values(data.worn).includes(code)
-                      ? "Equipado"
-                      : "Removido";
+        action === "accept_pending"
+          ? "Despertares recebidos"
+          : action === "upgrade"
+            ? "Maestria elevada"
+            : action === "claim"
+              ? "Item recebido"
+              : action === "reset"
+                ? "Pontos devolvidos"
+                : action === "allocate"
+                  ? "Atributos salvos"
+                  : data.equipped.includes(code) ||
+                      data.mantle === code ||
+                      Object.values(data.worn).includes(code)
+                    ? "Equipado"
+                    : "Removido";
       notify(item ? result + " · " + item.label : result);
-      if (sound && action === "awaken") chime();
     },
     onError: () => {
       notify("");
@@ -188,6 +175,7 @@ export function SystemV2({
     notify("");
     save.reset();
   }
+  const offers = new Map(s?.pending?.flatMap((d) => d.items.map((i) => [i.code, d] as const)));
   const mantle = s?.catalog.find((i) => i.code === s.mantle);
   const equipped = (i: Item) =>
     s?.equipped.includes(i.code) || s?.worn[i.kind] === i.code || s?.mantle === i.code;
@@ -263,6 +251,21 @@ export function SystemV2({
         )
       ) : (
         <fieldset disabled={save.isPending} className="sv-body">
+          {offer && (
+            <ReadingDropDialog key={offer.id} drop={offer} uid={uid} close={() => inspect(null)} />
+          )}
+          {!!s.pending?.length && (
+            <button onClick={() => inspect(s.pending![0]!)}>
+              <ScrollText size={16} />
+              {s.pending.length}{" "}
+              {s.pending.length === 1 ? "despertar pendente" : "despertares pendentes"} · Abrir
+            </button>
+          )}
+          {s.pending && s.pending.length > 1 && (
+            <button onClick={() => act("accept_pending")}>
+              Aceitar todos os {s.pending.length} despertares
+            </button>
+          )}
           <div className="sv-totals">
             <b>
               <Heart size={15} /> HP {s.hp}
@@ -354,15 +357,25 @@ export function SystemV2({
                 <>
                   <div className="sv-line">
                     <h3>{s.unlocked.length}/7 classes adicionais</h3>
-                    <button aria-pressed={sound} onClick={() => toggleSound(!sound)}>
+                    <button
+                      aria-pressed={sound}
+                      onClick={() => {
+                        toggleSound(!sound);
+                        try {
+                          localStorage.setItem("eternal-drop-sound", sound ? "off" : "on");
+                        } catch {
+                          /* optional */
+                        }
+                      }}
+                    >
                       {sound ? <Volume2 size={16} /> : <VolumeX size={16} />} Som{" "}
                       {sound ? "ligado" : "desligado"}
                     </button>
                   </div>
                   <p>
-                    <ScrollText size={15} /> {s.scrolls} pergaminhos · +1 a cada 3 capítulos, até 7.
-                    Equipe uma classe adicional sem perder sua classe principal ou seus despertares
-                    da beta.
+                    Ao terminar capítulos, receba uma classe com três habilidades exclusivas. Equipe
+                    uma classe adicional sem perder sua classe principal ou seus despertares da
+                    beta.
                   </p>
                   {!s.catalog.some((i) => i.code === "hidden") && (
                     <p>
@@ -375,8 +388,8 @@ export function SystemV2({
                 <>
                   <h3>Códice · {Object.keys(s.learned).length}/100</h3>
                   <p>
-                    {s.books} livros · {s.fragments} fragmentos. Comece com 5 livros e ganhe 1 a
-                    cada 3 capítulos até completar o códice. Cada 2 capítulos rendem 1 fragmento.
+                    {s.fragments} fragmentos. As habilidades surgem ao concluir capítulos. Cada 2
+                    capítulos rendem 1 fragmento para evoluir.
                   </p>
                   <p>
                     As técnicas dão bônus ao equipar. Exclusivas exigem a classe principal indicada.
@@ -472,20 +485,22 @@ export function SystemV2({
                         {lv > 0 && !isClass && " · Nv. " + lv + "/5"}
                       </p>
                       {!lv ? (
-                        <button
-                          disabled={locked || (isClass && !s.scrolls) || (!!i.school && !s.books)}
-                          onClick={() =>
-                            act(isClass ? "awaken" : i.school ? "learn" : "claim", i.code)
-                          }
-                        >
-                          {locked
-                            ? i.goal + " capítulos"
-                            : isClass
-                              ? "Despertar · 1 pergaminho"
-                              : i.school
-                                ? "Aprender · 1 livro"
-                                : "Resgatar"}
-                        </button>
+                        isClass || i.school ? (
+                          <button
+                            disabled={!offers.has(i.code)}
+                            onClick={() => inspect(offers.get(i.code) ?? null)}
+                          >
+                            {offers.has(i.code)
+                              ? "Ver despertar"
+                              : locked
+                                ? i.goal + " capítulos"
+                                : "Aguardando sincronização"}
+                          </button>
+                        ) : (
+                          <button disabled={locked} onClick={() => act("claim", i.code)}>
+                            {locked ? i.goal + " capítulos" : "Resgatar"}
+                          </button>
+                        )
                       ) : (
                         <>
                           <button

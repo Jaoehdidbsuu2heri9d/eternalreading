@@ -17,9 +17,23 @@ create table reader_awakenings(user_id uuid,mastery int);
 create table hunters.loadouts(uid uuid,weapon text);
 create table rpg_players(player uuid,role_name text);insert into rpg_players values('${uid}','mage');`);
       await db.exec(await readFile("drizzle/migrations/0091_eternal_system_v2.sql", "utf8"));
+      await db.exec(
+        "create function public.record_chapter_read_with_rewards(uuid) returns jsonb language sql as $$select '{}'::jsonb$$",
+      );
+      await db.exec(await readFile("drizzle/migrations/0092_reading_drops.sql", "utf8"));
       await db.exec("set role authenticated");
-      await page.setViewportSize({ width, height: 900 });
       await installCosmeticShopFixture(page);
+      await page.route("**/rpc/accept_reading_drop", async (r) => {
+        const { p_id } = r.request().postDataJSON();
+        await db.query("select public.accept_reading_drop($1)", [p_id]);
+        await r.fulfill({ json: true });
+      });
+      const accept = async () => {
+        const modal = page.getByRole("dialog");
+        await modal.getByText("Aceitar despertar").click();
+        await modal.getByText("Continuar lendo").click();
+      };
+      await page.setViewportSize({ width, height: 900 });
       const common = {
         role: "mage",
         skills: ["spark"],
@@ -74,12 +88,14 @@ create table rpg_players(player uuid,role_name text);insert into rpg_players val
       await click("+1 Força");
       await expect(panel.getByText("22 pontos de atributo")).toBeVisible();
       await click("Despertar");
-      await command("Herdeiro da Aurora", "Despertar · 1 pergaminho");
+      await command("Herdeiro da Aurora", "Ver despertar");
+      await accept();
       await command("Herdeiro da Aurora", "Equipar");
       await expect(panel.locator("h2")).toHaveText("Herdeiro da Aurora");
       await click("Códice");
       await panel.getByRole("searchbox").fill("Dardo");
-      await command("Dardo Arcano", "Aprender · 1 livro");
+      await command("Dardo Arcano", "Ver despertar");
+      await accept();
       await command("Dardo Arcano", "Equipar");
       await command("Dardo Arcano", "Evoluir · 1 frag.");
       await expect(card("Dardo Arcano")).toContainText("2/5");
@@ -101,5 +117,51 @@ create table rpg_players(player uuid,role_name text);insert into rpg_players val
     } finally {
       await db.close();
     }
+  });
+}
+for (const width of [320, 1280]) {
+  test("Notificação do Sistema · capítulo 100 em " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.route("**/rpc/eternal_system", (r) =>
+      r.fulfill({ json: [{ code: "primeiro-capitulo", accepted: false, equipped: false }] }),
+    );
+    let count = 0;
+    await page.route("**/rpc/accept_reading_drop", (r) => {
+      count++;
+      return r.fulfill({ json: true });
+    });
+    await page.goto("/tests/ui-harness.html?page=system");
+    await expect(page.locator(".es-item:enabled")).toHaveCount(1);
+    await page.evaluate(() => {
+      const drop = {
+        id: "a",
+        goal: 100,
+        items: [
+          "Monarca do Abismo",
+          "Extração Sombria",
+          "Sorte Macabra",
+          "Exército dos Caídos",
+        ].map((name, i) => ({
+          name,
+          code: i === 0 ? "abyss" : "art-" + i,
+          kind: i === 0 ? "class" : "active",
+          rarity: 8,
+        })),
+      };
+      for (const detail of [{ drop }, { drop }, { code: "primeiro-capitulo" }])
+        window.dispatchEvent(
+          new CustomEvent("eternal:awakening", { detail: { userId: "fixture-reader", ...detail } }),
+        );
+    });
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Monarca do Abismo");
+    await expect(dialog.locator("li")).toHaveCount(3);
+    expect(await dialog.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: info.outputPath("abismo.png") });
+    await dialog.getByText("Aceitar despertar").click();
+    await dialog.getByText("Continuar lendo").click();
+    await expect(dialog).toContainText("Portador da Centelha");
+    expect(count).toBe(1);
   });
 }

@@ -1,4 +1,5 @@
 import "./pulse/reveal.css";
+import { ReadingDropDialog, type ReadingDrop } from "./ReadingDropDialog";
 import { awakening } from "@/lib/awakenings";
 import { EternalSystem } from "./EternalSystem";
 import { useEffect, useRef, useState } from "react";
@@ -22,7 +23,7 @@ export function AchievementUnlockToast({ userId, profile }: { userId?: string | 
 function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean }) {
   const qc = useQueryClient();
   const { mode, reducedMotion } = usePerformance();
-  const [queue, setQueue] = useState<string[]>([]);
+  const [queue, setQueue] = useState<(string | ReadingDrop)[]>([]);
   const notice = queue[0];
   const [shown, setShown] = useState<Unlocked | null>(null);
   const handled = useRef(new Set<string>());
@@ -37,7 +38,12 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
     };
     const confirmed = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      if (detail?.userId === userId) announce(detail.code);
+      if (detail?.userId !== userId) return;
+      if (detail.drop?.id && detail.drop.items?.length) {
+        if (!enabled || handled.current.has(detail.drop.id)) return;
+        handled.current.add(detail.drop.id);
+        setQueue((pending) => [...pending, detail.drop]);
+      } else announce(detail.code);
     };
     window.addEventListener("eternal:awakening", confirmed);
     const channel = supabase.channel(`achievement-unlock-${userId}`).on(
@@ -78,7 +84,9 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
     return () => window.clearTimeout(timeout);
   }, [shown]);
 
-  if (userId && enabled && notice) return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={() => setQueue((pending) => pending.slice(1))} />;
+  if (enabled && notice && typeof notice !== "string")
+    return <ReadingDropDialog key={notice.id} uid={userId} drop={notice} close={() => setQueue(pending => pending.slice(1))} />;
+  if (userId && enabled && notice && typeof notice === "string") return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={() => setQueue((pending) => pending.slice(1))} />;
   if (!shown || !enabled) return null;
   const tier = achievementTier(shown.rarity,shown.is_secret);
   const animate = !reducedMotion && mode !== "light";
