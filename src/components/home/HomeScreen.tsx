@@ -95,6 +95,10 @@ function Spotlight({
               <img
                 src={cover || scene}
                 alt=""
+                width={1200}
+                height={675}
+                loading="eager"
+                fetchPriority="high"
                 decoding="async"
                 onError={(e) => (e.currentTarget.hidden = true)}
               />
@@ -132,7 +136,6 @@ function Spotlight({
                   alt={"Capa de " + featured.title}
                   width={360}
                   height={540}
-                  fetchPriority="high"
                   decoding="async"
                   onError={() => art ? markBroken(art) : setFailed(cover??null)}
                 />

@@ -27,16 +27,29 @@ export function Invitation({ uid, path }: { uid: string; path: string }) {
       {path === "/inicio" && (
         <Link
           to="/aniversario"
-          className="mx-auto mt-4 flex min-h-24 max-w-6xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#c1a2e055] px-6 py-4 text-[#ffe4b4]"
-          style={{
-            background: `linear-gradient(90deg,#130c28f7,#23134466),url("${data.image}") center 40%/cover`,
-          }}
+          className="relative isolate mx-auto mt-4 flex min-h-24 max-w-6xl flex-wrap items-center justify-between gap-2 overflow-hidden rounded-2xl border border-[#c1a2e055] px-6 py-4 text-[#ffe4b4]"
         >
-          <span>
+          <img
+            src={data.image}
+            alt=""
+            aria-hidden="true"
+            width={1672}
+            height={941}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            className="absolute inset-0 z-0 size-full object-cover object-[center_40%]"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 z-[1]"
+            style={{ background: "linear-gradient(90deg,#130c28f7,#23134466)" }}
+          />
+          <span className="relative z-10">
             <strong className="block font-serif text-xl tracking-widest">THE ANNIVERSARY</strong>
             Nossa História · {dateAt(data.start, 1)} — {dateAt(data.start, 6)}
           </span>
-          <b>{data.day > 6 ? "Rever a celebração" : "Entrar no baile"} →</b>
+          <b className="relative z-10">{data.day > 6 ? "Rever a celebração" : "Entrar no baile"} →</b>
         </Link>
       )}
       {visitor && (

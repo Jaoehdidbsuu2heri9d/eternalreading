@@ -194,9 +194,6 @@
   html[data-performance="full"] .premiere-art {
     animation: premiere-arrive 0.54s cubic-bezier(0.2, 0.72, 0.22, 1) both;
   }
-  html[data-performance="full"] .premiere-landscape img {
-    animation: premiere-pan 0.72s ease-out both;
-  }
 }
 @keyframes premiere-arrive {
   from {
@@ -206,16 +203,6 @@
   to {
     opacity: 1;
     transform: rotate(4deg);
-  }
-}
-@keyframes premiere-pan {
-  from {
-    transform: scale(1.05);
-    opacity: 0.2;
-  }
-  to {
-    transform: none;
-    opacity: 0.77;
   }
 }
 @container (width < 720px) {

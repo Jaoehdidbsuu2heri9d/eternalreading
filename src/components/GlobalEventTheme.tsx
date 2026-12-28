@@ -51,7 +51,9 @@ export function EventPresentation({
             alt=""
             aria-hidden="true"
             className="event-announcement__image"
-            loading="lazy"
+            width={1600}
+            height={900}
+            loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setFailedBanner(bannerUrl)}
