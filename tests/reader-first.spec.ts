@@ -1,0 +1,309 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const harness = "/tests/reader-first-harness.html";
+const uid = "20000000-0000-4000-8000-000000000001";
+const id = (n: number) => "30000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const works = ["Céu", "Sol"].map((title, i) => ({
+  title,
+  slug: i ? "sol" : "ceu",
+  id: id(i + 1),
+  manga_genres: [],
+  cover_url: null,
+  updated_at: "2026-01-01T00:00:00Z",
+  status: "ongoing",
+}));
+const chapters = [1, 2].map((number) => ({
+  id: id(10 + number),
+  number,
+  manga_id: id(1),
+  published_at: "2025-01-01T00:00:00Z",
+  title: null,
+}));
+async function fixture(page: Page, network = "4g") {
+  await page.addInitScript((effectiveType) => {
+    Object.defineProperty(navigator, "connection", {
+      configurable: true,
+      value: Object.assign(new EventTarget(), { effectiveType, saveData: false }),
+    });
+  }, network);
+  const events = {
+    watchGets: 0,
+    writes: [] as { manga_id: string; enabled: boolean }[],
+    opens: [] as string[],
+    pageLists: [] as string[],
+    reads: 0,
+    errors: [] as string[],
+  };
+  page.on("pageerror", (e) => events.errors.push(e.message));
+  await page.route("**/rest/v1/**", async (route) => {
+    const req = route.request(),
+      url = new URL(req.url()),
+      table = url.pathname.split("/").at(-1);
+    const send = (value: unknown) => route.fulfill({ json: value });
+    switch (table) {
+      case "manga":
+        return send(url.searchParams.has("slug") ? [works[0]] : works);
+      case "chapters":
+        return send(chapters);
+      case "chapter_pages": {
+        const chapter = url.searchParams.get("chapter_id")!.slice(3);
+        events.pageLists.push(chapter);
+        return send(
+          Array.from({ length: 8 }, (_, i) => ({
+            id: chapter + "-" + i,
+            page_number: i + 1,
+            image_url: "/test-page-" + i + ".svg",
+          })),
+        );
+      }
+      case "reading_history":
+        if (req.method() !== "GET" || url.searchParams.has("manga_id")) return send([]);
+        return send(
+          works.map((manga, i) => ({
+            manga,
+            chapter: chapters[i],
+            read_at: "2026-01-01T00:00:00Z",
+            progress: i ? 100 : 30,
+          })),
+        );
+      case "record_chapter_open":
+        events.opens.push(req.postDataJSON().p_chapter);
+        return send(true);
+      case "record_chapter_read_with_rewards":
+        events.reads++;
+        return send({
+          valid: true,
+          chapter_added: true,
+          loot_drop: { name: "Baú de teste", rarity: "comum" },
+        });
+      case "library_snapshot":
+        return send({
+          works: works.map((w) => ({
+            manga_id: w.id,
+            total_chapters: 2,
+            completed_chapters: 1,
+            favorite: true,
+            last_read_at: null,
+            last_progress: null,
+            last_chapter_number: null,
+            reading_status: null,
+            rating: null,
+          })),
+          items: [],
+          collections: [],
+        });
+      case "radar_watch_preferences":
+        if (req.method() === "GET") {
+          events.watchGets++;
+          return send([{ manga_id: id(1), enabled: false }]);
+        }
+        events.writes.push(req.postDataJSON());
+        return send([]);
+      case "radar_snapshot": {
+        const day = req.postDataJSON().p_day ?? "2026-01-01";
+        return send({
+          days: [{ day, released: 4, scheduled: 1 }],
+          releases: Array.from({ length: 5 }, (_, i) => ({
+            ...works[0],
+            id: id(i + 10),
+            number: i + 1,
+            manga_id: id(1),
+            release_day: day,
+            published_at: day + "T13:00:00Z",
+            scheduled: i === 4,
+            is_read: i === 0,
+            followed: true,
+            return_after_gap: false,
+          })),
+          total: 5,
+          trending: [],
+        });
+      }
+      default:
+        return send([]);
+    }
+  });
+  await page.route("**/test-page-*.svg", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"/>',
+    }),
+  );
+  return events;
+}
+async function fits(page: Page) {
+  for (const width of [360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+}
+
+test("Radar agrupa capítulos e mantém agendamentos fora do leitor", async ({ page }) => {
+  const events = await fixture(page);
+  await page.goto(harness + "?path=/atualizacoes");
+  await page.getByRole("button", { name: "Hoje", exact: true }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await page.getByRole("button", { name: "+1 mais" }).click();
+  await expect(page.getByRole("link", { name: /Agendado/ })).toHaveAttribute("href", "/obra/ceu");
+  await expect(page.getByRole("link", { name: /Capítulo 4/ })).toHaveAttribute(
+    "href",
+    "/ler/ceu/4",
+  );
+  await page.getByRole("button", { name: "Calendário" }).click();
+  await fits(page);
+  expect(events.errors).toEqual([]);
+});
+test("histórico usa posição mais recente, busca sem acento e filtra progresso", async ({
+  page,
+}) => {
+  const events = await fixture(page);
+  await page.addInitScript(
+    ({ uid, chapter }) =>
+      localStorage.setItem(
+        "eternal-reader-v2:" + uid + ":" + chapter,
+        JSON.stringify({
+          pageId: chapter + "-4",
+          pageNumber: 5,
+          progress: 55,
+          offset: 0,
+          savedAt: Date.now(),
+        }),
+      ),
+    { uid, chapter: id(11) },
+  );
+  await page.goto(harness + "?path=/historico");
+  await expect(page.getByText(/Pág. 5 · 55%/)).toBeVisible();
+  await page.getByRole("searchbox").fill("ceu");
+  await expect(page.getByText("Sol", { exact: true })).toHaveCount(0);
+  await expect(page.locator('a[href="/ler/ceu/1"]')).toBeVisible();
+  await page.getByRole("button", { name: "Capítulo lido" }).click();
+  await expect(page.getByText(/Nenhuma leitura/)).toBeVisible();
+  await page.getByRole("searchbox").fill("");
+  await expect(page.getByText("Sol", { exact: true })).toBeVisible();
+  await fits(page);
+  await page.getByRole("button", { name: "Em leitura" }).click();
+  await page.locator('a[href="/ler/ceu/1"]').click();
+  await expect(page.getByText("Retomando sua leitura salva.")).toBeVisible();
+  await expect(page.locator("[data-reader-page]").nth(4)).toBeInViewport();
+  expect(events.errors).toEqual([]);
+});
+test("os favoritos compartilham uma consulta e o sino muda só a obra escolhida", async ({
+  page,
+}) => {
+  const events = await fixture(page);
+  await page.goto(harness + "?path=/favoritos");
+  const bell = page.getByRole("button", { name: /Avisos de capítulos de Céu/ });
+  await expect(bell).toBeEnabled();
+  await expect(bell).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: /Avisos de capítulos de Sol/ }).click();
+  await expect(page.getByRole("button", { name: /Avisos de capítulos de Sol/ })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(bell).toHaveAttribute("aria-pressed", "false");
+  expect(events.watchGets).toBe(1);
+  expect(events.writes).toMatchObject([{ manga_id: id(2), enabled: false, user_id: uid }]);
+  await fits(page);
+  expect(events.errors).toEqual([]);
+});
+async function complete(page: Page) {
+  await page.locator("[data-reader-page]").first().waitFor();
+  await page.mouse.wheel(0, 350);
+  await page
+    .locator("[data-reader-page]")
+    .last()
+    .evaluate((el) => el.scrollIntoView({ block: "end" }));
+  await expect(page.getByText("Leitura registrada!")).toBeVisible();
+}
+test("só leitura preserva o registro e permite cancelar a maratona sem antecipar o próximo capítulo", async ({
+  page,
+}) => {
+  const events = await fixture(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(harness);
+  const menu = page.getByRole("button", { name: "Configurações do leitor" });
+  await menu.click();
+  for (const name of ["Só leitura", "Maratona", "Poupar dados"]) {
+    const option = page.getByRole("switch", { name });
+    await option.click();
+    await expect(option).toHaveAttribute("aria-checked", "true");
+  }
+  await menu.click();
+  await page.route("**/rpc/record_chapter_read_with_rewards", (route) => {
+    events.reads++;
+    return route.fulfill({
+      json: {
+        valid: true,
+        chapter_added: true,
+        loot_drop: { name: "Baú de teste", rarity: "comum" },
+        reading_drop: {
+          id: id(70),
+          goal: 1,
+          items: [{ kind: "passive", code: "teste", name: "Visão noturna", rarity: 1 }],
+        },
+      },
+    });
+  });
+  await complete(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(/Baú de teste/)).toHaveCount(0);
+  await expect(page.getByText(/Passe de temporada/i)).toHaveCount(0);
+  await page.getByRole("button", { name: "Ficar aqui" }).click();
+  await expect(page.getByText(/Avanço automático cancelado/)).toBeVisible();
+  expect(events.opens).toEqual([id(11)]);
+  expect(events.reads).toBe(1);
+  expect(events.pageLists).toEqual([id(11)]);
+  await fits(page);
+  expect(events.errors).toEqual([]);
+});
+test("maratona abre o próximo capítulo só após a contagem visível", async ({ page }) => {
+  const events = await fixture(page);
+  await page.addInitScript(
+    (uid) =>
+      localStorage.setItem(
+        "eternal-reader-options:" + uid,
+        JSON.stringify({ quiet: true, marathon: true }),
+      ),
+    uid,
+  );
+  await page.goto(harness);
+  await complete(page);
+  expect(events.opens).toEqual([id(11)]);
+  await page
+    .getByRole("button", { name: "Ficar aqui" })
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(page).toHaveURL(/\/ler\/ceu\/2$/, { timeout: 12000 });
+  await expect.poll(() => events.opens).toEqual([id(11), id(12)]);
+  expect(events.errors).toEqual([]);
+});
+
+test("rede 3G reduz o carregamento e recupera uma falha sem baixar o capítulo seguinte", async ({
+  page,
+}) => {
+  const events = await fixture(page, "3g");
+  let first = 0;
+  await page.route("**/test-page-0.svg", (route) =>
+    ++first === 1 ? route.abort() : route.fallback(),
+  );
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto(harness);
+  const menu = page.getByRole("button", { name: "Configurações do leitor" });
+  await menu.click();
+  const data = page.getByRole("switch", { name: "Poupar dados" });
+  await expect(data).toHaveAttribute("aria-checked", "true");
+  await expect(data).toBeDisabled();
+  await menu.click();
+  await expect(page.locator("[data-reader-page]").first()).toHaveAttribute(
+    "data-reader-loaded",
+    "true",
+  );
+  expect(first).toBe(2);
+  await expect(page.getByRole("img", { name: "Página 8" })).toHaveCount(0);
+  await complete(page);
+  await expect(page.getByText(/Baú de teste/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ficar aqui" })).toHaveCount(0);
+  expect(events.pageLists).toEqual([id(11)]);
+  expect(events.errors).toEqual([]);
+});

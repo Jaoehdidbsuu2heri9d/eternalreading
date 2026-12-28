@@ -115,3 +115,18 @@ test("ranking uses full-bleed cover art, readable scrim and no decorative extra 
   expect(css).toContain("eternal-trending-timer 5s");
   expect(css).toContain('html[data-performance="light"] .eternal-trending-segment-fill');
 });
+
+test("recent taste explains the suggestion but ignores discarded and poorly rated works", () => {
+  const romance = manga("anterior", ["romance"]);
+  const taste = buildTaste({
+    catalog: [...catalog, romance],
+    favoriteIds: [], historyIds: ["known", "anterior", "dropped", "rejected"],
+    preferences: EMPTY_PREFERENCES,
+    feedback: [{ manga_id: "rejected", feedback: "dismissed", reason: "genre", created_at: "2026-01-01" }],
+    library: [row("dropped", { rating: 1, completed_chapters: 10 })],
+  });
+  const results = rankRecommendations(catalog, new Set(["similar", "different"]), taste, EMPTY_PREFERENCES);
+  expect(results[0]!.manga.id).toBe("similar");
+  expect(results[0]!.reasons[0]).toBe("Porque você leu known · fantasia");
+  expect(taste.weights.get("fantasia")).toBe(5);
+});

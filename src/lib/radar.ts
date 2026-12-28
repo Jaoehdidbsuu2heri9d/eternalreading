@@ -22,6 +22,11 @@ export function brazilDay(date = new Date()) {
 }
 export function monthOf(day: string) { return day.slice(0, 7) + "-01"; }
 function dayDate(day: string) { return new Date(day + "T12:00:00Z"); }
+export function previousDay(day: string) {
+  const date = dayDate(day);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
 export function shiftMonth(month: string, offset: number) {
   const date = dayDate(monthOf(month));
   date.setUTCMonth(date.getUTCMonth() + offset);

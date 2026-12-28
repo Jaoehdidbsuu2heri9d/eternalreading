@@ -7,6 +7,7 @@ import { CatchBoundary, createFileRoute, Outlet, redirect, useRouterState } from
 
 import { useDomain } from "@/lib/media";
 import { Footer } from "@/components/Footer";
+import { ReaderSession } from "@/components/ReaderSession";
 import { AchievementUnlockToast } from "@/components/AchievementUnlockToast";
 import { MobileNav } from "@/components/MobileNav";
 import { Navbar } from "@/components/Navbar";
@@ -69,7 +70,7 @@ function AuthenticatedLayout() {
   const domain = useDomain(isReader ? undefined : user?.id);
   return <PremiumAppearanceProvider>
     {user && !isReader && <Suspense fallback={null}><Notice key={user.id} userId={user.id} /></Suspense>}
-    {isReader ? <><Outlet /><AchievementUnlockToast userId={user?.id} profile={profile} /></> : (
+    {isReader ? <ReaderSession key={user?.id} uid={user?.id ?? ""} profile={profile}><Outlet /></ReaderSession> : (
 
     <div data-domain={domain} className="eternal-app-shell flex min-h-screen min-h-[100dvh] w-full min-w-0 overflow-x-clip">
       <DesktopSidebar {...(profile ? { username: profile.username } : {})} />

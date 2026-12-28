@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { brazilDay, monthCells, monthOf, shiftMonth, radarSchema } from "../src/lib/radar";
+import { brazilDay, previousDay, monthCells, monthOf, shiftMonth, radarSchema } from "../src/lib/radar";
 
 test("calendar uses Sao Paulo date boundaries and actual month length", () => {
   expect(brazilDay(new Date("2026-12-13T02:59:59Z"))).toBe("2026-12-12");
   expect(brazilDay(new Date("2026-12-13T03:00:00Z"))).toBe("2026-12-13");
+  expect(previousDay("2028-03-01")).toBe("2028-02-29");
+  expect(previousDay("2027-01-01")).toBe("2026-12-31");
   expect(monthOf("2026-12-12")).toBe("2026-12-01");
   expect(shiftMonth("2026-12-01", 1)).toBe("2027-01-01");
   expect(monthCells("2028-02-01").filter(Boolean)).toHaveLength(29);
@@ -44,7 +46,7 @@ test("preserves old updates, existing inbox and scheduled content access", () =>
   expect(page).toContain("release.scheduled ? { to:");
   expect(page).toContain('"/obra/$slug" as const');
   expect(bell).toContain("await syncRadarNotifications()");
-  expect(bell).toContain('.from("notifications").select("*").eq("user_id", userId!)');
+  expect(bell.replace(/\s+/g, "")).toContain('.from("notifications").select("*").eq("user_id",userId!)');
   expect(work).toContain("<RadarWatchButton");
 });
 

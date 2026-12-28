@@ -35,27 +35,42 @@ export function buildTaste({
   const addPositive = (id: string, weight: number) => { if (!rejected.has(id) && !disliked.has(id)) add(id, weight); };
   favorites.forEach((id) => addPositive(id, 5));
   read.forEach((id) => addPositive(id, 2));
+  // History arrives newest first. Limit the extra influence of a recent binge.
+  const recent = new Map<string, string>();
+  for (const [index, id] of historyIds.slice(0, 5).entries()) {
+    if (rejected.has(id) || disliked.has(id)) continue;
+    const work = byId.get(id);
+    if (!work) continue;
+    add(id, (5 - index) * 0.6);
+    for (const genre of work.genres ?? []) if (!recent.has(genre.slug)) recent.set(genre.slug, work.title);
+  }
   for (const id of new Set(preferences.reference_manga_ids)) addPositive(id, 4);
   for (const slug of new Set(preferences.genre_slugs)) weights.set(slug, (weights.get(slug) ?? 0) + 6);
   for (const id of new Set(feedback.filter((f) => f.feedback === "liked").map((f) => f.manga_id))) addPositive(id, 3);
-  for (const row of library) if (row.rating !== null && row.rating >= 4) addPositive(row.manga_id, 3);
+  for (const row of library) {
+    if (row.rating !== null && row.rating >= 4) addPositive(row.manga_id, row.rating === 5 ? 4 : 3);
+    if (row.reading_status === "completed" || (row.total_chapters > 0 && row.completed_chapters >= row.total_chapters))
+      addPositive(row.manga_id, 2);
+  }
   const known = new Set([...favorites, ...read, ...preferences.reference_manga_ids, ...library.map((row) => row.manga_id), ...feedback.map((f) => f.manga_id)]);
   const topGenres = [...weights].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3)
     .map(([slug]) => ({ slug, name: names.get(slug) ?? slug }));
-  return { weights, known, rejected, disliked, topGenres };
+  return { weights, recent, known, rejected, disliked, topGenres };
 }
 
 export type Taste = ReturnType<typeof buildTaste>;
 export function rankRecommendations(catalog: readonly Manga[], available: ReadonlySet<string>, taste: Taste, preferences: Preferences): Candidate[] {
+  const selected = new Set(preferences.genre_slugs);
   return catalog.filter((m) => available.has(m.id) && !!m.slug && !!m.title && !taste.known.has(m.id))
     .map((m): Candidate => {
       const genres = m.genres ?? [];
       const matching = genres.filter((g) => taste.weights.has(g.slug))
         .sort((a, b) => (taste.weights.get(b.slug) ?? 0) - (taste.weights.get(a.slug) ?? 0));
       const weighted = matching.reduce((sum, g) => sum + (taste.weights.get(g.slug) ?? 0), 0) / Math.sqrt(Math.max(1, genres.length));
-      const selected = new Set(preferences.genre_slugs);
       const selectedCount = new Set(genres.filter((g) => selected.has(g.slug)).map((g) => g.slug)).size;
       const reasons = matching.length ? ["Combina com " + matching.slice(0, 3).map((g) => g.name).join(", ")] : ["Uma história disponível para ampliar seu repertório"];
+      const closest = matching.find(g => taste.recent.has(g.slug));
+      if (closest) reasons[0] = "Porque você leu " + taste.recent.get(closest.slug) + " · " + closest.name;
       if (selectedCount) reasons.push("Inclui gêneros que você escolheu");
       return { manga: m, score: weighted + (selectedCount ? 3 : 0) + (m.featured ? 0.5 : 0) + (m.status === "ongoing" ? 0.25 : 0),
         reasons, compatibility: selected.size ? Math.round(100 * selectedCount / selected.size) : null };

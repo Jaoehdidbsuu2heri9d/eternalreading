@@ -1,5 +1,5 @@
 import { signal } from "@/lib/reader-health";
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ImageIcon, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/common/EButton";
 import { useNearViewport } from "@/hooks/use-near-viewport";
@@ -7,10 +7,10 @@ import { useNearViewport } from "@/hooks/use-near-viewport";
 type Page = { id: string; page_number: number; image_url: string };
 
 /** Keep the measured page rectangle, not the decoded image, outside the reading window. */
-export const ReaderImage = memo(function ReaderImage({ page, chapterId, light, eager, refreshPage, compactMemory = false }: {
-  chapterId?: string; light?: boolean; page: Page; eager: boolean; refreshPage: (pageId: string) => Promise<string>; compactMemory?: boolean;
+export const ReaderImage = memo(function ReaderImage({ page, chapterId, light, economy = false, eager, refreshPage, compactMemory = false }: {
+  chapterId?: string; light?: boolean; economy?: boolean; page: Page; eager: boolean; refreshPage: (pageId: string) => Promise<string>; compactMemory?: boolean;
 }) {
-  const { ref, near } = useNearViewport<HTMLDivElement>(light ? "520px 0px" : "1200px 0px", false, compactMemory);
+  const { ref, near } = useNearViewport<HTMLDivElement>(economy ? "100px 0px 280px" : light ? "520px 0px" : "1200px 0px", false, compactMemory);
   const [override, setOverride] = useState<{ original: string; url: string } | null>(null);
   const src = override?.original === page.image_url ? override.url : page.image_url;
   const [attempt, setAttempt] = useState(0);
@@ -19,7 +19,26 @@ export const ReaderImage = memo(function ReaderImage({ page, chapterId, light, e
   const [ratio, setRatio] = useState("2 / 3");
   const mounted = !compactMemory || near || eager;
 
+  // One automatic retry per failed page, only while it is close to the viewport.
+  const retried = useRef(false);
+  useEffect(() => {
+    if (!mounted || status !== "error" || retried.current || retrying) return;
+    const recover = () => {
+      if (!navigator.onLine || retried.current) return;
+      retried.current = true;
+      setStatus("loading");
+      setAttempt(n => n + 1);
+    };
+    window.addEventListener("online", recover);
+    const timer = window.setTimeout(recover, 1800);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", recover);
+    };
+  }, [mounted, status, retrying]);
+
   async function retry() {
+    retried.current = true;
     setRetrying(true);
     try {
       const url = await refreshPage(page.id);

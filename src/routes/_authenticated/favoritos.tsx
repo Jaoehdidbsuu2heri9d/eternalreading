@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { BookMarked, BookOpen, CheckCircle2, FolderPlus, Heart, LibraryBig, Plus, Search, Star, Trash2 } from "lucide-react";
 
 import { MangaGrid, MangaGridSkeleton } from "@/components/MangaGrid";
+import { RadarWatchButton } from "@/components/RadarWatchButton";
 import { LibraryWorkEditor } from "@/components/LibraryWorkEditor";
 import { Button } from "@/components/common/EButton";
 import { fetchFavorites, fetchLibraryWorks } from "@/lib/api";
@@ -183,6 +184,7 @@ function LibraryCard({ manga, row, userId }: { manga: Manga; row: LibraryWork; u
         <p className="mt-1 text-[11px] text-muted-foreground">{!progress.total ? "Sem capítulos disponíveis" : progress.caughtUp ? "Em dia com a obra" : `Faltam ${progress.remaining} capítulos`}</p>
       </div>
     </Link>
+    {row.favorite && <RadarWatchButton userId={userId} mangaId={manga.id} title={manga.title} favorite favoriteLoading={false} />}
     <div className="mt-auto grid grid-cols-2 gap-2">
       <Link {...(row.last_chapter_number !== null && (row.last_progress ?? 0) < 100 ? { to: "/ler/$obra/$capitulo" as const, params: { obra: manga.slug, capitulo: String(row.last_chapter_number) } } : { to: "/obra/$slug" as const, params: { slug: manga.slug } })}
         className="gradient-eternal inline-flex min-h-10 min-w-0 items-center justify-center rounded-xl px-2 text-xs font-bold text-primary-foreground">{row.last_read_at ? "Continuar" : "Ver obra"}</Link>

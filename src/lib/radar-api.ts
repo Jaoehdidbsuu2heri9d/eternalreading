@@ -19,15 +19,22 @@ export async function fetchRadar(month: string, day: string | null, followed: bo
   };
 }
 
+// All bells on the shelf observe one query per account. Missing overrides follow favorite status.
 export function useRadarWatch(userId: string, mangaId: string) {
   return useQuery({
-    queryKey: ["radar-watch", userId, mangaId],
+    queryKey: ["radar-watch", userId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("radar_watch_preferences").select("enabled")
-        .eq("user_id", userId).eq("manga_id", mangaId).maybeSingle();
-      if (error) throw error;
-      return data?.enabled ?? null;
+      const flags: Record<string, boolean> = {};
+      const size = 500;
+      for (let start = 0; ; start += size) {
+        const { data, error } = await supabase.from("radar_watch_preferences").select("manga_id, enabled")
+          .eq("user_id", userId).order("manga_id").range(start, start + size - 1);
+        if (error) throw error;
+        for (const row of data ?? []) flags[row.manga_id] = row.enabled;
+        if (!data || data.length < size) return flags;
+      }
     },
+    select: (flags) => flags[mangaId] ?? null,
     retry: 1, staleTime: 60_000,
   });
 }

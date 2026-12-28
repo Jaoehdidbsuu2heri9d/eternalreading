@@ -13,6 +13,8 @@ import { Badge } from "@/components/common/EBadge";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapterPages, fetchChapters, fetchMangaBySlug, fetchReadingCheckpoint, saveProgress } from "@/lib/api";
 import { EventReadReward } from "@/components/loot/EventChestPanel";
+import { useReaderOptions } from "@/hooks/use-reader-options";
+import { MarathonNext, ReaderSwitches } from "@/components/ReaderSession";
 import { ReaderImage } from "@/components/ReaderImage";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { atChapterEnd, chooseResume, clamp, locatePage, percentFromPosition, readLocalCheckpoint, writeLocalCheckpoint, type CloudCheckpoint, type ReadingCheckpoint } from "@/lib/reader-progress";
@@ -138,6 +140,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { mode, device, reducedMotion, ready: performanceReady } = usePerformance();
+  const {quiet, marathon, economy} = useReaderOptions();
   const contentRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const controls = useRef<{ retry: () => void; flush: () => void; finish: () => void; jump: (index: number) => void } | null>(null);
@@ -166,6 +169,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const idx = chapters.findIndex((item) => item.id === chapter.id);
   const prev = chapters[idx - 1];
   const next = chapters[idx + 1];
+  const [openedAt] = useState(() => Date.now());
+  const flushProgress = useCallback(() => controls.current?.flush(), []);
 
   useEffect(() => {
     const listener = () => setFullScreen(document.fullscreenElement === document.documentElement);
@@ -506,7 +511,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           <div className="h-0.5 bg-white/10" role="progressbar" aria-label="Progresso da leitura" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readingProgress}>
             <div className="gradient-eternal h-full motion-safe:transition-[width] duration-150" style={{ width: readingProgress + "%" }} />
           </div>
-          {settings && <div className="mx-auto max-w-5xl space-y-3 border-t border-border p-3 sm:p-4">
+          {settings && <div className="mx-auto max-h-[65dvh] max-w-5xl space-y-3 overflow-y-auto overscroll-contain border-t border-border p-3 sm:p-4">
+            <ReaderSwitches />
             <div ref={setNightPanel}/>
             <label className="flex items-center gap-2 text-sm"><List className="h-4 w-4 shrink-0" aria-hidden /><span className="shrink-0">Capítulo</span>
               <select aria-label="Ir para capítulo" className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-input px-3" value={chapter.id} onChange={(event) => {
@@ -522,7 +528,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
         </header>
       ) : <button type="button" onClick={() => setFocusMode(false)} aria-label="Mostrar controles do leitor" className="fixed right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-black/85 px-3 text-xs font-semibold text-white"><Minimize className="h-4 w-4" /> {readingProgress}%</button>}
 
-      {lootDrop && (
+      {!quiet && lootDrop && (
         <div role="status" className="fixed bottom-5 right-4 z-40 w-[min(22rem,calc(100%-2rem))] rounded-2xl border border-amber-300/25 bg-[#17121f]/95 p-4 shadow-2xl">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-300/10 text-amber-200">🎁</span>
@@ -545,10 +551,11 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
             <ReaderImage
               chapterId={chapter.id}
               light={mode === "light"}
+              economy={economy}
               key={page.id}
               page={page}
-              compactMemory={!performanceReady || mode !== "full" || device.mobile}
-              eager={Math.abs(index - activePage) <= (mode === "light" ? 1 : 2)}
+              compactMemory={economy || !performanceReady || mode !== "full" || device.mobile}
+              eager={economy ? index === activePage : Math.abs(index - activePage) <= (mode === "light" ? 1 : 2)}
               refreshPage={refreshPage}
             />
           ))}
@@ -560,23 +567,26 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               {sync === "saved" ? <><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Progresso sincronizado</> : sync === "saving" ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Salvando...</> : sync === "local" ? <><CloudOff className="h-3.5 w-3.5 text-amber-300" /> Sincronização pendente</> : sync === "error" ? <><WifiOff className="h-3.5 w-3.5 text-amber-300" /> Progresso não sincronizado</> : "Progresso automático"}
             </span>
           </div>
+          {confirmation === "confirmed" && marathon && next && Date.parse(next.published_at) <= openedAt && (
+            <MarathonNext uid={user.id} slug={manga.slug} current={chapter.id} next={next} flush={flushProgress} />
+          )}
           <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-live="polite">
             {confirmation === "confirmed" ? (
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-400" />
                 <div>
                   <p className="font-bold">Leitura registrada!</p>
-                  <p className="text-xs text-muted-foreground">
+                  {!quiet && <p className="text-xs text-muted-foreground">
                     {newRead
                       ? "+10 XP · capítulo contabilizado no ranking."
                       : "Capítulo validado pelo servidor."}
-                  </p>
-                  {newRead && bonus && <p className={bonus.evolved&&performanceReady&&mode==="full"&&!reducedMotion?"pulse-prism pulse-burst relative mt-2 overflow-hidden rounded-xl border border-cyan-300/40 bg-cyan-500/10 p-3 text-sm font-bold text-cyan-200":"mt-1 text-xs font-semibold text-cyan-200"}>
+                  </p>}
+                  {!quiet && newRead && bonus && <p className={bonus.evolved&&performanceReady&&mode==="full"&&!reducedMotion?"pulse-prism pulse-burst relative mt-2 overflow-hidden rounded-xl border border-cyan-300/40 bg-cyan-500/10 p-3 text-sm font-bold text-cyan-200":"mt-1 text-xs font-semibold text-cyan-200"}>
                     {bonus.evolved && <span className="block uppercase tracking-widest">✦ Evolução de classe</span>}
                     {bonus.xp ? "Classe · +" + bonus.xp + " XP · +" + bonus.coins + " Eternal Coins" : "Missão atualizada · limite diário de bônus atingido"}
                     {bonus.evolved && (bonus.tier === 1 ? " · Escolha sua subclasse no RPG!" : " · Maestria máxima!")}
                   </p>}
-                  {newRead && (
+                  {!quiet && newRead && (
                     <Link
                       to="/passe"
                       className="inline-flex min-h-11 items-center text-sm font-semibold text-violet-300 hover:underline"
@@ -592,7 +602,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           </div>
           {confirmation === "confirmed" && (
             <div className="space-y-3 rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 to-card p-4">
-              <ReadingGoal uid={user.id} />
+              {!quiet && <ReadingGoal uid={user.id} />}
               {next ? <div>
                 <p className="text-xs font-semibold text-primary">A seguir · {chapters.length - idx - 1} {chapters.length - idx === 2 ? "capítulo disponível" : "capítulos disponíveis"}</p>
                 <p className="mt-1 break-words font-bold">Capítulo {formatChapterNumber(next.number)}{next.title && " · " + next.title}</p>
@@ -606,7 +616,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               </div>}
             </div>
           )}
-          {confirmation === "confirmed" && newRead && (
+          {!quiet && confirmation === "confirmed" && newRead && (
             <EventReadReward userId={user.id} chapterId={chapter.id} />
           )}
           {(sync === "local" || sync === "error") && <Button type="button" size="sm" variant="outline" onClick={() => controls.current?.flush()}>Sincronizar progresso</Button>}
