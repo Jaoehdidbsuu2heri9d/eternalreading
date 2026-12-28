@@ -46,60 +46,19 @@ test("ranking consulta apenas cosméticos próximos e mantém a busca nos cem le
   expect(users.has(readers[99]!.user_id)).toBe(true);
 });
 
-test("app permite adiar uma versão sem interromper a leitura e atualizar a próxima", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 360, height: 780 });
-  let version = "v2";
-  let loads = 0;
-  page.on("load", () => loads++);
-  await page.route("**/eternal-version.json*", (route) => route.fulfill({ json: { version } }));
-  await page.goto("/tests/mobile-performance-harness.html?update");
-  const update = page.getByRole("button", { name: "Atualizar", exact: true });
-  await page.getByRole("button", { name: "Depois", exact: true }).click();
-  await expect(update).toHaveCount(0);
-  version = "v3";
+test("a reconexão não consulta versões nem interrompe a leitura", async ({ page }) => {
+  let checks = 0;
+  await page.route("**/eternal-version.json*", (route) => {
+    checks++;
+    return route.fulfill({ json: { version: "zzzzzzzzz" } });
+  });
+  await page.goto("/tests/mobile-performance-harness.html#capitulo");
+  await expect(page.getByTestId("reader")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect(update).toBeVisible();
-  expect(loads).toBe(1);
-  version = "v1";
-  await Promise.all([page.waitForEvent("load"), update.click()]);
-  expect(loads).toBe(2);
   await page.waitForLoadState("networkidle");
-  await expect(update).toHaveCount(0);
-});
-
-test("app não repete o aviso após reabrir com o pacote antigo nem anuncia versões anteriores", async ({
-  page,
-  context,
-}) => {
-  const path = "/tests/mobile-performance-harness.html?update#capitulo";
-  let version = "v0";
-  await context.route("**/eternal-version.json*", (route) => route.fulfill({ json: { version } }));
-  const button = { name: "Atualizar", exact: true };
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("button", button)).toHaveCount(0);
-  version = "v2";
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await page.getByRole("button", { name: "Depois", exact: true }).click();
-  await page.reload();
-  await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("button", button)).toHaveCount(0);
-  version = "v3";
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await Promise.all([page.waitForEvent("load"), page.getByRole("button", button).click()]);
-  await page.waitForLoadState("networkidle");
-  await expect(page).toHaveURL(new URL(path, page.url()).href);
-  await expect(page.getByRole("button", button)).toHaveCount(0);
-  const reopened = await context.newPage();
-  await page.close();
-  await reopened.goto(path);
-  await reopened.waitForLoadState("networkidle");
-  await expect(reopened.getByRole("button", button)).toHaveCount(0);
-  version = "v4";
-  await reopened.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect(reopened.getByRole("button", button)).toBeVisible();
+  expect(checks).toBe(0);
+  await expect(page.getByText("Nova versão da Eternal disponível")).toHaveCount(0);
+  await expect(page).toHaveURL(/#capitulo$/);
 });
 
 test("modo completo no celular também libera as páginas distantes", async ({ page }) => {

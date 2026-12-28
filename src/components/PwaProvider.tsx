@@ -1,5 +1,3 @@
-import { AppUpdate } from "./AppUpdate";
-declare const __ETERNAL_BUILD__: string;
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 type InstallPrompt = Event & {
@@ -106,7 +104,6 @@ export function PwaProvider({ children }: { children: ReactNode }) {
 
   return <PwaContext.Provider value={{ ready, installed, embedded, platform, online, canPrompt, prompting, worker, notice, requestInstall }}>
     {children}
-    {import.meta.env.PROD && ready && online && !embedded && <AppUpdate version={__ETERNAL_BUILD__} />}
   </PwaContext.Provider>;
 }
 export function usePwaInstall() { return useContext(PwaContext); }

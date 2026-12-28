@@ -1,4 +1,4 @@
-import { AppUpdate } from "../src/components/AppUpdate";
+import { PwaProvider } from "../src/components/PwaProvider";
 import { createRoot } from "react-dom/client";
 import { ReaderImage } from "../src/components/ReaderImage";
 import { PerformanceProvider, usePerformance } from "../src/components/PerformanceProvider";
@@ -11,4 +11,4 @@ function Harness() {
   const { mode, ready, device } = usePerformance();
   return <main className="mx-auto max-w-sm"><PerformanceSettings /><div data-testid="reader">{pages.map((page) => <ReaderImage key={page.id} page={page} eager={false} compactMemory={!ready || mode !== "full" || device.mobile} refreshPage={refresh} />)}</div></main>;
 }
-createRoot(document.getElementById("root")!).render(<PerformanceProvider><Harness />{new URLSearchParams(location.search).has("update") && <AppUpdate version="v1" />}</PerformanceProvider>);
+createRoot(document.getElementById("root")!).render(<PerformanceProvider><PwaProvider><Harness /></PwaProvider></PerformanceProvider>);
