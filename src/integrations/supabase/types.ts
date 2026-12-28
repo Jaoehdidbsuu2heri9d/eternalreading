@@ -199,6 +199,219 @@ export type Database = {
         }
         Relationships: []
       }
+      ball_guests: {
+        Row: {
+          introduced: boolean
+          joined: string
+          last_try: string | null
+          uid: string
+        }
+        ComputedFields: never
+        Insert: {
+          introduced?: boolean
+          joined?: string
+          last_try?: string | null
+          uid: string
+        }
+        Update: {
+          introduced?: boolean
+          joined?: string
+          last_try?: string | null
+          uid?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ball_guests_uid_fkey"
+            columns: ["uid"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ball_log: {
+        Row: {
+          amount: number
+          items: string[]
+          kind: string
+          label: string
+          ref: string
+          result: string | null
+          stamp: string
+          token: string | null
+          uid: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          items?: string[]
+          kind: string
+          label: string
+          ref: string
+          result?: string | null
+          stamp?: string
+          token?: string | null
+          uid: string
+        }
+        Update: {
+          amount?: number
+          items?: string[]
+          kind?: string
+          label?: string
+          ref?: string
+          result?: string | null
+          stamp?: string
+          token?: string | null
+          uid?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ball_log_uid_fkey"
+            columns: ["uid"]
+            isOneToOne: false
+            referencedRelation: "ball_guests"
+            referencedColumns: ["uid"]
+          },
+        ]
+      }
+      ball_mail: {
+        Row: {
+          letter: string
+          opened: string | null
+          received: string | null
+          uid: string
+        }
+        ComputedFields: never
+        Insert: {
+          letter: string
+          opened?: string | null
+          received?: string | null
+          uid: string
+        }
+        Update: {
+          letter?: string
+          opened?: string | null
+          received?: string | null
+          uid?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ball_mail_letter_fkey"
+            columns: ["letter"]
+            isOneToOne: false
+            referencedRelation: "ball_rules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ball_mail_uid_fkey"
+            columns: ["uid"]
+            isOneToOne: false
+            referencedRelation: "ball_guests"
+            referencedColumns: ["uid"]
+          },
+        ]
+      }
+      ball_memories: {
+        Row: {
+          body: string
+          featured: boolean
+          hidden: boolean
+          id: string
+          stamp: string
+          uid: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          featured?: boolean
+          hidden?: boolean
+          id?: string
+          stamp?: string
+          uid: string
+        }
+        Update: {
+          body?: string
+          featured?: boolean
+          hidden?: boolean
+          id?: string
+          stamp?: string
+          uid?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ball_memories_uid_fkey"
+            columns: ["uid"]
+            isOneToOne: false
+            referencedRelation: "ball_guests"
+            referencedColumns: ["uid"]
+          },
+        ]
+      }
+      ball_reactions: {
+        Row: {
+          kind: string
+          memory: string
+          uid: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          memory: string
+          uid: string
+        }
+        Update: {
+          kind?: string
+          memory?: string
+          uid?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ball_reactions_memory_fkey"
+            columns: ["memory"]
+            isOneToOne: false
+            referencedRelation: "ball_memories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ball_reactions_uid_fkey"
+            columns: ["uid"]
+            isOneToOne: false
+            referencedRelation: "ball_guests"
+            referencedColumns: ["uid"]
+          },
+        ]
+      }
+      ball_rules: {
+        Row: {
+          active: boolean
+          body: string
+          day: number
+          id: string
+          kind: string
+          name: string
+          spec: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          body?: string
+          day: number
+          id: string
+          kind: string
+          name: string
+          spec?: NonNullable<Json>
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          day?: number
+          id?: string
+          kind?: string
+          name?: string
+          spec?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       billing_customers: {
         Row: {
           created_at: string
@@ -372,6 +585,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      class_read_receipts: {
+        Row: {
+          badge: string
+          chapter: string
+          day: string
+          person: string
+          work: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge: string
+          chapter: string
+          day: string
+          person: string
+          work: string
+        }
+        Update: {
+          badge?: string
+          chapter?: string
+          day?: string
+          person?: string
+          work?: string
+        }
+        Relationships: []
       }
       coin_transactions: {
         Row: {
@@ -1265,7 +1503,7 @@ export type Database = {
           founder: string
           founder_title: string
           gradient_class: string
-          guild_style: Json
+          guild_style: NonNullable<Json>
           guild_tag: string
           guild_xp: number
           lore: string
@@ -1289,7 +1527,7 @@ export type Database = {
           founder: string
           founder_title: string
           gradient_class: string
-          guild_style?: Json
+          guild_style?: NonNullable<Json>
           guild_tag: string
           guild_xp?: number
           lore: string
@@ -1312,7 +1550,7 @@ export type Database = {
           founder?: string
           founder_title?: string
           gradient_class?: string
-          guild_style?: Json
+          guild_style?: NonNullable<Json>
           guild_tag?: string
           guild_xp?: number
           lore?: string
@@ -1861,6 +2099,36 @@ export type Database = {
         }
         Relationships: []
       }
+      immortal_talents: {
+        Row: {
+          credited: number
+          ranks: number[]
+          reward_day: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          credited?: number
+          ranks: number[]
+          reward_day?: string | null
+          user_id: string
+        }
+        Update: {
+          credited?: number
+          ranks?: number[]
+          reward_day?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "immortal_talents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invite_code_uses: {
         Row: {
           id: string
@@ -1895,6 +2163,7 @@ export type Database = {
         Row: {
           active: boolean
           code: string
+          connect_owner: string | null
           created_at: string
           created_by: string | null
           expires_at: string | null
@@ -1906,6 +2175,7 @@ export type Database = {
         Insert: {
           active?: boolean
           code: string
+          connect_owner?: string | null
           created_at?: string
           created_by?: string | null
           expires_at?: string | null
@@ -1916,12 +2186,26 @@ export type Database = {
         Update: {
           active?: boolean
           code?: string
+          connect_owner?: string | null
           created_at?: string
           created_by?: string | null
           expires_at?: string | null
           id?: string
           max_uses?: number
           uses?: number
+        }
+        Relationships: []
+      }
+      launch_seal: {
+        Row: {
+          sealed: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          sealed: boolean
+        }
+        Update: {
+          sealed?: boolean
         }
         Relationships: []
       }
@@ -2028,6 +2312,36 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      life_audio: {
+        Row: {
+          clip: string
+          comment_id: string
+          mime: string
+          peaks: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          clip: string
+          comment_id: string
+          mime: string
+          peaks: number[]
+        }
+        Update: {
+          clip?: string
+          comment_id?: string
+          mime?: string
+          peaks?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "life_audio_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: true
+            referencedRelation: "comments"
             referencedColumns: ["id"]
           },
         ]
@@ -2336,7 +2650,10 @@ export type Database = {
       }
       notifications: {
         Row: {
+          archived: boolean
           body: string | null
+          campaign: string | null
+          category: string
           created_at: string
           id: string
           link: string | null
@@ -2346,7 +2663,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived?: boolean
           body?: string | null
+          campaign?: string | null
+          category?: string
           created_at?: string
           id?: string
           link?: string | null
@@ -2355,7 +2675,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived?: boolean
           body?: string | null
+          campaign?: string | null
+          category?: string
           created_at?: string
           id?: string
           link?: string | null
@@ -3000,6 +3323,22 @@ export type Database = {
         }
         Relationships: []
       }
+      pulse_revision: {
+        Row: {
+          changed: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          changed: string
+          id: number
+        }
+        Update: {
+          changed?: string
+          id?: number
+        }
+        Relationships: []
+      }
       radar_watch_preferences: {
         Row: {
           enabled: boolean
@@ -3033,6 +3372,48 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reader_awakenings: {
+        Row: {
+          accepted_at: string
+          achievement_id: string
+          active: boolean
+          branch: string
+          chapters: number
+          mastery: number
+          user_id: string
+          works: number
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          achievement_id: string
+          active?: boolean
+          branch?: string
+          chapters?: number
+          mastery?: number
+          user_id: string
+          works?: number
+        }
+        Update: {
+          accepted_at?: string
+          achievement_id?: string
+          active?: boolean
+          branch?: string
+          chapters?: number
+          mastery?: number
+          user_id?: string
+          works?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reader_awakenings_achievement_id_fkey"
+            columns: ["achievement_id"]
+            isOneToOne: false
+            referencedRelation: "achievements"
             referencedColumns: ["id"]
           },
         ]
@@ -3912,6 +4293,7 @@ export type Database = {
       }
     }
     Functions: {
+      accept_reading_drop: { Args: { p_id: string }; Returns: boolean }
       achievement_goal: {
         Args: { p_goal: number; p_metric: string }
         Returns: number
@@ -4153,6 +4535,7 @@ export type Database = {
         }[]
       }
       aura_milestones: { Args: Record<PropertyKey, never>; Returns: number[] }
+      awakening_codes: { Args: Record<PropertyKey, never>; Returns: string[] }
       award_achievement: {
         Args: {
           p_ach: string
@@ -4172,6 +4555,12 @@ export type Database = {
         }
         Returns: boolean
       }
+      ball_action: {
+        Args: { key_id?: string; op: string; payload?: Json }
+        Returns: Json
+      }
+      ball_metrics: { Args: { first_day: string; who: string }; Returns: Json }
+      ball_view: { Args: { page_no?: number; section?: string }; Returns: Json }
       buy_cosmetic: { Args: { p_cosmetic: string }; Returns: number }
       buy_cosmetic_quoted: {
         Args: { p_cosmetic: string; p_expected_price: number }
@@ -4191,9 +4580,49 @@ export type Database = {
         Returns: undefined
       }
       choose_faction: { Args: { p_faction_slug: string }; Returns: boolean }
+      claim_clube_eterno_3: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       claim_season_reward: {
         Args: { p_reward: string; p_season: number }
         Returns: number
+      }
+      class_badges: {
+        Args: { p_users: string[] }
+        Returns: {
+          branch: string
+          code: string
+          mastery: number
+          person: string
+        }[]
+      }
+      class_progress: {
+        Args: { p_branch?: string; p_code?: string }
+        Returns: {
+          books: number
+          branch: string
+          chapters: number
+          code: string
+          mastery: number
+          pages: number
+          skill: number
+          used: number
+          works: number
+        }[]
+      }
+      class_read_bonus: { Args: { p_chapter: string }; Returns: Json }
+      class_targets: {
+        Args: { p_code: string }
+        Returns: {
+          books: number
+          pages: number
+          skill: number
+        }[]
+      }
+      clube_eterno_3_available: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       coins_apply: {
         Args: {
@@ -4207,6 +4636,14 @@ export type Database = {
         }
         Returns: number
       }
+      connect_identity: { Args: { address: string }; Returns: string }
+      connect_scores: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_count: number
+          owner_id: string
+        }[]
+      }
       cosmetic_available: {
         Args: {
           c: Omit<
@@ -4215,6 +4652,18 @@ export type Database = {
           >
         }
         Returns: boolean
+      }
+      daily_reading_leaders: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_path: string
+          avatar_url: string
+          chapters_read: number
+          display_name: string
+          frame: Json
+          user_id: string
+          username: string
+        }[]
       }
       discover_secret: { Args: { p_key: string }; Returns: boolean }
       dragon_sequence_stats: {
@@ -4253,6 +4702,19 @@ export type Database = {
         }[]
       }
       eternal_awards: { Args: { p_work?: string }; Returns: Json }
+      eternal_connect: { Args: { milestone?: number }; Returns: Json }
+      eternal_launch: { Args: { action?: string }; Returns: Json }
+      eternal_life: { Args: { args?: Json; op: string }; Returns: Json }
+      eternal_pulse: { Args: { args?: Json; op: string }; Returns: Json }
+      eternal_system: {
+        Args: { p_activate?: string }
+        Returns: {
+          accepted: boolean
+          code: string
+          equipped: boolean
+        }[]
+      }
+      eternal_year_story: { Args: { p_year?: number }; Returns: Json }
       evaluate_achievements: {
         Args: { p_categories: string[]; p_user: string }
         Returns: number
@@ -4345,10 +4807,6 @@ export type Database = {
         Args: { p_action: string; p_data?: Json; p_slug: string }
         Returns: string
       }
-      guild_design: {
-        Args: { p_action: string; p_data?: Json; p_slug: string }
-        Returns: string
-      }
       guild_badges: {
         Args: { p_users: string[] }
         Returns: {
@@ -4362,6 +4820,10 @@ export type Database = {
         }[]
       }
       guild_center: { Args: Record<PropertyKey, never>; Returns: Json }
+      guild_design: {
+        Args: { p_action: string; p_data?: Json; p_slug: string }
+        Returns: string
+      }
       guild_enroll_internal: {
         Args: { p_faction_slug: string }
         Returns: boolean
@@ -4412,7 +4874,17 @@ export type Database = {
       }
       home_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       home_share: { Args: { enabled: boolean }; Returns: boolean }
+      hunter_marks: { Args: { p_users: string[] }; Returns: Json }
+      hunters_hub: {
+        Args: { p_action?: string; p_code?: string }
+        Returns: Json
+      }
+      immortal_talent_board: {
+        Args: { p_claim?: boolean; p_ranks?: number[] }
+        Returns: Json
+      }
       library_snapshot: { Args: Record<PropertyKey, never>; Returns: Json }
+      life_voice: { Args: { args: Json }; Returns: string }
       manhwa_frame: {
         Args: { p_claim?: boolean; p_manga: string }
         Returns: Json
@@ -4423,18 +4895,6 @@ export type Database = {
           total_coins: number
           total_xp: number
         }[]
-      }
-      class_badges: {
-        Args: { p_users: string[] }
-        Returns: { person: string; code: string; branch: string; mastery: number }[]
-      }
-      class_progress: {
-        Args: { p_branch?: string; p_code?: string }
-        Returns: { code: string; branch: string; mastery: number; chapters: number; works: number; books: number; pages: number; skill: number; used: number }[]
-      }
-      eternal_system: {
-        Args: { p_activate?: string }
-        Returns: { code: string; accepted: boolean; equipped: boolean }[]
       }
       my_achievements: {
         Args: Record<PropertyKey, never>
@@ -4609,6 +5069,7 @@ export type Database = {
           username: string
         }[]
       }
+      pulse_delivery: { Args: { args?: Json; op: string }; Returns: Json }
       radar_snapshot: {
         Args: {
           p_day?: string
@@ -4676,6 +5137,10 @@ export type Database = {
         Returns: undefined
       }
       redeem_invite_code: { Args: { p_code: string }; Returns: boolean }
+      rpg_boss_bonus: {
+        Args: { chapters: number; skills: string[] }
+        Returns: number
+      }
       rpg_card: { Args: { p_user: string }; Returns: Json }
       rpg_hub: { Args: { p_action?: string; p_code?: string }; Returns: Json }
       save_cosmetic_outfit: {
@@ -4705,6 +5170,10 @@ export type Database = {
       sync_profile_plan: {
         Args: { p_user: string }
         Returns: Database["public"]["Enums"]["plan_tier"]
+      }
+      system_v2_hub: {
+        Args: { p_action?: string; p_code?: string; p_revision?: number }
+        Returns: Json
       }
       tune_equipped_frame: {
         Args: { p_frame: string; p_tuning: Json }
