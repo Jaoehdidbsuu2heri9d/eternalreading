@@ -1,0 +1,406 @@
+/* Cover and identity share a single, clipped frame. Keep the avatar inside it. */
+.reader-launch .reader-content {
+  padding-top: clamp(10px, 2vw, 26px);
+  --panel: color-mix(in srgb, var(--card) 78%, var(--background));
+  --accent: color-mix(in srgb, var(--reader-ink) 66%, white);
+}
+.reader-launch .reader-shade {
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(100svh, 900px);
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(
+    color-mix(in srgb, var(--background) 55%, transparent),
+    var(--background)
+  );
+}
+.reader-showcase {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--reader-edge);
+}
+.reader-launch .reader-cover {
+  height: clamp(224px, 26vw, 332px);
+  background: var(--panel);
+}
+.reader-launch .reader-horizon {
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 46%,
+    color-mix(in srgb, var(--panel) 14%, transparent) 60%,
+    var(--panel)
+  );
+}
+.reader-launch .reader-showcase .reader-identity {
+  margin-top: -106px;
+  padding: 12px clamp(18px, 3vw, 36px) 22px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(
+    ellipse 55% 84% at 8% 70%,
+    color-mix(in srgb, var(--reader-ink) 12%, transparent),
+    transparent
+  );
+}
+.reader-launch .reader-identity[data-compact-set] {
+  background: radial-gradient(
+    ellipse at 92% 68%,
+    color-mix(in srgb, var(--set-tone) 14%, transparent),
+    transparent 64%
+  );
+}
+.reader-launch .reader-identity .profile-art-content {
+  row-gap: 16px;
+}
+.reader-launch .reader-identity .profile-art-info {
+  padding-top: 96px;
+}
+.reader-launch .profile-art-info h1 {
+  font-size: clamp(26px, 2.6vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.reader-launch .reader-identity .reader-handle {
+  font-size: 13px;
+  font-weight: 650;
+  margin: 0 0 5px;
+  color: var(--accent);
+}
+.reader-launch .reader-member {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.reader-launch .reader-insignia:empty {
+  display: none;
+}
+.reader-launch .reader-insignia {
+  gap: 6px;
+}
+.reader-launch .reader-identity .pr-bio {
+  font-size: 15px;
+  line-height: 1.55;
+  margin-top: 10px;
+}
+.reader-launch .reader-showcase [data-arrival-anchor] {
+  align-self: start;
+  justify-self: center;
+  margin: 40px 32px 32px;
+  line-height: 0;
+}
+.reader-launch .reader-showcase [data-arrival-anchor]:has(.supreme-frame) {
+  margin: 48px 48px 44px;
+}
+.reader-launch .reader-showcase .reader-xp {
+  display: grid;
+  grid-template-columns: auto auto minmax(36px, 1fr) auto auto;
+  column-gap: 14px;
+  margin: 0;
+  min-height: 56px;
+  padding: 6px 16px 6px 10px;
+  background: color-mix(in srgb, var(--reader-ink) 7%, var(--panel));
+  border: 1px solid var(--reader-edge);
+  border-radius: 14px;
+  color: var(--foreground);
+}
+.reader-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.reader-launch .reader-percent,
+.reader-launch .reader-rank {
+  color: var(--accent);
+}
+.reader-launch .reader-progress {
+  height: 5px;
+  background: color-mix(in srgb, var(--foreground) 11%, transparent);
+}
+.reader-launch .profile-art-actions > a,
+.reader-launch .profile-art-actions > button {
+  font-size: 13px;
+  min-height: 44px;
+  padding-inline: 17px;
+}
+.reader-launch .profile-art-actions > button:first-child {
+  background: var(--accent);
+  color: #14101b;
+  border-color: transparent;
+  font-weight: 750;
+}
+.reader-launch .profile-art-actions > :is(a, button):hover {
+  border-color: var(--accent);
+}
+.reader-switch,
+.reader-replay {
+  position: absolute;
+  top: 12px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 24px;
+  border: 1px solid #ffffff36;
+  background: #0b0a17da;
+  padding: 0 14px;
+  color: white;
+  font-size: 12px;
+  font-weight: 650;
+}
+.reader-switch {
+  right: 12px;
+}
+.reader-replay {
+  left: 12px;
+}
+.reader-launch .reader-cover > [role="status"] {
+  top: 62px;
+  right: 12px;
+}
+.reader-set-crest {
+  pointer-events: none;
+  position: absolute;
+  right: 6%;
+  top: 36%;
+  width: 112px;
+  opacity: 0.14;
+  color: var(--royal, var(--reader-light));
+}
+.reader-launch .reader-cover:has(.reader-local-seal)::after,
+.reader-launch
+  [data-arrival-anchor]:has(
+    .cosmetic-ring-art,
+    .frame-artwork,
+    .supreme-frame,
+    .relic-frame,
+    .ascendant
+  )::after {
+  content: none;
+}
+.reader-launch .reader-content .reader-jumps {
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  margin: 10px 0 18px;
+}
+.reader-launch .reader-jumps a {
+  border-radius: 0;
+  min-height: 54px;
+  border-bottom: 2px solid transparent;
+}
+.reader-launch .reader-jumps a:is(:hover, :focus-visible),
+.reader-launch .reader-jumps a:active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: transparent;
+}
+.reader-launch .reader-content .reader-summary {
+  margin-top: 0;
+}
+.reader-launch .reader-content .reader-summary article {
+  background: linear-gradient(
+    115deg,
+    var(--panel),
+    color-mix(in srgb, var(--reader-ink) 6%, var(--panel))
+  );
+  border: 1px solid var(--reader-edge);
+  padding: 16px;
+  border-radius: 16px;
+}
+@media (min-width: 900px) {
+  .reader-launch
+    .reader-identity:not(.profile-art-stage):not(:has(.pr-knight))
+    .profile-art-content {
+    grid-template-columns: auto minmax(0, 1fr) minmax(218px, 26%);
+    column-gap: 18px;
+  }
+  .reader-launch
+    .reader-identity:not(.profile-art-stage):not(:has(.pr-knight))
+    .profile-art-actions {
+    grid-column: 3;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: 96px;
+    align-self: start;
+  }
+  .reader-launch
+    .reader-identity:not(.profile-art-stage):not(:has(.pr-knight))
+    .profile-art-actions
+    > :is(a, button) {
+    min-width: 0;
+    width: 100%;
+    padding: 8px 4px;
+    margin: 0;
+    font-size: 12px;
+  }
+  .reader-launch
+    .reader-identity:not(.profile-art-stage):not(:has(.pr-knight))
+    .profile-art-actions
+    > :is(a, button):first-child {
+    grid-column: 1/-1;
+  }
+  .reader-launch
+    .reader-identity:not(.profile-art-stage):not(:has(.pr-knight))
+    .profile-art-actions
+    > button:last-of-type:nth-child(even) {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 640px) and (max-width: 940px) {
+  .reader-launch .reader-identity .profile-art-content {
+    column-gap: 14px;
+  }
+  .reader-launch .reader-content .reader-summary article {
+    padding: 10px;
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 4px;
+  }
+}
+@media (max-width: 639px) {
+  .reader-launch .reader-content {
+    padding-inline: 10px;
+  }
+  .reader-launch .reader-cover {
+    height: 218px;
+  }
+  .reader-launch .reader-showcase .reader-identity {
+    padding: 10px 14px 15px;
+    margin-top: -94px;
+  }
+  .reader-launch .reader-identity .profile-art-content,
+  .reader-launch[data-compact-profile]
+    .reader-identity
+    .profile-art-content:has([data-wide-frame]) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .reader-launch .reader-showcase .reader-identity [data-arrival-anchor] {
+    align-self: center;
+    margin: 22px auto 18px;
+  }
+  .reader-launch .reader-showcase .reader-identity [data-arrival-anchor]:has(.supreme-frame) {
+    margin: 34px auto 30px;
+  }
+  .reader-launch .reader-showcase .reader-identity .profile-art-info {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    gap: 5px;
+  }
+  .reader-launch .reader-showcase .profile-art-info .reader-handle {
+    order: -1;
+    margin: 0;
+  }
+  .reader-launch .reader-content .profile-art-info h1 {
+    font-size: 26px;
+  }
+  .reader-launch .reader-identity .reader-insignia {
+    justify-content: center;
+    margin-top: 5px;
+  }
+  .reader-launch .reader-identity .reader-member {
+    margin-top: 3px;
+    justify-content: center;
+  }
+  .reader-launch .reader-identity .pr-bio {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .reader-launch .reader-identity .supreme-name {
+    margin-top: 0;
+  }
+  .reader-launch .reader-showcase .reader-xp {
+    width: 100%;
+    grid-template-columns: auto 1fr auto;
+    gap: 6px 9px;
+    padding: 8px 11px 12px;
+    font-size: 11px;
+  }
+  .reader-launch .reader-rank {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .reader-launch .reader-progress {
+    grid-column: 1/3;
+    grid-row: 2;
+  }
+  .reader-launch .reader-percent {
+    text-align: right;
+  }
+  .reader-launch .reader-content .profile-art-actions > :is(a, button) {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .reader-launch .reader-content .reader-summary article {
+    padding: 10px 6px;
+    border-radius: 13px;
+  }
+  .reader-launch .reader-jumps a {
+    font-size: clamp(9px, 2.9vw, 12px);
+    padding-inline: 0;
+  }
+  .reader-launch .reader-replay {
+    padding: 0;
+    width: 44px;
+  }
+  .reader-launch .reader-switch[aria-pressed="true"] {
+    padding: 0;
+    width: 44px;
+    color: var(--accent);
+  }
+  .reader-launch .reader-switch[aria-pressed="true"] span,
+  .reader-launch .reader-replay span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .reader-launch .reader-showcase .profile-art-info > .reader-handle {
+    align-self: center;
+  }
+  .reader-launch .reader-cover .reader-local-seal {
+    top: 16%;
+  }
+  .reader-set-crest {
+    width: 68px;
+    right: 4%;
+    top: 24%;
+  }
+  .reader-launch .reader-identity.profile-art-stage .profile-art-info {
+    padding-top: 36px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader-set-crest[data-moving="true"] {
+    animation: reader-crest-glow 5s ease-in-out infinite alternate;
+  }
+  @keyframes reader-crest-glow {
+    from {
+      opacity: 0.08;
+    }
+    to {
+      opacity: 0.2;
+      transform: translateY(-4px);
+    }
+  }
+}

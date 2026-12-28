@@ -4,9 +4,11 @@ import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { RpgCrest } from "@/components/RpgCrest";
 import { PeerControls } from "@/components/social/PeerControls";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
+import "@/components/cosmetics/profile-launch.css";
+import { SupremeInsignia } from "@/components/cosmetics/SupremeArt";
 import { CinemaLite } from "@/components/cosmetics/CinemaLite";
 import { DomainSignature } from "@/components/cosmetics/Domain";
-import { domainFor, fullDomain, houseFor } from "@/lib/supreme";
+import { domainFor, fullDomain, houseFor, isFilm } from "@/lib/supreme";
 import { useSetStatus } from "@/lib/atelier";
 import {
   PresenceAvatar,
@@ -26,7 +28,7 @@ import { serial, stageNames, evolves, auraNames, auraFor, entranceFor } from "@/
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
-import { Activity, BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, Share2, Shield, Sparkles, Trophy } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, Check, Copy, Crown, Flame, Heart, RotateCcw, Share2, Shield, Sparkles, Trophy } from "lucide-react";
 
 import { Badge } from "@/components/common/EBadge";
 import { AccountRankEmblem } from "@/components/AccountRankEmblem";
@@ -50,7 +52,7 @@ import { cosmeticText } from "@/lib/cosmetics";
 import { CosmeticImage } from "@/components/cosmetics/CosmeticImage";
 import { BannerSurface, CosmeticSurface } from "@/components/cosmetics/CosmeticPreview";
 import { BannerVideo } from "@/components/cosmetics/BannerVideo";
-import { isAnimeProfileStyle } from "@/lib/profile-effects";
+import { isAnimeProfileStyle, profileEffectStyle } from "@/lib/profile-effects";
 import { ProfileTheater, ReaderSky } from "@/components/cosmetics/ProfileTheater";
 import { cosmeticPalette } from "@/lib/cosmetic-art";
 import { AwardsRibbon } from "@/components/awards/AwardsEntry";
@@ -212,7 +214,7 @@ function ProfilePage() {
   const { data: equipped, isError: equipmentFailed } = useEquipped(p?.id);
   const { ref: headerRef, near: headerNear } = useNearViewport<HTMLDivElement>("180px", true, !!p);
   const { ref: cardRef, near: cardNear } = useNearViewport<HTMLDivElement>("100px", true, !!p && mobile);
-  const { quality, intro, finishEntry, portrait, cover, scene, unlocked, local, compactEntry } = useProfileLayers(
+  const { quality, intro, finishEntry, portrait, cover, scene, unlocked, local, compactEntry, replayKey, replayEntry } = useProfileLayers(
     mobile, effectsRequested && !!equipped, headerNear, cardNear,
   );
   const mobileEffects = mobile && effectsRequested && ready && !hidden && (headerNear || cardNear);
@@ -296,12 +298,17 @@ function ProfilePage() {
   const theme = equipped?.["theme"];
   const bgItem = equipped?.["background"] ?? (domainFor(theme?.slug, "theme") ? undefined : theme);
   const borderItem = equipped?.["border"];
-  const entryTier = mediaActive && frameMotion !== "off" ? compactEntry : undefined;
+  const canPlay = mediaActive && frameMotion !== "off";
   const entryItem = frame ?? bannerItem ?? equipped?.["effect"] ??
     Object.values(equipped ?? {}).find(item => item.collection_slug || item.slug?.startsWith("supreme-"));
   const entryHouse = houseFor(frame?.slug, "frame") ?? coverHouse ??
     houseFor(equipped?.["effect"]?.slug, "effect") ?? houseFor(borderItem?.slug, "border") ??
     houseFor(equipped?.["title"]?.slug, "title");
+  const entryKind = entranceFor(frame?.slug) ?? entryHouse;
+  const desktopLite = !mobile && mode === "light" &&
+    (preference === "light" || device.saveData || isFilm(entryKind));
+  const entryTier = canPlay && headerNear ? (desktopLite ? "lite" : compactEntry) : undefined;
+  const compactSet = mobileEffects && cardNear && !intro && !scene && !!entryItem;
   const localArt = local && mode !== "light" && cardNear;
   const blockedReason = reducedMotion ? "Movimento reduzido no aparelho"
     : frameMotion === "off" ? "Molduras pausadas nas configurações"
@@ -311,11 +318,12 @@ function ProfilePage() {
     : "Efeitos reduzidos por desempenho";
   const profileEffect = scene || localArt || (unlocked && effectsRequested && (hidden || !cardNear || quality === "full"))
     ? equipped?.["effect"] : undefined;
-  const effectStyle = profileEffect?.effect?.style;
+  const effectStyle = profileEffectStyle(profileEffect?.effect?.style) ?? undefined;
   const reserveArtSpace = !mobile && (isAnimeProfileStyle(effectStyle) || effectStyle === "butterflies");
   const profileTheme = {
     ...presence.vars,
-    ...(!mobile && bgItem ? { background: bgItem.preview } : {}),
+
+    "--set-tone": cosmeticPalette(bgItem?.preview ?? theme?.preview ?? equipped?.["effect"]?.preview, accountRank.color).base,
     "--reader-ink":
       frame?.frame_tuning?.color ??
       cosmeticPalette(
@@ -379,7 +387,7 @@ function ProfilePage() {
       data-duet={presence.partner ? (p.username < presence.partner ? "dawn" : "dusk") : undefined}
       style={profileTheme}
       data-domain={scene ? domain : undefined}
-      className="reader-profile relative isolate min-h-full min-w-0 overflow-x-clip"
+      className="reader-profile reader-launch relative isolate min-h-full min-w-0 overflow-x-clip"
     >
       {cover && scene && mode !== "light" && bgItem && (
         <CosmeticSurface
@@ -392,77 +400,85 @@ function ProfilePage() {
           className="reader-backdrop pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(100svh,900px)]"
         />
       )}
-      <div ref={headerRef} className="reader-cover relative overflow-hidden">
-        {!bannerVisible || compactCover ? (
-          <div aria-hidden className="size-full" style={{ background: bannerItem?.preview }}>
-            {!bannerItem && <ReaderSky />}
-            {bannerItem?.slug === "connect-orbit-banner" && <img alt="" className="size-full object-cover" src="/collections/connect/bridge.svg" />}
-            {bannerItem?.slug === "first-dawn-banner" && <img alt="" className="size-full object-cover" src="/collections/dawn/sky.svg" />}
-            {coverHouse && (
-              <img alt="" decoding="async" className="size-full object-cover"
-                src={`/collections/supreme/${coverHouse}-banner.${coverHouse === "jubileu" ? "svg" : "webp"}`} />
-            )}
-          </div>
-        ) : gifUrl ? (
-          <CosmeticMotion>
-            {customIsVideo ? <BannerVideo src={gifUrl} /> : <CosmeticImage src={gifUrl} className="h-full w-full object-cover" />}
-          </CosmeticMotion>
-        ) : bannerItem ? (
-          <BannerSurface slug={bannerItem.slug} preview={bannerItem.preview} animation={bannerItem.animation} mediaUrl={bannerItem.media_url} mediaPath={bannerItem.media_path} mediaType={bannerItem.media_type} className="h-full w-full" />
-        ) : (
-          <ReaderSky />
-        )}
-        {mobile && effectsRequested && entryItem && (
-          <CinemaLite
-            tier={entryTier}
-            house={entryHouse}
-            frameSlug={frame?.slug}
-            theme={entryHouse ?? entryItem.collection_slug ?? entryItem.slug ?? entryItem.kind}
-            color={frame?.frame_tuning?.color ?? complete?.accent ?? cosmeticPalette(entryItem.preview, accountRank.color).base}
-          />
-        )}
-        {mobile && cover && scene && <span aria-hidden className="reader-cover-stars" />}
-        <div className="reader-horizon absolute inset-0" />
-        <a href="#classe" className="reader-level" title={`${accountRank.name} · Nível ${accountRank.levelMin}+`}>
-          <AccountRankEmblem rank={accountRank} size="xs" />
-          <span>{accountRank.name}<small>Nível {p.level} · {Math.round(lv.pct)}%</small></span>
-        </a>
-        {scene && (!mobile || cover) && <PresenceSky scene={presence} />}
-        {scene && presence.enabled("guardian") && (mobile ? cover : reserveArtSpace) && (
-          <div className="pr-knight pr-cover-guard">
-            <Knight monarch={mobile && presence.monarch} />
-          </div>
-        )}
-        {(!mobile || intro) && <ProfileCeremony
-          key={p.id}
-          enter={!!equipped || equipmentFailed}
-          visitorKey={mobile ? undefined : p.id}
-          onFinish={mobile ? finishEntry : undefined}
-          edition={frame?.edition_no}
-          kind={entranceFor(frame?.slug)}
-          set={complete}
-          color={
-            frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
-          }
-        />}
-        {mobileEffects && quality === "light" && !!equipped && !(entryTier && entryItem) && (
-          <span role="status" className="absolute top-2 right-2 z-10 rounded-full bg-black/85 px-3 py-1 text-xs text-white">
-            {blockedReason}
-          </span>
-        )}
-        {mobile && (
-          <button type="button" aria-pressed={effectsRequested}
-            className="absolute right-3 bottom-14 z-10 min-h-11 rounded-full border border-white/20 bg-black/80 px-4 text-xs font-semibold text-white"
-            onClick={toggleEffects}>
-            {effectsRequested ? "Usar perfil leve" : "Ver efeitos"}
-          </button>
-        )}
-      </div>
-      <div className="reader-content relative mx-auto -mt-12 max-w-6xl px-3 pb-10 sm:-mt-16 sm:px-4">
+      {!mobile && bgItem && <div aria-hidden className="reader-shade" />}
+      <div className="reader-content relative mx-auto max-w-6xl px-3 pb-10 sm:px-4">
         <div ref={cardRef}>
-        <ProfileBorder compact={mobile} item={(!mobile || effectsRequested) && borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined} paused={!scene}>
-          <div className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
+        <ProfileBorder compact={mobile} item={(!mobile || effectsRequested) && borderItem && !hasEffect(borderItem.effect) ? borderItem : undefined} paused={!canPlay || (!scene && !compactSet)}>
+          <div className="reader-showcase">
+            <div ref={headerRef} className="reader-cover relative overflow-hidden">
+              {!bannerVisible || compactCover ? (
+                <div aria-hidden className="size-full" style={{ background: bannerItem?.preview }}>
+                  {!bannerItem && <ReaderSky />}
+                  {bannerItem?.slug === "connect-orbit-banner" && <img alt="" className="size-full object-cover" src="/collections/connect/bridge.svg" />}
+                  {bannerItem?.slug === "first-dawn-banner" && <img alt="" className="size-full object-cover" src="/collections/dawn/sky.svg" />}
+                  {coverHouse && (
+                    <img alt="" decoding="async" className="size-full object-cover"
+                      src={`/collections/supreme/${coverHouse}-banner.${coverHouse === "jubileu" ? "svg" : "webp"}`} />
+                  )}
+                </div>
+              ) : gifUrl ? (
+                <CosmeticMotion>
+                  {customIsVideo ? <BannerVideo src={gifUrl} /> : <CosmeticImage src={gifUrl} className="h-full w-full object-cover" />}
+                </CosmeticMotion>
+              ) : bannerItem ? (
+                <BannerSurface slug={bannerItem.slug} preview={bannerItem.preview} animation={bannerItem.animation} mediaUrl={bannerItem.media_url} mediaPath={bannerItem.media_path} mediaType={bannerItem.media_type} className="h-full w-full" />
+              ) : (
+                <ReaderSky />
+              )}
+              {((mobile && effectsRequested) || desktopLite) && entryItem && (
+                <CinemaLite key={replayKey}
+                  tier={entryTier}
+                  house={entryHouse}
+                  frameSlug={frame?.slug}
+                  theme={entryHouse ?? entryItem.collection_slug ?? entryItem.slug ?? entryItem.kind}
+                  color={frame?.frame_tuning?.color ?? complete?.accent ?? cosmeticPalette(entryItem.preview, accountRank.color).base}
+                />
+              )}
+              {mobile && cover && scene && <span aria-hidden className="reader-cover-stars" />}
+              <div className="reader-horizon absolute inset-0" />
+              {scene && (!mobile || cover) && <PresenceSky scene={presence} />}
+              {scene && presence.enabled("guardian") && (mobile ? cover : reserveArtSpace) && (
+                <div className="pr-knight pr-cover-guard">
+                  <Knight monarch={mobile && presence.monarch} />
+                </div>
+              )}
+              {((!mobile && !desktopLite) || intro) && !protectedMode && <ProfileCeremony
+                key={p.id}
+                enter={!!equipped || equipmentFailed}
+                visitorKey={mobile ? undefined : p.id}
+                onFinish={mobile ? finishEntry : undefined}
+                edition={frame?.edition_no}
+                kind={entryKind}
+                set={complete}
+                color={
+                  frame?.frame_tuning?.color ?? cosmeticPalette(frame?.preview, accountRank.color).base
+                }
+              />}
+              {mobileEffects && quality === "light" && !!equipped && !(entryTier && entryItem) && (
+                <span role="status" className="absolute top-2 right-2 z-10 rounded-full bg-black/85 px-3 py-1 text-xs text-white">
+                  {blockedReason}
+                </span>
+              )}
+              {entryItem && !intro && canPlay && (entryTier || (mobile && scene && quality === "full")) && (
+                <button type="button" className="reader-replay" onClick={replayEntry} aria-label="Rever entrada" title="Rever entrada">
+                  <RotateCcw size={16} aria-hidden /> <span>Rever entrada</span>
+                </button>
+              )}
+              {mobile && (
+                <button type="button" aria-pressed={effectsRequested}
+                  className="reader-switch" title={effectsRequested ? "Usar perfil leve" : "Ver efeitos"}
+                  onClick={toggleEffects}>
+                  <Sparkles size={17} aria-hidden /> <span>{effectsRequested ? "Usar perfil leve" : "Ver efeitos"}</span>
+                </button>
+              )}
+            </div>
+          <div data-compact-set={compactSet || undefined} className={`reader-identity relative isolate overflow-hidden rounded-[18px] bg-background/90 p-4 shadow-[0_24px_70px_-42px_rgba(0,0,0,.9)] sm:p-7 ${reserveArtSpace ? "profile-art-stage" : ""}`}>
             {!mobile && presence.enabled("guardian") && !reserveArtSpace && <div className="pr-knight"><Knight monarch={presence.monarch} /></div>}
+            {compactSet && entryHouse && (
+              <span aria-hidden="true" className="reader-set-crest" data-house={entryHouse} data-moving={canPlay && !!entryTier}>
+                <SupremeInsignia house={entryHouse} />
+              </span>
+            )}
             <ClassIdentities ids={[p.id]}>
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
               <div
@@ -482,11 +498,10 @@ function ProfilePage() {
                   avatarUrl={p.avatar_url}
                   motionPaused={!mediaActive || intro}
                   showFrame={portrait}
-                  previewIcon={mobileEffects && !portrait && equipped?.["badge"]?.slug === "first-dawn-badge" ? equipped["badge"] : null}
-                  previewFrame={mobile && !portrait && cardNear ? (frame ?? null) : null}
+                  previewIcon={mobileEffects && !intro && cardNear && !portrait ? equipped?.["badge"] ?? null : null}
+                  previewFrame={mobile && !intro && !portrait && cardNear ? (frame ?? null) : null}
                   size={mobile ? 84 : 120}
                   className="border-4 border-background shadow-xl ring-2 ring-primary/25"
-                  badge={<AccountRankEmblem rank={accountRank} size="xs" />}
                 />
               </div>
               <div className="profile-art-info min-w-0 flex-1">
@@ -534,7 +549,7 @@ function ProfilePage() {
                   )}
                   <ClassIdentity id={p.id} place="profile"/>
                   <PremiumLoyaltyBadge identity={premiumIdentity.data ?? undefined} />
-                  {badge && <Badge tone="primary">{badge}</Badge>}
+                  {badge && badge !== title && <Badge tone="primary">{badge}</Badge>}
                   {betaTesterBadgeQ.data ? (
                     <span title="Assinatura real confirmada durante a beta antes do lançamento oficial" className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/30 bg-violet-400/10 px-2.5 py-1 text-xs font-extrabold tracking-wide text-violet-200 shadow-[0_0_18px_rgba(167,139,250,0.12)]">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden /> Testador Beta
@@ -561,9 +576,11 @@ function ProfilePage() {
                 )}
               </div>
               <a className="reader-xp" href="#classe">
+                <span className="reader-rank"><AccountRankEmblem rank={accountRank} size="xs" />{accountRank.name}</span>
                 <span>Nível {p.level}</span>
                 <span aria-hidden className="reader-progress"><i style={{ width: `${lv.pct}%` }} /></span>
                 <span>{p.xp.toLocaleString("pt-BR")} XP</span>
+                <span className="reader-percent">{Math.round(lv.pct)}%</span>
               </a>
               <div className="profile-art-actions flex w-full flex-wrap items-center gap-2">
                 {isMe && user && (
@@ -597,7 +614,8 @@ function ProfilePage() {
                 {shareStatus === "error" ? <p role="status" className="w-full text-[10px] text-destructive">Não foi possível abrir o compartilhamento.</p> : null}
               </div>
             </div></ClassIdentities>
-            {profileEffect && <ProfileTheater key={profileEffect.id} item={profileEffect} compact={mobile} suspended={!scene && !localArt} />}
+            {profileEffect && effectStyle && <ProfileTheater key={profileEffect.id} item={profileEffect} compact={mobile} suspended={!scene && !localArt} />}
+          </div>
           </div>
         </ProfileBorder>
         </div>

@@ -381,28 +381,6 @@
   height: clamp(216px, 24vw, 350px);
   background: var(--card);
 }
-.reader-level {
-  position: absolute;
-  z-index: 2;
-  bottom: 76px;
-  left: max(16px, calc(50% - 556px));
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--reader-ink) 45%, transparent);
-  border-radius: 16px;
-  background: #0c0b19eb;
-  color: white;
-  font-size: 13px;
-  font-weight: 750;
-}
-.reader-level small {
-  display: block;
-  font-size: 11px;
-  font-weight: 500;
-  color: #dedbed;
-}
 .reader-profile .reader-jumps {
   gap: 4px;
   padding: 4px;
@@ -427,38 +405,9 @@
 }
 .reader-profile .reader-summary article p:first-of-type { margin-top: 6px; }
 @media (max-width: 639px) {
-  .reader-level { bottom: 56px; max-width: 48%; }
-  .reader-profile[data-compact-profile] .profile-art-content {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 12px;
-  }
-  .reader-profile[data-compact-profile] .profile-art-info { display: contents; }
-  .reader-profile[data-compact-profile] [data-arrival-anchor] {
-    grid-row: 1 / 3;
-    align-self: center;
-    justify-self: center;
-    margin: 12px;
-  }
-  /* A 178% jewel extends 33px beyond each side of the 84px portrait. */
-  .reader-profile[data-compact-profile] .reader-identity [data-wide-frame] {
-    margin: 34px;
-  }
-  .reader-profile[data-compact-profile] .profile-art-info > :is(.reader-handle,h1) {
-    grid-column: 2;
-    overflow-wrap: anywhere;
-    margin: 0;
-  }
-  .reader-profile[data-compact-profile] .reader-handle { align-self: end; }
-  .reader-profile[data-compact-profile] .profile-art-info > :not(.reader-handle,h1),
-  .reader-profile[data-compact-profile] .profile-art-actions { grid-column: 1 / -1; }
   .reader-profile .reader-jumps { gap: 0; }
   .reader-jumps a { min-height: 54px; padding-inline: 0; flex-direction: column; font-size: clamp(9px, 2.85vw, 12px); }
 }
-@media (max-width: 349px) {
-  .reader-level { font-size: 12px; padding-inline: 8px; }
-}
-
 .reader-profile {
   --reader-edge: color-mix(in srgb, var(--reader-ink) 24%, var(--border));
   --reader-light: color-mix(in srgb, var(--reader-ink) 50%, white);
@@ -614,9 +563,8 @@
   .reader-profile .reader-summary article:nth-child(-n+2) p:first-of-type { margin-top: 0; }
 }
 
-/* Avoid stacking the fixed, filtered meteor layer over the mobile avatar. */
-html[data-eternal-ball]:has(.reader-profile[data-compact-profile])
-  .event-global .event-atmosphere[data-event-decoration="stars"] {
+/* Avoid stacking the fixed event decorations over the mobile avatar. */
+html:has(.reader-profile[data-compact-profile]) .event-global .event-atmosphere {
   display: none;
 }
 .reader-profile[data-compact-profile] [data-wide-frame] .supreme-jewel > :is(img, svg) {
@@ -625,20 +573,6 @@ html[data-eternal-ball]:has(.reader-profile[data-compact-profile])
 .reader-profile[data-compact-profile] [data-wide-frame] .supreme-polish {
   display: none;
 }
-@media (max-width: 399px) {
-  .reader-profile[data-compact-profile] .profile-art-content:has([data-wide-frame]) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .reader-profile[data-compact-profile] [data-wide-frame] {
-    grid-row: 1;
-  }
-  .reader-profile[data-compact-profile] [data-wide-frame] + .profile-art-info > :is(.reader-handle,h1) {
-    grid-column: 1;
-    justify-self: center;
-    text-align: center;
-  }
-}
-
 /* Mobile scenes use the cover and a bounded artwork panel, never a page-size filter. */
 .reader-mobile-art {
   margin-top: 16px;

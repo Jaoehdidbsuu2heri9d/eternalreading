@@ -314,7 +314,10 @@ test.describe("perfil no Android", () => {
       }
       expect(art.x).toBeGreaterThanOrEqual(0);
     }
-    await expect(page.locator(".event-global .event-atmosphere")).toHaveCSS("display", "none");
+    const decoration = page.locator(".event-global .event-atmosphere");
+    await expect(decoration).toHaveCSS("display", "none");
+    await decoration.evaluate(el => el.setAttribute("data-event-decoration", "snow"));
+    await expect(decoration).toHaveCSS("display", "none");
   });
 
   test("queda de FPS interrompe a cena e reduz os efeitos sem perder o perfil", async ({ page }) => {
@@ -541,3 +544,35 @@ test("o perfil autoriza somente as capas próximas, em lotes de doze", async ({ 
   expect(batches.map(b => b.length)).toEqual([12,12,1]);
   expect(batches.flat().every(key => key.startsWith("capa-"))).toBe(true);
 });
+
+for (const width of [360, 1440]) {
+  test("perfil de lançamento · conjunto leve e replay em " + width, async ({ browser, baseURL }) => {
+    const page = await browser.newPage({ baseURL,
+      viewport: { width, height: 900 },
+      ...(width === 360 ? { isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36" } : {}),
+    });
+    await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "light"));
+    await installProfile(page);
+    await page.route("**/rest/v1/user_cosmetics?*", r => r.fulfill({
+      json: ["frame","banner","badge","title","effect","theme","background","border"].map(kind => ({
+        equipped: true, cosmetic: {kind,slug:"supreme-aureon-"+kind,name:"Eclipse",preview:"#ffd174",animation:"pulse"},
+      })),
+    }));
+    await page.goto("/tests/cosmetics-harness.html?page=profile");
+    const root = page.locator(".reader-showcase");
+    const entry = root.locator('[data-cinema="lite"]');
+    await expect(entry).toBeVisible();
+    await expect(root.locator(".domain-pin[data-domain=aureon]")).toBeVisible();
+    await expect(root.locator(".reader-xp")).toContainText("Nível 30");
+    await expect(root.locator(".reader-mobile-art, .reader-controls")).toHaveCount(0);
+    await expect(entry).toHaveCount(0);
+    const replay = root.getByRole("button", {name:"Rever entrada"});
+    await replay.click();
+    await expect(entry).toBeVisible();
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await expect(entry).toHaveCount(0);
+    await expect(replay).toHaveCount(0);
+    await expect(root.getByRole("link",{name:"Personalizar",exact:true})).toBeVisible();
+    await page.close();
+  });
+}

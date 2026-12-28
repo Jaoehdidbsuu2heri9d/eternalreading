@@ -117,6 +117,7 @@ export function useProfilePerformance(active: boolean, inView = true) {
 export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: boolean, cardNear: boolean) {
   const { hidden, ready } = usePerformance();
   const { quality, eligible, constrained } = useProfilePerformance(mobile && enabled, coverNear || cardNear);
+  const [replayKey, setReplayKey] = useState(0);
   const [entered, setEntered] = useState(false);
   const finishEntry = useCallback(() => setEntered(true), []);
   const [stage, setStage] = useState(0);
@@ -144,7 +145,12 @@ export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: b
     if (!intro) return;
     const interrupt = () => { if (document.hidden) finishEntry(); };
     document.addEventListener("visibilitychange", interrupt);
-    return () => document.removeEventListener("visibilitychange", interrupt);
+    // A cancelled or missing cinematic must not keep the equipped media suspended.
+    const timeout = window.setTimeout(finishEntry, 10500);
+    return () => {
+      window.clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", interrupt);
+    };
   }, [intro, finishEntry]);
   const playing = full && (entered || !coverNear);
 
@@ -165,7 +171,11 @@ export function useProfileLayers(mobile: boolean, enabled: boolean, coverNear: b
   }, [playing]);
 
   return {
-    quality, intro, finishEntry, unlocked, local, compactEntry,
+    quality, intro, finishEntry, unlocked, local, compactEntry, replayKey,
+    replayEntry: () => {
+      if (full) setEntered(false);
+      setReplayKey(n => n + 1);
+    },
     portrait: !mobile || (playing && cardNear),
     cover: ready && !hidden && coverNear && (!mobile || (playing && stage >= 1)),
     scene: !mobile || (playing && cardNear && stage >= 2),
