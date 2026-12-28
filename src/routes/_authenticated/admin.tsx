@@ -1,3 +1,4 @@
+import { AdminAnomaly } from "@/components/admin/AdminAnomaly";
 import { AdminPulse } from "@/components/admin/AdminPulse";
 import { PrivateReports } from "@/components/admin/PrivateReports";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
@@ -223,6 +224,7 @@ function AdminPage() {
 {is("personalizacao","molduras") && <AdminCosmetics framesOnly />}
       {is("personalizacao","cosmeticos") && <AdminCosmetics />}
       {is("gamificacao","coins") && <AdminCoins />}
+      {is("gamificacao","anomalias") && <AdminAnomaly />}
       {is("gamificacao","baus") && <AdminLootCrates />}
       {is("gamificacao","conquistas") && <AdminAchievements />}
       {is("apoiadores","reconhecimentos") && <AdminSupporters />}

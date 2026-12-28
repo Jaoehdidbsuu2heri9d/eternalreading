@@ -12,9 +12,17 @@ export type AnomalyHit = {
   damage: number;
   hp: number;
   maximum: number;
+  magical?: boolean;
+  critical?: boolean;
+  twin?: boolean;
+  extra?: string | null;
+  guard?: number;
+  passive?: string | null;
+  power?: number;
+  mastery?: number;
 };
-type Encounter = Omit<AnomalyHit, "skill"> & {
-  state: "active" | "won" | "lost";
+type Encounter = Pick<AnomalyHit, "id" | "boss" | "hp" | "maximum" | "damage"> & {
+  state: "idle" | "active" | "won" | "lost";
   endsAt: string;
   refresh: number;
   hits: number;
@@ -36,7 +44,7 @@ async function fetchEncounter(claim?: number) {
     return null;
   return data as unknown as Encounter;
 }
-function useEncounter(uid: string, panel = false) {
+export function useEncounter(uid: string, panel = false) {
   return useQuery({
     queryKey: key(uid),
     enabled: !!uid,
@@ -46,7 +54,7 @@ function useEncounter(uid: string, panel = false) {
     retry: false,
     refetchInterval: ({ state: { data } }) => {
       if (!data) return false;
-      const interval = data.state === "active" ? (panel ? 30 : 120) : 6 * 3600;
+      const interval = panel && data.state === "active" ? 30 : 120;
       return Math.max(1, Math.min(interval, data.refresh)) * 1000;
     },
   });
@@ -181,6 +189,22 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
         Você usou <strong>{hit.skill}</strong> contra {hit.boss} e causou{" "}
         <strong>{number(hit.damage)} de dano</strong>.
       </p>
+      {hit.magical !== undefined && (
+        <p className="rift-effects">
+          {[
+            hit.magical ? "Mágico" : "Físico",
+            hit.passive,
+            hit.twin && "Ataque duplo",
+            hit.critical && "Crítico",
+            hit.extra,
+            hit.guard ? "Defesa · " + hit.guard + "/8" : null,
+            hit.mastery ? "Maestria " + hit.mastery : null,
+            hit.power ? "Poder " + number(hit.power) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
       <LifeBar event={hit} />
       {hit.hp === 0 && (
         <Link className="rift-link" to="/rpg">
@@ -209,7 +233,7 @@ export function AnomalyPanel({ uid }: { uid: string }) {
         Consultar Anomalia Eterna novamente
       </button>
     );
-  if (!event) return null;
+  if (!event || event.state === "idle") return null;
   const active = event.state === "active",
     won = event.state === "won";
   return (
@@ -269,6 +293,21 @@ export function AnomalyPanel({ uid }: { uid: string }) {
             Seus golpes alternam as técnicas equipadas. Sem nenhuma, você usa as aprendidas ou o
             Pulso de Leitura.
           </p>
+          <details className="my-2 text-sm">
+            <summary className="cursor-pointer font-semibold text-amber-100">
+              Como minha ficha afeta o golpe?
+            </summary>
+            <p>
+              Força aumenta o dano físico. Inteligência fortalece técnicas de Arquimago e
+              Necromante. Agilidade pode dobrar o golpe, Percepção favorece críticos e Sorte pode
+              ativar uma técnica extra.
+            </p>
+            <p>
+              A cada quatro golpes o chefe contra-ataca. Resistência reduz a perda de dano nesse
+              golpe. Sua classe, maestria, arma, equipamentos e poder dos Hunters também contam.
+              Nenhum ponto é gasto.
+            </p>
+          </details>
           <Link to="/inicio" className="rift-link">
             Escolher uma leitura →
           </Link>

@@ -111,6 +111,111 @@ try {
   assert.equal((await state()).state, "lost");
   assert.equal((await read(a)).anomaly_hit, undefined);
   await assert.rejects(state(next.id), /Vitória indisponível/);
+  // Install 0096 over completed encounters. Exercise the real Hunters power view.
+  await db.exec(`
+    reset role;
+    alter table rpg_players add column skills text[] default '{}';
+    alter table reader_awakenings add column active boolean default true;
+    alter table hunters.loadouts add column stars int default 0,add column second_class text,add column awakened_at timestamptz;
+    create function public.has_role(uuid,text) returns boolean language sql as $$select $1='${a}' and $2='admin'$$;
+    create table public.admin_logs(actor_id uuid,action text,details jsonb);
+  `);
+  const hunters = await readFile("drizzle/migrations/0090_eternal_hunters.sql", "utf8");
+  await db.exec(
+    hunters.slice(
+      hunters.indexOf("CREATE VIEW hunters.stats"),
+      hunters.indexOf("CREATE FUNCTION public.hunter_marks"),
+    ),
+  );
+  const v2 = await readEditorMigration("0096_anomaly_awakening", 96);
+  const sql = await readFile("drizzle/manual/0096_anomaly_awakening_editor.sql", "utf8");
+  assert(sql.includes(v2.original.replaceAll("--> statement-breakpoint\n", "")));
+  await db.exec(sql);
+  const admin = async (action = "view", value = null) =>
+    (await db.query("select public.admin_anomaly($1,$2) answer", [action, value])).rows[0].answer;
+  await login(c);
+  await assert.rejects(admin("start"), /administradores/);
+  await assert.rejects(db.exec("select anomaly.open_event(true)"), /permission denied/);
+  await login(a);
+  assert.equal((await admin()).mode, "weekly");
+  assert.equal((await state()).state, "lost");
+  await assert.rejects(admin("schedule", "hourly"), /inválida/);
+  await admin("schedule", "manual");
+  await db.exec(
+    "reset role;update anomaly.events set next_at=now()-interval '30 minutes' where id=2",
+  );
+  await login(a);
+  assert.equal((await state()).id, 2);
+  await assert.rejects(admin("start", "Impostor"), /desconhecido/);
+  const boss = "Nix, a Senhora do Eclipse";
+  const started = await admin("start", boss);
+  assert(started.active);
+  assert.equal(started.boss, boss);
+  assert.equal(started.nextAt, null);
+  await assert.rejects(admin("start"), /24 horas/);
+  await db.exec(`
+    reset role;
+    insert into hunters.loadouts(uid,weapon,stars) values('${a}','book',2);
+    insert into reader_awakenings values('${a}',2,true);
+    update system_v2.heroes set allocation='{1,2,3,4,5,6}',gear='{"mail":2}',worn='{"armor":"mail"}',mantle='dawn'
+      where owner_id='${a}';
+    update anomaly.events set maximum=100000,hp=100000 where id=3;
+  `);
+  const build = async () => (await db.query("select * from anomaly.build($1)", [a])).rows[0];
+  const stats = await build();
+  assert.equal(stats.mastery, 2);
+  assert(Number(stats.power) > 1000);
+  const sheet = (await db.query("select public.system_v2_hub() sheet")).rows[0].sheet;
+  assert.deepEqual(stats.stats, sheet.stats);
+  await login(a);
+  const hit = (await read(uid(4))).anomaly_hit;
+  assert.equal(hit.skill, "Dardo Arcano");
+  assert.equal(hit.magical, true);
+  assert.equal(hit.passive, "Amplificação arcana");
+  assert.equal(hit.mastery, 2);
+  assert(hit.damage >= 26);
+  assert.equal((await read(uid(4))).anomaly_hit, undefined);
+  for (const n of [5, 6]) await read(uid(n));
+  const fourth = (await read(uid(7))).anomaly_hit;
+  assert(fourth.guard >= 2);
+  await db.exec("reset role");
+  assert.deepEqual((await build()).stats, stats.stats);
+  await db.exec("select setseed(0.3)");
+  const rolls = (
+    await db.query("select anomaly.strike($1) hit from generate_series(1,150)", [a])
+  ).rows;
+  for (const key of ["critical", "twin", "extra"]) {
+    assert(rolls.some(({ hit }) => hit[key]), key);
+    assert(rolls.some(({ hit }) => !hit[key]), key);
+  }
+  assert.equal((await db.query("select count(*) n from admin_logs")).rows[0].n, 2);
+  await login(a);
+  await admin("schedule", "daily");
+  await assert.rejects(admin("start"), /24 horas/);
+  const advance = () =>
+    db.exec(
+      "reset role; update anomaly.events set started_at=now()-interval '8 days', ends_at=now()-interval '7 days', next_at=now()-interval '1 hour' where id=(select max(id) from anomaly.events)",
+    );
+  await advance();
+  await login(a);
+  assert.equal((await state()).id, 4);
+  const duration = async () =>
+    Number(
+      (
+        await db.query(
+          "select extract(epoch from ends_at-started_at)/3600 n from anomaly.events order by id desc limit 1",
+        )
+      ).rows[0].n,
+    );
+  await db.exec("reset role");
+  assert.equal(await duration(), 8);
+  await login(a);
+  await admin("schedule", "weekly");
+  await advance();
+  await login(a);
+  assert.equal((await state()).id, 5);
+  await db.exec("reset role");
+  assert.equal(await duration(), 24);
   await db.exec("reset role; alter table anomaly.events rename to unavailable");
   await login(c);
   assert.equal((await read(b)).chapter_added, true);

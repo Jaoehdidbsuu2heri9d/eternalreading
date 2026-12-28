@@ -1,3 +1,4 @@
+import { WorkAnomaly } from "@/components/WorkAnomaly";
 import { WorkFrame } from "@/components/cosmetics/WorkFrame";
 import { useState } from "react";
 import { WorkNomination } from "@/components/awards/AwardsEntry";
@@ -106,6 +107,8 @@ function MangaPage() {
   const nextUnread = currentChapter && completedIds?.has(currentChapter.id)
     ? [...list].reverse().find((item) => item.number > currentChapter.number && !completedIds?.has(item.id))
     : undefined;
+  const attackChapter = nextUnread ?? (currentChapter && !completedIds?.has(currentChapter.id)
+    ? currentChapter : [...list].reverse().find(item => !completedIds?.has(item.id)));
   const readParam = nextUnread ? String(nextUnread.number) : currentChapter ? String(currentChapter.number) : first ? String(first.number) : null;
 
   return (
@@ -174,6 +177,9 @@ function MangaPage() {
             <div className="work-genres mt-4 flex flex-wrap gap-2">
               {m.genres?.map((g) => <Badge key={g.id} tone="muted">{g.name}</Badge>)}
             </div>
+            {user && completedIds && chapters.isSuccess && (
+              <WorkAnomaly uid={user.id} slug={slug} chapter={attackChapter?.number} />
+            )}
             {latest && <div className="work-progress">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <a href="#capitulos" className="inline-flex min-h-11 items-center gap-2 font-semibold hover:underline"><ListOrdered size={17} aria-hidden /> Ver capítulos</a>

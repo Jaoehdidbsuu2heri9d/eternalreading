@@ -2,6 +2,7 @@ import { Life } from "../src/routes/_authenticated/vida";
 import { Nights } from "../src/components/life/Nights";
 function NightTest(){const [panel,setPanel]=React.useState<HTMLDivElement|null>(null);return <div className="domain-reader"><Nights panel={panel}/><main><div ref={setPanel}/></main></div>}
 import { NotificationBell } from "../src/components/NotificationBell";
+import { AdminAnomaly } from "../src/components/admin/AdminAnomaly";
 import { AdminPulse } from "../src/components/admin/AdminPulse";
 import { PulseCenter } from "../src/components/pulse/PulseCenter";
 import { Route as FriendsRoute } from "../src/routes/_authenticated/amigos";
@@ -49,6 +50,7 @@ const pages = [
   createRoute({getParentRoute:()=>rootRoute,path:"/night",component:NightTest}),
   createRoute({getParentRoute:()=>rootRoute,path:"/notices",component:()=> <NotificationBell userId={user.id}/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/pulse",component:()=> <PulseCenter uid={user.id}/>}),
+  createRoute({getParentRoute:()=>rootRoute,path:"/anomaly-admin",component:()=> <div className="p-4"><AdminAnomaly/></div>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/pulse-admin",component:()=> <AdminPulse/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/launch",component:()=> <Launch uid={user.id} home/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/schedule",component:()=> <BulkChapterPublisher work={{id:"20000000-0000-4000-8000-000000000001",title:"Obra",scan_id:null}} onDone={()=>{}} onBusyChange={()=>{}}/>}),
@@ -70,6 +72,7 @@ const paths: Record<string, string> = {
   notices: "/notices",
   pulse: "/pulse",
   editor: "/pulse-admin",
+  anomaly: "/anomaly-admin",
   connect: "/amigos",
   launch: "/launch",
   rpg: "/rpg",

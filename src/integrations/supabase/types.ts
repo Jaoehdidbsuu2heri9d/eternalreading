@@ -4303,6 +4303,7 @@ export type Database = {
         Returns: number
       }
       add_xp: { Args: { p_amount: number }; Returns: undefined }
+      admin_anomaly: { Args: { p_action?: string; p_value?: string }; Returns: Json }
       admin_achievement_stats: {
         Args: Record<PropertyKey, never>
         Returns: {

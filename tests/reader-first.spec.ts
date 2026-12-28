@@ -339,7 +339,16 @@ test("Anomalia Eterna avisa uma vez e exibe o golpe sem interromper a leitura", 
       json: {
         valid: true,
         chapter_added: true,
-        anomaly_hit: { ...event, skill: "Extração Sombria", damage: 13, hp: 297 },
+        anomaly_hit: {
+          ...event,
+          skill: "Extração Sombria",
+          damage: 13,
+          hp: 297,
+          magical: true,
+          critical: true,
+          twin: true,
+          guard: 4,
+        },
       },
     });
   });
@@ -351,6 +360,7 @@ test("Anomalia Eterna avisa uma vez e exibe o golpe sem interromper a leitura", 
   await complete(page);
   const hit = page.locator(".rift-hit");
   await expect(hit).toContainText("Extração Sombria");
+  await expect(hit).toContainText("Mágico · Ataque duplo · Crítico · Defesa · 4/8");
   await expect(hit).toContainText("13 de dano");
   await expect(hit).toContainText("297 / 400");
   await hit.screenshot({ path: info.outputPath("hit.png") });
