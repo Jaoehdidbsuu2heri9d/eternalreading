@@ -12,6 +12,7 @@ import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
 import { ChapterList } from "@/components/ChapterList";
 import { LibraryWorkEditor } from "@/components/LibraryWorkEditor";
+import { WorkRating } from "@/components/WorkRating";
 import { RadarWatchButton } from "@/components/RadarWatchButton";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapters, fetchCompletedChapterIds, fetchWorkReadingHistory, fetchMangaBySlug, isFavorite, toggleFavorite } from "@/lib/api";
@@ -175,6 +176,7 @@ function MangaPage() {
               {m.artist && <>Arte: <span className="text-foreground/85">{m.artist}</span> <span className="px-1 text-white/20">·</span> </>}
               {m.scan && <>Scan: <span className="text-violet-200">{m.scan.name}</span></>}
             </p>
+            {user && <WorkRating key={m.id + user.id} workId={m.id} userId={user.id} />}
             <div className="work-genres mt-4 flex flex-wrap gap-2">
               {m.genres?.map((g) => <Badge key={g.id} tone="muted">{g.name}</Badge>)}
             </div>

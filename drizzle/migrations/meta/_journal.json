@@ -722,6 +722,13 @@
       "when": 1799328000000,
       "tag": "0102_insignias_de_membro",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1799414400000,
+      "tag": "0103_avaliacoes_das_obras",
+      "breakpoints": true
     }
   ]
 }
