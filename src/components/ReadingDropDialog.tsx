@@ -1,7 +1,16 @@
 import { useState, type CSSProperties } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Crown, MoonStar, Swords, Shield, Zap, Sparkles } from "lucide-react";
+import {
+  Crown,
+  MoonStar,
+  Swords,
+  Shield,
+  Zap,
+  Sparkles,
+  BadgeCheck,
+  RotateCcw,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AwakeningSigil } from "./EternalSystem";
@@ -46,9 +55,10 @@ export function ReadingDropDialog({
 }) {
   const qc = useQueryClient();
   const { mode, reducedMotion, protectedMode, hidden } = usePerformance();
-  const motion = mode !== "light" && !reducedMotion && !protectedMode && !hidden;
+  const motion = !reducedMotion && !protectedMode && !hidden;
   const [main, ...others] = drop.items;
   const isClass = main.kind === "class";
+  const [replay, setReplay] = useState(0);
   const [started, setStarted] = useState(false);
   const accept = useMutation({
     mutationFn: async () => {
@@ -62,6 +72,14 @@ export function ReadingDropDialog({
     },
   });
   const done = accept.isSuccess;
+  const types = {
+    active: "Ativa",
+    passive: "Passiva",
+    ultimate: "Suprema",
+    exclusive: "Exclusiva",
+    class: "Classe",
+  };
+  const canReplay = motion && !accept.isPending;
   const title = isClass ? "Classe" : "Habilidade";
   return (
     <Dialog
@@ -73,13 +91,15 @@ export function ReadingDropDialog({
       <DialogContent
         className="es-window es-reading"
         data-motion={motion}
+        data-awake={done}
+        data-lite={mode === "light"}
         style={{ "--es": tones[main.rarity] } as CSSProperties}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus({ preventScroll: true });
         }}
       >
-        <div className="es-label">[ Notificação do Sistema ]</div>
+        <div className="es-label es-transmission">[ Notificação do Sistema ]</div>
         <DialogDescription className="text-sm text-slate-200">
           {done
             ? "Seu despertar foi salvo no Eternal RPG."
@@ -87,38 +107,60 @@ export function ReadingDropDialog({
               ? "Uma entidade superior reconheceu sua existência."
               : "O Sistema detectou uma nova habilidade na sua leitura."}
         </DialogDescription>
-        <AwakeningSigil
-          key={String(done)}
-          Icon={main.code === "abyss" ? MoonStar : symbols[main.kind]}
-          wings={Math.min(6, main.rarity)}
-        />
+        <div className="es-scene" key={String(done) + replay}>
+          <AwakeningSigil
+            Icon={main.code === "abyss" ? MoonStar : symbols[main.kind]}
+            wings={Math.min(6, main.rarity)}
+          />
+          {canReplay && (
+            <button
+              type="button"
+              onClick={() => setReplay((n) => n + 1)}
+              className="es-rewind"
+              aria-label="Rever animação"
+            >
+              <RotateCcw size={15} />
+            </button>
+          )}
+        </div>
         <DialogTitle className="text-balance text-2xl font-black uppercase text-white sm:text-3xl">
           {main.name}
         </DialogTitle>
-        <div className="es-rank text-sm">Raridade — {rarities[main.rarity]}</div>
-        <p className="text-sm text-slate-100" role="status">
-          {done ? title + " adquirida" : title + " desbloqueada"}
-          {others.length > 0 &&
-            " com " +
-              (others.length === 3
-                ? "três habilidades exclusivas"
-                : others.length === 1
-                  ? "uma habilidade nova"
-                  : others.length + " habilidades novas")}
-          .
+        <div className="es-rank text-sm">
+          {isClass ? "Classe" : types[main.kind]} · {rarities[main.rarity]}
+        </div>
+        <p className="es-condition" role="status">
+          {done && <BadgeCheck size={17} />}
+          {done
+            ? title + " adquirida"
+            : drop.goal + " " + (drop.goal === 1 ? "capítulo validado" : "capítulos validados")}
         </p>
         {others.length > 0 && (
-          <ul className="grid gap-1 text-sm font-bold">
-            {others.map((i, index) => (
-              <li style={{ animationDelay: 300 + 100 * index + "ms" }} key={i.code}>
-                ✦ {i.name}
-              </li>
-            ))}
-          </ul>
+          <div className="es-grants">
+            <p className="es-label">
+              {done
+                ? "Habilidades adquiridas"
+                : others.length === 3
+                  ? "Três habilidades exclusivas"
+                  : "Habilidades desbloqueadas"}
+            </p>
+            <ul>
+              {others.map((i, index) => {
+                const Glyph = symbols[i.kind] ?? Sparkles;
+                return (
+                  <li
+                    style={{ animationDelay: (mode === "light" ? 0 : 200 + 85 * index) + "ms" }}
+                    key={i.code}
+                  >
+                    <Glyph size={17} aria-hidden />
+                    <span>{i.name}</span>
+                    <small>{types[i.kind]}</small>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
-        <p className="es-label">
-          {drop.goal} {drop.goal === 1 ? "capítulo validado" : "capítulos validados"}
-        </p>
         {accept.isError && (
           <p role="alert" className="text-sm text-red-200">
             Falha ao confirmar. Tente novamente ou aceite depois no RPG.

@@ -694,6 +694,13 @@
       "when": 1798982400000,
       "tag": "0098_fim_da_era",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1799068800000,
+      "tag": "0099_guildas_editoriais",
+      "breakpoints": true
     }
   ]
 }

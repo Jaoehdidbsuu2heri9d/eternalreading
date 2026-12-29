@@ -1,5 +1,5 @@
 import { ClassMastery } from "./ClassMastery";
-import { useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { paths, readingPaths, awakening } from "@/lib/awakenings";
 import { LockKeyhole, RotateCcw, ChevronRight } from "lucide-react";
@@ -12,7 +12,7 @@ type Props = { total?: number | undefined; userId: string; notice?: string; clos
 export function EternalSystem({ userId, notice, close, total }: Props) {
   const qc = useQueryClient();
   const key = ["eternal-system", userId];
-  const { mode, reducedMotion } = usePerformance();
+  const { mode, reducedMotion, hidden, protectedMode } = usePerformance();
   const [group, setGroup] = useState("Todas");
   const [selected, pick] = useState(notice);
   const [replay, setReplay] = useState(0);
@@ -45,7 +45,7 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
   const pending = rows.filter((r) => !r.accepted).length;
   const remaining = next && total != null ? next.goal - total : undefined;
   const active = current ?? next ?? paths[0]!;
-  const motion = !reducedMotion && mode !== "light";
+  const motion = !reducedMotion && !hidden && !protectedMode;
   return (
     <>
       {!notice && (
@@ -203,8 +203,10 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
             className="es-window"
             style={{ "--es": choice.tone } as CSSProperties}
             data-motion={motion}
+            data-lite={mode === "light"}
+            data-awake={done}
           >
-            <div className="es-label">[ Notificação do Sistema ]</div>
+            <div className="es-label es-transmission">[ Notificação do Sistema ]</div>
             <AwakeningSigil
               key={String(done) + ":" + replay}
               Icon={choice.Icon}
@@ -280,36 +282,91 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
 }
 
 export function AwakeningSigil({ Icon, wings }: { Icon: typeof LockKeyhole; wings: number }) {
+  const id = useId();
+  const feathers = [
+    "M126 102 Q64 91 6 19 L27 68 70 92 49 72 96 100Z",
+    "M120 104 53 85 13 67 38 98 83 108 64 96Z",
+    "M123 106 60 111 22 103 50 122 86 121Z",
+    "M124 108 85 124 41 130 66 139 95 130Z",
+    "M123 110 91 137 64 146 83 148 106 133Z",
+    "M127 109 107 137 87 156 110 146Z",
+  ];
   return (
     <div className="es-sigil" aria-hidden>
       <svg viewBox="0 0 200 200" fill="none" stroke="currentColor">
-        <circle cx="100" cy="100" r="89" strokeDasharray="1 6" strokeWidth="5" />
-        <circle cx="100" cy="100" r="81" />
-        <circle cx="100" cy="100" r="58" strokeDasharray="40 6" />
-        {[0, 45, 90, 135].map((angle) => (
-          <path
-            key={angle}
-            transform={"rotate(" + angle + " 100 100)"}
-            d="M100 3 115 37 100 24 85 37Z M100 197 115 163 100 176 85 163Z M100 27 173 100 100 173 27 100Z"
-            strokeOpacity=".68"
-          />
-        ))}
-      </svg>
-      <svg className="es-wings" viewBox="0 0 400 200" fill="currentColor" stroke="currentColor">
-        {[false, true].map((mirror) => (
-          <g key={String(mirror)} transform={mirror ? "translate(400 0) scale(-1 1)" : undefined}>
-            {Array.from({ length: wings }, (_, i) => (
-              <path
-                key={i}
-                transform={"rotate(" + -i * 12 + " 115 100)"}
-                fillOpacity={0.13 + i * 0.085}
-                d="M113 96 Q62 80 9 25 L31 62 65 81 41 75 Q74 101 113 101 L90 94 Z"
-              />
-            ))}
+        <defs>
+          <linearGradient id={id + "-edge"} x1="0%" x2="75%" y1="0%" y2="100%">
+            <stop stopColor="white" />
+            <stop offset=".35" stopColor="currentColor" />
+            <stop offset=".6" stopColor="currentColor" stopOpacity=".35" />
+            <stop offset="1" stopColor="white" />
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="100" r="92" strokeDasharray="1 5.02" strokeWidth="5" opacity=".62" />
+        <circle cx="100" cy="100" r="86" strokeWidth=".8" />
+        <circle cx="100" cy="100" r="79" strokeDasharray="35 6.36" strokeWidth="2" />
+        <circle cx="100" cy="100" r="61" fill="#09091d" />
+        <circle cx="100" cy="100" r="54" strokeDasharray=".7 3.53" strokeWidth="3" />
+        {[0, 30, 60, 90, 120, 150].map((angle) => (
+          <g key={angle} transform={"rotate(" + angle + " 100 100)"}>
+            <path
+              d="M100 16 142 27 173 58 184 100 173 142 142 173 100 184 58 173 27 142 16 100 27 58 58 27Z"
+              opacity=".09"
+            />
+            <path d="M100 18 171 141 29 141Z" strokeOpacity=".52" />
+            <path fill="#121028" d="M100 5 106 21 100 31 94 21Z M100 195 106 179 100 169 94 179Z" />
+            <path
+              fill="currentColor"
+              d="M100 10 102 21 100 25 98 21Z M100 190 102 179 100 175 98 179Z"
+            />
           </g>
         ))}
+        <path
+          d="M100 37 155 69 155 131 100 163 45 131 45 69Z"
+          stroke={"url(#" + id + "-edge)"}
+          strokeWidth="2"
+        />
       </svg>
-      <Icon size={52} strokeWidth={1.45} />
+      <svg className="es-wings" viewBox="0 0 400 200" fill="currentColor" stroke="currentColor">
+        <defs>
+          <linearGradient id={id + "-wing"} x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor="#fff" />
+            <stop offset=".22" stopColor="currentColor" />
+            <stop offset=".6" stopColor="currentColor" stopOpacity=".22" />
+            <stop offset="1" stopColor="currentColor" stopOpacity=".8" />
+          </linearGradient>
+        </defs>
+        {[false, true].map((mirror) => (
+          <g key={String(mirror)} transform={mirror ? "translate(400 0) scale(-1 1)" : undefined}>
+            {feathers.slice(0, Math.max(1, wings)).map((d, i) => (
+              <path key={i} d={d} fill={"url(#" + id + "-wing)"} strokeWidth="1.1" />
+            ))}
+            <polygon points="100,104 120,94 129,104 120,114" fill="#171431" />
+            <polygon points="110,104 120,99 124,104 120,109" fill="white" />
+          </g>
+        ))}
+        <g className="es-embers" fill="white">
+          {[
+            [23, 139],
+            [62, 53],
+            [97, 71],
+            [120, 166],
+            [144, 23],
+            [256, 26],
+            [319, 61],
+            [355, 45],
+            [288, 153],
+            [363, 134],
+          ].map(([x, y], i) => (
+            <path
+              key={i}
+              transform={"translate(" + x + " " + y + ") scale(" + (i % 3 === 0 ? 1 : 0.55) + ")"}
+              d="M0 -7 1 -1 6 0 1 1 0 7 -1 1 -6 0 -1 -1Z"
+            />
+          ))}
+        </g>
+      </svg>
+      <Icon className="es-mark" size={52} strokeWidth={1.5} />
     </div>
   );
 }

@@ -150,7 +150,9 @@ export async function publishBatch(
         status: "error",
         progress: "",
         error:
-          source.code === "23505"
+          source.code === "42501"
+            ? "Reserva alterada. Confira a guilda responsável antes de retomar."
+            : source.code === "23505"
             ? "Esse número já existe na obra. Confira o número e tente novamente."
             : "Não foi possível salvar o capítulo. As páginas enviadas foram preservadas. Tente novamente.",
       });
@@ -160,7 +162,14 @@ export async function publishBatch(
   async function processBatch(batch: QueueBatch) {
     patchBatch(batch.id, { status: "processing", error: "" });
     // Recheck after edits, other batches and concurrent admin sessions.
-    const existing = await listChapterNumbers(batch.workId, background?.client);
+    let existing;
+    try {
+      existing = await listChapterNumbers(batch.workId, background?.client);
+    } catch (cause) {
+      if ((cause as {code?:string})?.code!=="42501") throw cause;
+      patchBatch(batch.id,{status:"partial",error:"Sem acesso à obra. Confira o ADM ou a guilda responsável."});
+      return;
+    }
     const used = new Set<number>();
     for (const chapter of batch.chapters) {
       if (chapter.status === "published" || chapter.status === "draft") continue;

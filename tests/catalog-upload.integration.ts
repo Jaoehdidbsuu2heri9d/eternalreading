@@ -26,6 +26,7 @@ assert.equal(
 let checks = 0;
 const stats: number[] = [];
 let allowed = true;
+let reserved = false;
 const stored = new Map<string, number>();
 mock.module("@/integrations/supabase/client", () => ({
   supabase: {
@@ -44,7 +45,7 @@ mock.module("@/integrations/supabase/client.server", () => ({
         return { data: { user: { id: "test" } } };
       },
     },
-    rpc: async () => ({ data: allowed }),
+    rpc: async (op:string) => ({ data: allowed && !(reserved && op==="editorial_upload") }),
   },
 }));
 mock.module("@/lib/api", () => ({ signMediaUrls: async () => [] }));
@@ -84,6 +85,13 @@ const denied = await uploadImagesInParallel(folder, files.slice(0, 4));
 assert.ok(denied.every((r) => !r.url && r.error));
 assert.equal(stored.size, 8);
 allowed = true;
+reserved = true;
+for (const count of [1, 4]) {
+  const blocked = await uploadImagesInParallel(folder, files.slice(0, count));
+  assert.ok(blocked.every((r) => !r.url && r.error));
+  assert.equal(stored.size, 8);
+}
+reserved = false;
 omitLength = true;
 const fallback = await uploadImagesInParallel(folder, [page(10), page(11)]);
 assert.deepEqual(

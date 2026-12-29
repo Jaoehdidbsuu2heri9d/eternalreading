@@ -1,3 +1,6 @@
+import {assignment,usePublicationDesk} from "@/lib/publication-desk";
+import {ReserveLabel} from "@/components/admin/PublicationDesk";
+import {toast} from "sonner";
 import { useCatalogTime } from "@/lib/cosmetics";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -59,16 +62,22 @@ function ChaptersAdmin() {
   };
   const scanName = (sid: string | null) => scans.data?.find((s) => s.id === sid)?.name ?? "—";
   const w = work.data;
+  const {desk}=usePublicationDesk();
+  const {allowed}=assignment(desk,id);
+  async function updateChapter(action:()=>Promise<void>){
+    try{await action();refresh()}catch{toast.error("Não foi possível alterar o capítulo. Confira a reserva e sua conexão.")}
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
       <Link to="/admin" search={{area:"conteudo",view:"obras"}} className="text-sm text-muted-foreground hover:text-foreground">← Administração</Link>
+      {desk&&<div className="mt-3"><ReserveLabel desk={desk} id={id}/>{!allowed&&<p className="text-sm text-muted-foreground">Somente o responsável ou a guilda desta obra pode publicar e editar capítulos.</p>}</div>}
       <div className="mb-6 mt-2 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Capítulos — {w?.title ?? "…"}</h1>
-        <div className="flex flex-wrap gap-2">
+        {allowed&&<div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={() => setBulkOpen(true)}>Publicar em lote</Button>
           <Button size="sm" onClick={() => setEditing(null)}>+ Adicionar capítulo</Button>
-        </div>
+        </div>}
       </div>
       <p className="mb-3 text-xs text-muted-foreground">A ordem segue o número do capítulo (1, 2, 3 … 10). Para reordenar, edite o número. Extras podem usar números como 0.5 ou 10.5 com o título "Extra".</p>
       <ul className="space-y-2">
@@ -86,10 +95,10 @@ function ChaptersAdmin() {
                 : "Rascunho"}
             </Badge>
             <div className="flex flex-wrap gap-2">
-              {c.status === "draft" && <Button size="sm" onClick={async () => { await setChapterStatus(c.id, "published"); refresh(); }}>Publicar capítulo</Button>}
+              {allowed&&c.status === "draft" && <Button size="sm" onClick={() => void updateChapter(()=>setChapterStatus(c.id, "published"))}>Publicar capítulo</Button>}
               {w && <Link to="/ler/$obra/$capitulo" params={{ obra: w.slug, capitulo: String(c.number) }}><Button size="sm" variant="ghost">Visualizar</Button></Link>}
-              <Button size="sm" variant="secondary" onClick={() => setEditing(c)}>Editar</Button>
-              <Button size="sm" variant="danger" onClick={() => setToDelete(c)}>Excluir capítulo</Button>
+              {allowed&&<><Button size="sm" variant="secondary" onClick={() => setEditing(c)}>Editar</Button>
+              <Button size="sm" variant="danger" onClick={() => setToDelete(c)}>Excluir capítulo</Button></>}
             </div>
           </li>
         ))}
@@ -132,7 +141,7 @@ function ChaptersAdmin() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={async () => { const c = toDelete; setToDelete(null); if (c) { await deleteChapter(c.id); refresh(); } }}>Excluir capítulo</AlertDialogAction>
+              onClick={async () => { const c = toDelete; setToDelete(null); if (c) await updateChapter(()=>deleteChapter(c.id)); }}>Excluir capítulo</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -177,7 +186,7 @@ function ChapterForm({ mangaId, chapter, defaultScan, scans, nextNumber, onDone 
     } catch (e) {
       const recovered = (e as { chapterId?: string }).chapterId;
       if (recovered) setDraftId(recovered);
-      setErr((e as { code?: string }).code === "23505" ? "Já existe um capítulo com esse número." : "Não foi possível salvar.");
+      setErr((e as { code?: string }).code === "23505" ? "Já existe um capítulo com esse número." : (e as {code?:string}).code==="42501"?"Reserva alterada. Confira o responsável pela obra.":"Não foi possível salvar.");
     } finally { setBusy(false); }
   }
 

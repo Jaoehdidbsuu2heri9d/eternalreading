@@ -1,3 +1,5 @@
+import {assignment,usePublicationDesk} from "@/lib/publication-desk";
+import {ReserveLabel} from "./PublicationDesk";
 import { ScheduledChapters } from "./ScheduledChapters";
 import { useCatalogTime } from "@/lib/cosmetics";
 import { BatchTiming, ChapterTiming } from "./ChapterTiming";
@@ -38,7 +40,9 @@ export function AdminChapterQueue() {
     },
   });
 
-  const work = works.data?.find((entry) => entry.id === selectedWorkId);
+  const {desk}=usePublicationDesk();
+  const access=assignment(desk,selectedWorkId);
+  const work = works.data?.find((entry) => entry.id === selectedWorkId && access.allowed);
   const queuedBatches = batches.filter((batch) => batch.status === "queued").length;
   const activeBatches = batches.filter((batch) => batch.status === "processing");
   const totalChapters = batches.reduce((sum, batch) => sum + batch.chapters.length, 0);
@@ -62,8 +66,12 @@ export function AdminChapterQueue() {
             <span className="block">Obra que vai receber os capítulos</span>
             <select className={`${field} w-full`} value={selectedWorkId} onChange={(e) => { setSelectedWorkId(e.target.value); setStart(""); }} disabled={!!preparing}>
               <option value="">Selecione uma obra…</option>
-              {(works.data ?? []).map((work) => <option key={work.id} value={work.id}>{work.title}</option>)}
+              {(works.data ?? []).map(entry=>{
+                const a=assignment(desk,entry.id);
+                return <option key={entry.id} disabled={!a.allowed} value={entry.id}>{entry.title}{desk?" · "+a.label:""}</option>
+              })}
             </select>
+            {desk&&selectedWorkId&&<ReserveLabel desk={desk} id={selectedWorkId}/>}
           </label>
           <label className="space-y-1 text-sm">
             <span className="block">Ao terminar o envio</span>
@@ -151,6 +159,7 @@ export function AdminChapterQueue() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="break-words font-semibold">{batch.workTitle}</p>
+                    {desk&&<ReserveLabel desk={desk} id={batch.workId}/>}
                     <p className="mt-0.5 break-words text-xs text-muted-foreground">
                       {batch.folderName} · {batch.chapters.length} capítulo(s) · {batchPages}{" "}
                       página(s) ·{" "}

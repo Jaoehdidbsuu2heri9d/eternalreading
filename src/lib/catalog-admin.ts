@@ -79,7 +79,7 @@ async function sendImage(folder: string, image: File, chapter: boolean, token?: 
       );
     }
     if (response.status === 403)
-      throw new Error("Somente administradores autorizados podem enviar arquivos de obras.");
+      throw new Error("Sem acesso ao envio. Confira o responsável e a guilda desta obra.");
     if (response.status === 413)
       throw new Error(
         result?.message ??
@@ -135,7 +135,7 @@ async function sendGroup(
       // Only fall back when the server rejected the request before writing anything.
       if (![404, 411, 413].includes(response.status)) {
         if (response.status === 403)
-          throw new Error("Somente administradores autorizados podem enviar arquivos de obras.");
+          throw new Error("Sem acesso ao envio. Confira o responsável e a guilda desta obra.");
         if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.");
         const data = (await response.json()) as { results?: UploadResult[] };
         if (!response.ok || !Array.isArray(data.results) || data.results.length !== ready.length)
@@ -300,6 +300,9 @@ export type ChapterInput = { number: number; title: string | null; volume: strin
 
 /** Include drafts and scheduled releases, even for series larger than the API row limit. */
 export async function listChapterNumbers(mangaId: string, client = supabase) {
+  const access = await (client as SupabaseClient).rpc("publication_desk",{op:"access",args:{work:mangaId}});
+  if (access.error && access.error.code!=="PGRST202") throw access.error;
+  if (access.data===false) throw Object.assign(new Error("Obra reservada a outro ADM ou guilda."),{code:"42501"});
   const chapters = new Map<number, { id: string; status: string }>();
   const pageSize = 500;
   let after: number | undefined;

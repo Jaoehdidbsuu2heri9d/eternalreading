@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { GROUP_BYTES, GROUP_LIMIT } from "@/lib/catalog-images";
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -232,7 +233,7 @@ export const Route = createFileRoute("/api/public/media/$")({
         const access = await authorizeAdmin(request);
         if ("response" in access) return access.response;
 
-        if (path === "upload-batch") return uploadBatch(request);
+        if (path === "upload-batch") return uploadBatch(request,access.user.id);
         const directFolder = new URL(request.url).searchParams.get("folder");
         const contentLength = Number(request.headers.get("content-length") ?? "0");
         const tooLarge = (chapter: boolean) =>
@@ -278,6 +279,10 @@ export const Route = createFileRoute("/api/public/media/$")({
         if (!allowedFolder) return Response.json({ error: "invalid_folder" }, { status: 400 });
 
         const chapter = folder.startsWith("chapters/");
+        if(chapter){
+          const denied=await checkAssignment(folder,access.user.id);
+          if(denied)return denied;
+        }
         const limit = chapter ? CHAPTER_PAGE_MAX_BYTES : MAX_BYTES;
         if (file && file.size > limit) return tooLarge(chapter);
         const body = await (file ?? request).arrayBuffer();
@@ -293,7 +298,17 @@ export const Route = createFileRoute("/api/public/media/$")({
 const chapterFolder =
   /^chapters\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-async function uploadBatch(request: Request) {
+async function checkAssignment(folder:string, person:string){
+  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+  const {data,error}=await (supabaseAdmin as SupabaseClient).rpc("editorial_upload",{person,book:folder.slice("chapters/".length)});
+  // Until 0099 is installed the legacy admin authorization still applies.
+  if(error?.code==="PGRST202")return;
+  if(error)return Response.json({error:"permission_check_failed"},{status:500});
+  if(data!==true)return Response.json({error:"work_reserved"},{status:403});
+  return undefined;
+}
+
+async function uploadBatch(request: Request,person:string) {
   const length = Number(request.headers.get("content-length"));
   if (!Number.isSafeInteger(length) || length <= 0) return new Response(null, { status: 411 });
   if (length > GROUP_BYTES + 65536) return new Response(null, { status: 413 });
@@ -310,6 +325,8 @@ async function uploadBatch(request: Request) {
     return new Response(null, { status: 400 });
   if (files.reduce((n, file) => n + file.size, 0) > GROUP_BYTES)
     return new Response(null, { status: 413 });
+  const denied=await checkAssignment(folder,person);
+  if(denied)return denied;
   const results = await Promise.all(
     files.map(async (file) => {
       try {
