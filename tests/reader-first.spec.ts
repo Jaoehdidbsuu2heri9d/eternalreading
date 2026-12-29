@@ -396,7 +396,7 @@ test("Anomalia Eterna aparece fora do leitor e anuncia o resultado por participa
   await page.goto(harness + "?path=/historico");
   const notice = page.getByLabel("Aviso de Anomalia Eterna");
   await expect(notice).toContainText("Recompensa desconhecida");
-  await expect(notice.getByRole("link")).toHaveAttribute("href", "/rpg");
+  await expect(notice.getByRole("link")).toHaveAttribute("href", "/rpg#anomalia");
   await notice.screenshot({ path: info.outputPath("emergency.png") });
   await notice.getByRole("button").click();
   state = "won";
@@ -404,7 +404,7 @@ test("Anomalia Eterna aparece fora do leitor e anuncia o resultado por participa
   await expect(notice).toContainText("Anomalia selada");
   await expect(notice.getByRole("link", { name: /Resgatar recompensa/ })).toHaveAttribute(
     "href",
-    "/rpg",
+    "/rpg#anomalia",
   );
 });
 

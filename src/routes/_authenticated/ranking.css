@@ -1,0 +1,73 @@
+/* Reserve the frame gutter before the asynchronous equipment query resolves.
+   A stable containing block also keeps each observer anchored to its own row. */
+.ranking-entry {
+  position: relative;
+  isolation: isolate;
+  contain: paint;
+  overflow: hidden;
+}
+.ranking-entry > .relative.inline-flex {
+  margin: 3px;
+}
+.ranking-entry:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.ranking-entry .supreme-trace[data-surface="rank"] .supreme-insignia {
+  right: auto;
+  left: 4px;
+  top: 3px;
+  width: 17px;
+  filter: none;
+}
+[data-engine-idle] .ranking-entry .reader-seal::before {
+  animation-play-state: paused;
+}
+
+/* Short local glints instead of sweeping white stripes over the entire row.
+   Keep the collection artwork and the animated crest in every performance mode. */
+@media (max-width: 1024px), (pointer: coarse) {
+  .ranking-entry .supreme-trace[data-surface="rank"] {
+    contain: paint;
+  }
+  .ranking-entry .supreme-trace[data-surface="rank"] .supreme-vista {
+    mask-image: none;
+    opacity: 0.21;
+  }
+  .ranking-entry .supreme-trace[data-surface="rank"] i {
+    top: 0;
+    height: 14px;
+    background: radial-gradient(closest-side, currentColor, transparent);
+    opacity: 0.45;
+    box-shadow: none;
+  }
+  .ranking-entry .supreme-trace[data-surface="rank"] b:nth-last-child(-n + 2) {
+    display: none;
+  }
+  .ranking-entry .supreme-jewel .supreme-polish {
+    mask: none;
+    contain: paint;
+  }
+  .ranking-entry .supreme-jewel .supreme-polish::after {
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 10%, #fff 1%, currentColor 3%, transparent 11%),
+      radial-gradient(circle at 20% 75%, #fff 1%, currentColor 2%, transparent 8%);
+    transform: none;
+    animation: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ranking-entry .supreme-jewel[data-running="true"] .supreme-polish::after {
+      animation: rank-shimmer 2.6s ease-in-out infinite;
+    }
+    @keyframes rank-shimmer {
+      0%,
+      100% {
+        opacity: 0.12;
+      }
+      50% {
+        opacity: 0.95;
+      }
+    }
+  }
+}

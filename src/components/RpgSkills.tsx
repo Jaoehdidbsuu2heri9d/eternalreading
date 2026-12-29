@@ -50,10 +50,12 @@ const tracks = [
 export function RpgSkills({
   hub: h,
   pending,
+  open,
   learn,
 }: {
   hub: Hub;
   pending: boolean;
+  open: (hash: string) => void;
   learn: (code: string) => Promise<boolean>;
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
@@ -87,13 +89,8 @@ export function RpgSkills({
           {next > 0
             ? "Próximo ponto em " + next + (next === 1 ? " capítulo" : " capítulos")
             : "Pontos de leitura completos · 30/30"}
-          <button
-            type="button"
-            onClick={() =>
-              document.getElementById("rpg-missions")?.scrollIntoView({ block: "center" })
-            }
-          >
-            Ganhar pontos nas missões ↓
+          <button type="button" onClick={() => open(h.role ? "rpg-missions" : "rpg-classes")}>
+            {h.role ? "Ganhar pontos nas missões" : "Escolher classe principal"}
           </button>
         </div>
       )}

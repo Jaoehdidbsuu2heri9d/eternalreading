@@ -129,11 +129,25 @@ test("Ruptura · treino, evolução, missão secreta, fases e histórico em disp
     }),
   );
   await page.goto("/tests/cosmetics-harness.html?page=rpg");
+  await expect(page.locator(".rpg-next")).toContainText("Vorath");
+  const menu = page.getByRole("navigation", { name: "Seções do RPG" });
+  for (const width of [320, 360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(menu.locator('[aria-current="page"]')).toHaveText("Resumo");
+  }
+  await page.setViewportSize({ width: 360, height: 850 });
+  await page.getByRole("link", { name: "Batalhas", exact: true }).click();
   const panel = page.getByRole("region", { name: "Anomalia Eterna" });
   await expect(panel).toContainText("Fase 3");
   await panel.getByRole("button", { name: "Guildas" }).click();
   await expect(panel).toContainText("Ordem de Jade");
   await panel.screenshot({ path: info.outputPath("ruptura.png") });
+  await page.getByRole("link", { name: "Chefe mundial", exact: true }).click();
+  await expect(page.locator("#rpg-boss")).toBeVisible();
+  await page.goBack();
+  await expect(panel).toBeVisible();
+  await page.getByRole("link", { name: "Personagem", exact: true }).click();
   const sheet = page.locator(".sv2");
   await sheet.getByRole("button", { name: "Ficha", exact: true }).click();
   await sheet.getByRole("button", { name: "Treinar golpe" }).click();

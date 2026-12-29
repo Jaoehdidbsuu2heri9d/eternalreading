@@ -89,11 +89,79 @@ test.describe("Composição no celular", () => {
         await expect(page.locator(selector)).toHaveCSS("backdrop-filter", "none");
       }
       await expect(page.locator("body")).toHaveCSS("background-attachment", /^scroll(, scroll)*$/);
-      await expect(page.locator("main .blur-3xl").first()).toHaveCSS("filter", "none");
+      const glow = page.locator("section:has(> div h1) > div[aria-hidden]").first();
+      await expect(glow).toHaveCSS("background-image", /radial-gradient/);
+      await expect(glow).toHaveCSS("filter", "none");
+      await expect(glow).toHaveCSS("mask-image", "none");
     };
     await check();
     await page.setViewportSize({ width: 800, height: 360 });
     await page.evaluate(() => window.scrollTo(0, 300));
     await check();
   });
+});
+
+test("ranking mantém os avatares no lugar ao carregar e reciclar os efeitos", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "full"));
+  await installCosmeticShopFixture(page);
+  const readers = Array.from({ length: 100 }, (_, i) => ({
+    user_id: "30000000-0000-4000-8000-" + String(i + 1).padStart(12, "0"),
+    username: "leitor_" + (i + 1),
+    chapters_read: 100 - i,
+    level: 20,
+    xp: 100,
+  }));
+  await page.route("**/rpc/reading_leaderboard", (r) => r.fulfill({ json: readers }));
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/rest/v1/user_cosmetics?*", async (r) => {
+    await pending;
+    return r.fulfill({
+      json: ["frame", "title"].map((kind) => ({
+        equipped: true,
+        cosmetic: {
+          kind,
+          slug: `supreme-umbra-${kind}`,
+          preview: "#b698ed",
+          animation: "pulse",
+        },
+      })),
+    });
+  });
+  await page.goto("/tests/cosmetics-harness.html?page=ranking");
+  const row = page.locator('ol a[href="/perfil/leitor_9"]');
+  const center = (n: number) =>
+    page
+      .locator('ol a[href="/perfil/leitor_' + n + '"]')
+      .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await center(9);
+  const geometry = () =>
+    row.evaluate((el) => [
+      el.offsetHeight,
+      el.querySelector(".relative.inline-flex")!.getBoundingClientRect().left,
+    ]);
+  const before = await geometry();
+  release();
+  const polish = row.locator(".supreme-polish");
+  await expect(polish).toBeVisible();
+  expect(await geometry()).toEqual(before);
+  await expect(row.locator(".supreme-vista")).toHaveCSS("mask-image", "none");
+  await expect(polish).toHaveCSS("mask-image", "none");
+  expect(await polish.evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe(
+    "rank-shimmer",
+  );
+  await expect(row).toHaveCSS("contain", "paint");
+  await center(98);
+  await expect(polish).toHaveCount(0);
+  await page.setViewportSize({ width: 780, height: 360 });
+  await center(9);
+  await expect(polish).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await center(9);
+  await expect.poll(geometry).toEqual(before);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(row.locator(".supreme-frame")).toHaveAttribute("data-running", "false");
 });

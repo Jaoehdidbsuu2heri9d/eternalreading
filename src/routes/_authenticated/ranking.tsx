@@ -1,3 +1,5 @@
+import { motionSurface } from "@/hooks/use-near-viewport";
+import "./ranking.css";
 import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { EquippedTrace } from "@/components/cosmetics/SupremeTrace";
@@ -126,7 +128,7 @@ function PodiumCard({
     <Link
       to="/perfil/$username"
       params={{ username: row.username }}
-      className={`group relative flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-lg sm:flex-col sm:gap-3 sm:p-5 sm:text-center ${config.style} ${isMe ? "ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""} ${position === 1 ? "sm:order-2 sm:-translate-y-2" : position === 2 ? "sm:order-1 sm:translate-y-4" : "sm:order-3 sm:translate-y-7"}`}
+      className={`ranking-entry group flex min-w-0 items-center gap-3 rounded-2xl border p-4 transition-colors hover:shadow-lg sm:flex-col sm:gap-3 sm:p-5 sm:text-center ${config.style} ${isMe ? "ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""} ${position === 1 ? "sm:order-2 sm:-translate-y-2" : position === 2 ? "sm:order-1 sm:translate-y-4" : "sm:order-3 sm:translate-y-7"}`}
     >
       <div className="flex shrink-0 flex-col items-center gap-1 sm:flex-row sm:gap-2">
         <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${config.iconStyle}`}>
@@ -202,7 +204,7 @@ function RankingPage() {
       <section className="relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/70 via-[#171020] to-background p-5 sm:p-8">
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl"
+          className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 bg-[radial-gradient(closest-side,#8b5cf630,transparent)]"
         />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
@@ -421,11 +423,11 @@ function RankingPage() {
                 {(showPodium ? visibleRows.filter((row) => row.position > 3) : visibleRows).map((row) => {
                   const isMe = row.user_id === user?.id;
                   return (
-                    <li key={row.user_id} className="[content-visibility:auto] [contain-intrinsic-size:auto_108px]">
+                    <li key={row.user_id} ref={motionSurface}>
                       <Link
                         to="/perfil/$username"
                         params={{ username: row.username }}
-                        className={`group flex min-w-0 items-center gap-3 rounded-2xl border p-3 transition sm:gap-4 sm:p-4 ${isMe ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "border-border bg-card hover:border-primary/40 hover:bg-card/80"}`}
+                        className={`ranking-entry group flex min-w-0 items-center gap-3 rounded-2xl border p-3 transition-colors sm:gap-4 sm:p-4 ${isMe ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "border-border bg-card hover:border-primary/40 hover:bg-card/80"}`}
                       >
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black tabular-nums ${row.position <= 3 ? "bg-primary/10 text-primary" : "bg-secondary/70 text-muted-foreground"}`}>
                           {row.position}

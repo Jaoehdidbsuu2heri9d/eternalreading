@@ -68,6 +68,11 @@ for (const width of [360, 1280]) {
     );
     await page.goto("/tests/cosmetics-harness.html?page=rpg");
     const status = page.getByRole("region", { name: "Status" });
+    const menu = page.getByRole("navigation", { name: "Seções do RPG" });
+    const open = (name: string) => menu.getByRole("link", { name, exact: true }).click();
+    await expect(menu.getByRole("link")).toHaveCount(6);
+    await expect(page.locator(".sv2, .hunters, .skill-map, .rpg-scene")).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("resumo.png") });
     await expect(status).toContainText("Batedor do Véu");
     await expect(status).toContainText("Ascendente · Sábio");
     await expect(status).toContainText("Classe por escolher");
@@ -76,8 +81,12 @@ for (const width of [360, 1280]) {
       "aria-valuenow",
       "54",
     );
+    await status.getByText("Definir classe").click();
+    await expect(page).toHaveURL(/#rpg-classes$/);
     await page.getByRole("button", { name: "Arquimago", exact: true }).click();
     await page.getByRole("button", { name: "Escolher classe" }).click();
+    await expect(page.getByRole("button", { name: "Classe ativa" })).toBeVisible();
+    await page.getByRole("link", { name: "Habilidades", exact: true }).click();
     await expect(page.getByRole("button", { name: /^Aura/ })).toBeDisabled();
     await page.getByRole("button", { name: /^Brasão/ }).click();
     await expect(page.getByRole("dialog")).toContainText("Saldo após aprender");
@@ -88,9 +97,13 @@ for (const width of [360, 1280]) {
     await page.getByRole("button", { name: /^Brasão/ }).click();
     await page.getByText("Aprender por 1 ponto").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await open("Classes");
     await expect(page.locator(".rpg-crest")).toHaveAttribute("data-skills", "sigil");
+    await open("Resumo");
     await expect(status).toContainText("Arquimago · Desperto");
+    await open("Classes");
     await page.getByRole("button", { name: "Monarca", exact: true }).click();
+    await open("Resumo");
     await expect(status).toContainText("Arquimago · Desperto");
     await status.screenshot({ path: info.outputPath("status.png") });
     await status.getByText("Habilidades").click();
@@ -100,6 +113,8 @@ for (const width of [360, 1280]) {
     await status.getByText("Ver missões e recompensas").click();
     await expect(page.locator("#rpg-missions")).toBeFocused();
     await page.screenshot({ path: info.outputPath("rpg.png") });
+    await open("Batalhas");
+    await page.getByRole("link", { name: "Cerco", exact: true }).click();
     await page.getByRole("button", { name: /Invadir/ }).click();
     await expect(page.getByText(/Investida enviada/)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -207,6 +222,7 @@ test("Anomalia Eterna exibe a vida coletiva e permite resgatar vitórias anterio
     });
   });
   await page.goto("/tests/cosmetics-harness.html?page=rpg");
+  await page.getByText("Resgatar prêmio da invasão").click();
   const panel = page.getByRole("region", { name: "Anomalia Eterna" });
   await expect(panel).toContainText("500 / 900");
   await expect(panel).toContainText("Dano causado · 76");

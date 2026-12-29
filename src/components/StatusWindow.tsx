@@ -10,6 +10,7 @@ import "./status-window.css";
 
 type Props = {
   userId: string;
+  open: (hash: string) => void;
   profile: Profile | null | undefined;
   hub: Hub;
   boss: string;
@@ -39,7 +40,7 @@ function Meter({ value, label }: { value: number; label: string }) {
   );
 }
 
-export function StatusWindow({ userId, profile, hub: h, boss, quests, branches }: Props) {
+export function StatusWindow({ userId, profile, hub: h, boss, quests, branches, open }: Props) {
   const [tab, setTab] = useState(0);
   const { mode, reducedMotion } = usePerformance();
   const inventory = useAwakenings(userId);
@@ -52,14 +53,7 @@ export function StatusWindow({ userId, profile, hub: h, boss, quests, branches }
   const stage = levels.filter((n) => n <= h.total).length;
   const available = quests.filter(([key, , , count, goal]) => !h[key] && count >= goal).length;
   const target = !h.role ? "classes" : tab === 1 ? "skills" : tab === 2 ? "missions" : "boss";
-  const jump = () => {
-    const el = document.getElementById("rpg-" + target);
-    if (el) {
-      el.tabIndex = -1;
-      el.focus({ preventScroll: true });
-      el.scrollIntoView({ block: "start", behavior: reducedMotion ? "instant" : "smooth" });
-    }
-  };
+  const jump = () => open("rpg-" + target);
   return (
     <section
       className="sw"
@@ -68,7 +62,8 @@ export function StatusWindow({ userId, profile, hub: h, boss, quests, branches }
       aria-labelledby="status-title"
     >
       <header>
-        <ScanLine size={17} /> Eternal System <span>◆</span> <h1 id="status-title">Status</h1>
+        <ScanLine size={17} /> Eternal System <span>◆</span>{" "}
+        <strong id="status-title">Status</strong>
       </header>
       <div className="sw-layout">
         <div

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { motionSurface } from "@/hooks/use-near-viewport";
 import { ReadingDropDialog, type ReadingDrop } from "./ReadingDropDialog";
 import { Training } from "./rupture/Season";
@@ -102,12 +103,10 @@ async function request(action = "view", code = "", revision?: number) {
 export function SystemV2({
   uid,
   hub,
-  weapon,
   openWeapons,
 }: {
   uid: string;
   hub: Hub;
-  weapon: string;
   openWeapons: () => void;
 }) {
   const [tab, setTab] = useState(-1);
@@ -127,7 +126,7 @@ export function SystemV2({
   const [message, notify] = useState("");
   const { reducedMotion, mode, protectedMode, hidden } = usePerformance();
   const qc = useQueryClient();
-  const key = ["system-v2", uid, hub.role, hub.total, weapon];
+  const key = ["system-v2", uid, hub.role, hub.total];
   const query = useQuery({
     queryKey: key,
     enabled: tab >= 0 && !!hub.role,
@@ -253,7 +252,9 @@ export function SystemV2({
       {tab < 0 ? (
         <p>Distribua atributos, desperte classes e monte seu conjunto de habilidades.</p>
       ) : !hub.role ? (
-        <a href="#rpg-classes">Escolher classe principal ↓</a>
+        <Link to="/rpg" hash="rpg-classes" hashScrollIntoView={false}>
+          Escolher classe principal
+        </Link>
       ) : !s ? (
         query.isError ? (
           <p role="alert">

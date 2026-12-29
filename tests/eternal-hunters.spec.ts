@@ -57,6 +57,7 @@ for (const width of [360, 768, 1440]) {
       return r.fulfill({ json });
     });
     await page.goto("/tests/cosmetics-harness.html?page=rpg");
+    await page.getByRole("link", { name: "Hunters", exact: true }).click();
     const panel = page.locator("#hunters");
     const click = async (name: string) => panel.getByRole("button", { name, exact: true }).click();
     await click("Despertar Ceifador");

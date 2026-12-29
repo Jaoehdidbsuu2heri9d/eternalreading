@@ -239,7 +239,7 @@ export function AnomalyNotice({ uid, reader = false }: { uid: string; reader?: b
         )}
       </div>
       {!reader && (
-        <Link className="rift-link" to="/rpg" onClick={() => show("")}>
+        <Link className="rift-link" to="/rpg" hash="anomalia" onClick={() => show("")}>
           {won && !event.claimed ? "Resgatar recompensa" : "Ver anomalia"}{" "}
           <span aria-hidden>→</span>
         </Link>
@@ -277,7 +277,7 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
       )}
       <LifeBar event={hit} />
       {hit.hp === 0 && (
-        <Link className="rift-link" to="/rpg">
+        <Link className="rift-link" to="/rpg" hash="anomalia">
           Vitória! Resgatar no RPG →
         </Link>
       )}
@@ -304,8 +304,10 @@ export function AnomalyPanel({ uid }: { uid: string }) {
         Consultar Anomalia Eterna novamente
       </button>
     );
-  if (!event || event.state === "idle") {
-    return event?.season ? (
+  if (event === undefined) return <p role="status">Consultando invasões…</p>;
+  if (!event) return <p>Anomalias indisponíveis no momento.</p>;
+  if (event.state === "idle") {
+    return (
       <section className="rift-card rift-panel" aria-label="Temporada 1">
         <div className="rift-kicker">Temporada 1 · Em vigília</div>
         <h2>A Grande Ruptura</h2>
@@ -314,7 +316,7 @@ export function AnomalyPanel({ uid }: { uid: string }) {
           chefe surgir, cada novo capítulo validado vira um ataque.
         </p>
       </section>
-    ) : null;
+    );
   }
   const active = event.state === "active",
     won = event.state === "won";

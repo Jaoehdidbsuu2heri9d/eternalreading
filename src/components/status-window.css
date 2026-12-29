@@ -16,7 +16,7 @@
 }
 .sw header,
 .sw-overline,
-.rpg .sw h1,
+.rpg .sw #status-title,
 .sw .sw-jump {
   font:
     bold 12px/1.4 ui-monospace,
@@ -46,7 +46,7 @@
 .sw header:after {
   transform: scaleX(-1);
 }
-.rpg .sw h1 {
+.rpg .sw #status-title {
   margin: 0;
   color: white;
   font-size: 15px;

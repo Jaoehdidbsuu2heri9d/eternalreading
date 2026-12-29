@@ -78,6 +78,7 @@ create table rpg_players(player uuid,role_name text);insert into rpg_players val
         await r.fulfill({ json: result.rows[0]!.data });
       });
       await page.goto("/tests/cosmetics-harness.html?page=rpg");
+      await page.getByRole("link", { name: "Personagem", exact: true }).click();
       const panel = page.locator(".sv2");
       const click = async (name: string) =>
         panel.getByRole("button", { name, exact: true }).click();
@@ -105,6 +106,7 @@ create table rpg_players(player uuid,role_name text);insert into rpg_players val
       await command("Couraça", "Evoluir · 1 pedra");
       await expect(card("Couraça")).toContainText("2/5");
       await page.goto("/tests/cosmetics-harness.html?page=rpg");
+      await page.getByRole("link", { name: "Personagem", exact: true }).click();
       await click("Ficha");
       await expect(panel.getByRole("button", { name: "Dardo Arcano" })).toBeVisible();
       await expect(panel.getByRole("button", { name: /Couraça/ })).toBeVisible();

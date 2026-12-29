@@ -1,4 +1,3 @@
-import { SystemV2 } from "./SystemV2";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -36,11 +35,17 @@ const num = (n: number) => n.toLocaleString("pt-BR");
 const date = (s: string) => s.slice(0, 10).split("-").reverse().join("/");
 const lands = ["Cidadela Solar", "Vale da Lua", "Portão do Abismo"];
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
-export function Hunters({ uid, hub }: { uid: string; hub: Hub }) {
+export function Hunters({
+  uid,
+  hub,
+  initial,
+}: {
+  uid: string;
+  hub: Hub;
+  initial: (typeof tabs)[number];
+}) {
   const qc = useQueryClient();
-  const [tab, select] = useState<(typeof tabs)[number]>(() =>
-    typeof location !== "undefined" && location.hash === "#hunters" ? "Guerra" : "Ascensão",
-  );
+  const [tab, select] = useState<(typeof tabs)[number]>(initial);
   const [confirm, ask] = useState("");
   const { ready, hidden, reducedMotion, protectedMode } = usePerformance();
   const key = ["hunters", uid, hub.role, hub.total, hub.skills.length, hub.cycle];
@@ -162,7 +167,11 @@ export function Hunters({ uid, hub }: { uid: string; hub: Hub }) {
         {board?.isError && (
           <button onClick={() => void board.refetch()}>Tentar carregar novamente</button>
         )}
-        {h && !h.role && !board && <a href="#rpg-classes">Escolha uma classe para começar ↓</a>}
+        {h && !h.role && !board && (
+          <Link to="/rpg" hash="rpg-classes" hashScrollIntoView={false}>
+            Escolha uma classe para começar
+          </Link>
+        )}
         {h?.role && tab === "Ascensão" && (
           <>
             <h3>Segundo despertar</h3>
@@ -283,7 +292,10 @@ export function Hunters({ uid, hub }: { uid: string; hub: Hub }) {
               pontuou em uma guilda vitoriosa libera a Lança do Cerco. Os três maiores placares de
               pontos conquistam territórios. O primeiro rende o brasão de campeão por uma semana.
             </p>
-            <Link to="/faccoes">Ver guildas</Link> <a href="#hunter-raid">Fazer invasão ↓</a>
+            <Link to="/faccoes">Ver guildas</Link>{" "}
+            <Link to="/rpg" hash="hunter-raid" hashScrollIntoView={false}>
+              Fazer invasão
+            </Link>
             <h3>Top 3 e sua guilda · últimas 9 rodadas</h3>
             {!war.data.wars.length && <p>Aguardando as primeiras contribuições.</p>}
             {war.data.wars.map((row) => (
@@ -355,20 +367,5 @@ export function Hunters({ uid, hub }: { uid: string; hub: Hub }) {
       </div>
     </section>
   );
-  return (
-    <>
-      <SystemV2
-        key={uid}
-        uid={uid}
-        hub={hub}
-        weapon={h?.weapon ?? ""}
-        openWeapons={() => {
-          select("Arsenal");
-          ask("");
-          document.getElementById("hunters")?.scrollIntoView({ block: "start" });
-        }}
-      />
-      {panel}
-    </>
-  );
+  return panel;
 }
