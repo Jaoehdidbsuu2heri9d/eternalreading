@@ -42,7 +42,7 @@ test("testa catálogo ampliado e segredos autenticados", () => {
   expect(migration).toContain("secret_discoveries");
 });
 test("conquistas aparecem no menu mobile e dados não vazam em segredo", () => {
-  expect(nav).toContain('{ to: "/conquistas", label: "Conquistas"');
+  expect(nav).toContain('{ to: "/conquistas", label: "Sistema"');
   expect(nav).toContain('xl:hidden');
   expect(file("src/components/AchievementCard.tsx")).toContain('a.is_secret && !done');
   expect(page).toContain("Filtrar por raridade");
@@ -54,7 +54,7 @@ test("painel, estatísticas, títulos, notificações e animação têm suporte"
   expect(settings).toContain("<ProfileDetailsForm");
   expect(settings).toContain("showAnimations");
   expect(profileDetails).toContain("achievement_animations: animations");
-  expect(profileDetails).toContain("Animações de conquistas");
+  expect(profileDetails).toContain("Avisos do Sistema");
   expect(toast).toContain("user_achievements");
   expect(toast).toContain('!reducedMotion && mode !== "light"');
   expect(toast).toContain('animate ? "pulse-prism pulse-burst"');

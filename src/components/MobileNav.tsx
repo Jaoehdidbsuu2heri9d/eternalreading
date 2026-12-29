@@ -60,7 +60,7 @@ const secondary = [
     items: [
       { to: "/atividade", label: "Primeira Era", Icon: Sparkles },
       { to: "/rpg", label: "Eternal RPG", Icon: Gem },
-      { to: "/conquistas", label: "Conquistas", Icon: Trophy },
+      { to: "/conquistas", label: "Sistema", Icon: Trophy },
       { to: "/passe", label: "Passe de temporada", Icon: Ticket },
       { to: "/sequencia", label: "Dragãozinho", Icon: Flame },
     ],
@@ -76,7 +76,7 @@ const secondary = [
   },
 ] as const;
 
-/** Guildas ganham acesso direto; Conquistas permanece em Mais sem aumentar a densidade da barra. */
+/** Guildas ganham acesso direto; Sistema permanece em Mais sem aumentar a densidade da barra. */
 export function MobileNav({ username }: { username?: string }) {
   const [more, setMore] = useState(false);
   const nav = useRef<HTMLElement>(null);

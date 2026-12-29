@@ -252,7 +252,7 @@ function HomePage() {
                 to="/conquistas"
                 className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground hover:underline"
               >
-                Minhas conquistas <ArrowRight className="h-4 w-4" aria-hidden />
+                Missões do Sistema <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
           </div>

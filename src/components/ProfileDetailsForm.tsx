@@ -94,7 +94,7 @@ export function ProfileDetailsForm({
         <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm">
           <input type="checkbox" className="mt-1" checked={animations} disabled={save.isPending}
             onChange={(event) => { setMessage(null); setAnimations(event.target.checked); }} />
-          <span><strong className="block">Animações de conquistas</strong><span className="text-muted-foreground">Ativar efeitos visuais ao desbloquear conquistas.</span></span>
+          <span><strong className="block">Avisos do Sistema</strong><span className="text-muted-foreground">Exibir missões concluídas, despertares e presentes divinos.</span></span>
         </label>
       )}
       {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "flex items-center gap-2 text-sm text-success" : "text-sm text-destructive"}>{message.ok && <Check className="h-4 w-4 shrink-0" aria-hidden />}{message.text}</p>}

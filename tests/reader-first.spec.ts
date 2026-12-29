@@ -502,3 +502,36 @@ test("Sinais do Vazio · conclusão no leitor mostra o aviso e libera a tela soz
   expect(events.reads).toBe(1);
   expect(events.errors).toEqual([]);
 });
+
+test("Presente divino confirmado no leitor e recebido sem trocar de capítulo", async ({
+  page,
+}, info) => {
+  const events = await fixture(page);
+  await page.setViewportSize({ width: 360, height: 780 });
+  const claims: unknown[] = [];
+  await page.route("**/rpc/record_chapter_read_with_rewards", (r) =>
+    r.fulfill({
+      json: {
+        valid: true,
+        chapter_added: true,
+        pact_sign: { work: id(1), title: "Céu", patron: 1, slot: 1, label: "Olhar de Nácar" },
+      },
+    }),
+  );
+  await page.route("**/rpc/system_pacts", (r) => {
+    claims.push(r.request().postDataJSON());
+    return r.fulfill({ json: [{ id: 1, complete: false }] });
+  });
+  await page.goto(harness);
+  await complete(page);
+  const gift = page.getByRole("status", { name: "Presente divino" });
+  await expect(gift).toContainText("Nárea viu você lendo Céu");
+  await gift.screenshot({ path: info.outputPath("presente.png") });
+  await gift.getByRole("button", { name: "Receber Olhar de Nácar" }).click();
+  await expect(gift).toContainText("no Códice");
+  expect(claims).toEqual([{ p_work: id(1), p_patron: 1, p_slot: 1 }]);
+  await gift.getByRole("button", { name: "Fechar presente" }).click();
+  await expect(gift).toHaveCount(0);
+  expect(events.opens).toEqual([id(11)]);
+  expect(events.errors).toEqual([]);
+});

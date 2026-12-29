@@ -159,7 +159,7 @@ function FramesShop() {
     const ended = !!c.ends_at && now > +new Date(c.ends_at) && !["keep", "rare"].includes(c.after_event ?? "unavailable");
     const soldOut = c.stock != null && c.stock <= 0;
     const reason = planLock ? (c.required_plan === "eternal_sunshine" ? "Exclusivo Sunshine" : `Exclusivo ${PLAN_LABEL[c.required_plan]}`)
-      : achLock ? `Conquista necessária: ${d?.achName.get(c.required_achievement_id!) ?? "—"}`
+      : achLock ? `Missão necessária · ${d?.achName.get(c.required_achievement_id!) ?? "—"}`
       : levelLock ? `Requer nível ${c.required_level}`
       : !owned && (notStarted || ended) ? "Evento" : !owned && soldOut ? "Esgotado"
       : !owned && !c.in_shop && !["unlockable", "subscription"].includes(c.availability) ? "Item exclusivo" : null;
@@ -230,7 +230,7 @@ function FramesShop() {
       const purchaseError = error as Error & { code?: string };
       setMsg({ ok: false, text: isCosmeticQuoteError(purchaseError)
         ? "A compra não foi concluída. Reabra o item e confira o preço atualizado antes de confirmar."
-        : purchaseError.message.includes("achievement") ? "Você precisa da conquista necessária." : shopError(purchaseError.message) });
+        : purchaseError.message.includes("achievement") ? "Conclua a missão necessária no Sistema." : shopError(purchaseError.message) });
       setQuote(null); void refresh();
     } finally { purchaseInFlight.current = false; setCheckingQuote(false); }
   };
@@ -435,7 +435,7 @@ function FramesShop() {
                 <FrameDetails item={selected} atelier={atelier} />
                 {!quote && <WishToggle item={selected} wishes={wishes} />}
               <dl className="cosmetic-studio-dialog__facts"><dt>Raridade</dt><dd style={{ color: RARITY_COLOR[selected.rarity] }}>{RARITY_LABEL[selected.rarity]}</dd><dt>Categoria</dt><dd>{catName(selected.frame_category)}</dd><dt>Tipo</dt><dd>{isAnimated(selected) ? kindLabel(selected) === "Animada" ? "Animada" : `Animada · ${kindLabel(selected)}` : "Estática"}</dd>
-                {selected.in_shop && selected.coin_price !== null && <><dt>Preço</dt><dd>{formatCoins(selected.coin_price)} Eternal Coins</dd></>}{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_achievement_id && <><dt>Conquista</dt><dd>{d?.achName.get(selected.required_achievement_id) ?? "—"}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.ends_at && <><dt>Evento até</dt><dd>{new Date(selected.ends_at).toLocaleDateString("pt-BR")}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}
+                {selected.in_shop && selected.coin_price !== null && <><dt>Preço</dt><dd>{formatCoins(selected.coin_price)} Eternal Coins</dd></>}{selected.required_plan !== "free" && <><dt>Plano</dt><dd>{PLAN_LABEL[selected.required_plan]}</dd></>}{selected.required_achievement_id && <><dt>Missão</dt><dd>{d?.achName.get(selected.required_achievement_id) ?? "—"}</dd></>}{selected.required_level > 1 && <><dt>Nível</dt><dd>{selected.required_level}</dd></>}{selected.ends_at && <><dt>Evento até</dt><dd>{new Date(selected.ends_at).toLocaleDateString("pt-BR")}</dd></>}{selected.stock != null && <><dt>Disponibilidade</dt><dd>{selected.stock} restantes</dd></>}
               </dl>
               {msg && <p role={msg.ok ? "status" : "alert"} className={`cosmetic-studio-dialog__notice ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
               {quote && quote.id === selected.id ? <CosmeticPurchaseConfirmation name={goldFor(selected.slug) ? selected.name + " · 8 peças numeradas em conjunto" : selected.name} price={quote.price} balance={balance} busy={busy} error={msg && !msg.ok ? msg.text : null} onCancel={() => { setQuote(null); setMsg(null); }} onConfirm={() => void confirmPurchase()} /> : <div className="cosmetic-studio-dialog__actions">{renderAction(selected, true)}</div>}

@@ -196,7 +196,7 @@ export function SystemV2({
     .filter(
       (i) =>
         level(i) > 0 ||
-        (!i.code.startsWith("rift-") && (!/^(?:r\d+|veil)-/.test(i.code) || i.goal <= s.reads)),
+        (!i.code.startsWith("rift-") && !i.code.startsWith("pact-") && (!/^(?:r\d+|veil)-/.test(i.code) || i.goal <= s.reads)),
     )
     .filter((i) =>
       tab === 1 ? i.kind === "class" : tab === 2 ? !!i.school : !i.school && i.kind !== "class",

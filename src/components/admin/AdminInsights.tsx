@@ -36,7 +36,7 @@ export function AdminInsights({mode}:{mode:"dashboard"|"alertas"}) {
   {label:"Scans",value:vals[3]??null,group:"scans-parcerias",view:"scans"},
   {label:"Assinaturas ativas",value:vals[4]??null,group:"assinaturas",view:"assinaturas"},
   {label:"Reconhecimentos ativos",value:vals[5]??null,group:"apoiadores",view:"reconhecimentos"},
-  {label:"Conquistas desbloqueadas",value:vals[6]??null,group:"gamificacao",view:"conquistas"},
+  {label:"Missões concluídas",value:vals[6]??null,group:"gamificacao",view:"conquistas"},
  ];
  const urgent:Metric[]=[
   {label:"Denúncias pendentes",value:vals[7]??null,group:"comunidade",view:"denuncias",warning:true},

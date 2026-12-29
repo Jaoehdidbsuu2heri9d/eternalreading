@@ -708,6 +708,13 @@
       "when": 1799155200000,
       "tag": "0100_sinais_do_vazio",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1799241600000,
+      "tag": "0101_pactos_divinos",
+      "breakpoints": true
     }
   ]
 }

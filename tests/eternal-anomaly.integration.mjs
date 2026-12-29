@@ -306,6 +306,7 @@ try {
   console.log("Ruptura OK");
   await (await import("./era.integration.mjs")).verifyEra(db,a,b,c,login);
   await (await import("./signals.integration.mjs")).verifySigns(db,uid(9),login);
+  await (await import("./pacts.integration.mjs")).verifyPacts(db,login);
   await db.exec("reset role; alter table anomaly.events rename to unavailable");
   await login(c);
   assert.equal((await read(b)).chapter_added, true);

@@ -113,7 +113,7 @@ export function PlansExperience({ plans, currentPlan, loading, error, premiumRea
     </section>
 
     <section className="premium-faq" aria-labelledby="premium-faq-title"><h2 id="premium-faq-title">Antes do próximo capítulo</h2>
-      <details><summary>Preciso assinar para ler?<ChevronDown size={17} aria-hidden="true" /></summary><p>Não. A leitura, os favoritos, o histórico e as conquistas continuam disponíveis para membros. A assinatura acrescenta benefícios de personalização e ajuda a manter a comunidade.</p></details>
+      <details><summary>Preciso assinar para ler?<ChevronDown size={17} aria-hidden="true" /></summary><p>Não. A leitura, os favoritos, o histórico e as missões do Sistema continuam disponíveis para membros. A assinatura acrescenta benefícios de personalização e ajuda a manter a comunidade.</p></details>
       <details><summary>Como funciona a renovação?<ChevronDown size={17} aria-hidden="true" /></summary><p>No Pix, você paga cada cobrança mensal por QR Code ou Copia e Cola. No cartão, a renovação é mensal até o cancelamento. Você acompanha tudo em Minha assinatura.</p></details>
       <details><summary>E se eu cancelar?<ChevronDown size={17} aria-hidden="true" /></summary><p>Você pode cancelar a renovação em Minha assinatura. Os benefícios já pagos permanecem até o fim do período válido; sua conta e sua leitura continuam disponíveis.</p></details>
     </section>

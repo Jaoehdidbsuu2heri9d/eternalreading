@@ -71,7 +71,7 @@ export interface CosmeticRow {
 
 export const EXCLUSIVE_LABEL: Record<string, string> = {
   eternal: "Exclusivo Eternal", sunshine: "Exclusivo Sunshine", event: "Exclusivo de Evento",
-  achievement: "Exclusivo de Conquista", founder: "Exclusivo Fundador",
+  achievement: "Exclusivo de missão", founder: "Exclusivo Fundador",
 };
 export const AFTER_EVENT_LABEL: Record<string, string> = {
   keep: "Continua disponível", unavailable: "Fica indisponível", rare: "Vira item raro", archive: "Arquivo de eventos",

@@ -21,7 +21,7 @@ for (const width of [320, 1280]) {
     const modal = page.getByRole("dialog");
     await expect(modal).toContainText("Monarca das Mil Histórias");
     expect(await modal.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-    await page.getByText("Depois · Ver em Conquistas").click();
+    await page.getByText("Depois · Ver no Sistema").click();
     expect(accepted).toBe(false);
     await item.click();
     await page.getByText("Aceitar despertar").click();

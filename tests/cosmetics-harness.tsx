@@ -1,3 +1,4 @@
+import { Route as MissionRoute } from "../src/routes/_authenticated/conquistas";
 import { EditorialGuilds } from "../src/components/admin/PublicationDesk";
 import { AdminWorks } from "../src/components/admin/AdminWorks";
 import { AdminChapterQueue } from "../src/components/admin/AdminChapterQueue";
@@ -73,7 +74,8 @@ const pages = [
   createRoute({ getParentRoute: () => rootRoute, path: "/loja/molduras", component: Frames }),
   createRoute({ getParentRoute: () => rootRoute, path: "/personalizar", component: Customize }),
   createRoute({ getParentRoute: () => rootRoute, path: "/perfil/$username", component: Profile }),
-  ...["planos", "imortais", "assinatura", "inicio", "explorar", "conquistas", "favoritos", "atualizacoes", "faccoes", "historico", "me-surpreenda", "me", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
+  createRoute({ getParentRoute: () => rootRoute, path: "/conquistas", component: MissionRoute.options.component as ComponentType }),
+  ...["planos", "imortais", "assinatura", "inicio", "explorar", "favoritos", "atualizacoes", "faccoes", "historico", "me-surpreenda", "me", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
 ];
 const paths: Record<string, string> = {
   life: "/vida",night:"/night",

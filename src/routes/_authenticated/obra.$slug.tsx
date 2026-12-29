@@ -1,3 +1,4 @@
+import { DivinePacts } from "@/components/DivinePacts";
 import { WorkAnomaly } from "@/components/WorkAnomaly";
 import { WorkFrame } from "@/components/cosmetics/WorkFrame";
 import { useState } from "react";
@@ -201,6 +202,7 @@ function MangaPage() {
               {user && <LibraryWorkEditor manga={m} userId={user.id} />}
               {user && <RadarWatchButton userId={user.id} mangaId={m.id} favorite={!!fav.data} favoriteLoading={fav.isPending || fav.isError || toggle.isPending} />}
             </div>
+            {user && latest && <DivinePacts key={user.id + m.id} uid={user.id} work={m.id} />}
             {user && m.type === "manhwa" && (
               <WorkFrame key={"frame-" + m.id} work={m.id} user={user} />
             )}

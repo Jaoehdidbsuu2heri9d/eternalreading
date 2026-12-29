@@ -15,7 +15,7 @@ test("desktop: categorias, breadcrumbs, favoritos e links profundos",async({page
  await expect(page.getByRole("heading",{name:"Obras"})).toBeVisible();
  await expect(page.getByRole("navigation",{name:"Caminho de navegação"})).toContainText("Conteúdo");
  await menu.locator("summary").filter({hasText:"Gamificação"}).click();
- await menu.getByRole("button",{name:"Fixar Conquistas"}).click();
+ await menu.getByRole("button",{name:"Fixar Missões do Sistema"}).click();
  await expect(page.getByRole("region",{name:"Atalhos rápidos"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1)).toBe(true);
 });
@@ -32,8 +32,8 @@ test("mobile: drawer, submenus, busca Ctrl+K e alertas",async({page})=>{
  await page.keyboard.press("Control+k");
  const dialog=page.getByRole("dialog",{name:"Busca do painel administrativo"});
  await expect(dialog).toBeVisible();
- await dialog.getByRole("textbox",{name:"Buscar no painel"}).fill("Conquistas");
- await dialog.getByRole("button",{name:"Conquistas"}).click();
+ await dialog.getByRole("textbox",{name:"Buscar no painel"}).fill("Missões do Sistema");
+ await dialog.getByRole("button",{name:"Missões do Sistema"}).click();
  await expect(page).toHaveURL(/area=gamificacao.*view=conquistas/);
  await page.getByRole("button",{name:"Central de alertas"}).click();
  await expect(page).toHaveURL(/area=visao-geral.*view=alertas/);

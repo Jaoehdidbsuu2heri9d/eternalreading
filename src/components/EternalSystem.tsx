@@ -271,7 +271,7 @@ export function EternalSystem({ userId, notice, close, total }: Props) {
                 className="min-h-10 text-xs text-slate-300 hover:text-white"
                 onClick={dismiss}
               >
-                {row?.accepted ? "Voltar" : "Depois · Ver em Conquistas"}
+                {row?.accepted ? "Voltar" : "Depois · Ver no Sistema"}
               </button>
             )}
           </DialogContent>

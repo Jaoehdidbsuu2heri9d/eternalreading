@@ -57,7 +57,7 @@ const groups = [
     items: [
       { to: "/atividade", label: "Primeira Era", Icon: Sparkles },
       { to: "/rpg", label: "Eternal RPG", Icon: Gem },
-      { to: "/conquistas", label: "Conquistas", Icon: Crown },
+      { to: "/conquistas", label: "Sistema", Icon: Crown },
       { to: "/passe", label: "Passe de temporada", Icon: Ticket },
       { to: "/sequencia", label: "Dragãozinho", Icon: Flame },
     ],

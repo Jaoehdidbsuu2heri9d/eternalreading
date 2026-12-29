@@ -45,6 +45,9 @@ export function NoticeList({
       {groups(items).map((row) => {
         const n = row[0]!,
           unread = row.some((m) => !m.read);
+        const title = n.link === "/conquistas"
+          ? n.title.replace(/^Conquista desbloqueada: /, "Sistema · Missão concluída · ")
+          : n.title;
         const Icon =
           n.category === "reading"
             ? BookOpen
@@ -80,7 +83,7 @@ export function NoticeList({
                 <span className="block text-xs text-muted-foreground">
                   {categories[n.category]} · {formatRelativeDate(n.created_at)}
                 </span>
-                <strong>{n.title}</strong>
+                <strong>{title}</strong>
                 {row.length > 1 && " · " + row.length + " avisos"}
                 <span className="line-clamp-2 text-xs">{n.body}</span>
               </span>
@@ -88,7 +91,7 @@ export function NoticeList({
             {!legacy && (
               <button
                 className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-secondary"
-                aria-label={(archived ? "Restaurar " : "Arquivar ") + n.title}
+                aria-label={(archived ? "Restaurar " : "Arquivar ") + title}
                 disabled={save.isPending}
                 onClick={() => save.mutate({ row, archive: true })}
               >

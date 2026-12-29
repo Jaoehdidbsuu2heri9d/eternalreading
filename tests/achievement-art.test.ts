@@ -17,7 +17,7 @@ test("progress is bounded and a permanent unlock remains complete", () => {
 });
 test("unrevealed secret never exposes name, icon, rewards or completion through display data", () => {
   const secret = { name: "Private title", description: "Private condition", icon: "crown", rarity: "mitico", category: "leitura", is_secret: true, unlocked_at: null, xp_reward: 500, coin_reward: 100, title_reward: "Private", cosmetic_name: "Private", extra_reward: "Private", unlock_text: "Private", goal: 20, progress: 19, featured: true, owners_pct: 4, hint: "Pista pública" };
-  expect(displayAchievement(secret)).toMatchObject({ name: "Conquista Secreta", rarity: "secreto", icon: "lock", xp_reward: 0, coin_reward: 0, title_reward: null, cosmetic_name: null, extra_reward: null, progress: 0, goal: 0, featured: false, owners_pct: 0, hint: "Pista pública" });
+  expect(displayAchievement(secret)).toMatchObject({ name: "Missão Secreta", rarity: "secreto", icon: "lock", xp_reward: 0, coin_reward: 0, title_reward: null, cosmetic_name: null, extra_reward: null, progress: 0, goal: 0, featured: false, owners_pct: 0, hint: "Pista pública" });
   const earned = { ...secret, unlocked_at: "2026-12-12T00:00:00Z" };
   expect(displayAchievement(earned)).toEqual(earned);
 });

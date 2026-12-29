@@ -36,9 +36,9 @@ export function AchievementCard({ achievement: a, onInspect, categoryLabel }: { 
       {a.hint && <p className="mt-1 break-words text-xs text-muted-foreground">{a.hint}</p>}
     </div> : <>
       <div className="mt-4">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs"><span className={done ? "inline-flex items-center gap-1 font-semibold text-emerald-300" : "font-semibold text-muted-foreground"}>{done ? <><Check className="h-3.5 w-3.5" aria-hidden/> Desbloqueada</> : a.goal > 0 ? `${Math.max(0, Math.min(a.progress, a.goal)).toLocaleString("pt-BR")} / ${a.goal.toLocaleString("pt-BR")}` : "Em andamento"}</span><strong className="tabular-nums" style={{ color: tier.color }}>{pct}%</strong></div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs"><span className={done ? "inline-flex items-center gap-1 font-semibold text-emerald-300" : "font-semibold text-muted-foreground"}>{done ? <><Check className="h-3.5 w-3.5" aria-hidden/> Missão concluída</> : a.goal > 0 ? `${Math.max(0, Math.min(a.progress, a.goal)).toLocaleString("pt-BR")} / ${a.goal.toLocaleString("pt-BR")}` : "Em andamento"}</span><strong className="tabular-nums" style={{ color: tier.color }}>{pct}%</strong></div>
         <div role="progressbar" aria-label={`Progresso de ${a.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 overflow-hidden rounded-full bg-background/80"><div className="h-full rounded-full" style={{ width: pct + "%", background: `linear-gradient(90deg, ${tier.metal}, ${tier.color})` }}/></div>
-        {!done && a.goal > a.progress && <p className="mt-2 text-xs text-muted-foreground">Faltam {a.goal - a.progress} para desbloquear.</p>}
+        {!done && a.goal > a.progress && <p className="mt-2 text-xs text-muted-foreground">Faltam {a.goal - a.progress} para concluir.</p>}
         {done && a.unlock_text && <p className="mt-2 break-words text-xs italic text-muted-foreground">{a.unlock_text}</p>}
       </div>
       <div className="mt-3"><RewardChips achievement={a}/></div>

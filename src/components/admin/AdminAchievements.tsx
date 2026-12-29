@@ -169,7 +169,7 @@ export function AdminAchievements() {
       if (error) throw error;
     },
     onSuccess: () => {
-      setEditorMsg("Conquista salva. As conquistas e recompensas anteriores foram preservadas.");
+      setEditorMsg("Missão salva. As missões e recompensas anteriores foram preservadas.");
       setDraft({ ...emptyDraft });
       qc.invalidateQueries({ queryKey: ["admin-achievements"] });
       qc.invalidateQueries({ queryKey: ["admin-achievement-stats"] });
@@ -190,7 +190,7 @@ export function AdminAchievements() {
 
   const grant = useMutation({
     mutationFn: async () => {
-      if (!selectedUser || !selectedAchievement) throw new Error("Selecione membro e conquista.");
+      if (!selectedUser || !selectedAchievement) throw new Error("Selecione membro e missão.");
       const { error } = await supabase.rpc("admin_grant_achievement", {
         p_user: selectedUser.id,
         p_ach: selectedAchievement,
@@ -199,16 +199,16 @@ export function AdminAchievements() {
       if (error) throw error;
     },
     onSuccess: () => {
-      setMessage({ ok: true, text: "Conquista concedida e recompensa processada." });
+      setMessage({ ok: true, text: "Missão concedida e recompensa processada." });
       setReason("");
       qc.invalidateQueries({ queryKey: ["admin-achievements"] });
     },
-    onError: (e: Error) => setMessage({ ok: false, text: e.message.includes("already") ? "Esse membro já possui essa conquista." : e.message }),
+    onError: (e: Error) => setMessage({ ok: false, text: e.message.includes("already") ? "Esse membro já possui essa missão." : e.message }),
   });
 
   const revoke = useMutation({
     mutationFn: async () => {
-      if (!selectedUser || !selectedAchievement) throw new Error("Selecione membro e conquista.");
+      if (!selectedUser || !selectedAchievement) throw new Error("Selecione membro e missão.");
       const { error } = await supabase.rpc("admin_revoke_achievement", {
         p_user: selectedUser.id,
         p_ach: selectedAchievement,
@@ -217,11 +217,11 @@ export function AdminAchievements() {
       if (error) throw error;
     },
     onSuccess: () => {
-      setMessage({ ok: true, text: "Conquista removida do perfil." });
+      setMessage({ ok: true, text: "Missão removida do perfil." });
       setReason("");
       qc.invalidateQueries({ queryKey: ["admin-achievements"] });
     },
-    onError: (e: Error) => setMessage({ ok: false, text: e.message.includes("not unlocked") ? "Esse membro não possui essa conquista." : e.message }),
+    onError: (e: Error) => setMessage({ ok: false, text: e.message.includes("not unlocked") ? "Esse membro não possui essa missão." : e.message }),
   });
 
   const recordEvent = useMutation({
@@ -238,7 +238,7 @@ export function AdminAchievements() {
       if (error) throw error;
     },
     onSuccess: () => {
-      setMessage({ ok: true, text: "Participação do evento registrada; as conquistas afetadas foram avaliadas." });
+      setMessage({ ok: true, text: "Participação do evento registrada; as missões afetadas foram avaliadas." });
       setEvent({ slug: "", name: "", won: false, rewards: 0 });
     },
     onError: (e: Error) => setMessage({ ok: false, text: e.message }),
@@ -252,14 +252,14 @@ export function AdminAchievements() {
     <section className="mt-10">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-xl font-semibold">Conquistas</h2>
+          <h2 className="text-xl font-semibold">Missões do Sistema</h2>
           <p className="text-sm text-muted-foreground">{list.length} cadastradas · {active} ativas · {secrets} secretas</p>
         </div>
       </div>
 
-      <section className="surface-panel mb-5 rounded-2xl p-4" aria-label="Editor de conquistas">
+      <section className="surface-panel mb-5 rounded-2xl p-4" aria-label="Editor de missões">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-semibold">{draft.id ? "Editar conquista" : "Criar conquista"}</h3>
+          <h3 className="font-semibold">{draft.id ? "Editar missão" : "Criar missão"}</h3>
           {draft.id && <Button size="sm" variant="secondary" onClick={() => { setDraft({ ...emptyDraft }); setEditorMsg(null); }}>Criar nova</Button>}
         </div>
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(e) => { e.preventDefault(); setEditorMsg(null); saveAchievement.mutate(draft); }}>
@@ -282,7 +282,7 @@ export function AdminAchievements() {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.is_secret} onChange={(e) => setDraft({ ...draft, is_secret: e.target.checked })}/> Secreta</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })}/> Ativa</label>
           <div className="sm:col-span-2 lg:col-span-3">
-            <Button type="submit" disabled={saveAchievement.isPending}>{saveAchievement.isPending ? "Salvando…" : "Salvar conquista"}</Button>
+            <Button type="submit" disabled={saveAchievement.isPending}>{saveAchievement.isPending ? "Salvando…" : "Salvar missão"}</Button>
             {editorMsg && <p role="status" className="mt-2 text-sm">{editorMsg}</p>}
           </div>
         </form>
@@ -310,7 +310,7 @@ export function AdminAchievements() {
             </div>
           )}
 
-          <Field label="Conquista" htmlFor="achievement-select">
+          <Field label="Missão" htmlFor="achievement-select">
             <select id="achievement-select" value={selectedAchievement} onChange={(e) => setSelectedAchievement(e.target.value)} className="w-full rounded-xl border border-border bg-input px-3 py-2 text-sm">
               <option value="">Selecione…</option>
               {list.map((a) => <option key={a.id} value={a.id}>[{rarity[a.rarity] ?? a.rarity}] {a.name}{a.is_secret ? " · 🔒" : ""}</option>)}
@@ -330,7 +330,7 @@ export function AdminAchievements() {
         <div className="space-y-3">
           <div>
             <h3 className="font-medium">Registrar participação em evento</h3>
-            <p className="text-xs text-muted-foreground">Use para eventos oficiais. O sistema recalcula automaticamente as conquistas de eventos.</p>
+            <p className="text-xs text-muted-foreground">Use para eventos oficiais. O sistema recalcula automaticamente as missões de eventos.</p>
           </div>
           <Field label="Slug do evento" htmlFor="event-slug"><Input id="event-slug" value={event.slug} onChange={(e) => setEvent({ ...event, slug: e.target.value })} placeholder="evento-natal-2026" /></Field>
           <Field label="Nome do evento" htmlFor="event-name"><Input id="event-name" value={event.name} onChange={(e) => setEvent({ ...event, name: e.target.value })} placeholder="Evento de Natal" /></Field>
@@ -343,7 +343,7 @@ export function AdminAchievements() {
       <div className="surface-panel mt-4 overflow-x-auto rounded-2xl">
         <table className="w-full text-sm">
           <thead className="text-left text-muted-foreground">
-            <tr><th className="p-2">Conquista</th><th className="p-2">Categoria</th><th className="p-2">Raridade</th><th className="p-2">Métrica</th><th className="p-2">Meta</th><th className="p-2">Recompensa</th><th className="p-2">Donos</th><th className="p-2">Ações</th></tr>
+            <tr><th className="p-2">Missão</th><th className="p-2">Categoria</th><th className="p-2">Raridade</th><th className="p-2">Métrica</th><th className="p-2">Meta</th><th className="p-2">Recompensa</th><th className="p-2">Donos</th><th className="p-2">Ações</th></tr>
           </thead>
           <tbody>
             {list.map((a) => (
@@ -357,7 +357,7 @@ export function AdminAchievements() {
                 <td className="p-2">{owners.data?.get(a.id) ?? 0}</td>
                 <td className="p-2">
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => { setDraft(draftFrom(a)); setEditorMsg(null); document.querySelector('[aria-label="Editor de conquistas"]')?.scrollIntoView({ behavior: "smooth" }); }}>Editar</Button>
+                    <Button size="sm" variant="secondary" onClick={() => { setDraft(draftFrom(a)); setEditorMsg(null); document.querySelector('[aria-label="Editor de missões"]')?.scrollIntoView({ behavior: "smooth" }); }}>Editar</Button>
                     <Button size="sm" variant="secondary" disabled={saveAchievement.isPending} onClick={() => { setEditorMsg(null); saveAchievement.mutate({ ...draftFrom(a), active: !a.active }); }}>{a.active ? "Desativar" : "Ativar"}</Button>
                   </div>
                 </td>
@@ -365,7 +365,7 @@ export function AdminAchievements() {
             ))}
           </tbody>
         </table>
-        {!list.length && !achievements.isLoading && <p className="p-4 text-sm text-muted-foreground">Nenhuma conquista encontrada no banco. Isso normalmente significa que a migration do catálogo ainda não foi aplicada.</p>}
+        {!list.length && !achievements.isLoading && <p className="p-4 text-sm text-muted-foreground">Nenhuma missão encontrada no banco. Isso normalmente significa que a migration do catálogo ainda não foi aplicada.</p>}
       </div>
     </section>
   );

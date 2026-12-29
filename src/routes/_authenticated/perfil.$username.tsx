@@ -353,7 +353,7 @@ function ProfilePage() {
     { label: "Obras lidas", value: stats.data?.works_read, icon: BookOpen, tone: "text-violet-300", wash: "bg-violet-400/10" },
     { label: "Capítulos", value: stats.data?.chapters_read, icon: CalendarDays, tone: "text-sky-300", wash: "bg-sky-400/10" },
     { label: "Favoritos", value: favs.data?.total, icon: Heart, tone: "text-pink-300", wash: "bg-pink-400/10" },
-    { label: "Conquistas", value: stats.data?.achievements_count, icon: Trophy, tone: "text-amber-300", wash: "bg-amber-400/10" },
+    { label: "Missões", value: stats.data?.achievements_count, icon: Trophy, tone: "text-amber-300", wash: "bg-amber-400/10" },
     { label: "Dias seguidos", value: stats.data?.current_streak, icon: Flame, tone: "text-orange-300", wash: "bg-orange-400/10" },
   ];
   const shareProfile = async () => {
@@ -627,7 +627,7 @@ function ProfilePage() {
           <a href="#resumo"><BookOpen size={17} aria-hidden />Resumo</a>
           <a href="#classe"><Shield size={17} aria-hidden />Classe</a>
           <a href="#atividade"><Activity size={17} aria-hidden />Atividade</a>
-          <a href="#trofeus"><Trophy size={17} aria-hidden />Conquistas</a>
+          <a href="#trofeus"><Trophy size={17} aria-hidden />Missões</a>
           <a href="#favoritos"><Heart size={17} aria-hidden />Favoritos</a>
         </nav>
         <section id="resumo" className="reader-summary mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumo do leitor">
@@ -673,7 +673,7 @@ function ProfilePage() {
               <Trophy className="h-5 w-5 text-amber-300" aria-hidden />
               <div>
                 <h2 className="font-bold">Legado da Guerra</h2>
-                <p className="text-xs text-muted-foreground">Conquistas permanentes das temporadas das guildas.</p>
+                <p className="text-xs text-muted-foreground">Registros permanentes das temporadas das guildas.</p>
               </div>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -829,15 +829,15 @@ function ProfilePage() {
 
 
         <div className="mb-3 mt-8 flex items-center justify-between gap-2">
-          <h2 ref={showcaseRef} id="trofeus" className="reader-heading"><Trophy size={21} aria-hidden />Conquistas em destaque</h2>
+          <h2 ref={showcaseRef} id="trofeus" className="reader-heading"><Trophy size={21} aria-hidden />Missões em destaque</h2>
           {isMe && <Link to="/conquistas" className="shrink-0 py-3 text-sm text-primary hover:underline">Ver todas</Link>}
         </div>
         {trophyQ.isError ? <p role="alert" className="rounded-xl border border-border p-3 text-sm text-muted-foreground">Não foi possível carregar a vitrine. <button type="button" onClick={() => void trophyQ.refetch()} className="font-semibold text-primary underline">Tentar novamente</button></p> : trophyQ.isPending ? <p role="status" className="text-sm text-muted-foreground">Carregando troféus...</p> : (trophyQ.data ?? []).filter((a) => a.featured).length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/40 px-4 py-6 text-center sm:px-6">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Trophy className="h-6 w-6" aria-hidden /></span>
             <p className="mt-3 font-semibold">Sua vitrine ainda está vazia</p>
-            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">{isMe ? "Escolha suas conquistas favoritas para mostrar aos outros leitores o que você já alcançou na Eternal." : "Este leitor ainda não selecionou conquistas para sua vitrine."}</p>
-            {isMe ? <p className="mt-3 text-xs font-semibold text-primary">Use a seleção abaixo para destacar até cinco conquistas.</p> : null}
+            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">{isMe ? "Escolha suas missões favoritas para mostrar aos outros leitores o que você já alcançou na Eternal." : "Este leitor ainda não selecionou missões para sua vitrine."}</p>
+            {isMe ? <p className="mt-3 text-xs font-semibold text-primary">Use a seleção abaixo para destacar até cinco missões.</p> : null}
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -845,7 +845,7 @@ function ProfilePage() {
               <article key={a.id} className="achievement-showcase-card min-w-0 overflow-hidden rounded-2xl border bg-card/80 p-4" style={{ borderColor: achievementTier(a.rarity).color + "44", backgroundImage: "linear-gradient(135deg," + achievementTier(a.rarity).color + "12,transparent 65%)" }}>
                 <div className="flex min-w-0 items-center gap-3">
                   <AchievementEmblem rarity={a.rarity} icon={a.icon} size="md" hidden={a.rarity === "secreto" && a.icon === "lock"}/>
-                  <div className="min-w-0 flex-1"><AchievementRarity rarity={a.rarity}/><h3 className="mt-2 break-words font-black leading-snug">{a.name}</h3><p className="mt-1 text-xs text-muted-foreground">Conquistada em {formatDate(a.unlocked_at)}</p>{a.rarity !== "secreto" && a.owners_pct != null && <p className="mt-2 text-[10px] font-medium text-muted-foreground">{a.owners_pct.toLocaleString("pt-BR")}% dos leitores</p>}</div>
+                  <div className="min-w-0 flex-1"><AchievementRarity rarity={a.rarity}/><h3 className="mt-2 break-words font-black leading-snug">{a.name}</h3><p className="mt-1 text-xs text-muted-foreground">Concluída em {formatDate(a.unlocked_at)}</p>{a.rarity !== "secreto" && a.owners_pct != null && <p className="mt-2 text-[10px] font-medium text-muted-foreground">{a.owners_pct.toLocaleString("pt-BR")}% dos leitores</p>}</div>
                 </div>
               </article>
             ))}
@@ -854,7 +854,7 @@ function ProfilePage() {
         {isMe && trophyQ.isSuccess && (trophyQ.data ?? []).length > 0 && (
           <details onToggle={(event) => setEditingTrophies(event.currentTarget.open)} className="surface-panel mt-4 rounded-xl p-4">
             <summary className="cursor-pointer font-semibold">Escolher destaques (até 5) · {selected.length}/5</summary>
-            <p className="mt-1 text-xs text-muted-foreground">Selecione conquistas já desbloqueadas para aparecerem no seu perfil.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Selecione missões já concluídas para aparecerem no seu perfil.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {editingTrophies && (trophyQ.data ?? []).map((a) => {
                 const checked = selected.includes(a.id);
@@ -877,9 +877,9 @@ function ProfilePage() {
             </button>
           </details>
         )}
-        <h3 className="mb-3 mt-6 text-lg font-semibold">Conquistas recentes</h3>
+        <h3 className="mb-3 mt-6 text-lg font-semibold">Missões recentes</h3>
         {!trophyQ.isSuccess ? null : (trophyQ.data ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma conquista desbloqueada ainda.</p>
+          <p className="text-sm text-muted-foreground">Nenhuma missão concluída ainda.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {(trophyQ.data ?? []).slice(0, 5).map((a) => (

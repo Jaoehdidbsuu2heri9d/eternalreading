@@ -231,6 +231,7 @@ function Rpg() {
               Escolha uma classe para resgatar recompensas
             </Link>
           )}
+          <Link to="/conquistas" hash="pactos">Sistema · Ver pactos e presentes divinos →</Link>
           <p id="rpg-missions">
             Virada à meia-noite de Brasília. A semana começa na segunda. A missão secreta é única.
           </p>

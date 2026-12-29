@@ -299,7 +299,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       const readRpc = supabase.rpc.bind(supabase) as unknown as (
         name: string, args: { p_chapter: string },
       ) => Promise<{
-        data: { valid: boolean; chapter_added?: boolean; anomaly_hit?: AnomalyHit; system_omen?: string; reading_drop?: import("@/components/ReadingDropDialog").ReadingDrop; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
+        data: { valid: boolean; chapter_added?: boolean; anomaly_hit?: AnomalyHit; pact_sign?: import("@/components/DivinePacts").PactSign; system_omen?: string; reading_drop?: import("@/components/ReadingDropDialog").ReadingDrop; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
         error: { message: string; code?: string } | null;
       }>;
       try {
@@ -360,10 +360,14 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               if (!disposed) setHit(data.anomaly_hit);
               void queryClient.invalidateQueries({ queryKey: ["eternal-anomaly", user.id], refetchType: data.anomaly_hit.hp === 0 ? "active" : "none" });
             }
+            void queryClient.invalidateQueries({queryKey:["system-pacts",user.id], refetchType:"none"});
             if (!disposed && data.reading_drop) {
               window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId: user.id, drop: data.reading_drop } }));
             } else if (!disposed && data.system_omen) {
               window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId: user.id, omen: data.system_omen } }));
+            }
+            if (!disposed && data.pact_sign) {
+              window.dispatchEvent(new CustomEvent("eternal:awakening", {detail:{userId:user.id,pact:data.pact_sign}}));
             }
           }
           if (!disposed) {

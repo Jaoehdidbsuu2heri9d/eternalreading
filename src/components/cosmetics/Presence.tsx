@@ -61,7 +61,7 @@ export function PresenceEditor({
       </summary>
       <fieldset disabled={save.isPending}>
         <p>
-          Experimente no perfil acima. Só você vê a prévia até salvar. Selecione as conquistas na
+          Experimente no perfil acima. Só você vê a prévia até salvar. Selecione as missões na
           seção abaixo.
         </p>
         <div className="pr-options">

@@ -19,5 +19,5 @@ export function achievementProgress(goal: number, progress: number, unlocked: bo
 }
 export function displayAchievement<T extends { name: string; description: string; icon: string | null; rarity: string; category: string; is_secret: boolean; unlocked_at: string | null; xp_reward: number; coin_reward: number; title_reward: string | null; cosmetic_name: string | null; extra_reward: string | null; unlock_text: string | null; goal: number; progress: number; featured: boolean; owners_pct: number }>(a: T): T {
   if (!a.is_secret || a.unlocked_at) return a;
-  return { ...a, name: "Conquista Secreta", description: "Algumas histórias só aparecem para quem procura.", icon: "lock", rarity: "secreto", category: "secreta", xp_reward: 0, coin_reward: 0, title_reward: null, cosmetic_name: null, extra_reward: null, unlock_text: null, goal: 0, progress: 0, featured: false, owners_pct: 0 };
+  return { ...a, name: "Missão Secreta", description: "Algumas histórias só aparecem para quem procura.", icon: "lock", rarity: "secreto", category: "secreta", xp_reward: 0, coin_reward: 0, title_reward: null, cosmetic_name: null, extra_reward: null, unlock_text: null, goal: 0, progress: 0, featured: false, owners_pct: 0 };
 }
