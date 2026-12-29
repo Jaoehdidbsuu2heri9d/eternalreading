@@ -17,6 +17,7 @@ import { Button } from "@/components/common/EButton";
 import { UserAvatar } from "@/components/UserAvatar";
 import { TitleBadge } from "@/components/TitleBadge";
 import { PremiumPlanBadge } from "@/components/premium/PremiumIdentityBadge";
+import { MemberName } from "@/components/premium/MemberArt";
 import { premiumNameClass } from "@/lib/premium/identity";
 import { SpoilerText } from "@/components/social/SpoilerText";
 import { useRoles } from "@/hooks/useRoles";
@@ -97,10 +98,10 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
 
   return (
     <li className="flex gap-3 [content-visibility:auto] [overflow-clip-margin:16px] [contain-intrinsic-size:auto_128px]" style={style.tone}>
-      <div className={style.frame}><UserAvatar userId={c.user_id} username={c.author?.username ?? "?"} avatarPath={c.author?.avatar_path} avatarUrl={c.author?.avatar_url} size={36} /></div>
+      <div className={style.frame}><UserAvatar signature={c.author?.premium} userId={c.user_id} username={c.author?.username ?? "?"} avatarPath={c.author?.avatar_path} avatarUrl={c.author?.avatar_url} size={36} /></div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-          {c.author ? <Link to="/perfil/$username" params={{ username: c.author.username }} className={`${style.gradient} font-medium hover:underline ${premiumNameClass(c.author.premium?.plan)}`}>{name}</Link> : <span className="font-medium">{name}</span>}
+          {c.author ? <Link to="/perfil/$username" params={{ username: c.author.username }} className={`${style.gradient} font-medium hover:underline ${premiumNameClass(c.author.premium?.member_nick==="off" ? undefined : c.author.premium?.plan)}`}><MemberName identity={c.author.premium}>{name}</MemberName></Link> : <span className="font-medium">{name}</span>}
           {style.tag}<GuildTag id={c.user_id}/>
           <ClassIdentity id={c.user_id} place="comment"/>
           {c.author?.premium && <PremiumPlanBadge plan={c.author.premium.plan} compact />}

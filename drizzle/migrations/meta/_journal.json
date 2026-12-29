@@ -715,6 +715,13 @@
       "when": 1799241600000,
       "tag": "0101_pactos_divinos",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1799328000000,
+      "tag": "0102_insignias_de_membro",
+      "breakpoints": true
     }
   ]
 }

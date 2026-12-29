@@ -77,6 +77,7 @@ export function PlansExperience({ plans, currentPlan, loading, error, premiumRea
               </div>}
               <div className="premium-perks-title">{paid ? "Seu apoio desbloqueia" : "Você já faz parte"}</div>
               <ul className="premium-plan-perks">
+                {paid && premiumReady && <li><Sparkles size={15} aria-hidden="true"/><span>{sunshine ? "6 molduras animadas, 6 efeitos de nick e 6 emblemas" : "3 molduras animadas, 3 efeitos de nick e 3 emblemas"}</span></li>}
                 {paid && !plan.perks.some(perk => /(?:foto|avatar).*gif/i.test(perk)) && <li><Check size={15} aria-hidden="true" /><span>Foto de perfil em GIF</span></li>}
                 {allowance && <>
                 {allowance.talents && <li><Sparkles size={15} aria-hidden="true" /><span>{allowance.talents} pontos iniciais de talento para ganhar Coins diariamente</span></li>}
@@ -100,7 +101,7 @@ export function PlansExperience({ plans, currentPlan, loading, error, premiumRea
     </section>}
 
     <section className="premium-benefits-story" aria-labelledby="premium-expression-title">
-      <div className="premium-benefits-copy"><Palette size={25} strokeWidth={1.4} aria-hidden="true" /><h2 id="premium-expression-title">Um perfil com<br />a sua presença.</h2><p>Combine molduras, bordas e fundos. Encontre a composição que conta sua história antes mesmo do primeiro comentário.</p><Link to="/personalizar" className="premium-text-link">Explorar a personalização <ArrowRight size={16} aria-hidden="true" /></Link></div>
+      <div className="premium-benefits-copy"><Palette size={25} strokeWidth={1.4} aria-hidden="true" /><h2 id="premium-expression-title">Um perfil com<br />a sua presença.</h2><p>Combine moldura, nick e emblema. Sua insígnia acompanha você no perfil, nos comentários e no ranking enquanto a assinatura estiver ativa.</p><Link to="/personalizar" className="premium-text-link">Explorar a personalização <ArrowRight size={16} aria-hidden="true" /></Link></div>
       <div className="premium-profile-art" aria-hidden="true"><div className="premium-profile-cover" /><div className="premium-profile-avatar"><PremiumCrest compact variant="eternal_sunshine" /></div><div className="premium-profile-line premium-profile-line--name" /><div className="premium-profile-line" /><div className="premium-profile-pills"><span /><span /><span /></div><div className="premium-profile-signature"><Crown size={14} /> Eternal Sunshine</div></div>
     </section>
 

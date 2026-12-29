@@ -39,6 +39,7 @@ import { MangaGrid } from "@/components/MangaGrid";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ProfileEditDialog } from "@/components/ProfileEditDialog";
 import { PremiumLoyaltyBadge, PremiumPlanBadge } from "@/components/premium/PremiumIdentityBadge";
+import { MemberName } from "@/components/premium/MemberArt";
 import { fetchPremiumIdentities, premiumNameClass } from "@/lib/premium/identity";
 import { FollowPanel } from "@/components/social/FollowPanel";
 import { supabase } from "@/integrations/supabase/client";
@@ -497,6 +498,7 @@ function ProfilePage() {
                 <UserAvatar
                   userId={p.id}
                   username={p.username}
+                  signature={intro ? null : premiumIdentity.data}
                   avatarPath={p.avatar_path}
                   avatarUrl={p.avatar_url}
                   motionPaused={!mediaActive || intro}
@@ -511,9 +513,9 @@ function ProfilePage() {
                 <div className="reader-handle">@{p.username}</div>
                 <h1
                   style={prestigeTone ? {color:prestigeTone,WebkitTextFillColor:prestigeTone,backgroundImage:"none"} : art&&scene?palette(art):undefined}
-                  className={`${art&&scene?"life-name":""} text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}
+                  className={`${art&&scene?"life-name":""} text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.member_nick==="off" ? undefined : premiumIdentity.data?.plan)}`}
                 >
-                  {p.display_name ?? p.username}
+                  <MemberName still={!mediaActive || intro} identity={premiumIdentity.data}>{p.display_name ?? p.username}</MemberName>
                 </h1>
                 {cardNear && <Power id={p.id}/>}
                 {lifeProfile&&<LifeProfile data={lifeProfile} quiet={!scene} name={p.display_name??p.username}/>}

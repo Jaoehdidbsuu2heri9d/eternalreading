@@ -1,3 +1,5 @@
+import { MemberFrame } from "@/components/premium/MemberArt";
+import { memberStyle, type PremiumIdentity, type MemberStyle } from "@/lib/premium/identity";
 import { DomainBadge } from "@/components/cosmetics/Domain";
 import { CosmeticImage } from "@/components/cosmetics/CosmeticImage";
 import { FrameLayer, type FrameLike } from "@/components/cosmetics/FrameLayer";
@@ -17,10 +19,12 @@ export type { FrameLike } from "@/components/cosmetics/FrameLayer";
  */
 export function UserAvatar({
   userId, username, avatarPath, avatarUrl, size = 40, showFrame = true, className,
-  previewSrc, previewAura, previewFrame, previewIcon, badge, motionPaused = false,
+  signature, autoDesign, previewSrc, previewAura, previewFrame, previewIcon, badge, motionPaused = false,
 }: {
   userId?: string | undefined;
   username: string;
+  signature?: PremiumIdentity | null | undefined;
+  autoDesign?: MemberStyle;
   avatarPath?: string | null | undefined;
   avatarUrl?: string | null | undefined;
   size?: number;
@@ -45,6 +49,8 @@ export function UserAvatar({
   const icon = previewIcon ?? (showFrame ? equipped?.["badge"] : undefined);
   const iconSrc = useCosmeticMedia(icon?.media_path, icon?.media_url);
   const frameItem: FrameLike | undefined = previewFrame ?? (showFrame ? equipped?.["frame"] : undefined);
+  const automatic = !signature?.member_frame || signature.member_frame==="auto";
+  const design = automatic && frameItem ? null : automatic && autoDesign ? autoDesign : memberStyle(signature,"member_frame");
   const src = previewSrc ?? (near ? signed ?? avatarUrl : null);
   const borderItem = showFrame ? equipped?.["border"] : undefined;
   const aura = previewAura ?? (borderItem && hasEffect(borderItem.effect) ? { effect: borderItem.effect, color: borderItem.preview, animation: borderItem.animation } : null);
@@ -61,7 +67,9 @@ export function UserAvatar({
           </span>
         )}
       </span>
-      {(near || previewFrame) && frameItem && <AvatarFrame frame={frameItem} size={size} paused={motionPaused} />}
+      {(near || previewFrame) && (design
+        ? <MemberFrame design={design} compact={size<58} paused={motionPaused || protectedMode || reducedMotion} />
+        : frameItem && <AvatarFrame frame={frameItem} size={size} paused={motionPaused} />)}
       {near && !iconSrc && <DomainBadge slug={icon?.slug} size={Math.max(14, size * 0.37)} />}
       {near && iconSrc && icon?.media_type !== "video" && <span aria-hidden className="pointer-events-none absolute -bottom-[7%] -left-[7%] z-[2] aspect-square rounded-full bg-slate-950/95 p-[2%] shadow-md ring-1 ring-white/25" style={{ width: Math.max(14, size * .37) }}>
         <CosmeticImage src={iconSrc} className="size-full object-contain" paused={motionPaused} />

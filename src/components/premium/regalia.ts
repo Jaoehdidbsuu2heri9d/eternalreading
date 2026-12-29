@@ -1,0 +1,58 @@
+import { Crown, Eclipse, Flower2, MoonStar, Sun, Feather } from "lucide-react";
+
+export const regalia = {
+  royal: {
+    label: "Coroa de Ametista",
+    mark: "Coroa",
+    color: "#cc98ff",
+    light: "#ffe5ff",
+    dark: "#5922a8",
+    metal: "#ffcd78",
+    Icon: Crown,
+  },
+  abyss: {
+    label: "Maré Lunar",
+    mark: "Lua",
+    color: "#78caff",
+    light: "#dbfbff",
+    dark: "#1c40a5",
+    metal: "#aacfff",
+    Icon: MoonStar,
+  },
+  aurora: {
+    label: "Pluma de Jade",
+    mark: "Pluma",
+    color: "#54f3c4",
+    light: "#edffda",
+    dark: "#04765e",
+    metal: "#ebdc8f",
+    Icon: Feather,
+  },
+  sunshine: {
+    label: "Asas do Alvorecer",
+    mark: "Sol",
+    color: "#ffc85b",
+    light: "#ffffd7",
+    dark: "#aa400a",
+    metal: "#ffb84a",
+    Icon: Sun,
+  },
+  eclipse: {
+    label: "Dragão do Eclipse",
+    mark: "Eclipse",
+    color: "#ff7d88",
+    light: "#ffdcc4",
+    dark: "#920936",
+    metal: "#ff9659",
+    Icon: Eclipse,
+  },
+  celestial: {
+    label: "Flor de Estrela",
+    mark: "Flor",
+    color: "#ffa6db",
+    light: "#fff1ff",
+    dark: "#833293",
+    metal: "#dbacff",
+    Icon: Flower2,
+  },
+};

@@ -2,6 +2,7 @@ import { loadAtelierCatalog, useAtelier, withFrameData } from "@/lib/atelier";
 import { AnniversaryGift } from "@/components/cosmetics/AnniversaryGift";
 import { FrameDetails } from "@/components/cosmetics/AtelierShelf";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
+import { MemberStudio } from "@/components/premium/MemberStudio";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Lock, Pause, Play } from "lucide-react";
@@ -149,6 +150,7 @@ function CustomizePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
       <PageHeader title="Personalizar" subtitle="Experimente suas molduras, auras e efeitos no perfil antes de equipar." />
+      {profile && <MemberStudio profile={profile} />}
       {user && items.data && groups.data?.some(g => g.slug === "supreme-jubileu") && (
         <AnniversaryGift key={user.id} userId={user.id} catalog={items.data} personalBanner={!!profile?.gif_banner_equipped} />
       )}

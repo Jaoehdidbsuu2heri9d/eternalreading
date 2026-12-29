@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 
 import { TitleBadge } from "@/components/TitleBadge";
+import { MemberName } from "@/components/premium/MemberArt";
+import { fetchPremiumIdentities, type PremiumIdentity } from "@/lib/premium/identity";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useSession, useProfile } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -113,10 +115,12 @@ function chapterLabel(value: number) {
 }
 
 function PodiumCard({
+  member,
   row,
   position,
   isMe,
 }: {
+  member: PremiumIdentity | undefined;
   row: RankedRow;
   position: 1 | 2 | 3;
   isMe: boolean;
@@ -139,6 +143,7 @@ function PodiumCard({
       </div>
       <EquippedTrace userId={row.user_id} surface="rank" />
       <UserAvatar
+        signature={member}
         userId={row.user_id}
         username={row.username}
         avatarPath={row.avatar_path}
@@ -147,7 +152,7 @@ function PodiumCard({
       />
       <div className="min-w-0 flex-1 sm:w-full sm:flex-none">
         <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{config.label}</p>
-        <p className="truncate font-bold text-foreground group-hover:text-primary">{row.display_name || row.username}</p>
+        <p className="truncate font-bold text-foreground group-hover:text-primary"><MemberName identity={member}>{row.display_name || row.username}</MemberName></p>
         <p className="truncate text-xs text-muted-foreground"><GuildTag id={row.user_id}/>@{row.username}</p><ClassIdentity id={row.user_id} place="ranking"/>
         <div className="mt-2 flex flex-wrap items-center gap-2 sm:justify-center">
           <span className="rounded-full bg-background/60 px-2 py-1 text-xs font-semibold text-primary">
@@ -189,6 +194,11 @@ function RankingPage() {
     () => (rows ?? []).map((row, index) => ({ ...row, position: index + 1 })),
     [rows],
   );
+  const ids = rankedRows.map(row=>row.user_id);
+  const { data: members } = useQuery({
+    queryKey: ["ranking-members",ids], enabled: ids.length>0,
+    queryFn: ()=>fetchPremiumIdentities(ids), staleTime: 60000, retry:false,
+  });
   const currentRank = rankedRows.find((row) => row.user_id === user?.id);
   const normalizedSearch = normalize(search.trim());
   const visibleRows = rankedRows
@@ -355,6 +365,7 @@ function RankingPage() {
                 {rankedRows.slice(0, 3).map((row, index) => (
                   <PodiumCard
                     key={row.user_id}
+                    member={members?.get(row.user_id)}
                     row={row}
                     position={(index + 1) as 1 | 2 | 3}
                     isMe={row.user_id === user?.id}
@@ -422,6 +433,7 @@ function RankingPage() {
             {visibleRows.length ? (
               <ol className="space-y-2">
                 {(showPodium ? visibleRows.filter((row) => row.position > 3) : visibleRows).map((row) => {
+                  const member = members?.get(row.user_id);
                   const isMe = row.user_id === user?.id;
                   return (
                     <li key={row.user_id} ref={motionSurface}>
@@ -434,10 +446,10 @@ function RankingPage() {
                           {row.position}
                         </span>
                         <EquippedTrace userId={row.user_id} surface="rank" />
-                        <UserAvatar userId={row.user_id} username={row.username} avatarPath={row.avatar_path} avatarUrl={row.avatar_url} size={44} />
+                        <UserAvatar signature={member} userId={row.user_id} username={row.username} avatarPath={row.avatar_path} avatarUrl={row.avatar_url} size={44} />
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <p className="max-w-full truncate font-semibold group-hover:text-primary">{row.display_name || row.username}</p>
+                            <p className="max-w-full truncate font-semibold group-hover:text-primary"><MemberName identity={member}>{row.display_name || row.username}</MemberName></p>
                             {isMe ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-primary">VOCÊ</span> : null}
                           </div>
                           <p className="truncate text-xs text-muted-foreground"><GuildTag id={row.user_id}/>@{row.username}</p><ClassIdentity id={row.user_id} place="ranking"/>

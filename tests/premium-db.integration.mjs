@@ -235,5 +235,46 @@ await test('talents require a paid cycle and only pay the daily difference',asyn
   await assert.rejects(()=>board([6,0,0]),/inválida/);
 });
 
+await test('member signatures follow verified plans, preserve themes and are hidden on expiry',async()=>{
+  const {readEditorMigration}=await import('../scripts/migration-editor-utils.mjs');
+  const {original,previous,target}=await readEditorMigration('0102_insignias_de_membro',102);
+  const editor=await readFile('drizzle/manual/0102_insignias_de_membro_editor.sql','utf8');
+  assert(editor.includes(original.replaceAll('--> statement-breakpoint\n','')));
+  for(const m of previous.slice(76)) await db.query("INSERT INTO drizzle.__drizzle_migrations VALUES ($1,$2)",[m.hash,m.folderMillis]);
+  await db.exec(editor);
+  assert.equal(await scalar('select hash from drizzle.__drizzle_migrations where created_at=$1',[target.folderMillis]),target.hash);
+  const reader=await freshUser();
+  await login(reader);
+  const get=async()=> (await db.query('select * from premium_public_identity($1)',[[reader]])).rows[0];
+  const save=(f,n,e)=>scalar('select save_member_signature($1,$2,$3)',[f,n,e]);
+  await assert.rejects(save('royal','royal','auto'),/indisponível/);
+  const {subId}=await payment({user:reader});
+  assert.equal((await get()).member_frame,'auto');
+  await scalar("select premium_save_preferences('royal','royal')");
+  await save('abyss','royal','off');
+  assert.equal((await get()).member_frame,'abyss');
+  assert.equal(await scalar('select theme_id from premium_preferences where user_id=$1',[reader]),'royal');
+  for(const args of [['eclipse','auto','auto'],['auto','sunshine','auto'],['auto','royal','celestial'],['auto','invalid','auto'],[null,'off','off']])
+    await assert.rejects(save(...args),/indisponível/);
+  await db.query("update subscriptions set ends_at=now()-interval '1 minute' where id=$1",[subId]);
+  const expired=await get();
+  assert.equal(expired.plan,'free');
+  assert.equal(expired.member_frame,'auto');
+  assert.equal(expired.member_nick,'auto');
+  await db.query("insert into subscriptions(user_id,plan,status,provider) values($1,'eternal_sunshine','active','manual')",[reader]);
+  await db.exec('SET ROLE authenticated');
+  await save('celestial','eclipse','sunshine');
+  await scalar("select premium_save_preferences('aurora','royal')");
+  assert.equal((await get()).member_emblem,'sunshine');
+  await assert.rejects(db.query('select * from premium_identity_base($1)',[[reader]]));
+  await assert.rejects(db.query('select * from premium_public_identity($1)',[Array(101).fill(reader)]),/100/);
+  await db.exec('RESET ROLE');
+  await db.query("update subscriptions set plan='eternal' where user_id=$1 and provider='manual'",[reader]);
+  const down=await get();
+  assert.equal(down.plan,'eternal');
+  assert.equal(down.member_frame,'auto');
+  assert.equal(down.member_nick,'auto');
+  assert.equal(down.member_emblem,'auto');
+});
 await db.close();
 process.stdout.write(`${passed} premium database checks passed.\n`);
