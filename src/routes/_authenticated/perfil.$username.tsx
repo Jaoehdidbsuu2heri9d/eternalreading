@@ -333,6 +333,7 @@ function ProfilePage() {
       ).base,
   } as CSSProperties;
   const title = cosmeticText(equipped?.["title"]);
+  const prestigeTone = /^era-star-[1-5]-title$/.test(equipped?.["title"]?.slug ?? "") ? equipped?.["title"]?.preview : undefined;
   const badge = cosmeticText(equipped?.["badge"]);
   const isMe = user?.id === p.id;
   const customIsVideo = isVideoPath(p.gif_banner_path);
@@ -509,7 +510,7 @@ function ProfilePage() {
               <div className="profile-art-info min-w-0 flex-1">
                 <div className="reader-handle">@{p.username}</div>
                 <h1
-                  style={art&&scene?palette(art):undefined}
+                  style={prestigeTone ? {color:prestigeTone,WebkitTextFillColor:prestigeTone,backgroundImage:"none"} : art&&scene?palette(art):undefined}
                   className={`${art&&scene?"life-name":""} text-2xl font-black leading-tight tracking-tight sm:text-3xl ${premiumNameClass(premiumIdentity.data?.plan)}`}
                 >
                   {p.display_name ?? p.username}
@@ -661,6 +662,7 @@ function ProfilePage() {
           />
         )}
         <ProfileOutfit key={p.id} equipped={equipped} customBanner={!!gifUrl || (mobile && p.plan !== "free" && !!p.gif_banner_equipped && !!p.gif_banner_path)} />
+        {isMe && <Link className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary" to="/atividade" hash="legado">✦ Meu legado da beta e certificado →</Link>}
         {isMe && <AwardsRibbon uid={user?.id} personal />}
         <div className="mt-4">
           <FollowPanel userId={p.id} me={user?.id} />

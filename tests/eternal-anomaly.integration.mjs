@@ -304,6 +304,7 @@ try {
   for (let i = 0; i < 2; i++) await one("rupture_hero('claim','rift-oath')");
   assert.equal((await one("system_v2_hub()")).gear["rift-oath"], 1);
   console.log("Ruptura OK");
+  await (await import("./era.integration.mjs")).verifyEra(db,a,b,c,login);
   await db.exec("reset role; alter table anomaly.events rename to unavailable");
   await login(c);
   assert.equal((await read(b)).chapter_added, true);

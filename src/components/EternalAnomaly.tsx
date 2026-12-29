@@ -1,5 +1,5 @@
 import { motionSurface } from "@/hooks/use-near-viewport";
-import { Boss, grades, phaseOf } from "./rupture/Boss";
+import { Boss, devourer, grades, phaseOf } from "./rupture/Boss";
 import { BoardView } from "./rupture/Season";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -205,7 +205,7 @@ export function AnomalyNotice({ uid, reader = false }: { uid: string; reader?: b
         <div className="flex items-center gap-3">
           {event.season && !reader && !event.cancelled ? (
             <div className="rupture-portrait" data-ending={active ? "live" : won ? "win" : "loss"}>
-              <Boss name={event.boss} phase={phaseOf(event.hp, event.maximum)} />
+              <Boss name={event.boss} phase={phaseOf(event.hp, event.maximum, event.boss)} />
             </div>
           ) : (
             <Rift />
@@ -324,18 +324,27 @@ export function AnomalyPanel({ uid }: { uid: string }) {
     <section ref={motionSurface} className="rift-card rift-panel" aria-label="Anomalia Eterna">
       {event.season && active && (
         <div className="rupture-stage">
-          <Boss name={event.boss} phase={phaseOf(event.hp, event.maximum)} />
-          {grades[event.tier ?? 1]} · Fase {phaseOf(event.hp, event.maximum)} ·{" "}
-          {event.hp <= event.maximum / 4
-            ? "Núcleo exposto"
-            : event.hp <= event.maximum / 2
-              ? "Armadura ativa"
-              : "Despertar"}
+          <Boss name={event.boss} phase={phaseOf(event.hp, event.maximum, event.boss)} />
+          {grades[event.tier ?? 1]} · Fase {phaseOf(event.hp, event.maximum, event.boss)} ·{" "}
+          {event.boss === devourer
+            ? ["Eclosão", "As presas", "Ruptura do tempo", "Asas do vazio", "Último eclipse"][
+                phaseOf(event.hp, event.maximum, event.boss) - 1
+              ]
+            : event.hp <= event.maximum / 4
+              ? "Núcleo exposto"
+              : event.hp <= event.maximum / 2
+                ? "Armadura ativa"
+                : "Despertar"}
         </div>
+      )}
+      {event.boss === devourer && (
+        <Link to="/atividade" hash="legado">
+          Primeira Era · Ver prêmios e registro final →
+        </Link>
       )}
       {event.season && !active && !event.cancelled && (
         <div className="rupture-ending" data-loss={!won}>
-          <Boss name={event.boss} phase={3} />
+          <Boss name={event.boss} phase={event.boss === devourer ? 5 : 3} />
           {won ? "✦ RUPTURA SELADA ✦" : "O MUNDO CAIU · RENASCEREMOS"}
         </div>
       )}

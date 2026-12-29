@@ -1,8 +1,10 @@
+import { era } from "@/lib/era";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 const faults = {
+  blank: "Conteúdo vazio por 10 s",
   gpu: "Contexto gráfico perdido",
   stall: "Travamento prolongado",
   discard: "Aba descartada pelo navegador",
@@ -39,6 +41,21 @@ const bytes = (b: number) =>
       ? (b / 1e6).toFixed(2) + " MB"
       : (b / 1e9).toFixed(3) + " GB";
 export function Operations({ alerts }: { alerts: boolean }) {
+  const issues = useQuery({
+    queryKey: ["ops-era"],
+    queryFn: () =>
+      era<
+        {
+          kind: keyof typeof faults;
+          platform: string;
+          browser: string;
+          screen: string;
+          affected: number;
+        }[]
+      >("health"),
+    staleTime: 60000,
+    retry: false,
+  });
   const live = useQuery({
     queryKey: ["ops-live"],
     queryFn: () => metrics(true),
@@ -107,6 +124,27 @@ export function Operations({ alerts }: { alerts: boolean }) {
   return (
     <div className="surface-panel space-y-4 rounded-2xl border p-4 text-sm">
       <h2 className="text-lg font-bold">Saúde da leitura</h2>
+      <details>
+        <summary className="cursor-pointer font-bold">
+          Falhas por dispositivo · últimas 24 h
+        </summary>
+        <p>
+          Última ocorrência por conta e tipo de falha. Conteúdo vazio é um indício, não uma
+          confirmação de falha gráfica.
+        </p>
+        {issues.isError
+          ? "Consulta indisponível"
+          : issues.data?.length === 0
+            ? "Nenhuma ocorrência"
+            : issues.data?.map((i) => (
+                <p
+                  key={[i.kind, i.browser, i.platform, i.screen].join("-")}
+                  className="border-b py-2"
+                >
+                  {faults[i.kind]} · {i.screen} · {i.platform} / {i.browser} · <b>{i.affected}</b>
+                </p>
+              ))}
+      </details>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Eternal Engine">
         {(["gpu", "stall", "discard"] as const).map((kind) => (
           <div key={kind} className="rounded-lg border border-border p-3 text-sm">

@@ -16,7 +16,15 @@ export const invaders = [
   "Eris, a Rainha dos Espelhos",
 ];
 export const grades = ["", "Invasão", "Calamidade", "Extinção", "Catástrofe"];
-export const phaseOf = (hp: number, max: number) => (hp <= max / 4 ? 3 : hp <= max / 2 ? 2 : 1);
+export const devourer = "O Devorador de Eras";
+export const phaseOf = (hp: number, max: number, name?: string) =>
+  name === devourer
+    ? Math.max(1, Math.min(5, 6 - Math.ceil((5 * hp) / Math.max(1, max))))
+    : hp <= max / 4
+      ? 3
+      : hp <= max / 2
+        ? 2
+        : 1;
 // Half silhouettes are mirrored around the central axis. Each evolves at 50% and 25%.
 const sigils = [
   [
@@ -39,19 +47,25 @@ const sigils = [
   ["#adedff", "M9 86 66 16 115 80 132 19 151 77 114 143 68 115 36 145 49 88Z"],
 ] as const;
 export function invaderColor(name: string) {
-  return sigils[invaders.indexOf(name)]?.[0];
+  return name === devourer ? "#ffb84f" : sigils[invaders.indexOf(name)]?.[0];
 }
 export function Boss({ name, phase }: { name: string; phase: number }) {
   const id = useId(),
     index = invaders.findIndex((n) => n.split(",")[0] === name.split(",")[0]);
-  const [tint, path] = sigils[index] ?? sigils[0]!;
+  const [tint, path] =
+    name === devourer
+      ? [
+          ["#ffc16b", "#e16545", "#dc4ca0", "#9666ff", "#fff0bb"][phase - 1]!,
+          "M169 118 113 166 104 137 64 159 69 114 11 71 46 76 18 11 115 53 111 9 160 50Z",
+        ]
+      : (sigils[index] ?? sigils[0]!);
   return (
     <svg
       key={phase}
       aria-hidden="true"
       viewBox="0 0 360 180"
       className="rupture-mask"
-      style={{ color: phase === 3 ? "#ff674e" : tint }}
+      style={{ color: phase === 3 && name !== devourer ? "#ff674e" : tint }}
     >
       <defs>
         <linearGradient id={id} x1="0" x2="0.5" y2="1">
@@ -84,7 +98,23 @@ export function Boss({ name, phase }: { name: string; phase: number }) {
               fill="currentColor"
             />
           )}
-          {phase === 3 && (
+          {name === devourer && (
+            <g stroke="currentColor" strokeWidth="2" fill="#130c24">
+              <path d="M159 63Q102 49 68 9Q68 63 127 92Z" />
+              <path d="M149 135 164 146 169 129 176 153 180 126" fill="currentColor" />
+              {phase >= 4 && (
+                <path d="M60 103 5 51 32 118 8 111 81 169 65 127 109 152Z" fill="currentColor" />
+              )}
+              {phase === 5 && (
+                <g>
+                  <path d="M179 57 151 25 173 29 180 1" fill="currentColor" />
+                  <path d="M34 48Q88 57 108 105Q49 94 34 48Z" fill="#c02349" />
+                  <circle cx="75" cy="77" r="10" />
+                </g>
+              )}
+            </g>
+          )}
+          {phase >= 3 && (
             <path
               d="M180 108 169 113 180 142M129 139 89 170 136 152M13 26 82 70 35 60Z"
               fill="#fff2c8"

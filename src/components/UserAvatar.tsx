@@ -45,7 +45,7 @@ export function UserAvatar({
   const icon = previewIcon ?? (showFrame ? equipped?.["badge"] : undefined);
   const iconSrc = useCosmeticMedia(icon?.media_path, icon?.media_url);
   const frameItem: FrameLike | undefined = previewFrame ?? (showFrame ? equipped?.["frame"] : undefined);
-  const src = previewSrc ?? signed ?? avatarUrl ?? null;
+  const src = previewSrc ?? (near ? signed ?? avatarUrl : null);
   const borderItem = showFrame ? equipped?.["border"] : undefined;
   const aura = previewAura ?? (borderItem && hasEffect(borderItem.effect) ? { effect: borderItem.effect, color: borderItem.preview, animation: borderItem.animation } : null);
 

@@ -58,6 +58,7 @@ const secondary = [
   {
     label: "Jornada",
     items: [
+      { to: "/atividade", label: "Primeira Era", Icon: Sparkles },
       { to: "/rpg", label: "Eternal RPG", Icon: Gem },
       { to: "/conquistas", label: "Conquistas", Icon: Trophy },
       { to: "/passe", label: "Passe de temporada", Icon: Ticket },

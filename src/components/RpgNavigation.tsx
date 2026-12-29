@@ -109,6 +109,11 @@ export function RpgNavigation({
           </nav>
         )}
       </div>
+      {section === "personagem" && (
+        <Link to="/atividade" hash="prestigio">
+          ✦ Ascensão · Prestígio após o nível 100 →
+        </Link>
+      )}
       {section === "resumo" && <NextStep uid={uid} hub={hub} available={available} />}
     </>
   );

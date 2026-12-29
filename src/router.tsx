@@ -8,6 +8,11 @@ export const getRouter = () => {
   queryClient.setQueryDefaults(["pages"], { gcTime: 90_000 });
   queryClient.setQueryDefaults(["rupture-board"], { gcTime: 60_000 });
 
+  // Release page-specific batches once the reader leaves long lists.
+  for (const prefix of ["era-reactions", "era-social", "era-covers", "epoch"]) {
+    queryClient.setQueryDefaults([prefix], { gcTime: 60_000 });
+  }
+
   const router = createRouter({
     routeTree,
     context: { queryClient },

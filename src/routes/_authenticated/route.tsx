@@ -61,10 +61,10 @@ const Launch = lazy(() => import("@/components/Launch"));
 const Notice = lazy(() => import("@/components/cosmetics/AnniversaryNotice").then(m => ({ default: m.AnniversaryNotice })));
 
 function AuthenticatedLayout() {
-  useFaultSignals();
   const { user } = useSession();
   const { data: profile } = useProfile(user);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useFaultSignals(pathname);
   // O leitor usa tela cheia, sem navegação em volta.
   const isReader = pathname.startsWith("/ler/");
 

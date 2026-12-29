@@ -92,6 +92,10 @@ export function watchUpdates(build: number, busy: () => boolean) {
   for (const event of ["pagehide", "offline", "pointerdown", "keydown", "wheel", "input"]) {
     window.addEventListener(event, cancel, { ...options, capture: true, passive: true });
   }
+  // A landing page can stay open for hours in the installed app.
+  const idleCheck = window.setInterval(() => {
+    if (!pending && Date.now() - checkedAt >= 300000) schedule(5000);
+  }, 300000);
   schedule(750);
 
   return {
@@ -101,6 +105,7 @@ export function watchUpdates(build: number, busy: () => boolean) {
       if (Date.now() - checkedAt >= 60000) schedule(1800);
     },
     dispose() {
+      window.clearInterval(idleCheck);
       listeners.abort();
       cancel();
     },

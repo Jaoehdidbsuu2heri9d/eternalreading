@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDomain } from "@/lib/media";
@@ -5,6 +6,17 @@ import { Send, Flag, Trash2 } from "lucide-react";
 import { Button } from "@/components/common/EButton";
 import { supabase } from "@/integrations/supabase/client";
 import { type Message, usePeerAction } from "@/lib/peers";
+
+function MessageBody({ body }: { body: string }) {
+  const match = /^📚 Recomendo ([^\n]+)\n\/obra\/([a-zA-Z0-9_-]+)$/.exec(body);
+  if (!match) return <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{body}</p>;
+  return (
+    <Link className="inline-flex min-h-11 items-center underline [overflow-wrap:anywhere]"
+      to="/obra/$slug" params={{ slug: match[2]! }}>
+      📚 Recomendo {match[1]} →
+    </Link>
+  );
+}
 
 export function PrivateChat({ me, peer }: { me: string; peer: string }) {
   const mine = useDomain(me);
@@ -98,7 +110,7 @@ export function PrivateChat({ me, peer }: { me: string; peer: string }) {
                   (m.mine ? "rounded-br-sm bg-violet-700 text-white" : "rounded-bl-sm bg-secondary")
                 }
               >
-                <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p>
+                <MessageBody body={m.body} />
                 <time className="mt-1 block text-right text-[10px] opacity-80">
                   {new Date(m.sent_at).toLocaleString("pt-BR", {
                     day: "2-digit",

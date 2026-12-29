@@ -1,3 +1,4 @@
+import { StarSeal } from "../era/StarSeal";
 import { DawnFrame } from "./DawnFrame";
 import { houseFor } from "@/lib/supreme";
 import { SupremeFrame } from "./SupremeArt";
@@ -77,6 +78,7 @@ function FrameArt({
       </span>
     </span>
   );
+  if(/^era-star-[1-5]-frame$/.test(frame.slug??""))return <StarSeal stage={Number(frame.slug!.split("-")[2])} active={!still}/>;
   if (frame.slug === "first-dawn-frame") return <DawnFrame active={!still} />;
   const house = houseFor(frame.slug, "frame");
   if (house)

@@ -1,3 +1,4 @@
+import {starColors} from "../era/StarSeal";
 import { BookOpen, MessageCircle, Home } from "lucide-react";
 import { usePerformance } from "@/components/PerformanceProvider";
 import { goldNames, domainFor, type Domain } from "@/lib/supreme";
@@ -26,6 +27,12 @@ export function DomainBadge({
   size: number;
   standalone?: boolean;
 }) {
+  if(/^era-star-[1-5]-badge$/.test(slug??"")){
+    const n=Number(slug!.split("-")[2])
+    return <span className={standalone?"domain-crest":"domain-crest domain-pin"} style={{width:size,height:size,color:starColors[n-1]}} aria-hidden>
+    <svg viewBox="0 0 50 50" fill="currentColor" stroke="#1f112c"><path d="M25 2 46 10 42 34 25 48 8 34 4 10Z"/><path fill="#271436" d="M25 6 30 18 41 21 30 25 25 38 20 25 9 21 20 18Z"/>
+    {Array.from({length:n},(_,i)=><circle key={i} cx={25+5*(i-(n-1)/2)} cy="33" r="2" fill="white"/>)}</svg></span>
+  }
   const domain = slug === "first-dawn-badge" ? "dawn" : domainFor(slug, "badge");
   if (!domain) return null;
   return (

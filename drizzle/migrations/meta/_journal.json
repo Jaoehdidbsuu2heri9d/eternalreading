@@ -687,6 +687,13 @@
       "when": 1798896000000,
       "tag": "0097_grande_ruptura",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798982400000,
+      "tag": "0098_fim_da_era",
+      "breakpoints": true
     }
   ]
 }

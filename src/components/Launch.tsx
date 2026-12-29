@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -91,7 +92,7 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
   }, [uid, active, hidden]);
   useEffect(() => {
     if (panel !== "intro") return;
-    const timer = setTimeout(() => show(null), motion ? 3800 : 6000);
+    const timer = setTimeout(() => show(null), motion ? 7500 : 12000);
     return () => clearTimeout(timer);
   }, [panel, motion]);
   const claim = useMutation({
@@ -194,7 +195,7 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
           <div className="px-5 pb-6 text-center">
             <small>ETERNAL READING / {active ? "VERSÃO 1.0" : "BETA"}</small>
             <DialogTitle className="mt-1 font-serif text-3xl text-amber-100">
-              {panel === "intro" ? "A Eternal nasceu." : "Primeiro Alvorecer"}
+              {panel === "intro" ? "Uma nova era começa agora." : "Primeiro Alvorecer"}
             </DialogTitle>
             <DialogDescription className="my-3 text-sm text-violet-100">
               {!active
@@ -205,6 +206,21 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
                     " · As oito peças já estão no seu inventário. Obrigado por escrever o começo dessa história."
                   : "De 31/12 a 06/01, abra seu baú e leia com a comunidade para liberar mais recompensas."}
             </DialogDescription>
+            {panel === "intro" && (
+              <p className="mb-4 text-sm text-amber-100">
+                Os registros da beta foram eternizados. Bem-vindos à Eternal Reading 1.0.
+              </p>
+            )}
+            {panel !== "intro" && (
+              <Link
+                to="/atividade"
+                hash="legado"
+                onClick={() => show(null)}
+                className="inline-flex min-h-11 items-center text-amber-200 font-bold"
+              >
+                {active ? "Meu legado, mural e missões →" : "Conhecer a última anomalia →"}
+              </Link>
+            )}
             {panel === "intro" ? (
               <button className="dawn-action" onClick={() => show("rewards")}>
                 Entrar na celebração

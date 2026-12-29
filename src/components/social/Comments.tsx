@@ -1,3 +1,5 @@
+import { replyWithImage } from "@/lib/era";
+import { CommentReactions, Reactions } from "@/components/era/Reactions";
 import { CommentLife, useCommentLife } from "@/components/life/CommentLife";
 import { PlayVoice, Recorder, type Clip } from "@/components/life/Voice";
 import { eternalSupabase } from "@/lib/eternal-database";
@@ -29,8 +31,9 @@ const box = "w-full rounded-xl border border-border bg-input px-3 py-2 text-sm f
 /** Formulário de comentário com marcação de spoiler. */
 function Composer({ initial = "", initialSpoiler = false, placeholder, submitLabel, onSubmit, onCancel }: {
   initial?: string; initialSpoiler?: boolean; placeholder: string; submitLabel: string;
-  onSubmit: (body: string, spoiler: boolean, voice?:Clip|null) => Promise<void>; onCancel?: () => void;
+  onSubmit: (body: string, spoiler: boolean, voice?:Clip|null,image?:File|null) => Promise<void>; onCancel?: () => void;
 }) {
+  const [image,setImage]=useState<File|null>(null);
   const [clip,setClip]=useState<Clip|null>(null);
   const [recording,setRecording]=useState(false);
   const [body, setBody] = useState(initial);
@@ -45,13 +48,23 @@ function Composer({ initial = "", initialSpoiler = false, placeholder, submitLab
     if (!t) return;
     if (t.length > 2000) return setErr("Máximo de 2000 caracteres.");
     setBusy(true);
-    try { await onSubmit(t, spoiler,clip); setClip(null); setBody(""); setErr(null); } catch (x) { setErr(friendlyError(x)); } finally { setBusy(false); }
+    try { await onSubmit(t, spoiler,clip,image); setImage(null); setClip(null); setBody(""); setErr(null); } catch (x) { setErr(friendlyError(x)); } finally { setBusy(false); }
   }
 
   return (
     <form onSubmit={send} className="space-y-2">
       <textarea rows={3} maxLength={2000} className={box} placeholder={placeholder} value={body} onChange={(e) => setBody(e.target.value)} aria-label={placeholder} />
-      {!initial&&<Recorder value={clip} set={setClip} busy={setRecording} transcript={setBody}/>}
+      {onCancel&&!initial&&!recording&&!clip&&<label className="block text-xs text-muted-foreground">
+        Imagem opcional · JPG, PNG ou GIF até 512 KB. Até cinco por dia, com aprovação.
+        <input type="file" disabled={busy} className="block w-full py-2" accept="image/gif,image/png,image/jpeg" onChange={e=>{
+          const f=e.target.files?.[0];
+          if(f&&(f.size>524288||!["image/gif","image/png","image/jpeg"].includes(f.type))){
+            e.target.value="";setImage(null);setErr("Escolha um JPG, PNG ou GIF de até 512 KB.");return;
+          }
+          setErr(null);setImage(f??null);
+        }}/>
+      </label>}
+      {!initial&&!image&&<Recorder value={clip} set={setClip} busy={setRecording} transcript={setBody}/>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <label className="flex items-center gap-1.5"><input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} />Comentário inteiro é spoiler</label>
@@ -68,7 +81,7 @@ function Composer({ initial = "", initialSpoiler = false, placeholder, submitLab
 }
 
 function CommentItem({ c, me, isAdmin, onChange, onReply }: {
-  c: Comment; me: string; isAdmin: boolean; onChange: () => void; onReply?: ((body: string, spoiler: boolean, voice?:Clip|null) => Promise<void>) | undefined;
+  c: Comment; me: string; isAdmin: boolean; onChange: () => void; onReply?: ((body: string, spoiler: boolean, voice?:Clip|null,image?:File|null) => Promise<void>) | undefined;
 }) {
   const [editing, setEditing] = useState(false);
   const [replying, setReplying] = useState(false);
@@ -102,6 +115,7 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
           <p className="mt-1 break-words text-sm"><EquippedTrace userId={c.user_id} surface="comment" /><SpoilerText text={c.body} whole={c.is_spoiler} /></p>
         )}
         {style.voice&&!editing&&<PlayVoice id={c.id} spoiler={c.is_spoiler||c.body.includes("||")}/>}
+        {!editing&&<CommentReactions id={c.id}/>}
         {style.signature&&<p className="mt-1 break-words text-xs italic text-muted-foreground">{style.signature}</p>}
         <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
           <button type="button" aria-pressed={liked} onClick={() => act(() => setLike(c.id, me, !liked))} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-secondary">
@@ -116,7 +130,7 @@ function CommentItem({ c, me, isAdmin, onChange, onReply }: {
         {msg && <p role="status" className="text-xs text-muted-foreground">{msg}</p>}
         {replying && onReply && (
           <div className="mt-2"><Composer placeholder={`Responder a ${name}`} submitLabel="Responder" onCancel={() => setReplying(false)}
-            onSubmit={async (b, s,voice) => { await onReply(b, s,voice); setReplying(false); }} /></div>
+            onSubmit={async (b, s,voice,image) => { await onReply(b, s,voice,image); setReplying(false); }} /></div>
         )}
         {!!c.replies?.length && (
           <ul className="mt-3 space-y-3 border-l border-border pl-3">
@@ -164,9 +178,10 @@ function LoadedComments({ mangaId, chapterId, me }: CommentProps) {
   const list = q.data?.pages.flat() ?? [];
   if (!me) return null;
 
-  const post = (parent_id: string | null) => async (body: string, is_spoiler: boolean,voice?:Clip|null) => {
+  const post = (parent_id: string | null) => async (body: string, is_spoiler: boolean,voice?:Clip|null,image?:File|null) => {
     const input={user_id:me,manga_id:mangaId,chapter_id:chapterId,parent_id,body,is_spoiler};
-    if(voice){
+    if(image&&parent_id)await replyWithImage(input,image);
+    else if(voice){
       const {error}=await eternalSupabase.rpc("life_voice",{args:{...input,...voice}});
       if(error)throw error;
     }else await postComment(input);
@@ -181,9 +196,11 @@ function LoadedComments({ mangaId, chapterId, me }: CommentProps) {
       ) : (
         <div className="surface-panel rounded-2xl p-4"><Composer placeholder="Escreva um comentário…" submitLabel="Comentar" onSubmit={post(null)} /></div>
       )}
+      <Reactions me={me} ids={list.flatMap(c=>[c.id,...(c.replies??[]).map(r=>r.id)])}>
       <CommentLife items={list}><ClassIdentities ids={list.flatMap(c=>[c.user_id,...(c.replies??[]).map(r=>r.user_id)])}><GuildTags ids={list.flatMap(c=>[c.user_id,...(c.replies??[]).map(r=>r.user_id)])}><ul className="mt-6 space-y-5">
         {list.map((c) => <CommentItem key={c.id} c={c} me={me} isAdmin={isAdmin} onChange={refresh} onReply={banned.data ? undefined : post(c.id)} />)}
       </ul></GuildTags></ClassIdentities></CommentLife>
+      </Reactions>
       {q.isSuccess && list.length === 0 && <p className="mt-4 text-sm text-muted-foreground">Seja o primeiro a comentar.</p>}
       {q.hasNextPage && <div className="mt-4 text-center"><Button size="sm" variant="secondary" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Carregar mais comentários</Button></div>}
     </section>

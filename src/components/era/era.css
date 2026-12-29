@@ -1,0 +1,235 @@
+.epoch {
+  max-width: 1050px;
+  margin: auto;
+  padding: clamp(10px, 3vw, 32px);
+  color: #f6f0ff;
+  overflow-wrap: anywhere;
+}
+.epoch header,
+.epoch-certificate,
+.epoch-boss {
+  border: 1px solid #c69ee439;
+  border-radius: 22px;
+  background:
+    linear-gradient(95deg, #100e20 10%, #1a122cd6 51%, #3313355c),
+    url(/collections/supreme/astral-banner.webp) center 40% / cover;
+  padding: clamp(20px, 4vw, 45px);
+}
+.epoch h1,
+.epoch h2 {
+  font-family: Georgia, serif;
+  font-weight: bold;
+  color: white;
+  line-height: 1.16;
+  margin: 8px 0;
+}
+.epoch h1 {
+  font-size: clamp(1.8rem, 5vw, 3.5rem);
+  max-width: 17ch;
+}
+.epoch h2 {
+  font-size: clamp(1.38rem, 3vw, 2rem);
+}
+.epoch small {
+  color: #f8d393;
+  font-size: 0.68rem;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.epoch nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin: 16px 0 24px;
+}
+.epoch :is(nav a, button, input:not([type="checkbox"]), select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 1px solid #ece2ff28;
+  color: #e8ddff;
+  background: #191629;
+  font-size: 0.86rem;
+  font-weight: 650;
+  max-width: 100%;
+  min-width: 0;
+}
+.epoch :is(a[data-on="true"], button[aria-pressed="true"], button:enabled:hover) {
+  color: #21102d;
+  background: linear-gradient(110deg, #edccff, #ffde9f);
+}
+.epoch button:disabled {
+  opacity: 0.65;
+}
+.epoch a:not(nav a) {
+  color: #dec6ff;
+  font-weight: 650;
+}
+.epoch a:hover {
+  text-decoration: underline;
+}
+.epoch p,
+.epoch dt {
+  font-size: 0.89rem;
+  color: #c9c3d9;
+  line-height: 1.55;
+}
+.epoch section {
+  margin-top: 24px;
+}
+.epoch-line,
+.epoch-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.epoch-tools {
+  margin: 14px 0;
+}
+.epoch-tools input {
+  flex: 1 1 198px;
+}
+.epoch-line {
+  padding: 14px 0;
+  justify-content: space-between;
+  border-bottom: 1px solid #ffffff19;
+  font-size: 0.94rem;
+}
+.epoch-line > * {
+  min-width: 0;
+}
+.epoch progress {
+  max-width: 100%;
+  accent-color: #d0a5ff;
+}
+.epoch-certificate,
+.epoch-boss {
+  background: radial-gradient(ellipse at 50% 0, #462a57, transparent 76%), #0e0c1c;
+  text-align: center;
+  color: #ffda93;
+  outline: 1px solid #ffd57655;
+  outline-offset: -8px;
+  margin: 24px 0;
+}
+.epoch-certificate dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 16px;
+  padding-block: 24px;
+}
+.epoch-certificate dd {
+  font-weight: bold;
+}
+.epoch-certificate label {
+  display: block;
+  color: #eee4ff;
+  font-size: 0.85rem;
+  margin-block: 14px;
+}
+.epoch-boss .rupture-mask {
+  width: min(100%, 400px);
+  margin: auto;
+}
+.epoch-path,
+.epoch-trends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.epoch-path article,
+.epoch-trends a {
+  background: linear-gradient(130deg, #201934, #100f1c);
+  border: 1px solid #ffffff17;
+  border-radius: 16px;
+  padding: 14px;
+}
+.epoch-path article {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.epoch-path progress {
+  width: 100%;
+}
+.epoch-token {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 76px;
+  height: 76px;
+  font: bold 1.7rem Georgia;
+  margin: 18px auto;
+}
+.epoch-trends {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 352px), 1fr));
+}
+.epoch-trends a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+}
+.epoch-trends b {
+  font: italic bold 1.6rem Georgia;
+  color: #ffda95;
+}
+.epoch-trends img,
+.epoch-blank {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: #322541;
+  flex: none;
+  width: 60px;
+  height: 82px;
+  object-fit: cover;
+}
+@media (max-width: 660px) {
+  .epoch nav a {
+    flex-direction: column;
+    font-size: 0.75rem;
+    padding-inline: 2px;
+  }
+  .epoch-tools button,
+  .epoch-line button {
+    font-size: 0.8rem;
+  }
+  .epoch-path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .epoch-path article {
+    min-width: 0;
+    padding: 9px;
+  }
+  .epoch-path article > * {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .epoch-boss[data-ended="true"] .rupture-mask {
+    animation: epoch-end 1.7s ease-out both;
+  }
+  @keyframes epoch-end {
+    from {
+      opacity: 0;
+      transform: scale(0.78);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+    to {
+      opacity: 0.78;
+      transform: none;
+    }
+  }
+}

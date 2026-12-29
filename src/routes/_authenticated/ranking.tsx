@@ -126,6 +126,7 @@ function PodiumCard({
 
   return (
     <Link
+      ref={motionSurface}
       to="/perfil/$username"
       params={{ username: row.username }}
       className={`ranking-entry group flex min-w-0 items-center gap-3 rounded-2xl border p-4 transition-colors hover:shadow-lg sm:flex-col sm:gap-3 sm:p-5 sm:text-center ${config.style} ${isMe ? "ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""} ${position === 1 ? "sm:order-2 sm:-translate-y-2" : position === 2 ? "sm:order-1 sm:translate-y-4" : "sm:order-3 sm:translate-y-7"}`}

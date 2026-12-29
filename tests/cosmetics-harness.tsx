@@ -8,6 +8,7 @@ import { PulseCenter } from "../src/components/pulse/PulseCenter";
 import { Route as FriendsRoute } from "../src/routes/_authenticated/amigos";
 import Launch from "../src/components/Launch";
 import {BulkChapterPublisher} from "../src/components/admin/BulkChapterPublisher";
+import { Route as EraRoute } from "../src/routes/_authenticated/atividade";
 import { Route as RpgRoute } from "../src/routes/_authenticated/rpg";
 import { Operations } from "../src/components/admin/Operations";
 import { Comments } from "../src/components/social/Comments";
@@ -54,6 +55,7 @@ const pages = [
   createRoute({getParentRoute:()=>rootRoute,path:"/pulse-admin",component:()=> <AdminPulse/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/launch",component:()=> <Launch uid={user.id} home/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/schedule",component:()=> <BulkChapterPublisher work={{id:"20000000-0000-4000-8000-000000000001",title:"Obra",scan_id:null}} onDone={()=>{}} onBusyChange={()=>{}}/>}),
+  createRoute({getParentRoute:()=>rootRoute,path:"/atividade",component:EraRoute.options.component as ComponentType}),
   createRoute({getParentRoute:()=>rootRoute,path:"/rpg",component:RpgRoute.options.component as ComponentType}),
   createRoute({getParentRoute:()=>rootRoute,path:"/operations",component:()=> <Operations alerts={false}/>}),
   createRoute({ getParentRoute: () => rootRoute, path: "/ranking", component: RankingRoute.options.component as ComponentType }),
@@ -65,7 +67,7 @@ const pages = [
   createRoute({ getParentRoute: () => rootRoute, path: "/loja/molduras", component: Frames }),
   createRoute({ getParentRoute: () => rootRoute, path: "/personalizar", component: Customize }),
   createRoute({ getParentRoute: () => rootRoute, path: "/perfil/$username", component: Profile }),
-  ...["planos", "imortais", "assinatura", "inicio", "explorar", "conquistas", "favoritos", "atualizacoes", "faccoes", "historico", "me-surpreenda", "me", "atividade", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
+  ...["planos", "imortais", "assinatura", "inicio", "explorar", "conquistas", "favoritos", "atualizacoes", "faccoes", "historico", "me-surpreenda", "me", "scans", "sequencia", "eventos", "hall-da-fama", "apoiar", "admin"].map(path => createRoute({ getParentRoute: () => rootRoute, path: `/${path}`, component: () => <h1>Página de teste</h1> })),
 ];
 const paths: Record<string, string> = {
   life: "/vida",night:"/night",
@@ -75,6 +77,7 @@ const paths: Record<string, string> = {
   anomaly: "/anomaly-admin",
   connect: "/amigos",
   launch: "/launch",
+  era: "/atividade",
   rpg: "/rpg",
   operations: "/operations",
   schedule: "/schedule",

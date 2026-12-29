@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -35,7 +35,11 @@ export const Route = createFileRoute("/_authenticated/explorar")({
 function ExplorePage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/explorar" });
-  const [query, setQuery] = useState(search.q ?? "");
+  const [draft, setDraft] = useState({ source: search.q, value: search.q ?? "" });
+  const query = draft.value;
+  const setQuery = (value: string) => setDraft({ source: search.q, value });
+  // Discard the previous draft before a new URL schedules a search.
+  if (draft.source !== search.q) setQuery(search.q ?? "");
 
   const genres = useQuery({ queryKey: ["genres"], queryFn: fetchGenres });
   const scans = useQuery({ queryKey: ["scans"], queryFn: fetchScans });
@@ -55,10 +59,6 @@ function ExplorePage() {
   function update(patch: Record<string, string | undefined>) {
     navigate({ search: (prev) => ({ ...prev, ...patch }) });
   }
-
-  useEffect(() => {
-    setQuery(search.q ?? "");
-  }, [search.q]);
 
   useEffect(() => {
     const nextQuery = query.trim();
@@ -82,6 +82,7 @@ function ExplorePage() {
             </div>
             <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Explore novas histórias<span className="text-violet-300">.</span></h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Encontre seu próximo universo. Filtre por gênero, formato, status ou scan e descubra uma nova leitura.</p>
+            <Link to="/atividade" hash="trends" className="inline-flex items-center min-h-11 text-sm text-violet-200 font-bold">Eternal Trends · Ver o que está em alta →</Link>
           </div>
           <div className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-violet-300/15 bg-violet-400/[0.08] text-violet-200 sm:flex">
             <Search className="h-7 w-7" aria-hidden />
