@@ -30,7 +30,14 @@ export function Invitation({ uid, path }: { uid: string; path: string }) {
           className="relative isolate mx-auto mt-4 flex min-h-24 max-w-6xl flex-wrap items-center justify-between gap-2 overflow-hidden rounded-2xl border border-[#c1a2e055] px-6 py-4 text-[#ffe4b4]"
         >
           <img
-            src={data.image}
+            src={data.image || "/anniversary/castelo.webp"}
+            onError={({ currentTarget }) => {
+              if (currentTarget.getAttribute("src") !== "/anniversary/castelo.webp") {
+                currentTarget.src = "/anniversary/castelo.webp";
+              } else {
+                currentTarget.hidden = true;
+              }
+            }}
             alt=""
             aria-hidden="true"
             width={1672}

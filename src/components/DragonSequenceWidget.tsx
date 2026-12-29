@@ -318,7 +318,7 @@ export function DragonSequenceWidget({ compact = false }: { compact?: boolean })
                 </div>
               </div>
             ) : (
-              <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-orange-400/20 bg-orange-400/5 p-4 sm:flex-row sm:items-center">
+              <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-orange-400/20 bg-orange-400/5 p-4 lg:flex-row lg:items-center">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-400/10 text-orange-300"><BookOpen className="h-5 w-5" aria-hidden /></span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">Fagulha está esperando sua leitura</p>

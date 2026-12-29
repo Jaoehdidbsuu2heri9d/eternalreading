@@ -9,9 +9,7 @@
   box-shadow:
     0 0 24px #2688fd18,
     inset 0 0 25px #207afa18;
-  background:
-    repeating-linear-gradient(0deg, #ffffff03 0 1px, transparent 1px 4px),
-    radial-gradient(ellipse at 80% 0, #112c4a, #040d1e 78%);
+  background: radial-gradient(ellipse at 80% 0, #112c4a, #040d1e 78%);
   border-radius: 5px;
   min-width: 0;
   font-variant-numeric: tabular-nums;

@@ -141,6 +141,17 @@ html[data-eternal-ball] .eternal-sidebar a[aria-current="page"] {
     filter: drop-shadow(0 0 4px currentColor);
   }
 }
+/* One moving layer per star on touch screens. Keep the radial glow on the
+   particle, without a rotating filtered child or a thin streak over the text. */
+@media (max-width: 767px), (pointer: coarse), (display-mode: standalone) {
+  html[data-eternal-ball] .event-global .event-atmosphere__particle::before {
+    content: none;
+  }
+  html[data-eternal-ball] .event-global .event-atmosphere__particle svg {
+    animation: none;
+    filter: none;
+  }
+}
 @keyframes seal-star-fall {
   0% {
     transform: translate(6cqh, -4cqh);

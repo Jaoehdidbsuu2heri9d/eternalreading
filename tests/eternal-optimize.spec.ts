@@ -36,6 +36,8 @@ test("ranking consulta apenas cosméticos próximos e mantém a busca nos cem le
   await page.waitForLoadState("networkidle");
   expect(users.size).toBeLessThan(20);
   await expect(trace.first()).toHaveAttribute("data-running", "true");
+  await expect(trace.first()).toHaveCSS("contain", "paint");
+  await expect(trace.first().locator(".supreme-insignia")).toHaveCSS("filter", "none");
   await expect(trace.first().locator(".supreme-insignia")).toHaveCSS(
     "animation-name",
     /umbra-seal/,
@@ -72,4 +74,26 @@ test("modo completo no celular também libera as páginas distantes", async ({ p
   await expect(page.locator('[data-reader-page="page-25"] img')).toBeVisible();
   await expect(page.locator('[data-reader-page="page-0"] img')).toHaveCount(0);
   expect(await page.locator("[data-reader-page] img").count()).toBeLessThan(15);
+});
+
+test.describe("Composição no celular", () => {
+  test.use({ hasTouch: true });
+  test("mantém as barras sem desfoque ao rolar e girar no modo completo", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("eternal-performance-preference", "full"));
+    await installCosmeticShopFixture(page);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/tests/cosmetics-harness.html?page=ranking");
+    await expect(page.locator("html")).toHaveAttribute("data-performance", "full");
+    const check = async () => {
+      for (const selector of [".eternal-app-topbar", ".eternal-mobile-nav"]) {
+        await expect(page.locator(selector)).toHaveCSS("backdrop-filter", "none");
+      }
+      await expect(page.locator("body")).toHaveCSS("background-attachment", /^scroll(, scroll)*$/);
+      await expect(page.locator("main .blur-3xl").first()).toHaveCSS("filter", "none");
+    };
+    await check();
+    await page.setViewportSize({ width: 800, height: 360 });
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await check();
+  });
 });

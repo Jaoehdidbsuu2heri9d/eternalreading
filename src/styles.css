@@ -1026,15 +1026,29 @@ html[data-performance="light"] .event-atmosphere::before { animation: none; }
 /* Eternal Mobile Performance: lower compositing costs without hiding content. */
 @media (max-width: 767px) {
   html { scrollbar-gutter: auto; }
+  .eternal-work-hero .eternal-decorative-glow { display: none; }
+  .eternal-manga-card { transform: none; }
+}
+/* Keep fixed UI independent of the scrolling page, including landscape and installed apps.
+   The build prefixes backdrop-filter. A trailing prefixed declaration can replace the
+   standard property during minification, leaving Android with live backdrop blur. */
+@media (max-width: 767px), (pointer: coarse), (display-mode: standalone) {
   body { background-attachment: scroll; }
   .eternal-app-shell .eternal-app-topbar, .eternal-mobile-nav {
     background-color: var(--background);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
-  .eternal-work-hero .eternal-decorative-glow { display: none; }
-  .eternal-manga-card [class*="backdrop-blur"] { backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .eternal-manga-card { transform: none; }
+  .eternal-app-shell .eternal-app-topbar, .eternal-mobile-nav, [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+  }
+  .eternal-mobile-nav a[aria-current="page"] svg { filter: none !important; }
+  /* Fade a local patch of the original theme colour instead of blurring nearby pixels. */
+  .pointer-events-none.absolute:is(.blur-2xl, .blur-3xl, [class*=" blur-["]),
+  .eternal-shop-hero::after {
+    filter: none;
+    mask-image: radial-gradient(closest-side, black, transparent);
+  }
+  .supreme-trace { contain: paint; }
+  .supreme-trace .supreme-insignia { filter: none !important; }
 }
 html[data-performance="balanced"] .eternal-aura svg,
 html[data-performance="light"] .eternal-aura svg { filter: none !important; }
