@@ -535,3 +535,59 @@ test("Presente divino confirmado no leitor e recebido sem trocar de capítulo", 
   expect(events.opens).toEqual([id(11)]);
   expect(events.errors).toEqual([]);
 });
+
+test("Socorro divino após o quarto golpe, sem tocar música no leitor", async ({
+  page,
+}, info) => {
+  const events = await fixture(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const boss = "O Devorador de Eras";
+  const event = {
+    id: 42,
+    boss,
+    maximum: 500,
+    hp: 400,
+    state: "active",
+    refresh: 60,
+    hits: 3,
+    pending: [],
+    endsAt: new Date(Date.now() + 3600000).toISOString(),
+  };
+  await page.route("**/rpc/eternal_anomaly", (r) => r.fulfill({ json: event }));
+  await page.route("**/rpc/record_chapter_read_with_rewards", (r) =>
+    r.fulfill({
+      json: {
+        valid: true,
+        chapter_added: true,
+        anomaly_hit: {
+          ...event,
+          skill: "Lâmina",
+          damage: 21,
+          guard: 3,
+          hitNumber: 4,
+          divineLoss: 5,
+          hp: 379,
+        },
+      },
+    }),
+  );
+  const prayers: unknown[] = [];
+  await page.route("**/rpc/ask_divine_aid", (r) => {
+    prayers.push(r.request().postDataJSON());
+    return r.fulfill({ json: 5 });
+  });
+  await page.goto(harness);
+  await page.getByRole("button", { name: "Fechar aviso da anomalia" }).click();
+  await complete(page);
+  const hit = page.locator(".rift-hit");
+  await expect(hit).toContainText("21 de dano");
+  await expect(hit).toContainText("drenou 5 de força");
+  await expect(page.locator('audio[src*="proi-proi"]')).toHaveCount(0);
+  await hit.screenshot({ path: info.outputPath("divina.png") });
+  await hit.getByRole("button", { name: "Pedir ajuda aos deuses" }).click();
+  await expect(hit).toContainText("+5 de dano");
+  await expect(hit.getByRole("button")).toHaveCount(0);
+  expect(prayers).toEqual([{ p_encounter: 42, p_hit: 4 }]);
+  await fits(page);
+  expect(events.errors).toEqual([]);
+});

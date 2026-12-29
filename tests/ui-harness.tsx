@@ -1,3 +1,4 @@
+import { AnomalyNotice } from "../src/components/EternalAnomaly";
 import { ReadingRhythm } from "../src/components/ReadingRhythm";
 import { ClassIdentities, ClassIdentity } from "../src/components/ClassIdentity";
 import { AchievementUnlockToast } from "../src/components/AchievementUnlockToast";
@@ -148,7 +149,7 @@ function HomePreview() {
     }
     if(layout.dismissed.length)props.resumes.items=[];
   }
-  return <HomeScreen {...props}/>;
+  return <>{params.has("finale") && <AnomalyNotice uid="fixture-reader" home />}<HomeScreen {...props}/></>;
 }
 
 function PixPreview() {

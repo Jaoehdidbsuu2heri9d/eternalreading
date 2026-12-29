@@ -61,6 +61,7 @@ type EternalFunctions = {
         Args: { p_chapter: string; p_page: number | null; p_room: string }
         Returns: Json
       }
+      ask_divine_aid: { Args: { p_encounter: number; p_hit: number }; Returns: number }
       work_rating: { Args: { p_work: string; p_stars?: number }; Returns: Json }
       library_snapshot: {
         Args: Record<PropertyKey, never>

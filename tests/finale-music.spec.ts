@@ -1,0 +1,96 @@
+import { expect, test, type Page } from "@playwright/test";
+const home = "/tests/ui-harness.html?page=home&finale";
+const boss = "O Devorador de Eras";
+const player = (page: Page) => page.getByRole("region", { name: "Trilha do confronto final" });
+const live = () => ({
+  boss,
+  state: "active",
+  id: 99,
+  hp: 100,
+  maximum: 100,
+  hits: 0,
+  fighters: 1,
+  refresh: 45,
+  pending: [],
+  endsAt: new Date(Date.now() + 3600000).toISOString(),
+});
+
+for (const width of [360, 390, 768, 1440]) {
+  test("Trilha, pausa e leitura em " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.route("**/rpc/eternal_anomaly", (r) => r.fulfill({ json: live() }));
+    await page.goto(home);
+    const panel = player(page);
+    const track = panel.locator("audio");
+    await expect(panel).toBeVisible();
+    await page.getByRole("button", { name: "Fechar aviso da anomalia" }).click();
+    if (await panel.getByText("Tocar").isVisible()) await panel.getByText("Tocar").click();
+    await expect(panel.getByText("Pausar")).toBeVisible();
+    await expect
+      .poll(() => track.evaluate((el: HTMLAudioElement) => el.currentTime))
+      .toBeGreaterThan(0);
+    expect(await track.evaluate((el: HTMLAudioElement) => el.loop)).toBe(true);
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await panel.screenshot({ path: info.outputPath("controle.png") });
+    await panel.getByText("Pausar").click();
+    await expect(panel.getByText("Tocar")).toBeVisible();
+    await page.goto(home);
+    await expect(player(page).getByText("Tocar")).toBeVisible();
+    expect(await track.evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
+    await panel.getByText("Tocar").click();
+    await expect(panel.getByText("Pausar")).toBeVisible();
+    const handle = await track.elementHandle();
+    await page.locator('[data-home-section="resume"] a[href^="/ler/"]').first().click();
+    await expect(page.getByRole("heading", { name: "Leitura" })).toBeVisible();
+    await expect(panel).toHaveCount(0);
+    expect(await handle?.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(true);
+  });
+}
+
+test("Começa ao receber a confirmação do confronto e para na vitória", async ({ page }) => {
+  let state = "idle";
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("proi-proi")) requests.push(r.url());
+  });
+  await page.route("**/rpc/eternal_anomaly", (r) =>
+    r.fulfill({ json: { ...live(), state, refresh: 1 } }),
+  );
+  await page.goto(home);
+  await expect(page.getByRole("heading", { name: "Olá, Leitor de teste" })).toBeVisible();
+  await expect(player(page)).toHaveCount(0);
+  expect(requests).toHaveLength(0);
+  state = "active";
+  await expect(player(page)).toBeVisible();
+  state = "won";
+  await expect(player(page)).toHaveCount(0);
+});
+test("Outra anomalia não baixa a faixa", async ({ page }) => {
+  await page.route("**/rpc/eternal_anomaly", (r) =>
+    r.fulfill({ json: { ...live(), boss: "Outra anomalia" } }),
+  );
+  await page.goto(home);
+  await expect(page.getByRole("button", { name: "Fechar aviso da anomalia" })).toBeVisible();
+  await expect(player(page)).toHaveCount(0);
+});
+
+test("Autoplay bloqueado oferece controle e respeita o fim programado", async ({ page }) => {
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    let blocked = true;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src.includes("proi-proi") && blocked) {
+        blocked = false;
+        return Promise.reject(new DOMException("Bloqueado", "NotAllowedError"));
+      }
+      return play.call(this);
+    };
+  });
+  await page.route("**/rpc/eternal_anomaly", (r) =>
+    r.fulfill({ json: { ...live(), endsAt: new Date(Date.now() + 3800).toISOString() } }),
+  );
+  await page.goto(home);
+  await player(page).getByText("Tocar").click();
+  await expect(player(page).getByText("Pausar")).toBeVisible();
+  await expect(player(page)).toHaveCount(0);
+});

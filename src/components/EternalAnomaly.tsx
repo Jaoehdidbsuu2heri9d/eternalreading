@@ -1,3 +1,5 @@
+import { DivineAppeal } from "./era/DivineAppeal";
+import { FinaleMusic } from "./era/FinaleMusic";
 import { motionSurface } from "@/hooks/use-near-viewport";
 import { Boss, devourer, grades, phaseOf } from "./rupture/Boss";
 import { BoardView } from "./rupture/Season";
@@ -15,6 +17,9 @@ export type AnomalyHit = {
   damage: number;
   hp: number;
   maximum: number;
+  divineLoss?: number;
+  hitNumber?: number;
+  divineAid?: number;
   resonance?: { boost: number } | null;
   magical?: boolean;
   critical?: boolean;
@@ -153,9 +158,36 @@ function LifeBar({ event }: { event: Pick<Encounter, "hp" | "maximum"> }) {
   );
 }
 
-export function AnomalyNotice({ uid, reader = false }: { uid: string; reader?: boolean }) {
-  const { data: event } = useEncounter(uid);
+// Same opening instant as the final encounter in 0098_fim_da_era.
+const finaleOpening = Date.parse("2026-12-30T00:00:00-03:00");
+
+export function AnomalyNotice({ uid, reader = false, home = false }: { uid: string; reader?: boolean; home?: boolean }) {
+  const { data: event, refetch, dataUpdatedAt } = useEncounter(uid);
   useGauge(uid, event?.season && event.state === "active" ? event.id : undefined);
+  useEffect(() => {
+    if (!home || reader) return;
+    // Wake the existing query at midnight, even if its idle poll is two minutes away.
+    const delay = finaleOpening - Date.now();
+    if (delay < 0) {
+      if (dataUpdatedAt && dataUpdatedAt < finaleOpening) void refetch();
+      return;
+    }
+    if (delay > 2_147_480_000) return;
+    const timer = window.setTimeout(() => void refetch(), delay + 500);
+    return () => window.clearTimeout(timer);
+  }, [home, reader, refetch, dataUpdatedAt]);
+  return (
+    <>
+      {home && !reader && event?.boss === devourer && event.state === "active" &&
+        !event.cancelled && event.hp > 0 && (
+          <FinaleMusic key={event.id} uid={uid} encounter={event.id} endsAt={event.endsAt} />
+        )}
+      <EncounterAlert event={event} uid={uid} reader={reader} />
+    </>
+  );
+}
+
+function EncounterAlert({ event, uid, reader }: { event: Encounter | null | undefined; uid: string; reader: boolean }) {
   const [visible, show] = useState("");
   const status =
     event && (event.state === "active" || (event.hits > 0 && !event.claimed))
@@ -276,6 +308,15 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
         </p>
       )}
       <LifeBar event={hit} />
+      {hit.divineLoss && hit.hitNumber && hit.hp > 0 ? (
+        <DivineAppeal key={hit.id + ":" + hit.hitNumber} encounter={hit.id} turn={hit.hitNumber} loss={hit.divineLoss} />
+      ) : null}
+      {hit.boss === devourer && hit.guard === 8 && hit.hp > 0 && (
+        <p role="status">✦ Defesa perfeita! Você bloqueou a penalidade divina por completo.</p>
+      )}
+      {hit.divineAid ? (
+        <p role="status">✦ Os deuses atenderam seu pedido. O golpe incluiu +{hit.divineAid} de dano divino.</p>
+      ) : null}
       {hit.hp === 0 && (
         <Link className="rift-link" to="/rpg" hash="anomalia">
           Vitória! Resgatar no RPG →

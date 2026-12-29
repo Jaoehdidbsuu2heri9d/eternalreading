@@ -84,12 +84,12 @@ function AuthenticatedLayout() {
             </CatchBoundary>
           )}
           {user && <Invitation key={user.id} uid={user.id} path={pathname} />}
+          {user && pathname !== "/rpg" && <AnomalyNotice key={user.id} uid={user.id} home={pathname === "/inicio"} />}
           <Outlet />
         </main>
         <Footer />
       </div>
       <MobileNav {...(profile ? { username: profile.username } : {})} />
-      {user && pathname !== "/rpg" && <AnomalyNotice key={user.id} uid={user.id} />}
       <AchievementUnlockToast userId={user?.id} profile={profile} />
     </div>)}
   </PremiumAppearanceProvider>;
