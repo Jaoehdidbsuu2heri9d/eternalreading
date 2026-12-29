@@ -112,3 +112,76 @@ test("Equipe configura a agenda e confirma início manual apenas uma vez", async
   );
   await page.screenshot({ path: info.outputPath("control.png") });
 });
+
+const idle = {
+  mode: "weekly",
+  active: false,
+  boss: null,
+  availableAt: null,
+  endsAt: null,
+  nextAt: null,
+  hp: null,
+};
+
+test("Painel explica a falha e recarrega a agenda quando a função volta", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/rpc/admin_anomaly", (route) =>
+    ++calls === 1
+      ? route.fulfill({ status: 404, json: { code: "PGRST202", message: "not found" } })
+      : route.fulfill({ json: idle }),
+  );
+  await page.goto(harness + "anomaly");
+  await expect(page.getByRole("alert")).toContainText("0096");
+  await page.getByRole("button", { name: /Recarregar agenda/ }).click();
+  await expect(page.getByRole("button", { name: "Iniciar anomalia" })).toBeEnabled();
+});
+
+test("Painel atualiza a disponibilidade sem permitir dois inícios no intervalo", async ({
+  page,
+}) => {
+  let locked = true;
+  const calls: string[] = [];
+  await page.route("**/rpc/admin_anomaly", (route) => {
+    calls.push(route.request().postDataJSON().p_action);
+    return route.fulfill({
+      json: {
+        ...idle,
+        availableAt: locked ? new Date(Date.now() + 60000).toISOString() : null,
+      },
+    });
+  });
+  await page.goto(harness + "anomaly");
+  await expect(page.getByText(/Início manual liberado em/)).toBeVisible();
+  locked = false;
+  await page.getByRole("button", { name: "Atualizar agenda" }).click({ timeout: 3000 });
+  await expect(page.getByRole("button", { name: "Iniciar anomalia" })).toBeEnabled();
+  expect(calls).toEqual(["view", "view"]);
+});
+
+test("Trocar a frequência sem salvar não bloqueia o chefe nem muda a agenda ao iniciar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  const writes: string[] = [];
+  await page.route("**/rpc/admin_anomaly", (route) => {
+    const { p_action, p_value } = route.request().postDataJSON();
+    if (p_action !== "view") writes.push(p_action);
+    return route.fulfill({
+      json: p_action === "start" ? { ...idle, active: true, boss: p_value } : idle,
+    });
+  });
+  await page.goto(harness + "anomaly");
+  await page.getByRole("radio", { name: /Diária/ }).check();
+  await page
+    .getByRole("combobox", { name: "Início manual" })
+    .selectOption({ label: "Orun, o Último Carrasco" });
+  await page.getByRole("button", { name: "Iniciar anomalia" }).click();
+  await expect(page.getByRole("group", { name: "Confirmação" })).toContainText("Semanal");
+  await expect(page.getByRole("button", { name: "Confirmar início" })).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Confirmar início" }).click();
+  await expect(page.getByText("Anomalia iniciada.")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Diária/ })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Iniciar anomalia" })).toBeDisabled();
+  expect(writes).toEqual(["start"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

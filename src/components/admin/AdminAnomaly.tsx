@@ -31,12 +31,46 @@ const date = (s: string) =>
   });
 const key = ["admin-anomaly"];
 async function admin(action: "view" | "start" | "schedule", value?: string) {
-  const { data, error } = await supabase.rpc("admin_anomaly", {
+  const request = supabase.rpc("admin_anomaly", {
     p_action: action,
     ...(value ? { p_value: value } : {}),
   });
-  if (error || !data) throw new Error("Não foi possível confirmar a operação.");
+  const timeout = AbortSignal.timeout?.(15_000);
+  const { data, error } = await (timeout ? request.abortSignal(timeout) : request);
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") {
+      throw new Error(
+        "O banco não encontrou a função de gerenciamento. Confira se o SQL 0096 foi aplicado após o 0095 e recarregue a agenda.",
+      );
+    }
+    if (error.code === "42501") throw new Error("Sua conta precisa de permissão de administrador.");
+    if (error.code === "PGRST301" || error.code === "PGRST303")
+      throw new Error("Sessão expirada. Entre novamente para gerenciar as anomalias.");
+    if (error.code === "P0001" && error.message.includes("24 horas")) {
+      throw new Error(
+        "Uma anomalia já foi iniciada nas últimas 24 horas. Confira a próxima liberação.",
+      );
+    }
+    throw new Error(
+      "Não foi possível confirmar a operação. Verifique a conexão e atualize a agenda.",
+    );
+  }
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !("mode" in data) ||
+    typeof data["mode"] !== "string" ||
+    !Object.hasOwn(modes, data["mode"]) ||
+    !("active" in data) ||
+    typeof data["active"] !== "boolean"
+  ) {
+    throw new Error("A agenda veio incompleta. Atualize a página e tente novamente.");
+  }
   return data as unknown as Settings;
+}
+
+function revealConfirmation(node: HTMLDivElement | null) {
+  node?.scrollIntoView({ block: "center" });
 }
 
 export function AdminAnomaly() {
@@ -44,31 +78,49 @@ export function AdminAnomaly() {
   const [mode, selectMode] = useState<Settings["mode"]>();
   const [boss, selectBoss] = useState("");
   const [confirm, ask] = useState(false);
-  const { data, isPending, refetch } = useQuery({
+  const { data, error, isPending, isFetching, refetch } = useQuery({
     queryKey: key,
     queryFn: () => admin("view"),
     retry: false,
-    refetchInterval: 60_000,
+    networkMode: "always",
+    refetchInterval: ({ state }) => {
+      const until = state.data?.availableAt;
+      if (!until) return 60_000;
+      const remaining = Date.parse(until) - Date.now();
+      return remaining > 0 ? Math.min(60_000, remaining + 250) : 60_000;
+    },
   });
   const save = useMutation({
+    networkMode: "always",
     mutationFn: (action: "start" | "schedule") => admin(action, action === "start" ? boss : mode),
     onMutate: () => qc.cancelQueries({ queryKey: key }),
-    onSuccess: (result) => {
+    onSuccess: (result, action) => {
       qc.setQueryData(key, result);
-      selectMode(undefined);
+      if (action === "schedule") selectMode(undefined);
       void qc.invalidateQueries({ queryKey: ["eternal-anomaly"] });
     },
     onError: () => void refetch(),
     onSettled: () => ask(false),
   });
-  if (!data)
+  const refresh = () => {
+    ask(false);
+    save.reset();
+    void refetch();
+  };
+  if (!data || error)
     return isPending ? (
-      <p>Consultando a agenda…</p>
+      <p role="status">Consultando a agenda…</p>
     ) : (
-      <Button onClick={() => void refetch()}>Recarregar agenda de anomalias</Button>
+      <section className="space-y-3 rounded-xl border border-border p-4">
+        <p role="alert">{error?.message || "Agenda indisponível."}</p>
+        <Button type="button" disabled={isFetching} onClick={refresh}>
+          {isFetching ? "Consultando…" : "Recarregar agenda de anomalias"}
+        </Button>
+      </section>
     );
   const selected = mode ?? data.mode;
-  const disabled = !!data.availableAt || data.active || selected !== data.mode;
+  const dirty = selected !== data.mode;
+  const disabled = !!data.availableAt || data.active;
   return (
     <section
       className="space-y-5 rounded-2xl border border-border bg-card p-4 sm:p-6"
@@ -92,7 +144,15 @@ export function AdminAnomaly() {
             ? "Próxima abertura automática a partir de " + date(data.nextAt)
             : "Abertura automática desligada"}
         </p>
-        {data.availableAt && <p>Início manual liberado em {date(data.availableAt)}</p>}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={save.isPending || isFetching}
+          onClick={refresh}
+        >
+          {isFetching ? "Consultando…" : "Atualizar agenda"}
+        </Button>
       </div>
       <fieldset disabled={save.isPending} className="min-w-0 space-y-3">
         <legend className="font-semibold">Frequência</legend>
@@ -124,19 +184,35 @@ export function AdminAnomaly() {
           Mudar a frequência reinicia a contagem da próxima abertura e mantém o evento atual.
         </p>
         <Button
+          type="button"
           variant="secondary"
-          disabled={selected === data.mode}
+          disabled={!dirty}
           onClick={() => save.mutate("schedule")}
         >
-          Salvar frequência
+          {save.isPending && save.variables === "schedule" ? "Salvando…" : "Salvar frequência"}
         </Button>
         <div className="space-y-3 border-t border-border pt-4">
           <label className="block font-semibold" htmlFor="anomaly-boss">
             Início manual
           </label>
+          {data.active && (
+            <p className="text-sm">
+              Já existe uma anomalia ativa. Apenas um chefe pode lutar por vez.
+            </p>
+          )}
+          {data.availableAt && (
+            <p className="text-sm">
+              Início manual liberado em {date(data.availableAt)} (Brasília).
+            </p>
+          )}
+          {dirty && (
+            <p className="text-sm">
+              Frequência ainda não salva. Para iniciar com a nova frequência, salve antes. A atual é{" "}
+              {modes[data.mode][0]}.
+            </p>
+          )}
           <select
             id="anomaly-boss"
-            disabled={disabled}
             value={boss}
             onChange={(e) => {
               selectBoss(e.target.value);
@@ -151,13 +227,21 @@ export function AdminAnomaly() {
             ))}
           </select>
           {!disabled && confirm ? (
-            <div className="space-y-3" role="group" aria-label="Confirmação">
+            <div
+              ref={revealConfirmation}
+              className="space-y-3"
+              role="group"
+              aria-label="Confirmação"
+            >
               <p className="text-sm">
-                Avisar todos os leitores e abrir a anomalia por até {data.mode === "daily" ? 8 : 24}{" "}
-                horas? O início redefine a contagem da agenda.
+                Iniciar com {boss || "chefe aleatório"} por até {data.mode === "daily" ? 8 : 24}{" "}
+                horas e avisar todos os leitores? A agenda {modes[data.mode][0]} será contada a
+                partir deste início.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => save.mutate("start")}>Confirmar início</Button>
+                <Button type="button" onClick={() => save.mutate("start")}>
+                  {save.isPending && save.variables === "start" ? "Iniciando…" : "Confirmar início"}
+                </Button>
                 <Button variant="secondary" onClick={() => ask(false)}>
                   Cancelar
                 </Button>
@@ -176,11 +260,7 @@ export function AdminAnomaly() {
           )}
         </div>
       </fieldset>
-      {save.isError && (
-        <p role="alert">
-          A ação não foi confirmada. Confira a agenda e a permissão de administrador.
-        </p>
-      )}
+      {save.isError && <p role="alert">{save.error.message}</p>}
       {save.isSuccess && (
         <p role="status">
           {save.variables === "start" ? "Anomalia iniciada." : "Frequência salva."}
