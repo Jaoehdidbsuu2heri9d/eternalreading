@@ -1287,3 +1287,16 @@ html[data-page-hidden="true"] body *::after {
 html[data-performance="light"] :is(header, nav, .sticky, .fixed)[class*="backdrop-blur"] {
   backdrop-filter: none !important;
 }
+
+/* Reader surfaces only. Page artwork retains the original color space. */
+.domain-reader[data-amoled],.domain-reader[data-amoled] > header,
+.domain-reader[data-amoled] [data-reader-page] {
+  background:#000;
+  --background:#000;
+  --card:#0b0b0b;
+  --border:#272727;
+  --foreground:#fff;
+}
+html [data-engine-idle], html [data-engine-idle] *, html [data-engine-idle]::before, html [data-engine-idle]::after {
+  animation-play-state: paused !important;
+}

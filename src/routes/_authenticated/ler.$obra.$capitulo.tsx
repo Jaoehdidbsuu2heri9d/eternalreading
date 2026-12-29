@@ -1,3 +1,4 @@
+import {ReaderTools,useReaderTools,ContinueReading} from "@/components/ReaderTools";
 import { Nights } from "@/components/life/Nights";
 import { ReadingGoal } from "@/components/ReadingRhythm";
 import { signal, useReadingPulse } from "@/lib/reader-health";
@@ -171,6 +172,10 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const idx = chapters.findIndex((item) => item.id === chapter.id);
   const prev = chapters[idx - 1];
   const next = chapters[idx + 1];
+  const tools=useReaderTools(user.id,chapter.id,pages,contentRef,settings,economy,activePage,next,marathon);
+  const autoReading = useRef(false);
+  useEffect(() => { autoReading.current = tools.running; }, [tools.running]);
+  const {continuous}=tools;
   const [openedAt] = useState(() => Date.now());
   const flushProgress = useCallback(() => controls.current?.flush(), []);
 
@@ -244,7 +249,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       saving = true;
       lastWrite = Date.now();
       if (!disposed) setSync("saving");
-      void saveProgress(user.id, manga.id, chapterId, point.progress, new Date(point.savedAt).toISOString())
+      void saveProgress(user.id, manga.id, chapterId, point.progress, new Date(point.savedAt).toISOString(), point)
         .then(() => {
           void queryClient.invalidateQueries({ queryKey: ["history", user.id] });
           void queryClient.invalidateQueries({ queryKey: ["work-reading-history", user.id, manga.id] });
@@ -385,6 +390,10 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
     const measure = () => {
       frame = 0;
       if (disposed) return;
+      if (autoReading.current) {
+        restoring = false;
+        interacted = false;
+      }
       if (restoring && !interacted) restore();
       const top = viewTop();
       const index = locatePage(elements.length, (i) => elements[i]!.getBoundingClientRect().bottom, top);
@@ -395,7 +404,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       const atEnd = atChapterEnd(lastPage.dataset["readerLoaded"] === "true", lastPage.getBoundingClientRect().bottom, window.innerHeight);
       setCanFinish(atEnd);
       setActivePage(index);
-      if (!interacted || xpGiven.current) return;
+      if ((!interacted && !autoReading.current) || xpGiven.current) return;
       const percent = atEnd ? 99 : percentFromPosition({ index, offset }, elements.length);
       setReadingProgress(percent);
       const point = { pageNumber: index + 1, pageId: element.dataset["readerPage"]!, offset, progress: percent, savedAt: Date.now() };
@@ -403,7 +412,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
         remember(point);
       }
       if (pending && Date.now() - lastWrite >= 3000) flush();
-      if (atEnd && !reachedEnd) {
+      // Auto-scroll saves the position. Only the reader can confirm completion.
+      if (atEnd && interacted && !autoReading.current && !reachedEnd) {
         reachedEnd = true;
         void confirmRead();
       }
@@ -497,9 +507,11 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
 
   return (
     <div
-      data-domain={focusMode ? undefined : domain}
+      data-amoled={tools.amoled || undefined}
+      data-domain={focusMode || tools.amoled ? undefined : domain}
       className="domain-reader min-h-screen bg-[#08080b] text-foreground"
     >
+      {tools.running&&<Button variant="secondary" className="fixed bottom-6 right-4 z-50" onClick={()=>tools.play(false)}>Pausar rolagem</Button>}
       <Nights panel={nightPanel} />
       {!focusMode ? (
         <header ref={headerRef} className="sticky top-0 z-30 border-b border-white/10 bg-background/95 pt-[env(safe-area-inset-top)]">
@@ -519,6 +531,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           </div>
           {settings && <div className="mx-auto max-h-[65dvh] max-w-5xl space-y-3 overflow-y-auto overscroll-contain border-t border-border p-3 sm:p-4">
             <ReaderSwitches />
+            <ReaderTools tools={tools} pages={pages} num={chapter.number} slug={manga.slug} close={()=>setSettings(false)} jump={(index)=>controls.current?.jump(index)} />
             <div ref={setNightPanel}/>
             <label className="flex items-center gap-2 text-sm"><List className="h-4 w-4 shrink-0" aria-hidden /><span className="shrink-0">Capítulo</span>
               <select aria-label="Ir para capítulo" className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-input px-3" value={chapter.id} onChange={(event) => {
@@ -558,9 +571,10 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               chapterId={chapter.id}
               light={mode === "light"}
               economy={economy}
+              compact={tools.compact}
               key={page.id}
               page={page}
-              compactMemory={economy || !performanceReady || mode !== "full" || device.mobile}
+              compactMemory={tools.compact || economy || !performanceReady || mode !== "full" || device.mobile}
               eager={economy ? index === activePage : Math.abs(index - activePage) <= (mode === "light" ? 1 : 2)}
               refreshPage={refreshPage}
             />
@@ -573,7 +587,10 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               {sync === "saved" ? <><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Progresso sincronizado</> : sync === "saving" ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Salvando...</> : sync === "local" ? <><CloudOff className="h-3.5 w-3.5 text-amber-300" /> Sincronização pendente</> : sync === "error" ? <><WifiOff className="h-3.5 w-3.5 text-amber-300" /> Progresso não sincronizado</> : "Progresso automático"}
             </span>
           </div>
-          {confirmation === "confirmed" && marathon && next && Date.parse(next.published_at) <= openedAt && (
+          {confirmation==="confirmed" && continuous && next && Date.parse(next.published_at)<=openedAt && (
+            <ContinueReading uid={user.id} slug={manga.slug} current={chapter.id} next={next} flush={flushProgress}/>
+          )}
+          {confirmation === "confirmed" && !continuous && marathon && next && Date.parse(next.published_at) <= openedAt && (
             <MarathonNext uid={user.id} slug={manga.slug} current={chapter.id} next={next} flush={flushProgress} />
           )}
           <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-live="polite">

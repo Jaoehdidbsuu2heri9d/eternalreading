@@ -42,3 +42,11 @@ export function useNearViewport<T extends Element>(margin = "100px", initial = f
   }, []);
   return { ref, near: !enabled || near };
 }
+
+// React 19 ref cleanup removes detached surfaces from the shared observer.
+// Never pause an entire screen, a dialog, or an animation controlling navigation.
+export function motionSurface(element:Element|null){
+ if(!element)return;
+ const stop=observeNearViewport(element,"160px",near=>element.toggleAttribute("data-engine-idle",!near))
+ return ()=>{stop();element.removeAttribute("data-engine-idle")}
+}

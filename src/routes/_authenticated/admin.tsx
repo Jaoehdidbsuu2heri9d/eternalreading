@@ -1,3 +1,4 @@
+import { OfflineRights } from "@/components/admin/OfflineRights";
 import { AdminAnomaly } from "@/components/admin/AdminAnomaly";
 import { AdminPulse } from "@/components/admin/AdminPulse";
 import { PrivateReports } from "@/components/admin/PrivateReports";
@@ -210,6 +211,7 @@ function AdminPage() {
           </ul>
         )}
       </section>}
+      {is("conteudo","obras") && <OfflineRights />}
       {(is("conteudo","obras") || is("conteudo","capitulos")) && <>
         {is("conteudo","capitulos") && <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">Os capítulos são organizados dentro de cada obra. Selecione <strong>Capítulos</strong> na obra desejada para abrir o editor completo, preservado em sua rota original.</p>}
         <AdminWorks />

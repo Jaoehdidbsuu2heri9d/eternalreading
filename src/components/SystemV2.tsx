@@ -1,4 +1,6 @@
+import { motionSurface } from "@/hooks/use-near-viewport";
 import { ReadingDropDialog, type ReadingDrop } from "./ReadingDropDialog";
+import { Training } from "./rupture/Season";
 import { rarities, tones } from "@/lib/reading-drops";
 import { useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -62,6 +64,7 @@ type Item = {
   kind: keyof typeof kinds;
   school: Hero["role"] | null;
   stat: number;
+  bundle?: string | null;
   boost: number;
   goal: number;
   rarity: number;
@@ -139,6 +142,7 @@ export function SystemV2({
     onSuccess: (data, { action, code }) => {
       void qc.invalidateQueries({ queryKey: ["system-v2", uid], refetchType: "none" });
       qc.setQueryData(key, data);
+      void qc.invalidateQueries({ queryKey: ["rupture-power", uid] });
       const item = data.catalog.find((i) => i.code === code);
       const result =
         action === "accept_pending"
@@ -186,7 +190,15 @@ export function SystemV2({
     if (i.school && equipped(i)) used[i.kind] = (used[i.kind] ?? 0) + 1;
   }
   const usage = (kind: string) => used[kind] ?? 0;
+  const nextClass = s?.catalog.find(
+    (i) => i.kind === "class" && /^r\d+-0$/.test(i.code) && i.goal > s.reads && !level(i),
+  );
   const list = s?.catalog
+    .filter(
+      (i) =>
+        level(i) > 0 ||
+        (!i.code.startsWith("rift-") && (!/^r\d+-/.test(i.code) || i.goal <= s.reads)),
+    )
     .filter((i) =>
       tab === 1 ? i.kind === "class" : tab === 2 ? !!i.school : !i.school && i.kind !== "class",
     )
@@ -197,11 +209,13 @@ export function SystemV2({
         (!owned || level(i) > 0) &&
         i.label.toLocaleLowerCase("pt-BR").includes(term.trim().toLocaleLowerCase("pt-BR")),
     );
+  const expanded = s?.catalog.some((i) => i.code === "r1-0");
   const motion = !reducedMotion && !protectedMode && !hidden && mode !== "light";
   return (
     <section
+      ref={motionSurface}
       className="sv2"
-      aria-label="Eternal System V2"
+      aria-label="Eternal System V3"
       data-motion={motion}
       style={
         {
@@ -211,7 +225,7 @@ export function SystemV2({
     >
       <header>
         <div>
-          <small>ETERNAL SYSTEM / V2</small>
+          <small>ETERNAL SYSTEM / V3 · A GRANDE RUPTURA</small>
           <h2>{mantle?.label ?? (hub.role ? classes[hub.role].name : "Primeiro despertar")}</h2>
         </div>
         {tab >= 0 && (
@@ -243,7 +257,7 @@ export function SystemV2({
       ) : !s ? (
         query.isError ? (
           <p role="alert">
-            Ficha V2 indisponível. Seu progresso da beta continua no salão.
+            Ficha indisponível. Seu progresso da beta continua no salão.
             <button onClick={() => void query.refetch()}>Tentar novamente</button>
           </p>
         ) : (
@@ -275,6 +289,7 @@ export function SystemV2({
             </b>
             <span>{s.reads} capítulos</span>
           </div>
+          {expanded && tab === 0 && <Training uid={uid} revision={s.revision} />}
           {save.isError || query.isError ? (
             <p role="alert">
               Não foi possível confirmar a ficha. Confira o saldo antes de tentar novamente.{" "}
@@ -347,8 +362,7 @@ export function SystemV2({
               </div>
               <p>
                 Força e resistência elevam HP. Inteligência e percepção elevam MP. Os atributos
-                preparam seu personagem para o combate futuro e preservam o equilíbrio das guerras
-                atuais.
+                também influenciam seus golpes nas anomalias.
               </p>
             </>
           ) : (
@@ -356,7 +370,9 @@ export function SystemV2({
               {tab === 1 ? (
                 <>
                   <div className="sv-line">
-                    <h3>{s.unlocked.length}/7 classes adicionais</h3>
+                    <h3>
+                      {s.unlocked.length}/{expanded ? 27 : 7} classes adicionais
+                    </h3>
                     <button
                       aria-pressed={sound}
                       onClick={() => {
@@ -373,10 +389,15 @@ export function SystemV2({
                     </button>
                   </div>
                   <p>
-                    Ao terminar capítulos, receba uma classe com três habilidades exclusivas. Equipe
-                    uma classe adicional sem perder sua classe principal ou seus despertares da
-                    beta.
+                    Ao terminar capítulos, desperte classes e habilidades. Equipe uma classe
+                    adicional sem perder sua classe principal ou seus despertares da beta.
                   </p>
+                  {nextClass && (
+                    <p>
+                      Próxima classe oculta aos {nextClass.goal} capítulos · 4 habilidades,
+                      incluindo uma suprema.
+                    </p>
+                  )}
                   {!s.catalog.some((i) => i.code === "hidden") && (
                     <p>
                       ◇ Uma classe secreta aguarda quem dominar um caminho da beta e ultrapassar os
@@ -386,7 +407,9 @@ export function SystemV2({
                 </>
               ) : tab === 2 ? (
                 <>
-                  <h3>Códice · {Object.keys(s.learned).length}/100</h3>
+                  <h3>
+                    Códice · {Object.keys(s.learned).length}/{expanded ? 180 : 100}
+                  </h3>
                   <p>
                     {s.fragments} fragmentos. As habilidades surgem ao concluir capítulos. Cada 2
                     capítulos rendem 1 fragmento para evoluir.
@@ -409,7 +432,9 @@ export function SystemV2({
                 </>
               ) : (
                 <>
-                  <h3>Inventário · {Object.keys(s.gear).length}/12</h3>
+                  <h3>
+                    Inventário · {Object.keys(s.gear).length}/{expanded ? 22 : 12}
+                  </h3>
                   <p>
                     {s.stones} pedras de evolução · +1 a cada 5 capítulos. Use uma peça de cada
                     tipo. Trocar mantém a anterior na mochila.
@@ -484,6 +509,11 @@ export function SystemV2({
                         {attrs[i.stat - 1]}
                         {lv > 0 && !isClass && " · Nv. " + lv + "/5"}
                       </p>
+                      {i.bundle && (
+                        <p>
+                          Conjunto · {s.catalog.find((c) => c.code === i.bundle)?.label ?? "Oculto"}
+                        </p>
+                      )}
                       {!lv ? (
                         isClass || i.school ? (
                           <button

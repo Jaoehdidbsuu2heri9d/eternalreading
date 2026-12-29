@@ -1,3 +1,4 @@
+import { signal } from "@/lib/reader-health";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   FRAME_MOTION_KEY,
@@ -49,8 +50,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
 
   // Keep emergency reductions local to this tab. A manual choice retries the requested quality.
   useEffect(() => {
-    const fallback = () => setProtect(true);
-    if ((document as Document & { wasDiscarded?: boolean }).wasDiscarded) fallback();
+    const fallback = () => { setProtect(true); signal("gpu"); };
     document.addEventListener("webglcontextlost", fallback, true);
     document.addEventListener("contextlost", fallback, true);
     return () => {
@@ -60,7 +60,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (hidden || !device.mobile || mode === "light" || preference !== "auto" ||
+    if (hidden ||
         typeof PerformanceObserver === "undefined" ||
         !PerformanceObserver.supportedEntryTypes?.includes("long-animation-frame")) return;
     // Only react to sustained stalls, without adding another animation loop.
@@ -71,7 +71,8 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
         stalls.push(entry.startTime);
         if (stalls.length > 5) stalls.shift();
         if (stalls.length === 5 && entry.startTime - stalls[0]! < 2000) {
-          setProtect(true);
+          signal("stall");
+          if (preference==="auto" && mode!=="light") setProtect(true);
           observer.disconnect();
           break;
         }
@@ -107,6 +108,10 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
         setPreferenceState(parsePerformancePreference(window.localStorage.getItem(PERFORMANCE_KEY)));
         setFrameMotionState(parseFrameMotion(window.localStorage.getItem(FRAME_MOTION_KEY)));
       } catch { /* Optional device preferences. */ }
+      if ((document as Document & { wasDiscarded?: boolean }).wasDiscarded) {
+        setProtect(true);
+        signal("discard");
+      }
       update();
       visibility();
       setReady(true);

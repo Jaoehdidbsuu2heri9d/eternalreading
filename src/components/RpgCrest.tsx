@@ -1,3 +1,4 @@
+import {motionSurface} from "@/hooks/use-near-viewport";
 import { useQuery } from "@tanstack/react-query";
 import { classes, honors, stages, rpg, type Hero } from "@/lib/rpg";
 import type { CSSProperties } from "react";
@@ -6,7 +7,7 @@ export function RpgBadge({ hero }: { hero: Hero }) {
   const { Icon, tone, name } = classes[hero.role];
   return (
     <span
-      className="rpg-crest"
+      ref={motionSurface} className="rpg-crest"
       data-skills={hero.skills.join(" ")}
       style={{ "--rune": tone } as CSSProperties}
     >

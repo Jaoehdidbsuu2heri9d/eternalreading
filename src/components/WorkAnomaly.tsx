@@ -1,6 +1,8 @@
+import { motionSurface } from "@/hooks/use-near-viewport";
+import { Boss, invaders, invaderColor, phaseOf } from "./rupture/Boss";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
 import { useEncounter } from "./EternalAnomaly";
 import { formatChapterNumber } from "@/lib/format";
 import "./work-anomaly.css";
@@ -81,14 +83,25 @@ export function WorkAnomaly({
   if (data?.state !== "active") return null;
   const boss = data.boss.split(",")[0]!;
   return (
-    <section aria-label="Anomalia na obra" className="work-omen" data-boss={boss}>
-      <Gaze boss={boss} />
+    <section
+      ref={motionSurface}
+      aria-label="Anomalia na obra"
+      className="work-omen"
+      data-boss={boss}
+      style={{ "--omen": invaderColor(data.boss) } as CSSProperties}
+    >
+      {invaders.includes(data.boss) ? (
+        <Boss name={data.boss} phase={phaseOf(data.hp, data.maximum)} />
+      ) : (
+        <Gaze boss={boss} />
+      )}
       <div className="omen-copy">
         <span>Anomalia Eterna · {Math.ceil((data.hp * 100) / data.maximum)}% de vida</span>
         <strong>{data.boss}</strong>
         {chapter !== undefined ? (
           <Link to="/ler/$obra/$capitulo" params={{ obra: slug, capitulo: String(chapter) }}>
-            Comece a leitura para derrotá-{boss === "Nix" || boss === "Névara" ? "la" : "lo"} · Cap.{" "}
+            Comece a leitura para derrotá-
+            {data.boss.includes(", a ") || boss === "Nix" || boss === "Névara" ? "la" : "lo"} · Cap.{" "}
             {formatChapterNumber(chapter)} <ArrowUpRight size={16} aria-hidden />
           </Link>
         ) : (

@@ -185,3 +185,33 @@ test("Trocar a frequência sem salvar não bloqueia o chefe nem muda a agenda ao
   expect(writes).toEqual(["start"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("Ruptura · agenda Vorath, cancela o plano e encerra somente o evento atual", async ({
+  page,
+}) => {
+  let data = { ...idle, id: 11, season: 1 } as Record<string, unknown>;
+  await page.route("**/rpc/admin_anomaly", (route) => {
+    const { p_action: action, p_value: v } = route.request().postDataJSON();
+    if (action === "plan") {
+      const plan = JSON.parse(v);
+      data = { ...data, appointment: plan.at, chosen: plan.boss };
+    }
+    if (action === "unplan") data = { ...data, appointment: null };
+    if (action === "start") data = { ...data, active: true, boss: v };
+    if (action === "end" && v === "11") data = { ...data, active: false };
+    return route.fulfill({ json: data });
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(harness + "anomaly");
+  await page.locator("#anomaly-boss").selectOption({ label: "Vorath, o Devorador de Mundos" });
+  await page.locator("input[type=datetime-local]").fill("2030-02-01T14:55");
+  await page.getByText("Agendar invasão").click();
+  await expect(page.getByText(/Agendada para/)).toContainText("Vorath");
+  await page.getByText("Cancelar agendamento").click();
+  await page.getByText("Iniciar anomalia").click();
+  await page.getByText("Confirmar início").click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("Encerrar invasão").click();
+  await expect(page.getByText("Invasão encerrada.")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

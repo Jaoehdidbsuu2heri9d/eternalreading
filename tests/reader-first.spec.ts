@@ -407,3 +407,77 @@ test("Anomalia Eterna aparece fora do leitor e anuncia o resultado por participa
     "/rpg",
   );
 });
+
+test("Ruptura · marcadores, AMOLED, velocidade e leitura contínua", async ({ page }) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(harness);
+  const menu = page.getByRole("button", { name: "Configurações do leitor" });
+  await menu.click();
+  await page.getByRole("button", { name: "AMOLED" }).click();
+  await expect(page.locator(".domain-reader")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await page.getByRole("button", { name: "Marcar página" }).click();
+  await expect(page.getByRole("button", { name: "Página 1", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Leitura contínua" }).click();
+  await page.getByRole("button", { name: "Iniciar rolagem" }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(2);
+  await page.getByRole("button", { name: "Pausar rolagem" }).click();
+  await complete(page);
+  const flow = page.getByText(/Continue rolando/);
+  await flow.scrollIntoViewIfNeeded();
+  await flow.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await page.mouse.wheel(0, 100);
+  await expect(page).toHaveURL(/ceu\/2/);
+});
+
+test("Ruptura · exporta somente capítulos autorizados sem incluir credenciais", async ({
+  page,
+}) => {
+  await fixture(page);
+  let allowed = false;
+  await page.route("**/rpc/rupture_offline", (r) => r.fulfill({ json: allowed }));
+  await page.route("**/test-page-*.svg", (r) =>
+    r.fulfill({
+      contentType: "image/png",
+      body: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aMjkAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    }),
+  );
+  await page.goto(harness);
+  const menu = page.getByRole("button", { name: "Configurações do leitor" });
+  await menu.click();
+  const button = page.getByRole("button", { name: "Baixar para ler offline" });
+  await expect(button).toHaveCount(0);
+  allowed = true;
+  await page.goto(harness);
+  await menu.click();
+  const saved = page.waitForEvent("download", { timeout: 8000 });
+  await button.click();
+  const doc = await saved;
+  const text = await (await import("node:fs/promises")).readFile(await doc.path(), "utf8");
+  expect(text.match(/<img /g)).toHaveLength(8);
+  expect(text).not.toMatch(/<script|access_token|signature=|https?:/i);
+});
+
+test("Ruptura · a rolagem automática sozinha não ataca nem concede XP", async ({ page }) => {
+  const events = await fixture(page);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(harness);
+  await page.getByRole("button", { name: "Configurações do leitor" }).click();
+  await page.getByRole("button", { name: "Iniciar rolagem" }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(2);
+  const last = page.locator("[data-reader-page]").last();
+  const showEnd = () =>
+    last.evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+  await showEnd();
+  await expect(last).toHaveAttribute("data-reader-loaded", "true");
+  await showEnd();
+  const finish = page.getByRole("button", { name: "Confirmar leitura" });
+  await expect(finish).toBeVisible();
+  expect(events.reads).toBe(0);
+  await finish.click();
+  await expect(page.getByText("Leitura registrada!")).toBeVisible();
+  expect(events.reads).toBe(1);
+});

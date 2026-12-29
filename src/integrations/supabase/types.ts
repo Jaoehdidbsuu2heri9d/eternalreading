@@ -3483,6 +3483,8 @@ export type Database = {
         Row: {
           chapter_id: string
           manga_id: string
+          page_anchor: string | null
+          page_offset: number | null
           progress: number
           read_at: string
           user_id: string
@@ -3491,6 +3493,8 @@ export type Database = {
         Insert: {
           chapter_id: string
           manga_id: string
+          page_anchor?: string | null
+          page_offset?: number | null
           progress?: number
           read_at?: string
           user_id: string
@@ -3498,6 +3502,8 @@ export type Database = {
         Update: {
           chapter_id?: string
           manga_id?: string
+          page_anchor?: string | null
+          page_offset?: number | null
           progress?: number
           read_at?: string
           user_id?: string
@@ -4303,6 +4309,9 @@ export type Database = {
         Returns: number
       }
       add_xp: { Args: { p_amount: number }; Returns: undefined }
+      rupture_board: { Args: { p_event?: number }; Returns: Json }
+      rupture_hero: { Args: { p_action?: string; p_code?: string; p_player?: string }; Returns: Json }
+      rupture_offline: { Args: { p_slug: string; p_allow?: boolean }; Returns: boolean }
       admin_anomaly: { Args: { p_action?: string; p_value?: string }; Returns: Json }
       admin_achievement_stats: {
         Args: Record<PropertyKey, never>

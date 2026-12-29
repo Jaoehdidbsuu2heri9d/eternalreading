@@ -1,3 +1,4 @@
+import { Power } from "@/components/rupture/Season";
 import { HunterIdentity } from "@/components/HunterIdentity";
 import { LifeProfile, useLifeProfile, palette, useMotion } from "@/components/life/Visuals";
 import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
@@ -513,6 +514,7 @@ function ProfilePage() {
                 >
                   {p.display_name ?? p.username}
                 </h1>
+                {cardNear && <Power id={p.id}/>}
                 {lifeProfile&&<LifeProfile data={lifeProfile} quiet={!scene} name={p.display_name??p.username}/>}
                 {title && (
                   <p

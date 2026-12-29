@@ -680,6 +680,13 @@
       "when": 1798809600000,
       "tag": "0096_anomaly_awakening",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798896000000,
+      "tag": "0097_grande_ruptura",
+      "breakpoints": true
     }
   ]
 }

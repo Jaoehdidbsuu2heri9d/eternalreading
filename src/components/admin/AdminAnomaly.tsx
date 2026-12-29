@@ -1,3 +1,4 @@
+import { invaders } from "../rupture/Boss";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/common/EButton";
@@ -14,7 +15,12 @@ const bosses = [
   "Orun, o Último Carrasco",
   "Nix, a Senhora do Eclipse",
 ];
+type Command = "start" | "schedule" | "end" | "plan" | "unplan";
 type Settings = {
+  season?: number;
+  id?: number;
+  appointment?: string | null;
+  chosen?: string | null;
   mode: keyof typeof modes;
   boss: string | null;
   active: boolean;
@@ -30,7 +36,7 @@ const date = (s: string) =>
     timeStyle: "short",
   });
 const key = ["admin-anomaly"];
-async function admin(action: "view" | "start" | "schedule", value?: string) {
+async function admin(action: "view" | Command, value?: string) {
   const request = supabase.rpc("admin_anomaly", {
     p_action: action,
     ...(value ? { p_value: value } : {}),
@@ -46,6 +52,8 @@ async function admin(action: "view" | "start" | "schedule", value?: string) {
     if (error.code === "42501") throw new Error("Sua conta precisa de permissão de administrador.");
     if (error.code === "PGRST301" || error.code === "PGRST303")
       throw new Error("Sessão expirada. Entre novamente para gerenciar as anomalias.");
+    if (error.code === "P0001" && action === "plan")
+      throw new Error("Confira a data futura, o chefe e o intervalo mínimo de 24 horas.");
     if (error.code === "P0001" && error.message.includes("24 horas")) {
       throw new Error(
         "Uma anomalia já foi iniciada nas últimas 24 horas. Confira a próxima liberação.",
@@ -77,6 +85,7 @@ export function AdminAnomaly() {
   const qc = useQueryClient();
   const [mode, selectMode] = useState<Settings["mode"]>();
   const [boss, selectBoss] = useState("");
+  const [when, setWhen] = useState("");
   const [confirm, ask] = useState(false);
   const { data, error, isPending, isFetching, refetch } = useQuery({
     queryKey: key,
@@ -92,7 +101,19 @@ export function AdminAnomaly() {
   });
   const save = useMutation({
     networkMode: "always",
-    mutationFn: (action: "start" | "schedule") => admin(action, action === "start" ? boss : mode),
+    mutationFn: (action: Command) =>
+      admin(
+        action,
+        action === "plan"
+          ? JSON.stringify({ at: when + ":00-03:00", boss })
+          : action === "end"
+            ? String(data?.id)
+            : action === "start"
+              ? boss
+              : action === "schedule"
+                ? mode
+                : undefined,
+      ),
     onMutate: () => qc.cancelQueries({ queryKey: key }),
     onSuccess: (result, action) => {
       qc.setQueryData(key, result);
@@ -120,7 +141,7 @@ export function AdminAnomaly() {
     );
   const selected = mode ?? data.mode;
   const dirty = selected !== data.mode;
-  const disabled = !!data.availableAt || data.active;
+  const disabled = !!data.availableAt || data.active || !!data.appointment;
   return (
     <section
       className="space-y-5 rounded-2xl border border-border bg-card p-4 sm:p-6"
@@ -222,10 +243,63 @@ export function AdminAnomaly() {
             className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
           >
             <option value="">Chefe aleatório</option>
-            {bosses.map((name) => (
+            {(data.season ? [...bosses, ...invaders] : bosses).map((name) => (
               <option key={name}>{name}</option>
             ))}
           </select>
+          {data.season && (
+            <div className="rupture-box">
+              {data.active && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Encerrar a invasão sem decretar vitória? O dano ficará no histórico e o intervalo será mantido.",
+                      )
+                    )
+                      save.mutate("end");
+                  }}
+                >
+                  Encerrar invasão
+                </Button>
+              )}
+              {data.appointment ? (
+                <>
+                  <p>
+                    Agendada para {date(data.appointment)} · {data.chosen || "Chefe aleatório"}.
+                    Para iniciar agora cancele o agendamento.
+                  </p>
+                  <Button type="button" onClick={() => save.mutate("unplan")}>
+                    Cancelar agendamento
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <label>
+                    Agendar o chefe selecionado · Brasília
+                    <input
+                      type="datetime-local"
+                      value={when}
+                      onChange={(e) => setWhen(e.target.value)}
+                    />
+                  </label>
+                  <p>
+                    Esta data substitui a próxima abertura. O evento começa no primeiro acesso a
+                    partir do horário marcado.
+                  </p>
+                  <Button
+                    type="button"
+                    disabled={!when || dirty}
+                    onClick={() => save.mutate("plan")}
+                  >
+                    Agendar invasão
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
           {!disabled && confirm ? (
             <div
               ref={revealConfirmation}
@@ -263,7 +337,15 @@ export function AdminAnomaly() {
       {save.isError && <p role="alert">{save.error.message}</p>}
       {save.isSuccess && (
         <p role="status">
-          {save.variables === "start" ? "Anomalia iniciada." : "Frequência salva."}
+          {
+            {
+              start: "Anomalia iniciada.",
+              schedule: "Frequência salva.",
+              plan: "Invasão agendada.",
+              unplan: "Agendamento cancelado.",
+              end: "Invasão encerrada.",
+            }[save.variables]
+          }
         </p>
       )}
     </section>

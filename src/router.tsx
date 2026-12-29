@@ -4,6 +4,9 @@ import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
   const queryClient = new QueryClient();
+  // Drop unused signed chapter lists and stale boards after navigation.
+  queryClient.setQueryDefaults(["pages"], { gcTime: 90_000 });
+  queryClient.setQueryDefaults(["rupture-board"], { gcTime: 60_000 });
 
   const router = createRouter({
     routeTree,

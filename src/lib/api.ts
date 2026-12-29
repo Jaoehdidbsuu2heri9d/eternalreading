@@ -332,7 +332,19 @@ export async function fetchWorkReadingHistory(userId: string, mangaId: string) {
 }
 
 /** Posição privada do leitor, sem baixar capas ou histórico completo. */
+let legacyCheckpointUntil=0;
+function unsupportedColumn(code:string) {
+ if(code!=="42703" && code!=="PGRST204") return false;
+ legacyCheckpointUntil=Date.now()+300000;
+ return true;
+}
 export async function fetchReadingCheckpoint(userId: string, mangaId: string, chapterId: string) {
+  if(Date.now()>=legacyCheckpointUntil){
+    const exact=await supabase.from("reading_history").select("chapter_id, progress, read_at, page_anchor, page_offset")
+      .eq("user_id",userId).eq("manga_id",mangaId).eq("chapter_id",chapterId).maybeSingle();
+    if(!exact.error)return exact.data;
+    if(!unsupportedColumn(exact.error.code))throw exact.error;
+  }
   const { data, error } = await supabase.from("reading_history")
     .select("chapter_id, progress, read_at")
     .eq("user_id", userId).eq("manga_id", mangaId).eq("chapter_id", chapterId).maybeSingle();
@@ -364,15 +376,19 @@ export function saveProgress(
   chapterId: string,
   progress: number,
   readAt = new Date().toISOString(),
+  point?:{pageId:string;offset:number},
 ): Promise<void> {
   const key = userId + ":" + mangaId;
   const previous = progressWrites.get(key) ?? Promise.resolve();
   const write = previous.catch(() => undefined).then(async () => {
-    const { error } = await supabase.from("reading_history").upsert(
-      { user_id: userId, manga_id: mangaId, chapter_id: chapterId,
-        progress: Math.max(0, Math.min(100, Math.round(progress))), read_at: readAt },
-      { onConflict: "user_id,manga_id" },
-    );
+    const row={user_id:userId,manga_id:mangaId,chapter_id:chapterId,progress:Math.max(0,Math.min(100,Math.round(progress))),read_at:readAt};
+    const opts={onConflict:"user_id,manga_id"};
+    if(Date.now()>=legacyCheckpointUntil && point){
+      const exact=await supabase.from("reading_history").upsert({...row,page_anchor:point.pageId,page_offset:point.offset},opts);
+      if(!exact.error)return;
+      if(!unsupportedColumn(exact.error.code))throw exact.error;
+    }
+    const {error}=await supabase.from("reading_history").upsert(row,opts);
     if (error) throw error;
   });
   progressWrites.set(key, write);

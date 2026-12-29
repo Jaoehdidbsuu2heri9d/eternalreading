@@ -1,3 +1,4 @@
+import {compactPage} from "@/lib/compact-pages";
 import { signal } from "@/lib/reader-health";
 import { memo, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ImageIcon, Loader2, RefreshCw } from "lucide-react";
@@ -7,8 +8,8 @@ import { useNearViewport } from "@/hooks/use-near-viewport";
 type Page = { id: string; page_number: number; image_url: string };
 
 /** Keep the measured page rectangle, not the decoded image, outside the reading window. */
-export const ReaderImage = memo(function ReaderImage({ page, chapterId, light, economy = false, eager, refreshPage, compactMemory = false }: {
-  chapterId?: string; light?: boolean; economy?: boolean; page: Page; eager: boolean; refreshPage: (pageId: string) => Promise<string>; compactMemory?: boolean;
+export const ReaderImage = memo(function ReaderImage({ page, chapterId, light, economy = false, eager, refreshPage, compact = false, compactMemory = false }: {
+  compact?:boolean; chapterId?: string; light?: boolean; economy?: boolean; page: Page; eager: boolean; refreshPage: (pageId: string) => Promise<string>; compactMemory?: boolean;
 }) {
   const { ref, near } = useNearViewport<HTMLDivElement>(economy ? "100px 0px 280px" : light ? "520px 0px" : "1200px 0px", false, compactMemory);
   const [override, setOverride] = useState<{ original: string; url: string } | null>(null);
@@ -18,6 +19,23 @@ export const ReaderImage = memo(function ReaderImage({ page, chapterId, light, e
   const [retrying, setRetrying] = useState(false);
   const [ratio, setRatio] = useState("2 / 3");
   const mounted = !compactMemory || near || eager;
+
+  const [resource,setResource]=useState<{src:string;url:string;attempt:number}|null>(null);
+  useEffect(()=>{
+    if(!mounted||!compact)return;
+    const ctrl=new AbortController();
+    let local="";
+    void fetch(src,{signal:ctrl.signal,referrerPolicy:"no-referrer"})
+      .then(async res=>{
+        if(!res.ok) throw new Error();
+        const blob=await compactPage(await res.blob(),ctrl.signal);
+        if(ctrl.signal.aborted)return;
+        local=URL.createObjectURL(blob);
+        setResource({src,url:local,attempt});
+      }).catch(()=>{if(!ctrl.signal.aborted)setResource({src,url:src,attempt});});
+    return ()=>{ctrl.abort();if(local)URL.revokeObjectURL(local);setResource(null)};
+  },[mounted,compact,src,attempt]);
+  const image=compact ? (resource?.src===src&&resource.attempt===attempt?resource.url:null) : src;
 
   // One automatic retry per failed page, only while it is close to the viewport.
   const retried = useRef(false);
@@ -52,7 +70,7 @@ export const ReaderImage = memo(function ReaderImage({ page, chapterId, light, e
   return (
     <div ref={ref} data-reader-page={page.id} data-reader-loaded={status === "loaded" ? "true" : "false"}
       className="relative w-full min-w-0 bg-[#131218]" style={{ aspectRatio: ratio }}>
-      {mounted && status !== "error" && <img key={attempt} src={src} alt={`Página ${page.page_number}`}
+      {mounted && image && status !== "error" && <img key={attempt} src={image} alt={`Página ${page.page_number}`}
         loading={eager || compactMemory ? "eager" : "lazy"} decoding="async" fetchPriority={eager ? "high" : "auto"}
         className={`absolute inset-0 h-full w-full object-contain ${status === "loaded" ? "" : "opacity-0"}`}
         onLoad={(event) => {

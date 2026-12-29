@@ -1,0 +1,221 @@
+.rupture-box {
+  --metal: #ffdaa1;
+  min-width: 0;
+  border: 1px solid #a187684c;
+  border-radius: 15px;
+  padding: 16px;
+  background: radial-gradient(ellipse at 100% 0, #54305766, transparent 70%), #100e20;
+  color: #f8ecff;
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+  font-size: 14px;
+}
+.rupture-box small,
+.rupture-power {
+  font:
+    700 11px/1.6 ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  color: #ffe0a9;
+}
+.rupture-box h3 {
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+.rupture-box p,
+.rupture-box summary {
+  margin: 10px 0;
+}
+.rupture-box summary {
+  cursor: pointer;
+  color: var(--metal);
+}
+.rupture-box button,
+.rupture-box input,
+.rupture-box select {
+  background: #211a35;
+  border: 1px solid #796994;
+  border-radius: 10px;
+  color: #fff;
+  min-height: 42px;
+  padding: 8px 12px;
+  max-width: 100%;
+}
+.rupture-box :is(input, select) {
+  display: block;
+  width: 100%;
+  margin-block: 6px;
+}
+.rupture-box button[aria-pressed="true"] {
+  color: #221533;
+  background: var(--metal);
+}
+.rupture-box button:disabled {
+  opacity: 0.6;
+}
+.rupture-tools,
+.rupture-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+.rupture-line {
+  justify-content: space-between;
+  border-top: 1px solid #333248;
+  padding-top: 8px;
+}
+.rupture-mask {
+  width: min(100%, 340px);
+  margin: auto;
+  overflow: hidden;
+  display: block;
+  flex: none;
+  contain: paint;
+}
+.work-omen .rupture-mask {
+  width: 42%;
+  margin: 0;
+}
+.rupture-stage {
+  background: radial-gradient(ellipse at 50% 40%, #63335680, transparent 72%);
+  text-align: center;
+  font-size: 13px;
+  color: #ffdaa1;
+}
+.rupture-power {
+  display: inline-block;
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #261936;
+}
+.rupture-ending {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 14px;
+  text-align: center;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  padding: 14px;
+  background: linear-gradient(120deg, #211533, #112d32);
+  color: #baffec;
+}
+.rupture-ending[data-loss="true"] {
+  color: #ffbcbb;
+  background: linear-gradient(120deg, #391022, #251633);
+}
+@media (max-width: 540px) {
+  .work-omen .rupture-mask {
+    width: 160px;
+    margin: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rupture-mask {
+    animation: rift-form 0.65s ease-out;
+  }
+  .rupture-iris {
+    animation: rift-eye-light 1.7s ease-in-out alternate 4;
+  }
+  .rupture-ending::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, #feffda91, transparent 70%);
+    animation: rift-flash 1.8s ease-out both;
+  }
+  .rupture-ending[data-loss="true"] .rupture-mask {
+    animation: rift-shatter 1.5s ease-out both;
+  }
+}
+@keyframes rift-form {
+  from {
+    opacity: 0.15;
+    transform: scale(0.75);
+  }
+  65% {
+    transform: scale(1.04);
+  }
+}
+@keyframes rift-eye-light {
+  to {
+    opacity: 0.54;
+  }
+}
+@keyframes rift-flash {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+@keyframes rift-shatter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+    transform: translateY(5px);
+  }
+}
+.rupture-portrait {
+  flex: none;
+  width: 27%;
+  position: relative;
+  isolation: isolate;
+}
+.rupture-portrait[data-ending="win"] {
+  color: #84ffe8;
+}
+.rupture-portrait[data-ending="loss"] {
+  color: #ff4e84;
+}
+.rupture-portrait:not([data-ending="live"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid currentColor;
+  opacity: 0;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rupture-portrait:not([data-ending="live"])::after {
+    animation: seal-wave 1.2s ease-out 2;
+  }
+  .rupture-portrait[data-ending="win"] svg {
+    animation: seal-close 1.6s ease-in-out both;
+  }
+  .rupture-portrait[data-ending="loss"] svg {
+    animation: rift-shatter 1.6s ease-out both;
+  }
+}
+@keyframes seal-wave {
+  0% {
+    transform: scale(0.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+@keyframes seal-close {
+  0%,
+  40% {
+    transform: scale(1);
+  }
+  65% {
+    transform: scale(1, 0.05);
+  }
+  100% {
+    transform: scale(0.75);
+    opacity: 0.55;
+  }
+}

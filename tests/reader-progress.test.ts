@@ -34,10 +34,18 @@ test("integração conserva RPCs, sincronização e marcações validadas", () =
   expect(reader).toContain("writeLocalCheckpoint(user.id, chapterId, point)");
   expect(reader).not.toContain("document.documentElement.scrollHeight");
   expect(reader).not.toMatch(/saveProgress\([^\n]+,\s*0\)/);
-  expect(reader).toContain("if (!interacted || xpGiven.current) return");
+  expect(reader).toContain("if ((!interacted && !autoReading.current) || xpGiven.current) return");
+  expect(reader).toContain("if (atEnd && interacted && !autoReading.current && !reachedEnd)");
   expect(reader).toContain('attributeFilter: ["data-reader-loaded"]');
   expect(reader).toContain("lastPoint.savedAt <= point.savedAt");
   expect(api).toContain('from("chapter_reads").select("chapter_id")');
   expect(api).toContain("progressWrites");
   expect(work).toContain("completedIds={completedIds}");
 });
+
+test("A Grande Ruptura recupera a fração exata da página mesmo após reordenação",()=>{
+ const cloud={chapter_id:"cap",progress:23,page_anchor:"c",page_offset:.781,read_at:new Date().toISOString()};
+ expect(chooseResume(["a","b","c"],null,cloud)).toEqual({index:2,offset:.781});
+ expect(chooseResume(["a","b"],null,cloud)).toEqual({index:0,offset:.46});
+ expect(chooseResume(["a","b","c"],null,{...cloud,progress:100})).toEqual({index:0,offset:0});
+})

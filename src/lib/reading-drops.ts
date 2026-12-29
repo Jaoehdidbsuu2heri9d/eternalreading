@@ -8,6 +8,8 @@ export const rarities = [
   "Mítica",
   "Secreta",
   "Transcendente",
+  "Divina",
+  "Singularidade",
 ];
 export const tones = [
   "",
@@ -19,4 +21,6 @@ export const tones = [
   "#ff8a99",
   "#fbadff",
   "#bf9aff",
+  "#ffed98",
+  "#ff70c5",
 ];

@@ -7,7 +7,7 @@ export type ReadingCheckpoint = {
   progress: number;
   savedAt: number;
 };
-export type CloudCheckpoint = { chapter_id: string; progress: number; read_at: string };
+export type CloudCheckpoint = { page_anchor?:string|null; page_offset?:number|null; chapter_id: string; progress: number; read_at: string };
 export type ReaderPosition = { index: number; offset: number };
 
 export function clamp(value: number, min: number, max: number) {
@@ -32,6 +32,10 @@ export function chooseResume(
   const localIndex = local ? pageIds.indexOf(local.pageId) : -1;
   if (local && localIndex >= 0 && (!cloud || local.savedAt >= cloudTime)) {
     return local.progress >= 100 ? { index: 0, offset: 0 } : { index: localIndex, offset: clamp(local.offset, 0, 1) };
+  }
+  if(cloud && cloud.progress<100 && cloud.page_anchor && typeof cloud.page_offset==="number"){
+    const index=pageIds.indexOf(cloud.page_anchor);
+    if(index>=0)return {index,offset:clamp(cloud.page_offset,0,1)};
   }
   return cloud && cloud.progress < 100 ? positionFromPercent(cloud.progress, pageIds.length) : { index: 0, offset: 0 };
 }

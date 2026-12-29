@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-type Signal = "active" | "script" | "promise" | "image" | "sync";
+type Signal = "active" | "script" | "promise" | "image" | "sync" | "gpu" | "stall" | "discard";
 const last = new Map<Signal, number>();
 export function signal(kind: Signal, chapter?: string, page?: number) {
   if (!navigator.onLine || Date.now() - (last.get(kind) ?? 0) < 11000) return;

@@ -1,3 +1,6 @@
+import { motionSurface } from "@/hooks/use-near-viewport";
+import { Boss, grades, phaseOf } from "./rupture/Boss";
+import { BoardView } from "./rupture/Season";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +15,7 @@ export type AnomalyHit = {
   damage: number;
   hp: number;
   maximum: number;
+  resonance?: { boost: number } | null;
   magical?: boolean;
   critical?: boolean;
   twin?: boolean;
@@ -23,6 +27,9 @@ export type AnomalyHit = {
 };
 type Encounter = Pick<AnomalyHit, "id" | "boss" | "hp" | "maximum" | "damage"> & {
   state: "idle" | "active" | "won" | "lost";
+  season?: number;
+  tier?: number;
+  cancelled?: boolean;
   endsAt: string;
   refresh: number;
   hits: number;
@@ -54,12 +61,63 @@ export function useEncounter(uid: string, panel = false) {
     retry: false,
     refetchInterval: ({ state: { data } }) => {
       if (!data) return false;
-      const interval = panel && data.state === "active" ? 30 : 120;
+      const interval = data.state === "active" ? (panel ? 12 : 45) : 120;
       return Math.max(1, Math.min(interval, data.refresh)) * 1000;
     },
   });
 }
 
+// Closing an old channel is asynchronous when moving between the reader and the RPG.
+let connectionId = 0;
+function useGauge(uid: string, id?: number) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!uid || !id) return;
+    let channel: ReturnType<typeof supabase.channel> | undefined;
+    function connect() {
+      if (channel) {
+        void supabase.removeChannel(channel);
+        channel = undefined;
+      }
+      if (document.hidden) return;
+      channel = supabase
+        .channel("rupture-" + id + "-" + ++connectionId)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "rupture_live" },
+          (payload) => {
+            const row = payload.new as {
+              encounter: number;
+              hp: number;
+              fighters: number;
+              ends_at: string;
+            };
+            if (row.encounter !== id || row.hp === 0 || Date.parse(row.ends_at) <= Date.now()) {
+              void qc.invalidateQueries({ queryKey: key(uid) });
+              void qc.invalidateQueries({ queryKey: ["rupture-board", uid] });
+              return;
+            }
+            qc.setQueryData<Encounter>(key(uid), (old) =>
+              old?.id === id && old.state === "active"
+                ? {
+                    ...old,
+                    hp: Math.min(old.hp, row.hp),
+                    fighters: Math.max(old.fighters, row.fighters),
+                  }
+                : old,
+            );
+          },
+        )
+        .subscribe();
+    }
+    connect();
+    document.addEventListener("visibilitychange", connect);
+    return () => {
+      document.removeEventListener("visibilitychange", connect);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [qc, uid, id]);
+}
 function Rift() {
   return (
     <svg
@@ -97,6 +155,7 @@ function LifeBar({ event }: { event: Pick<Encounter, "hp" | "maximum"> }) {
 
 export function AnomalyNotice({ uid, reader = false }: { uid: string; reader?: boolean }) {
   const { data: event } = useEncounter(uid);
+  useGauge(uid, event?.season && event.state === "active" ? event.id : undefined);
   const [visible, show] = useState("");
   const status =
     event && (event.state === "active" || (event.hits > 0 && !event.claimed))
@@ -144,21 +203,31 @@ export function AnomalyNotice({ uid, reader = false }: { uid: string; reader?: b
           {active ? "Emergência" : "Sistema"} · Anomalia #{event.id}
         </div>
         <div className="flex items-center gap-3">
-          <Rift />
+          {event.season && !reader && !event.cancelled ? (
+            <div className="rupture-portrait" data-ending={active ? "live" : won ? "win" : "loss"}>
+              <Boss name={event.boss} phase={phaseOf(event.hp, event.maximum)} />
+            </div>
+          ) : (
+            <Rift />
+          )}
           <div>
             <strong>
               {active
                 ? "Os deuses do Eterno pedem sua ajuda"
-                : won
-                  ? "Anomalia selada"
-                  : "Falha · Morte do avatar"}
+                : event.cancelled
+                  ? "Anomalia encerrada"
+                  : won
+                    ? "Anomalia selada"
+                    : "Falha · Morte do avatar"}
             </strong>
             <p>
               {active
                 ? "Derrote " + event.boss + " lendo capítulos novos."
-                : won
-                  ? "Vitória contra " + event.boss + ". Resgate seu prêmio no RPG."
-                  : "O avatar renascerá na próxima anomalia. Seu progresso está salvo."}
+                : event.cancelled
+                  ? "Evento encerrado pela equipe. Seu progresso foi mantido."
+                  : won
+                    ? "Vitória contra " + event.boss + ". Resgate seu prêmio no RPG."
+                    : "O avatar renascerá na próxima anomalia. Seu progresso está salvo."}
             </p>
           </div>
         </div>
@@ -197,6 +266,7 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
             hit.twin && "Ataque duplo",
             hit.critical && "Crítico",
             hit.extra,
+            hit.resonance?.boost ? "Ressonância +" + hit.resonance.boost : null,
             hit.guard ? "Defesa · " + hit.guard + "/8" : null,
             hit.mastery ? "Maestria " + hit.mastery : null,
             hit.power ? "Poder " + number(hit.power) : null,
@@ -218,6 +288,7 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
 export function AnomalyPanel({ uid }: { uid: string }) {
   const { data: event, isError, refetch } = useEncounter(uid, true);
   const qc = useQueryClient();
+  useGauge(uid, event?.season && event.state === "active" ? event.id : undefined);
   const reward = useMutation({
     mutationFn: (id: number) => fetchEncounter(id),
     onMutate: () => qc.cancelQueries({ queryKey: key(uid) }),
@@ -233,17 +304,51 @@ export function AnomalyPanel({ uid }: { uid: string }) {
         Consultar Anomalia Eterna novamente
       </button>
     );
-  if (!event || event.state === "idle") return null;
+  if (!event || event.state === "idle") {
+    return event?.season ? (
+      <section className="rift-card rift-panel" aria-label="Temporada 1">
+        <div className="rift-kicker">Temporada 1 · Em vigília</div>
+        <h2>A Grande Ruptura</h2>
+        <p>
+          Nenhuma invasão ativa. Prepare suas habilidades na ficha e treine seu golpe. Quando um
+          chefe surgir, cada novo capítulo validado vira um ataque.
+        </p>
+      </section>
+    ) : null;
+  }
   const active = event.state === "active",
     won = event.state === "won";
   return (
-    <section className="rift-card rift-panel" aria-label="Anomalia Eterna">
+    <section ref={motionSurface} className="rift-card rift-panel" aria-label="Anomalia Eterna">
+      {event.season && active && (
+        <div className="rupture-stage">
+          <Boss name={event.boss} phase={phaseOf(event.hp, event.maximum)} />
+          {grades[event.tier ?? 1]} · Fase {phaseOf(event.hp, event.maximum)} ·{" "}
+          {event.hp <= event.maximum / 4
+            ? "Núcleo exposto"
+            : event.hp <= event.maximum / 2
+              ? "Armadura ativa"
+              : "Despertar"}
+        </div>
+      )}
+      {event.season && !active && !event.cancelled && (
+        <div className="rupture-ending" data-loss={!won}>
+          <Boss name={event.boss} phase={3} />
+          {won ? "✦ RUPTURA SELADA ✦" : "O MUNDO CAIU · RENASCEREMOS"}
+        </div>
+      )}
       <div className="rift-intro">
-        <Rift />
+        {!event.season && <Rift />}
         <div>
           <div className="rift-kicker">
-            {active ? "Emergência" : won ? "Vitória coletiva" : "Tempo esgotado"} · Anomalia #
-            {event.id}
+            {active
+              ? "Emergência"
+              : won
+                ? "Vitória coletiva"
+                : event.cancelled
+                  ? "Encerrada pela equipe"
+                  : "Tempo esgotado"}{" "}
+            · Anomalia #{event.id}
           </div>
           <h2>{event.boss}</h2>
           <p>
@@ -251,7 +356,9 @@ export function AnomalyPanel({ uid }: { uid: string }) {
               ? "Os deuses do Eterno pedem sua ajuda. Cada capítulo novo validado ativa uma habilidade sua contra o chefe."
               : won
                 ? "A comunidade selou a fenda. O reino está a salvo."
-                : "O chefe sobreviveu. A morte do avatar é simbólica. Todo o seu progresso foi preservado."}
+                : event.cancelled
+                  ? "Evento encerrado pela equipe. Progresso preservado."
+                  : "O chefe sobreviveu. A morte do avatar é simbólica. Todo o seu progresso foi preservado."}
           </p>
           {active && (
             <time dateTime={event.endsAt}>
@@ -269,6 +376,7 @@ export function AnomalyPanel({ uid }: { uid: string }) {
         </div>
       </div>
       {active && <LifeBar event={event} />}
+      {event.season && <BoardView key={event.id} uid={uid} id={event.id} />}
       <div className="rift-stats">
         <span>
           <Users size={15} /> {number(event.fighters)}{" "}

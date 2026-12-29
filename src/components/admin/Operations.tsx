@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 const faults = {
+  gpu: "Contexto gráfico perdido",
+  stall: "Travamento prolongado",
+  discard: "Aba descartada pelo navegador",
   script: "Erro de execução",
   promise: "Falha assíncrona",
   image: "Imagem não carregou",
@@ -104,6 +107,17 @@ export function Operations({ alerts }: { alerts: boolean }) {
   return (
     <div className="surface-panel space-y-4 rounded-2xl border p-4 text-sm">
       <h2 className="text-lg font-bold">Saúde da leitura</h2>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Eternal Engine">
+        {(["gpu", "stall", "discard"] as const).map((kind) => (
+          <div key={kind} className="rounded-lg border border-border p-3 text-sm">
+            {faults[kind]}
+            <b className="block text-xl">
+              {live.data?.errors.find((e) => e.kind === kind)?.affected ?? (live.data ? "0" : "—")}
+            </b>
+            <small>Leitores nos alertas recentes</small>
+          </div>
+        ))}
+      </div>
       <p>
         <strong className="text-primary">{live.data?.online ?? "—"} leitores ativos</strong> ·
         últimos 90 segundos · atualização a cada 10 s

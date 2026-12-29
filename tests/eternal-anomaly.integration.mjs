@@ -181,12 +181,17 @@ try {
   await db.exec("reset role");
   assert.deepEqual((await build()).stats, stats.stats);
   await db.exec("select setseed(0.3)");
-  const rolls = (
-    await db.query("select anomaly.strike($1) hit from generate_series(1,150)", [a])
-  ).rows;
+  const rolls = (await db.query("select anomaly.strike($1) hit from generate_series(1,150)", [a]))
+    .rows;
   for (const key of ["critical", "twin", "extra"]) {
-    assert(rolls.some(({ hit }) => hit[key]), key);
-    assert(rolls.some(({ hit }) => !hit[key]), key);
+    assert(
+      rolls.some(({ hit }) => hit[key]),
+      key,
+    );
+    assert(
+      rolls.some(({ hit }) => !hit[key]),
+      key,
+    );
   }
   assert.equal((await db.query("select count(*) n from admin_logs")).rows[0].n, 2);
   await login(a);
@@ -216,6 +221,89 @@ try {
   assert.equal((await state()).id, 5);
   await db.exec("reset role");
   assert.equal(await duration(), 24);
+  // Season one installs over live progress, including a previously paid victory.
+  const snapshot = async () =>
+    (
+      await db.query(`select
+    (select jsonb_agg(h) from system_v2.heroes h) heroes,
+    (select jsonb_agg(d) from system_v2.drops d) drops,
+    (select jsonb_agg(a) from awards a) coins,
+    (select sum(damage) from anomaly.contributions) damage`)
+    ).rows[0];
+  const beforeSeason = await snapshot();
+  await db.exec(`
+    create table public.user_factions(user_id uuid, faction_slug text);
+    create table public.profiles(id uuid,username text);
+    create table public.factions(slug text,name text);
+    insert into profiles values('${a}','Lua'); insert into factions values('sky','Céu');
+    insert into user_factions values('${a}','sky');
+    create table public.reading_history(user_id uuid);
+    create table public.manga(id uuid primary key,slug text,published boolean, deleted_at timestamptz);
+    insert into manga values('${a}','ceu',true,null);
+    create table public.reader_signals(person uuid,kind text,chapter uuid,page_no int,seen timestamptz, primary key(person,kind));
+    create table public.chapter_pages(chapter_id uuid,page_number int);
+    create table public.chapters(id uuid,status text,published_at timestamptz,deleted_at timestamptz);
+  `);
+  const season = await readEditorMigration("0097_grande_ruptura", 97);
+  const install = await readFile("drizzle/manual/0097_grande_ruptura_editor.sql", "utf8");
+  assert(install.includes(season.original.replaceAll("--> statement-breakpoint\n", "")));
+  await db.exec(install);
+  assert.deepEqual(await snapshot(), beforeSeason);
+  await login(c);
+  await assert.rejects(admin("end", "5"), /administradores/);
+  await assert.rejects(db.exec("select public.rupture_offline('ceu',true)"), /administradores/);
+  await assert.rejects(db.exec("update public.rupture_live set hp=0"), /permission denied/);
+  await login(a);
+  const one = async (q) => (await db.query("select public." + q + " result")).rows[0].result;
+  assert.equal(await one("rupture_offline('ceu')"), false);
+  assert.equal(await one("rupture_offline('ceu',true)"), true);
+  assert.equal(await one("rupture_offline('ceu',false)"), false);
+  await one("reader_signal('gpu')");
+  await admin("end", "5");
+  assert.equal((await state()).cancelled, true);
+  await assert.rejects(admin("start"), /24 horas/);
+  await admin("schedule", "manual");
+  const vorath = "Vorath, o Devorador de Mundos";
+  const planned = JSON.stringify({
+    at: new Date(Date.now() + 90000000).toISOString(),
+    boss: vorath,
+  });
+  assert.equal((await admin("plan", planned)).chosen, vorath);
+  assert.equal((await admin("unplan")).appointment, null);
+  await admin("plan", planned);
+  await advance();
+  await db.exec(
+    "update anomaly.schedule set appointment=now()-interval '1 minute';update system_v2.heroes set peak=650",
+  );
+  await login(a);
+  const invasion = await state();
+  assert.equal(invasion.boss, vorath);
+  assert.equal(invasion.tier, 4);
+  let expanded = await one("system_v2_hub()");
+  assert.equal(expanded.pending.filter((d) => d.goal > 250).length, 20);
+  assert.equal(expanded.catalog.filter((i) => i.school).length, 180);
+  expanded = await one("system_v2_hub('accept_pending',''," + expanded.revision + ")");
+  assert.equal(expanded.learned["r20-4"], 1);
+  for (const code of ["r20-0", "r20-1", "r20-3"])
+    expanded = await one("system_v2_hub('equip','" + code + "'," + expanded.revision + ")");
+  const player = await one("rupture_hero()");
+  assert.equal(player.resonance.combo, 2);
+  assert(player.power > 0);
+  const training = await one("rupture_hero('train','0')");
+  assert(training.raw > 0);
+  assert.equal((await state()).hp, invasion.hp);
+  await assert.rejects(one("rupture_hero('claim','rift-oath')"), /incompleta/);
+  await db.exec("reset role; update anomaly.events set hp=1 where id=6");
+  await login(a);
+  const final = (await read(uid(8))).anomaly_hit;
+  assert.equal(final.phase, 3);
+  const board = await one("rupture_board()");
+  assert.equal(board.players[0].name, "Lua");
+  assert.equal(board.guilds[0].damage, 1);
+  assert.equal((await db.query("select hp from rupture_live")).rows[0].hp, 0);
+  for (let i = 0; i < 2; i++) await one("rupture_hero('claim','rift-oath')");
+  assert.equal((await one("system_v2_hub()")).gear["rift-oath"], 1);
+  console.log("Ruptura OK");
   await db.exec("reset role; alter table anomaly.events rename to unavailable");
   await login(c);
   assert.equal((await read(b)).chapter_added, true);
