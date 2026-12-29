@@ -8,6 +8,8 @@ test("desktop: categorias, breadcrumbs, favoritos e links profundos",async({page
  await expect(menu).toBeVisible();
  await expect(menu.locator("summary")).toHaveCount(12);
  await menu.locator("summary").filter({hasText:"Conteúdo"}).click();
+ await menu.getByRole("button",{name:"Guildas editoriais",exact:true}).click();
+ await expect(page).toHaveURL(/area=conteudo.*view=guildas-editoriais/);
  await menu.getByRole("button",{name:"Obras",exact:true}).click();
  await expect(page).toHaveURL(/area=conteudo.*view=obras/);
  await expect(page.getByRole("heading",{name:"Obras"})).toBeVisible();

@@ -1,6 +1,8 @@
 import "./pulse/reveal.css";
 import { ReadingDropDialog, type ReadingDrop } from "./ReadingDropDialog";
 import { awakening } from "@/lib/awakenings";
+import { omens, type Omen } from "@/lib/reading-drops";
+import { SystemOmen } from "./SystemOmen";
 import { EternalSystem } from "./EternalSystem";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -23,7 +25,7 @@ export function AchievementUnlockToast({ userId, profile }: { userId?: string | 
 function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean }) {
   const qc = useQueryClient();
   const { mode, reducedMotion } = usePerformance();
-  const [queue, setQueue] = useState<(string | ReadingDrop)[]>([]);
+  const [queue, setQueue] = useState<(string | ReadingDrop | { omen: Omen })[]>([]);
   const notice = queue[0];
   const [shown, setShown] = useState<Unlocked | null>(null);
   const handled = useRef(new Set<string>());
@@ -43,6 +45,11 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
         if (!enabled || handled.current.has(detail.drop.id)) return;
         handled.current.add(detail.drop.id);
         setQueue((pending) => [...pending, detail.drop]);
+      } else if (enabled && typeof detail.omen === "string" && Object.hasOwn(omens, detail.omen)) {
+        const key = "omen:" + detail.omen;
+        if (handled.current.has(key)) return;
+        handled.current.add(key);
+        setQueue((pending) => [...pending, { omen: detail.omen }]);
       } else announce(detail.code);
     };
     window.addEventListener("eternal:awakening", confirmed);
@@ -84,9 +91,20 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
     return () => window.clearTimeout(timeout);
   }, [shown]);
 
-  if (enabled && notice && typeof notice !== "string")
-    return <ReadingDropDialog key={notice.id} uid={userId} drop={notice} close={() => setQueue(pending => pending.slice(1))} />;
-  if (userId && enabled && notice && typeof notice === "string") return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={() => setQueue((pending) => pending.slice(1))} />;
+  useEffect(() => {
+    if (!notice || typeof notice === "string" || !("omen" in notice)) return;
+    const timer = window.setTimeout(() => setQueue(q => q[0] === notice ? q.slice(1) : q), 8000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  if (enabled && notice) {
+    const close = () => setQueue(q => q[0] === notice ? q.slice(1) : q);
+    if (typeof notice === "string")
+      return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={close} />;
+    if ("omen" in notice)
+      return <SystemOmen key={notice.omen} code={notice.omen} close={close} />;
+    return <ReadingDropDialog key={notice.id} uid={userId} drop={notice} close={close} />;
+  }
   if (!shown || !enabled) return null;
   const tier = achievementTier(shown.rarity,shown.is_secret);
   const animate = !reducedMotion && mode !== "light";

@@ -481,3 +481,24 @@ test("Ruptura · a rolagem automática sozinha não ataca nem concede XP", async
   await expect(page.getByText("Leitura registrada!")).toBeVisible();
   expect(events.reads).toBe(1);
 });
+
+test("Sinais do Vazio · conclusão no leitor mostra o aviso e libera a tela sozinha", async ({
+  page,
+}) => {
+  const events = await fixture(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route("**/rpc/record_chapter_read_with_rewards", (route) => {
+    events.reads++;
+    return route.fulfill({ json: { valid: true, chapter_added: true, system_omen: "watcher" } });
+  });
+  await page.goto(harness);
+  const notice = page.getByRole("status", { name: "Aviso do Sistema" });
+  await expect(notice).toHaveCount(0);
+  await complete(page);
+  await expect(notice).toContainText("observando você");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await fits(page);
+  await expect(notice).toHaveCount(0, { timeout: 11000 });
+  expect(events.reads).toBe(1);
+  expect(events.errors).toEqual([]);
+});

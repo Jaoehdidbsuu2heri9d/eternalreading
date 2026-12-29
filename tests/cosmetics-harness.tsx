@@ -1,3 +1,4 @@
+import { EditorialGuilds } from "../src/components/admin/PublicationDesk";
 import { AdminWorks } from "../src/components/admin/AdminWorks";
 import { AdminChapterQueue } from "../src/components/admin/AdminChapterQueue";
 import { Life } from "../src/routes/_authenticated/vida";
@@ -56,6 +57,7 @@ const pages = [
   createRoute({getParentRoute:()=>rootRoute,path:"/anomaly-admin",component:()=> <div className="p-4"><AdminAnomaly/></div>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/pulse-admin",component:()=> <AdminPulse/>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/launch",component:()=> <Launch uid={user.id} home/>}),
+  createRoute({getParentRoute:()=>rootRoute,path:"/editorial",component:()=> <div className="p-3"><EditorialGuilds/></div>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/works",component:()=> <div className="p-3"><AdminWorks/></div>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/queue",component:()=> <div className="p-3"><AdminChapterQueue/></div>}),
   createRoute({getParentRoute:()=>rootRoute,path:"/schedule",component:()=> <BulkChapterPublisher work={{id:"20000000-0000-4000-8000-000000000001",title:"Obra",scan_id:null}} onDone={()=>{}} onBusyChange={()=>{}}/>}),
@@ -84,7 +86,7 @@ const paths: Record<string, string> = {
   era: "/atividade",
   rpg: "/rpg",
   operations: "/operations",
-  works: "/works", queue: "/queue",
+  editorial: "/editorial", works: "/works", queue: "/queue",
   schedule: "/schedule",
   ranking: "/ranking",
   comments: "/comments",

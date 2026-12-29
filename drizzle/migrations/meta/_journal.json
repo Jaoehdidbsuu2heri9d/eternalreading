@@ -701,6 +701,13 @@
       "when": 1799068800000,
       "tag": "0099_guildas_editoriais",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1799155200000,
+      "tag": "0100_sinais_do_vazio",
+      "breakpoints": true
     }
   ]
 }

@@ -47,12 +47,19 @@ for (const width of [360, 1366])
     });
     await page.goto("/tests/cosmetics-harness.html?page=works");
     const button = (name: string) => page.getByRole("button", { name, exact: true });
-    await page.getByText(/Guildas editoriais ·/).click();
-    await page.getByLabel("Nome da guilda editorial").fill("Guardiões");
+    await expect(page.getByText(/Reservar obras em Guildas editoriais/)).toBeVisible();
+    await expect(button("Criar guilda")).toHaveCount(0);
+    await page.goto("/tests/cosmetics-harness.html?page=editorial");
     await button("Criar guilda").click();
+    await page.getByLabel("Nome da guilda editorial").fill("Guardiões");
+    await button("Criar e abrir aba").click();
+    await expect(button("Guardiões")).toHaveAttribute("aria-pressed", "true");
+    await button("Integrantes").click();
     await page.getByLabel("Novo ADM de Guardiões").selectOption("b");
     await button("Adicionar").click();
     await expect(page.getByText("Remover", { exact: true })).toBeVisible();
+    await button("Voltar à guilda").click();
+    await button("Pegar obras").click();
     await expect(page.getByLabel("Selecionar Vento")).toHaveCount(0);
     await page.getByLabel("Quantidade", { exact: true }).fill("1");
     await button("Selecionar 1 livre").click();
@@ -61,12 +68,14 @@ for (const width of [360, 1366])
     await button("Selecionar 2 livres").click();
     await button("Reservar (2)").click();
     await expect(page.getByText("Guardiões · Você", { exact: true })).toHaveCount(2);
-    await button("Minhas").click();
+    await button("Todas as reservas").click();
+    await expect(page.getByText("Vento", { exact: true })).toBeVisible();
+    await button("Minhas obras").click();
     await expect(page.getByText("Vento", { exact: true })).toHaveCount(0);
     expect(
       await page
         .locator("section")
-        .filter({ hasText: "Distribuição de obras" })
+        .filter({ hasText: "Equipes de publicação" })
         .first()
         .evaluate((e) => e.scrollWidth - e.clientWidth),
     ).toBeLessThanOrEqual(1);

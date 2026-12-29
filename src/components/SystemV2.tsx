@@ -190,13 +190,13 @@ export function SystemV2({
   }
   const usage = (kind: string) => used[kind] ?? 0;
   const nextClass = s?.catalog.find(
-    (i) => i.kind === "class" && /^r\d+-0$/.test(i.code) && i.goal > s.reads && !level(i),
+    (i) => i.kind === "class" && /^(?:r\d+-0$|veil-)/.test(i.code) && i.goal > s.reads && !level(i),
   );
   const list = s?.catalog
     .filter(
       (i) =>
         level(i) > 0 ||
-        (!i.code.startsWith("rift-") && (!/^r\d+-/.test(i.code) || i.goal <= s.reads)),
+        (!i.code.startsWith("rift-") && (!/^(?:r\d+|veil)-/.test(i.code) || i.goal <= s.reads)),
     )
     .filter((i) =>
       tab === 1 ? i.kind === "class" : tab === 2 ? !!i.school : !i.school && i.kind !== "class",
@@ -267,18 +267,24 @@ export function SystemV2({
       ) : (
         <fieldset disabled={save.isPending} className="sv-body">
           {offer && (
-            <ReadingDropDialog key={offer.id} drop={offer} uid={uid} close={() => inspect(null)} />
+            <ReadingDropDialog
+              inRpg
+              key={offer.id}
+              drop={offer}
+              uid={uid}
+              close={() => inspect(null)}
+            />
           )}
           {!!s.pending?.length && (
             <button onClick={() => inspect(s.pending![0]!)}>
               <ScrollText size={16} />
               {s.pending.length}{" "}
-              {s.pending.length === 1 ? "despertar pendente" : "despertares pendentes"} · Abrir
+              {s.pending.length === 1 ? "descoberta pendente" : "descobertas pendentes"} · Abrir
             </button>
           )}
           {s.pending && s.pending.length > 1 && (
             <button onClick={() => act("accept_pending")}>
-              Aceitar todos os {s.pending.length} despertares
+              Aceitar todas as {s.pending.length} descobertas
             </button>
           )}
           <div className="sv-totals">
@@ -372,7 +378,11 @@ export function SystemV2({
                 <>
                   <div className="sv-line">
                     <h3>
-                      {s.unlocked.length}/{expanded ? 27 : 7} classes adicionais
+                      {s.unlocked.length}/
+                      {1 +
+                        s.catalog.filter((i) => i.kind === "class" && i.code !== "hidden")
+                          .length}{" "}
+                      classes adicionais
                     </h3>
                     <button
                       aria-pressed={sound}
@@ -395,7 +405,8 @@ export function SystemV2({
                   </p>
                   {nextClass && (
                     <p>
-                      Próxima classe oculta aos {nextClass.goal} capítulos · 4 habilidades,
+                      Próxima classe oculta aos {nextClass.goal} capítulos ·{" "}
+                      {s.catalog.filter((i) => i.bundle === nextClass.code).length} habilidades,
                       incluindo uma suprema.
                     </p>
                   )}
@@ -409,7 +420,8 @@ export function SystemV2({
               ) : tab === 2 ? (
                 <>
                   <h3>
-                    Códice · {Object.keys(s.learned).length}/{expanded ? 180 : 100}
+                    Códice · {Object.keys(s.learned).length}/
+                    {s.catalog.filter((i) => i.school).length}
                   </h3>
                   <p>
                     {s.fragments} fragmentos. As habilidades surgem ao concluir capítulos. Cada 2
@@ -522,7 +534,9 @@ export function SystemV2({
                             onClick={() => inspect(offers.get(i.code) ?? null)}
                           >
                             {offers.has(i.code)
-                              ? "Ver despertar"
+                              ? isClass
+                                ? "Ver despertar"
+                                : "Ver habilidade"
                               : locked
                                 ? i.goal + " capítulos"
                                 : "Aguardando sincronização"}

@@ -510,3 +510,57 @@
     transform: none;
   }
 }
+
+.es-omen {
+  position: fixed;
+  inset: calc(12px + env(safe-area-inset-top)) 10px auto;
+  z-index: 82;
+  margin-inline: auto;
+  max-width: 455px;
+  display: grid;
+  grid-template-columns: clamp(44px, 15vw, 76px) 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 34px 16px 10px;
+  color: var(--es);
+  background: linear-gradient(112deg, color-mix(in srgb, var(--es) 15%, #080f22), #070d20 48%);
+  border: 1px solid var(--es);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 4px #080b1a, 0 5px 16px #0008;
+}
+.es-omen .es-label {
+  font-size: 10px;
+  letter-spacing: 0.09em;
+}
+.es-crystal {
+  margin-inline: auto;
+  height: clamp(104px, 21dvh, 165px);
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .es-omen[data-motion="true"] {
+    animation: es-lite 260ms ease-out both;
+  }
+  .es-omen[data-motion="true"] g,
+  .es-reading[data-motion="true"] .es-crystal g {
+    transform-origin: center;
+    animation: es-materialize 650ms ease-out both;
+  }
+  .es-omen[data-motion="true"] circle:first-child {
+    transform-origin: center;
+    animation: es-spin 8s linear;
+  }
+}
+@keyframes es-materialize {
+  from {
+    opacity: 0;
+    transform: scale(0.6, 0.12);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}

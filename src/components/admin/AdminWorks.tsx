@@ -1,5 +1,5 @@
-import {assignment,usePublicationDesk,type Reserve} from "@/lib/publication-desk";
-import {ChangeReserve,DeskPanel,ReserveLabel} from "./PublicationDesk";
+import {assignment,usePublicationDesk} from "@/lib/publication-desk";
+import {ReserveLabel} from "./PublicationDesk";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -90,28 +90,16 @@ export function AdminWorks() {
   const [editing, setEditing] = useState<AdminWork | null | undefined>(undefined);
   const [toDelete, setToDelete] = useState<AdminWork | null>(null);
 
-  const state=usePublicationDesk();
-  const {desk}=state;
-  const [scope,filter]=useState("all");
-  const [selected,select]=useState<string[]>([]);
-  const [manage,change]=useState<{work:AdminWork;initial:Reserve}|null>(null);
+  const {desk}=usePublicationDesk();
   const count = (w: AdminWork) => w.chapters.filter((c) => !c.deleted_at).length;
   const list = useMemo(() => {
     let l = (works.data ?? []).filter((w) =>
       (!q || `${w.title} ${w.alt_title ?? ""}`.toLowerCase().includes(q.toLowerCase())) &&
       (!status || w.status === status) && (!type || w.type === type) && (!scan || w.scan_id === scan));
-    if (desk && scope!=="all") l=l.filter(w=>{
-      const {current,mine,member,allowed}=assignment(desk,w.id);
-      if(scope==="free")return !current;
-      if(scope==="mine")return mine;
-      if(scope==="team")return member;
-      if(scope==="other")return !allowed;
-      return scope==="adm:"+current?.responsible||scope==="team:"+current?.team;
-    });
     if (sort === "oldest") l = [...l].sort((a, b) => a.created_at.localeCompare(b.created_at));
     else if (sort === "chapters") l = [...l].sort((a, b) => count(b) - count(a));
     return l;
-  }, [works.data, q, status, type, scan, sort, scope, desk]);
+  }, [works.data, q, status, type, scan, sort]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["admin-works"] });
@@ -144,17 +132,12 @@ export function AdminWorks() {
         </select>
       </div>
 
-      <DeskPanel state={state} scope={scope} filter={v=>{filter(v);select([])}} works={works.data??[]} visible={list} selected={selected} select={select}/>
-      {manage&&<ChangeReserve state={state} work={manage.work} initial={manage.initial} close={()=>change(null)}/>}
+      <Link className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary" to="/admin" search={{area:"conteudo",view:"guildas-editoriais"}}>Reservar obras em Guildas editoriais →</Link>
       <ul className="space-y-2">
         {list.map((w) => {
           const access=assignment(desk,w.id);
-          const chosen=!access.current&&selected.includes(w.id);
           return (
-          <li key={w.id} className={"surface-panel flex flex-wrap items-center gap-3 rounded-2xl p-3 "+(chosen?"ring-1 ring-primary":"")}>
-            {desk&&!access.current&&<label className="grid min-h-11 min-w-8 cursor-pointer place-items-center"><input type="checkbox" className="size-5 accent-primary" aria-label={"Selecionar "+w.title} checked={chosen}
-              disabled={state.busy||(!chosen&&selected.length>=100)}
-              onChange={()=>select(chosen?selected.filter(id=>id!==w.id):[...selected,w.id])}/></label>}
+          <li key={w.id} className="surface-panel flex flex-wrap items-center gap-3 rounded-2xl p-3">
             <div className="h-20 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-2">
               {w.cover_url && <img src={w.cover_url} alt={`Capa de ${w.title}`} loading="lazy" className="h-full w-full object-cover" />}
             </div>
@@ -174,7 +157,6 @@ export function AdminWorks() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {access.manage&&access.current&&<Button size="sm" variant="outline" onClick={()=>change({work:w,initial:access.current!})}>Gerenciar reserva</Button>}
               <Link to="/admin/obras/$id" params={{ id: w.id }}><Button size="sm" variant="secondary">{access.allowed?"Capítulos":"Ver capítulos"}</Button></Link>
               <Button size="sm" variant="secondary" onClick={() => setEditing(w)}>Editar</Button>
               {access.allowed&&<Button size="sm" variant="danger" onClick={() => setToDelete(w)}>Excluir obra</Button>}

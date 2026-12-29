@@ -28,10 +28,10 @@ create table rpg_players(player uuid,role_name text);insert into rpg_players val
         await db.query("select public.accept_reading_drop($1)", [p_id]);
         await r.fulfill({ json: true });
       });
-      const accept = async () => {
+      const accept = async (action = "Aceitar despertar") => {
         const modal = page.getByRole("dialog");
-        await modal.getByText("Aceitar despertar").click();
-        await modal.getByText("Continuar lendo").click();
+        await modal.getByText(action).click();
+        await modal.getByText("Voltar ao RPG").click();
       };
       await page.setViewportSize({ width, height: 900 });
       const common = {
@@ -95,8 +95,8 @@ create table rpg_players(player uuid,role_name text);insert into rpg_players val
       await expect(panel.locator("h2")).toHaveText("Herdeiro da Aurora");
       await click("Códice");
       await panel.getByRole("searchbox").fill("Dardo");
-      await command("Dardo Arcano", "Ver despertar");
-      await accept();
+      await command("Dardo Arcano", "Ver habilidade");
+      await accept("Aceitar habilidade");
       await command("Dardo Arcano", "Equipar");
       await command("Dardo Arcano", "Evoluir · 1 frag.");
       await expect(card("Dardo Arcano")).toContainText("2/5");
@@ -165,5 +165,67 @@ for (const width of [320, 1280]) {
     await dialog.getByText("Continuar lendo").click();
     await expect(dialog).toContainText("Portador da Centelha");
     expect(count).toBe(1);
+  });
+}
+
+for (const width of [320, 1280]) {
+  test("Sinais do Vazio · avisos e dádivas em " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 320 ? 645 : 800 });
+    await page.route("**/rpc/eternal_system", (r) =>
+      r.fulfill({ json: [{ code: "primeiro-capitulo", accepted: false, equipped: false }] }),
+    );
+    const accepted: string[] = [];
+    await page.route("**/rpc/accept_reading_drop", (r) => {
+      accepted.push(r.request().postDataJSON().p_id);
+      return r.fulfill({ json: true });
+    });
+    await page.goto("/tests/ui-harness.html?page=system");
+    await expect(page.locator(".es-item:enabled")).toHaveCount(1);
+    await page.evaluate(() => {
+      const skill = { code: "veil-sight", kind: "passive", name: "Visão Além do Véu", rarity: 11 };
+      for (const detail of [
+        { userId: "other", omen: "silence" },
+        { omen: "watcher" },
+        { omen: "watcher" },
+        { omen: "intrusion" },
+        { drop: { id: "gift", goal: 8, items: [skill] } },
+        {
+          drop: {
+            id: "scribe",
+            goal: 38,
+            items: [
+              { code: "veil-scribe", kind: "class", name: "Escriba das Fendas", rarity: 11 },
+              { ...skill, code: "veil-ink", name: "Tinta do Infinito", kind: "active", rarity: 4 },
+            ],
+          },
+        },
+      ])
+        window.dispatchEvent(
+          new CustomEvent("eternal:awakening", { detail: { userId: "fixture-reader", ...detail } }),
+        );
+    });
+    const omen = page.getByRole("status", { name: "Aviso do Sistema" });
+    await expect(omen).toContainText("observando você");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.waitForTimeout(710);
+    await page.screenshot({ path: info.outputPath("olho.png") });
+    await omen.getByRole("button").click();
+    await expect(omen).toContainText("Sistema foi invadido");
+    await omen.getByRole("button").click();
+    const d = page.getByRole("dialog");
+    await expect(d).toContainText("Visão Além do Véu");
+    await expect(d).toContainText("Nível de origem · ???");
+    await expect(d.locator(".es-crystal")).toBeVisible();
+    expect(await d.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(710);
+    await page.screenshot({ path: info.outputPath("dom.png") });
+    await d.getByText("Receber dádiva").click();
+    await expect(d).toContainText("Habilidade adquirida");
+    await d.getByText("Continuar lendo").click();
+    await expect(d).toContainText("Escriba das Fendas");
+    await expect(d.getByText("Aceitar classe")).toBeVisible();
+    await d.getByText("Depois · Ver no RPG").click();
+    await expect(d).toHaveCount(0);
+    expect(accepted).toEqual(["gift"]);
   });
 }
