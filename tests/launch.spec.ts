@@ -33,7 +33,16 @@ test("a contagem não permite resgates", async ({ page }) => {
   await installCosmeticShopFixture(page);
   await page.route("**/rpc/eternal_launch", (r) => r.fulfill({ json: { day: 0, seconds: 600 } }));
   await page.goto("/tests/cosmetics-harness.html?page=launch");
-  await page.getByText("O fim da beta").click();
-  await expect(page.getByText(/Quem se cadastrou/)).toBeVisible();
+  await page.getByText("Lançamento da Eternal").click();
+  await expect(page.getByText(/quem se cadastrou/)).toBeVisible();
   await expect(page.locator(".dawn-prize")).toHaveCount(0);
+});
+
+test("Alvorecer adiado não mostra contagem nem abre a celebração", async ({ page }) => {
+  await installCosmeticShopFixture(page);
+  await page.route("**/rpc/eternal_launch", (r) => r.fulfill({ json: { day: 8, paused: true } }));
+  const loaded = page.waitForResponse("**/rpc/eternal_launch");
+  await page.goto("/tests/cosmetics-harness.html?page=launch");
+  await loaded;
+  await expect(page.locator(".dawn-ribbon, .dawn-panel, .dawn-season")).toHaveCount(0);
 });

@@ -29,6 +29,9 @@ type Epoch = {
   total: number;
   level: number;
   day: number;
+  paused?: boolean;
+  finalToday?: boolean;
+  finalEnded?: boolean;
   reads: number;
   days: number;
   books: number;
@@ -173,7 +176,11 @@ export function Legacy({ uid, prestige }: { uid: string; prestige: boolean }) {
     retry: 1,
     staleTime: 30000,
     refetchInterval: (q) =>
-      q.state.data?.day === 0 ? 30000 : q.state.data?.day === -1 ? 60000 : false,
+      q.state.data?.finalToday
+        ? 30000
+        : q.state.data?.day === 0 && !q.state.data.paused
+          ? 60000
+          : false,
   });
   const take = useMutation({
     mutationFn: (code: string) => era<Epoch>(code === "prestige" ? code : "claim", { code, term }),
@@ -202,6 +209,7 @@ export function Legacy({ uid, prestige }: { uid: string; prestige: boolean }) {
       <p role="status">Consultando a primeira era…</p>
     );
   const b = v.boss;
+  const ended = v.finalEnded ?? v.day > 0;
   if (prestige)
     return (
       <>
@@ -263,11 +271,13 @@ export function Legacy({ uid, prestige }: { uid: string; prestige: boolean }) {
     <>
       {v.day <= 0 && (
         <p>
-          O confronto final acontece em 30/12/2026. O arquivo será selado à meia-noite de 31/12, no
-          horário de Brasília.
+          {v.paused
+            ? "O Primeiro Alvorecer foi adiado. O mural e as recompensas estarão disponíveis no lançamento."
+            : "O mural e as recompensas serão liberados no lançamento."}{" "}
+          A edição de fundador vale para cadastros até 30/12/2026, no horário de Brasília.
         </p>
       )}
-      {!b && v.day <= 0 && (
+      {!b && !ended && v.day <= 0 && (
         <article ref={motionSurface} className="epoch-boss">
           <Boss name={devourer} phase={1} />
           <small>30 de dezembro · Cinco fases</small>
@@ -282,19 +292,23 @@ export function Legacy({ uid, prestige }: { uid: string; prestige: boolean }) {
         </article>
       )}
       {b && (
-        <article ref={motionSurface} className="epoch-boss" data-ended={v.day > 0 || b.won}>
+        <article
+          ref={motionSurface}
+          className="epoch-boss"
+          data-ended={ended || b.won || b.cancelled}
+        >
           <Boss name={devourer} phase={phaseOf(b.hp, b.max, devourer)} />
           <small>
             {b.won
               ? "Vitória coletiva"
               : b.cancelled
                 ? "Encerrado pela equipe"
-                : v.day > 0
+                : ended
                   ? "Derrota coletiva"
                   : "Última anomalia"}
           </small>
           <h2>{devourer}</h2>
-          {!b.won && !b.cancelled && v.day === 0 && (
+          {!b.won && !b.cancelled && !ended && v.day === 0 && (
             <>
               <p>Fase {phaseOf(b.hp, b.max, devourer)} de 5 · Conclua um capítulo para atacar.</p>
               <progress
@@ -327,7 +341,7 @@ export function Legacy({ uid, prestige }: { uid: string; prestige: boolean }) {
       {v.day > 0 && v.day <= 7 && (
         <section>
           <h2>Missões do Alvorecer</h2>
-          <p>De 31/12 a 06/01 · Brasília. Baús e prêmios diários na página inicial.</p>
+          <p>Dia {v.day} de 7 · Baús e prêmios diários na página inicial.</p>
           {tasks.map(([code, label, count, goal, amount]) => (
             <div className="epoch-line" key={code}>
               <strong>{label}</strong>

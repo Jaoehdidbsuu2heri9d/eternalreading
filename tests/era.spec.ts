@@ -139,3 +139,34 @@ test("Reação reversível e resposta com GIF", async ({ page }) => {
     parent_id: "c",
   });
 });
+
+for (const width of [360, 390, 768, 1440])
+  test("confronto independente do Alvorecer em " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await installCosmeticShopFixture(page);
+    let ended = false;
+    await page.route("**/rpc/era_hub", (r) =>
+      r.fulfill({
+        json: {
+          day: 0,
+          paused: true,
+          finalToday: !ended,
+          finalEnded: ended,
+          boss: { won: false, hp: 100, max: 1500, hits: 6, fighters: 53, cancelled: false },
+        },
+      }),
+    );
+    await page.goto("/tests/cosmetics-harness.html?page=era");
+    await expect(page.getByText(/Primeiro Alvorecer foi adiado/)).toBeVisible();
+    await expect(page.getByRole("progressbar")).toBeVisible();
+    ended = true;
+    await page.goto("/tests/cosmetics-harness.html?page=era");
+    await expect(page.getByText("Derrota coletiva")).toBeVisible();
+    await expect(page.getByRole("progressbar")).toHaveCount(0);
+    await expect(page.getByText(/Mural dos fundadores|Missões do Alvorecer|Resgatar/)).toHaveCount(
+      0,
+    );
+    expect(
+      await page.locator(".epoch").evaluate((e) => e.scrollWidth - e.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  });

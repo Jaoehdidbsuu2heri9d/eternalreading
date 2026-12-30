@@ -13,6 +13,7 @@ import "./launch.css";
 
 type State = {
   day: number;
+  paused?: boolean;
   seconds?: number;
   number?: number;
   reads: number;
@@ -61,10 +62,14 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
     retry: 1,
     staleTime: 60000,
     refetchInterval: (q) =>
-      !q.state.data || q.state.data.day > 7 ? false : home && q.state.data.day > 0 ? 60000 : 300000,
+      !q.state.data || q.state.data.paused || q.state.data.day > 7
+        ? false
+        : home && q.state.data.day > 0
+          ? 60000
+          : 300000,
   });
   const data = query.data;
-  const active = !!data && data.day > 0 && data.day <= 7;
+  const active = !!data && !data.paused && data.day > 0 && data.day <= 7;
   const [panel, show] = useState<"intro" | "rewards" | null>(null);
   const [message, say] = useState("");
   const { mode, hidden, reducedMotion, frameMotion } = usePerformance();
@@ -129,7 +134,7 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
       void query.refetch();
     },
   });
-  if (!data || data.day > 7) return null;
+  if (!data || data.paused || data.day > 7) return null;
   const number = data.number ? "#" + String(data.number).padStart(4, "0") : "";
   function reward(id: string, label: string, amount: number, locked = false) {
     const claimed = data?.claimed?.includes(id);
@@ -159,7 +164,7 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
         <button className="dawn-ribbon" onClick={() => show("rewards")}>
           <span>
             <small>ETERNAL READING / 1.0</small>
-            <strong>{active ? "Primeiro Alvorecer" : "O fim da beta"}</strong>
+            <strong>{active ? "Primeiro Alvorecer" : "Lançamento da Eternal"}</strong>
           </span>
           <span>
             {active ? (
@@ -169,7 +174,7 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
               </>
             ) : (
               <>
-                <small>31 DE DEZEMBRO · 00H BRT</small>
+                <small>FALTAM</small>
                 <Countdown
                   until={query.dataUpdatedAt + (data.seconds ?? 0) * 1000}
                   refresh={query.refetch}
@@ -199,12 +204,12 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
             </DialogTitle>
             <DialogDescription className="my-3 text-sm text-violet-100">
               {!active
-                ? "Dia 31/12, à meia-noite de Brasília. Quem se cadastrou até 30/12 recebe as oito peças da edição de fundadores, na ordem de cadastro."
+                ? "No lançamento, quem se cadastrou até 30/12/2026 recebe as oito peças da edição de fundadores, na ordem de cadastro."
                 : number
                   ? "Fundador " +
                     number +
                     " · As oito peças já estão no seu inventário. Obrigado por escrever o começo dessa história."
-                  : "De 31/12 a 06/01, abra seu baú e leia com a comunidade para liberar mais recompensas."}
+                  : "Durante a semana de lançamento, abra seu baú e leia com a comunidade para liberar mais recompensas."}
             </DialogDescription>
             {panel === "intro" && (
               <p className="mb-4 text-sm text-amber-100">
@@ -218,7 +223,7 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
                 onClick={() => show(null)}
                 className="inline-flex min-h-11 items-center text-amber-200 font-bold"
               >
-                {active ? "Meu legado, mural e missões →" : "Conhecer a última anomalia →"}
+                {active ? "Meu legado, mural e missões →" : "Ver o legado da beta →"}
               </Link>
             )}
             {panel === "intro" ? (

@@ -24,7 +24,7 @@ function FirstEra() {
   return (
     <div className="epoch">
       <header>
-        <small>ETERNAL READING · 1.0</small>
+        <small>ETERNAL READING · PRIMEIRA ERA</small>
         <h1>{title}</h1>
       </header>
       <nav aria-label="Primeira era">

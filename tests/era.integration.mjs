@@ -32,6 +32,8 @@ export async function verifyEra(db, a, b, c, login) {
  create table public.user_cosmetics(user_id uuid,cosmetic_id uuid,equipped boolean,source text,edition_no int,primary key(user_id,cosmetic_id));
  `);
   await db.exec(sql.replaceAll("now()", "public.era_clock()"));
+  const pause = await readEditorMigration("0109_adiamento_alvorecer", 109);
+  await db.exec(pause.original.replaceAll("now()", "public.era_clock()"));
   const run = async (op, args = {}) =>
     (await db.query("select public.era_hub($1,$2) result", [op, args])).rows[0].result;
   await login(a);
@@ -81,6 +83,10 @@ export async function verifyEra(db, a, b, c, login) {
     /reservada/,
   );
   await db.exec("set era.clock='2026-12-30 03:00Z'");
+  await login(a);
+  const live = await run("legacy");
+  assert(live.paused && live.finalToday && !live.finalEnded && live.boss.hp > 0);
+  await db.exec("reset role");
   const e = (await db.query("select * from anomaly.current_event()")).rows[0];
   assert.equal(e.finale, true);
   assert.equal(e.boss, "O Devorador de Eras");
@@ -95,14 +101,31 @@ export async function verifyEra(db, a, b, c, login) {
   assert.equal((await run("legacy")).archive, null);
   await db.exec("reset role;set era.clock='2026-12-31 03:00Z'");
   await login(a);
-  const record = (await run("legacy")).archive;
+  const paused = await run("legacy");
+  assert(paused.paused && paused.finalEnded && !paused.finalToday && paused.boss.won);
+  assert.equal(paused.boss.hits, 5);
+  assert.equal(paused.archive, null);
+  assert.deepEqual(paused.wall, []);
+  await assert.rejects(run("claim", { code: "final" }), /Fora da semana/);
+  await assert.rejects(run("claim", { code: "victory" }), /Fora da semana/);
+  await db.exec(
+    "reset role;insert into era.launch_calendar(starts_on) values ('2027-01-20');set era.clock='2027-01-20 03:00Z'",
+  );
+  await login(a);
+  const opening = await run("legacy");
+  assert.equal(opening.day, 1);
+  assert.equal(
+    opening.wall.some((row) => row.username === "Aurora"),
+    false,
+  );
+  const record = opening.archive;
   assert(record.chapters > 0 && record.position > 0 && record.victories > 0);
   assert.equal((await run("claim", { code: "final" })).amount, 7);
   assert.equal((await run("claim", { code: "final" })).amount, 0);
   assert.equal((await run("claim", { code: "victory" })).amount, 5);
   await assert.rejects(run("claim", { code: "welcome" }));
   await db.exec(
-    `reset role;insert into chapter_reads(user_id,chapter_id,manga_id,read_at,read_on) values ('${a}',gen_random_uuid(),'${a}',public.era_clock(),'2026-12-31')`,
+    `reset role;insert into chapter_reads(user_id,chapter_id,manga_id,read_at,read_on) values ('${a}',gen_random_uuid(),'${a}',public.era_clock(),'2027-01-20')`,
   );
   await login(a);
   assert.deepEqual((await run("legacy")).archive, record);
@@ -111,7 +134,7 @@ export async function verifyEra(db, a, b, c, login) {
   await login(c);
   assert.equal((await run("legacy")).archive, null);
   assert.equal((await run("claim", { code: "welcome" })).amount, 5);
-  await db.exec("set era.clock='2027-01-07 03:00Z'");
+  await db.exec("set era.clock='2027-01-27 03:00Z'");
   await assert.rejects(run("claim", { code: "victory" }));
   console.log("Era OK");
 }
