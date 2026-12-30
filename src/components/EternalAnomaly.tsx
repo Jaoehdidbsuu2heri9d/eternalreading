@@ -36,6 +36,8 @@ export type Encounter = Pick<AnomalyHit, "id" | "boss" | "hp" | "maximum" | "dam
   state: "idle" | "active" | "won" | "lost";
   season?: number;
   tier?: number;
+  eclipse?: boolean;
+  headline?: { id: number; text: string };
   supreme?: boolean;
   summon?: boolean;
   cancelled?: boolean;
@@ -184,6 +186,12 @@ export function AnomalyNotice({ uid, reader = false, hideAlert = false }: { uid:
   }, [reader, refetch, dataUpdatedAt]);
   return (
     <>
+      {!reader && (event?.eclipse || event?.headline) && (
+        <Link className="living-news" to="/rpg" hash="sistema-vivo">
+          {event.eclipse && <strong>◐ Eclipse lunar</strong>}
+          {event.headline && <span>✦ Anúncio mundial · {event.headline.text}</span>}
+        </Link>
+      )}
       {!reader && event?.state === "active" && isFinalBoss(event.boss) &&
         !event.cancelled && event.hp > 0 && (
           <FinaleMusic key={event.id} uid={uid} endsAt={event.endsAt} />

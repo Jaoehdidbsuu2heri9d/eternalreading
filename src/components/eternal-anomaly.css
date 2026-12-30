@@ -223,3 +223,21 @@
     transform: scale(0.76) rotate(-14deg);
   }
 }
+
+.living-news {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  text-align: center;
+  overflow-wrap: anywhere;
+  padding: 10px 16px;
+  font-size: 13px;
+  background: linear-gradient(110deg,#160c2c,#33235c,#110e26);
+  color: #ffe4a2;
+  border-bottom: 1px solid #b194ff54;
+}
+.eternal-app-shell:has(.living-news strong) {
+  background: radial-gradient(ellipse 65% 300px at 70% 0, #704a9245, transparent);
+}

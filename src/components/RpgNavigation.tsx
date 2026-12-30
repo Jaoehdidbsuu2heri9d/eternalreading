@@ -33,6 +33,7 @@ const tracks = {
 } as const;
 
 export function rpgSection(hash: string) {
+  if (hash === "sistema-vivo") return hash;
   if (hash === "divindades" || hash === "invasao") return "divindades";
   if (hash === "hunters" || hash === "arsenal") return "cacadores";
   if (hash === "titulos") return "personagem";
@@ -55,8 +56,9 @@ export function RpgNavigation({
 }) {
   const section = rpgSection(hash);
   const group = groups.find(([id]) => id === section);
-  const title = group?.[3] ?? "Era das Divindades";
-  const hint = group?.[4] ?? "Eternal System V3 · Contratos e transcendência";
+  const living = section === "sistema-vivo";
+  const title = living ? "Sistema Vivo" : group?.[3] ?? "Era das Divindades";
+  const hint = living ? "Eternal System V4 · Além do Sistema" : group?.[4] ?? "Eternal System V3 · Contratos e transcendência";
   const links = section === "rpg-classes" || section === "anomalia" ? tracks[section] : null;
   return (
     <>
@@ -112,6 +114,11 @@ export function RpgNavigation({
           </nav>
         )}
       </div>
+      {!living && (
+        <Link to="/rpg" hash="sistema-vivo" hashScrollIntoView={false} className="gap-2">
+          <Orbit size={19} aria-hidden /> V4 · Sistema Vivo →
+        </Link>
+      )}
       {section !== "divindades" && (
         <Link to="/rpg" hash="divindades" hashScrollIntoView={false} className="gap-2">
           <Orbit size={19} aria-hidden /> V3 · Era das Divindades →

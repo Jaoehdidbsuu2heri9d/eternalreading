@@ -61,6 +61,7 @@ type EternalFunctions = {
         Args: { p_chapter: string; p_page: number | null; p_room: string }
         Returns: Json
       }
+      living_system: { Args: { op?: string; arg?: string }; Returns: Json }
       divine_system: { Args: { op?: string; n?: number; work?: string }; Returns: Json }
       divine_marks: { Args: { p_users: string[] }; Returns: Json }
       ask_divine_aid: { Args: { p_encounter: number; p_hit: number }; Returns: number }

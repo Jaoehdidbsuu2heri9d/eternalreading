@@ -312,6 +312,7 @@ try {
   await (await import("./interferences.integration.mjs")).verifyInterferences(db,login,a);
   await (await import("./divinity-reading.integration.mjs")).verifyReadingOnly(db,login,a);
   await (await import("./supreme-encounter.integration.mjs")).verifySupreme(db, login, a, b, c);
+  await (await import("./living.integration.mjs")).verifyLiving(db, login, a, b, c);
   await db.exec("reset role; alter table anomaly.events rename to unavailable");
   await login(c);
   assert.equal((await read(b)).chapter_added, true);

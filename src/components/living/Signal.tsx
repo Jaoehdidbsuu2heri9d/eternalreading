@@ -1,0 +1,63 @@
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { Signal } from "../divinity/data";
+import { living } from "./api";
+
+export function LivingSignal({ signal }: { signal: NonNullable<Signal["living"]> }) {
+  const qc = useQueryClient();
+  const choice = useMutation({
+    mutationFn: (arg: string) => living("answer", arg),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["divinity"], refetchType: "none" }),
+  });
+  if (!signal.notes.length && !signal.damage && !signal.voice) return null;
+  return (
+    <div
+      className="my-3 rounded-xl border border-violet-300/30 bg-[#130f24] p-4 text-left text-sm text-violet-100"
+      aria-live="polite"
+    >
+      <strong className="font-mono text-xs tracking-widest text-amber-200">[ SISTEMA VIVO ]</strong>
+      {signal.notes.map((line, i) =>
+        line.startsWith("Tentativa de possessão") ? null : (
+          <p key={i} className="mt-2">
+            {line}
+          </p>
+        ),
+      )}
+      {signal.damage && (
+        <p className="mt-2">
+          Reflexo · −{signal.damage} PV · {signal.hp} restantes
+        </p>
+      )}
+      {signal.voice &&
+        (choice.isSuccess ? (
+          <p>{choice.data.path.journal[0]}</p>
+        ) : (
+          <div className="mt-3 border-l-2 border-rose-400 pl-3">
+            <strong className="text-rose-300">Tentativa de possessão</strong>
+            <p>{signal.voice}</p>
+            <p className="my-2 text-xs">
+              Permitir dá +1 de poder enquanto a voz estiver presente. Resistir protege sua vontade.
+              Você pode decidir depois no RPG.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {["Resistir", "Permitir"].map((x) => (
+                <button
+                  type="button"
+                  key={x}
+                  disabled={choice.isPending}
+                  onClick={() => choice.mutate(x.toLowerCase())}
+                  className="min-h-11 rounded-lg border border-violet-300/50 px-4"
+                >
+                  {x}
+                </button>
+              ))}
+            </div>
+            {choice.error && <p role="alert">{choice.error.message}</p>}
+          </div>
+        ))}
+      <Link to="/rpg" hash="sistema-vivo">
+        Abrir Sistema Vivo →
+      </Link>
+    </div>
+  );
+}

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Eye, Orbit, Sparkles } from "lucide-react";
+import { LivingSignal } from "../living/Signal";
 import { EncounterDialog } from "./EncounterDialog";
 import { bosses, stories, divine, ranks, type Portal, type Signal, type Siege } from "./data";
 import "./world.css";
@@ -105,13 +106,15 @@ export function WorkPortal({ uid, work }: { uid: string; work: string }) {
 }
 
 export function DivineSignal({ signal: s }: { signal: Signal }) {
-  if (!s.encounter && !s.choice && !s.contract && !s.damage && !s.sealed && !s.ready) return null;
+  const prior = s.encounter || s.choice || s.contract || s.damage || s.sealed || s.ready;
+  if (!prior && !s.living) return null;
   return (
     <aside className="dv-signal">
+      {s.living && <LivingSignal signal={s.living} />}
       {s.choice && s.encounter?.kind !== "choose" && stories[s.story - 1] && (
         <EncounterDialog key={s.story} index={s.story} />
       )}
-      <Link
+      {prior ? <Link
         to="/rpg"
         hash={
           s.damage && !s.encounter && !s.choice && !s.contract && !s.ready && !s.sealed
@@ -132,7 +135,7 @@ export function DivineSignal({ signal: s }: { signal: Signal }) {
                   ? "Ascensão disponível"
                   : "Invasão"}
         {s.damage > 0 && <span> · {s.damage} de dano ao invasor</span>} →
-      </Link>
+      </Link> : null}
     </aside>
   );
 }

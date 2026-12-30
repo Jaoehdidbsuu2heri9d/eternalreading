@@ -1,0 +1,134 @@
+.ls-world {
+  --rune: #ffda9e;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  color: #f9f6ff;
+  overflow-wrap: anywhere;
+}
+.ls-world header,
+.ls-world article,
+.ls-voice,
+.ls-land {
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #af98ef38;
+  border-radius: 19px;
+  background: #131122;
+  min-width: 0;
+}
+.ls-world header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 90% 0, #69488480, transparent 65%),
+    linear-gradient(115deg, #0e0c22, #21173c);
+}
+.ls-world header h2 {
+  font-size: clamp(25px, 4vw, 39px);
+  max-width: 78%;
+  margin: 14px 0;
+}
+.ls-orbit {
+  position: absolute;
+  z-index: -1;
+  right: 5%;
+  top: 12%;
+  display: grid;
+  place-items: center;
+  width: clamp(78px, 15vw, 155px);
+  aspect-ratio: 1;
+  color: #ffe2ad;
+  background: radial-gradient(circle, #130c27 43%, #ffdab258 44%, transparent 61%);
+  border: 1px dashed #f8d09591;
+  border-radius: 50%;
+}
+.ls-orbit::after,
+.ls-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 1px solid #f8d09570;
+  transform: rotate(45deg);
+}
+.ls-orbit::before {
+  transform: rotate(15deg);
+}
+.ls-world nav,
+.ls-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.ls-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
+  gap: 14px;
+}
+.ls-world nav button {
+  padding: 10px 4px;
+  gap: 5px;
+}
+.ls-world article h3 {
+  margin-top: 0;
+  color: #ede5ff;
+}
+.ls-world progress {
+  width: 100%;
+  max-width: 100%;
+}
+.ls-line {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid #b199ff22;
+  font-size: 14px;
+}
+.ls-line span {
+  color: #ffdb9e;
+}
+.ls-voice {
+  background: linear-gradient(130deg, #39162c, #160f23);
+  border-color: #ff769d77;
+}
+.ls-land {
+  color: #ffd6a0;
+  background: linear-gradient(#271849, #743f56 70%, #09081a 71%);
+  text-align: center;
+  overflow: hidden;
+}
+.ls-land[data-theme="Castelo"] {
+  color: #c0e9ff;
+  background: linear-gradient(#101438, #36527e 66%, #09081a 70%);
+}
+.ls-land[data-theme="Reino"] {
+  color: #ffe692;
+  background: linear-gradient(#4a162a, #aa5635 65%, #09081a 70%);
+}
+.ls-land svg {
+  margin: 0 auto 12px;
+  width: min(100%, 440px);
+}
+.ls-land strong {
+  font-size: 22px;
+}
+.ls-world [role="alert"] {
+  color: #ffacba;
+}
+.ls-world [role="status"] {
+  color: #aaf3d8;
+}
+@media (max-width: 610px) {
+  .ls-world nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ls-orbit {
+    right: -12px;
+    opacity: 0.6;
+  }
+  .ls-world header p {
+    max-width: 80%;
+  }
+}

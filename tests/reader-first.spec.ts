@@ -827,3 +827,34 @@ test("Nêmesis · resgate fora do leitor, nova tentativa e revelação única", 
   expect(requests).toBe(2);
   expect(events.errors).toEqual([]);
 });
+
+test("Sistema Vivo mostra a voz no leitor sem bloquear a leitura", async ({ page }) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route("**/rpc/record_chapter_read_with_rewards", (route) =>
+    route.fulfill({
+      json: {
+        valid: true,
+        chapter_added: true,
+        divinity: {
+          living: { notes: ["Patrocínio · +10 XP"], voice: "Posso voltar?", damage: 12, hp: 30 },
+        },
+      },
+    }),
+  );
+  await page.route("**/rpc/living_system", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ op: "answer", arg: "permitir" });
+    return route.fulfill({ json: { path: { journal: ["A voz habita em você."] } } });
+  });
+  await page.goto(harness);
+  await complete(page);
+  const signal = page.locator(".dv-signal");
+  await expect(signal).toContainText("Posso voltar?");
+  await expect(signal).toContainText("Patrocínio · +10 XP");
+  await expect(signal).toContainText("−12 PV");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await signal.getByRole("button", { name: "Permitir" }).click();
+  await expect(signal).toContainText("A voz habita em você.");
+  await expect(signal.getByRole("link")).toHaveAttribute("href", "/rpg#sistema-vivo");
+  await fits(page);
+});
