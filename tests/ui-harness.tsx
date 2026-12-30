@@ -8,7 +8,7 @@ import { defaults as homeDefaults } from "../src/lib/home-v3";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider, useRouterState } from "@tanstack/react-router";
 import { Navbar } from "../src/components/Navbar";
 import { DesktopSidebar } from "../src/components/DesktopSidebar";
 import { PerformanceProvider } from "../src/components/PerformanceProvider";
@@ -149,7 +149,12 @@ function HomePreview() {
     }
     if(layout.dismissed.length)props.resumes.items=[];
   }
-  return <>{params.has("finale") && <AnomalyNotice uid="fixture-reader" home />}<HomeScreen {...props}/></>;
+  return <HomeScreen {...props}/>;
+}
+
+function FinalePreview() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  return path.startsWith("/ler/") ? null : <AnomalyNotice uid="fixture-reader" hideAlert={path === "/rpg"} />;
 }
 
 function PixPreview() {
@@ -157,7 +162,7 @@ function PixPreview() {
   return <div className="mx-auto my-4 w-full max-w-md min-w-0 rounded-xl border border-border bg-card p-4"><h1 className="mb-4 text-xl font-bold">Pagar com Pix</h1><PixPaymentView charge={{paymentId:"pay_fixture",amountCents:500,dueDate:"2026-12-13",expiresAt:"2099-12-31T23:59:59Z",encodedImage:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xl1sAAAAASUVORK5CYII=",payload:"000201TEST_ONLY_NOT_A_PAYABLE_PIX_CODE"}} state={state} busy={false} error={state==="error"?"Falha de teste":null} onRefresh={()=>setState("awaiting")} onCheck={()=>setState("confirmed")} onClose={()=>setState("closed")}/></div>;
 }
 const rootRoute = createRootRoute({ component: () => (
-  <PerformanceProvider><div className="eternal-app-shell flex min-h-screen w-full min-w-0 overflow-x-clip"><DesktopSidebar username="tester" /><div className="min-w-0 flex-1"><Navbar profile={null} /><main className="min-h-screen min-w-0 pb-24 xl:pb-0"><Outlet /></main></div><MobileNav username="tester" /></div></PerformanceProvider>
+  <PerformanceProvider><div className="eternal-app-shell flex min-h-screen w-full min-w-0 overflow-x-clip"><DesktopSidebar username="tester" /><div className="min-w-0 flex-1"><Navbar profile={null} /><main className="min-h-screen min-w-0 pb-24 xl:pb-0">{params.has("finale") && <FinalePreview />}<Outlet /></main></div><MobileNav username="tester" /></div></PerformanceProvider>
 )});
 const adminPreviewRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -174,6 +179,7 @@ const adminPreviewRoute = createRoute({
   },
 });
 const pages = [adminPreviewRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: "/rpg", component: () => <h1>Eternal RPG</h1> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/conquistas", component: () => <AchievementsPage previewData={preview} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/hall-da-fama", component: () => <HallDaFamaPage previewData={hallPeople} previewLevels={hallLevels} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/apoiar", component: () => <h1>Minhas contribuições</h1> }),

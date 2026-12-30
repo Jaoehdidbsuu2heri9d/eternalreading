@@ -85,7 +85,7 @@ function AuthenticatedLayout() {
             </CatchBoundary>
           )}
           {user && <Invitation key={user.id} uid={user.id} path={pathname} />}
-          {user && pathname !== "/rpg" && <AnomalyNotice key={user.id} uid={user.id} home={pathname === "/inicio"} />}
+          {user && <AnomalyNotice key={user.id} uid={user.id} hideAlert={pathname === "/rpg"} />}
           {user && <DivineWorld key={user.id} uid={user.id} />}
           <Outlet />
         </main>

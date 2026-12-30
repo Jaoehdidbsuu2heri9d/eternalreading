@@ -47,6 +47,43 @@ for (const width of [360, 390, 768, 1440]) {
   });
 }
 
+test("Trilha contínua entre início, ranking, RPG e leitor", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/rpc/eternal_anomaly", (r) => r.fulfill({ json: live() }));
+  await page.goto(home);
+  await page.getByRole("button", { name: "Fechar aviso da anomalia" }).click();
+  const panel = player(page);
+  const audio = panel.locator("audio");
+  await expect(panel.getByText("Pausar")).toBeVisible();
+  const original = await audio.elementHandle();
+  await expect
+    .poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+    .toBeGreaterThan(0);
+  const navigate = async (path: string) => {
+    await page.locator(`a[href="${path}"]:visible`).first().click();
+    await expect(page).toHaveURL(new RegExp(path + "$"));
+    await expect(panel).toHaveCount(1);
+    expect(await audio.evaluate((el, first) => el === first, original)).toBe(true);
+  };
+  for (const path of ["/ranking", "/rpg"]) {
+    const before = await audio.evaluate((el: HTMLAudioElement) => el.currentTime);
+    await navigate(path);
+    await expect(audio).toHaveJSProperty("paused", false);
+    expect(await audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThanOrEqual(
+      before,
+    );
+  }
+  await panel.getByText("Pausar").click();
+  await navigate("/inicio");
+  await expect(audio).toHaveJSProperty("paused", true);
+  await panel.getByText("Tocar").click();
+  await expect(panel.getByText("Pausar")).toBeVisible();
+  await page.locator('[data-home-section="resume"] a[href^="/ler/"]').first().click();
+  await expect(panel).toHaveCount(0);
+  await page.goBack();
+  await expect(panel.getByText("Pausar")).toBeVisible();
+});
+
 test("Começa ao receber a confirmação do confronto e para na vitória", async ({ page }) => {
   let state = "idle";
   const requests: string[] = [];
@@ -137,6 +174,13 @@ test.describe("Trilha no celular", () => {
     await expect(audio).toHaveJSProperty("paused", true);
     await panel.getByText("Tocar").tap();
     await expect(panel.getByText("Pausar")).toBeVisible();
+  });
+
+  test("um toque para mudar de aba também libera a trilha", async ({ page }) => {
+    const navigation = page.getByRole("navigation", { name: "Navegação inferior" });
+    await navigation.getByRole("link", { name: "Explorar" }).tap();
+    await expect(page.getByRole("heading", { name: "Explorar" })).toBeVisible();
+    await expect(player(page).getByText("Pausar")).toBeVisible();
   });
 
   test("o primeiro toque para abrir a leitura não inicia a música", async ({ page }) => {

@@ -28,9 +28,10 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
     }
     function unlock(event: MouseEvent) {
       if (!event.isTrusted || !track || paused.current || !track.paused || document.hidden) return;
-      // Links may open the reader. Let the player button handle its own tap.
+      // Internal navigation can unlock audio, except when opening the reader.
       if (event.target instanceof Element) {
-        if (event.target.closest("a")) return;
+        const link = event.target.closest("a");
+        if (link && (link.origin !== location.origin || link.pathname.startsWith("/ler/"))) return;
         if (track.parentElement?.contains(event.target.closest("button"))) return;
       }
       disarm();

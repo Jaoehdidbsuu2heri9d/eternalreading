@@ -162,11 +162,11 @@ function LifeBar({ event }: { event: Pick<Encounter, "hp" | "maximum"> }) {
 // Same opening instant as the final encounter in 0098_fim_da_era.
 const finaleOpening = Date.parse("2026-12-30T00:00:00-03:00");
 
-export function AnomalyNotice({ uid, reader = false, home = false }: { uid: string; reader?: boolean; home?: boolean }) {
+export function AnomalyNotice({ uid, reader = false, hideAlert = false }: { uid: string; reader?: boolean; hideAlert?: boolean }) {
   const { data: event, refetch, dataUpdatedAt } = useEncounter(uid);
   useGauge(uid, event?.season && event.state === "active" ? event.id : undefined);
   useEffect(() => {
-    if (!home || reader) return;
+    if (reader) return;
     // Wake the existing query at midnight, even if its idle poll is two minutes away.
     const delay = finaleOpening - Date.now();
     if (delay < 0) {
@@ -176,14 +176,14 @@ export function AnomalyNotice({ uid, reader = false, home = false }: { uid: stri
     if (delay > 2_147_480_000) return;
     const timer = window.setTimeout(() => void refetch(), delay + 500);
     return () => window.clearTimeout(timer);
-  }, [home, reader, refetch, dataUpdatedAt]);
+  }, [reader, refetch, dataUpdatedAt]);
   return (
     <>
-      {home && !reader && event?.boss === devourer && event.state === "active" &&
+      {!reader && event?.boss === devourer && event.state === "active" &&
         !event.cancelled && event.hp > 0 && (
           <FinaleMusic key={event.id} uid={uid} encounter={event.id} endsAt={event.endsAt} />
         )}
-      <EncounterAlert event={event} uid={uid} reader={reader} />
+      {!hideAlert && <EncounterAlert event={event} uid={uid} reader={reader} />}
     </>
   );
 }
@@ -331,7 +331,7 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
 export function AnomalyPanel({ uid }: { uid: string }) {
   const { data: event, isError, refetch } = useEncounter(uid, true);
   const qc = useQueryClient();
-  useGauge(uid, event?.season && event.state === "active" ? event.id : undefined);
+  // The layout keeps the live gauge connected across RPG tabs.
   const reward = useMutation({
     mutationFn: (id: number) => fetchEncounter(id),
     onMutate: () => qc.cancelQueries({ queryKey: key(uid) }),
