@@ -2,24 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Eye, Orbit, Sparkles } from "lucide-react";
-import {
-  Dialog,
-  DialogTrigger,
-  DialogTitle,
-  DialogContent,
-  DialogDescription,
-  DialogClose,
-} from "@/components/ui/dialog";
-import {
-  bosses,
-  choices,
-  stories,
-  divine,
-  ranks,
-  type Portal,
-  type Signal,
-  type Siege,
-} from "./data";
+import { EncounterDialog } from "./EncounterDialog";
+import { bosses, stories, divine, ranks, type Portal, type Signal, type Siege } from "./data";
 import "./world.css";
 
 function invasionWindow() {
@@ -121,88 +105,34 @@ export function WorkPortal({ uid, work }: { uid: string; work: string }) {
 }
 
 export function DivineSignal({ signal: s }: { signal: Signal }) {
-  if (!s.choice && !s.contract && !s.damage && !s.sealed && !s.ready) return null;
+  if (!s.encounter && !s.choice && !s.contract && !s.damage && !s.sealed && !s.ready) return null;
   return (
     <aside className="dv-signal">
-      {s.choice && stories[s.story - 1] && <ReadingChoice key={s.story} index={s.story} />}
+      {s.choice && s.encounter?.kind !== "choose" && stories[s.story - 1] && (
+        <EncounterDialog key={s.story} index={s.story} />
+      )}
       <Link
         to="/rpg"
         hash={
-          s.damage && !s.choice && !s.contract && !s.ready && !s.sealed ? "invasao" : "divindades"
+          s.damage && !s.encounter && !s.choice && !s.contract && !s.ready && !s.sealed
+            ? "invasao"
+            : "divindades"
         }
       >
         <Sparkles size={16} aria-hidden /> Sistema ·{" "}
         {s.sealed
           ? "Arte proibida selada. Inicie a purificação"
-          : s.choice
-            ? "Uma decisão aguarda você"
-            : s.contract
-              ? "Uma constelação ofereceu um contrato"
-              : s.ready
-                ? "Ascensão disponível"
-                : "Invasão"}
+          : s.encounter && (!s.choice || s.encounter.kind === "choose")
+            ? "Ver encontro no RPG"
+            : s.choice
+              ? "Uma decisão aguarda você"
+              : s.contract
+                ? "Uma constelação ofereceu um contrato"
+                : s.ready
+                  ? "Ascensão disponível"
+                  : "Invasão"}
         {s.damage > 0 && <span> · {s.damage} de dano ao invasor</span>} →
       </Link>
     </aside>
-  );
-}
-
-function ReadingChoice({ index }: { index: number }) {
-  const qc = useQueryClient();
-  const [pick, setPick] = useState(0);
-  const story = stories[index - 1]!;
-  const save = useMutation({
-    mutationFn: () => divine("choose", index * 10 + pick),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["divinity"] });
-      void qc.invalidateQueries({ queryKey: ["divine-marks"] });
-    },
-    retry: false,
-  });
-  return (
-    <Dialog>
-      <DialogTrigger className="min-h-11 rounded-xl border border-amber-300/30 px-3 text-sm font-bold text-amber-200">
-        {save.isSuccess ? "Ver decisão" : "Escolher destino"}
-      </DialogTrigger>
-      <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-2xl border-amber-200/30 bg-[#120f20] text-stone-100">
-        <DialogTitle>{story[1]}</DialogTitle>
-        <DialogDescription className="text-stone-300">
-          {save.isSuccess
-            ? "Gravado no grimório"
-            : "Escolha permanente. Você também pode decidir mais tarde no RPG."}
-        </DialogDescription>
-        {save.isSuccess ? (
-          <strong>{story[pick + 1]}</strong>
-        ) : (
-          <>
-            {choices.map((hint, i) => (
-              <button
-                type="button"
-                key={hint}
-                disabled={save.isPending}
-                aria-pressed={pick === i + 1}
-                className="min-h-11 rounded-xl border border-white/20 p-3 text-left aria-pressed:border-amber-300 aria-pressed:bg-amber-300/10"
-                onClick={() => setPick(i + 1)}
-              >
-                {story[i + 2]}
-                <span className="block text-xs text-amber-100">{hint}</span>
-              </button>
-            ))}
-            {save.isError && (
-              <p role="alert">Confira o grimório. A decisão pode já ter sido registrada.</p>
-            )}
-            <button
-              type="button"
-              className="min-h-11 rounded-xl bg-amber-200 font-bold text-slate-950 disabled:opacity-50"
-              disabled={!pick || save.isPending}
-              onClick={() => save.mutate()}
-            >
-              Confirmar escolha
-            </button>
-          </>
-        )}
-        <DialogClose className="min-h-11">Continuar lendo</DialogClose>
-      </DialogContent>
-    </Dialog>
   );
 }

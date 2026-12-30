@@ -238,7 +238,12 @@ test("só leitura preserva o registro e permite cancelar a maratona sem antecipa
         valid: true,
         chapter_added: true,
         loot_drop: { name: "Baú de teste", rarity: "comum" },
-        divinity: { choice: true, story: 1, damage: 3 },
+        divinity: {
+          choice: true,
+          story: 1,
+          damage: 3,
+          encounter: { kind: "choose", id: 1, stage: 0, total: 1, guaranteed: true },
+        },
         anomaly_hit: {
           id: 42,
           boss: "Nix",
@@ -614,3 +619,63 @@ test("Socorro divino após o quarto golpe, sem tocar música no leitor", async (
   await fits(page);
   expect(events.errors).toEqual([]);
 });
+
+for (const [width, kind, label, action, op, n] of [
+  [360, "choose", "anjo acorrentado", "Confirmar escolha", "choose", 11],
+  [390, "pledge", "Deus da Guerra", "Confirmar contrato permanente", "pledge", 1],
+  [768, "pet", "Lobo lunar", "Equipar familiar", "equip", 1],
+  [1440, "ascend", "Desperto", "Aceitar ascensão", "ascend", 1],
+  [390, "mission", "Lança do Primeiro Sol", "Receber relíquia", "mission", 1],
+] as const) {
+  test("Encontro da V3 no leitor · " + kind, async ({ page }, info) => {
+    const events = await fixture(page);
+    await page.setViewportSize({ width, height: width === 360 ? 680 : 850 });
+    const calls: unknown[] = [];
+    await page.route("**/rpc/record_chapter_read_with_rewards", (r) =>
+      r.fulfill({
+        json: {
+          valid: true,
+          chapter_added: true,
+          reading_drop:
+            kind === "pledge"
+              ? {
+                  id: id(70),
+                  goal: 1,
+                  items: [{ kind: "passive", code: "teste", name: "Visão noturna", rarity: 1 }],
+                }
+              : undefined,
+          divinity: {
+            story: 1,
+            choice: kind === "choose",
+            encounter: { kind, id: 1, stage: 0, total: 10, chance: 22, guaranteed: false },
+          },
+        },
+      }),
+    );
+    await page.route("**/rpc/divine_system", (r) => {
+      calls.push(r.request().postDataJSON());
+      return r.fulfill({ json: { total: 10 } });
+    });
+    await page.goto(harness);
+    await complete(page);
+    const dialog = page.getByRole("dialog");
+    if (kind === "pledge") {
+      await expect(dialog).toContainText("Visão noturna");
+      await dialog.getByRole("button", { name: /Depois/ }).click();
+    }
+    await expect(dialog).toContainText(label);
+    await expect(dialog).toContainText("22%");
+    await expect(dialog).toHaveCount(1);
+    await dialog.screenshot({ path: info.outputPath(kind + ".png") });
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    if (kind === "choose") await dialog.getByRole("button", { name: /Libertar o anjo/ }).click();
+    if (kind === "pledge") await dialog.getByRole("button", { name: "Examinar contrato" }).click();
+    expect(calls).toEqual([]);
+    await dialog.getByRole("button", { name: action }).click();
+    await expect(dialog).toContainText("Gravado no grimório");
+    expect(calls).toEqual([{ op, n }]);
+    await dialog.getByRole("button", { name: "Continuar lendo" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(events.errors).toEqual([]);
+  });
+}

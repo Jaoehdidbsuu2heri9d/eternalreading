@@ -130,4 +130,88 @@ export async function verifyDivinity(db, a, b, c, login) {
   await login(newcomer);
   assert.equal((await call()).total, 5);
   console.log("Divindades OK");
+  const update = await readEditorMigration("0106_encontros_divinos", 106);
+  const editor = await readFile("drizzle/manual/0106_encontros_divinos_editor.sql", "utf8");
+  assert(editor.includes(update.original.replaceAll("--> statement-breakpoint\n", "")));
+  const before = await call();
+  await db.exec("reset role");
+  await db.exec(editor.replaceAll("now()", "public.era_clock()"));
+  assert.equal(
+    await one("select hash from drizzle.__drizzle_migrations order by created_at desc limit 1"),
+    update.target.hash,
+  );
+  await login(newcomer);
+  await assert.rejects(one("divinity.advance($1,$2)", [newcomer, a]), /permission denied/);
+  const { visions, last_vision, misses, ...after } = await call();
+  assert.deepEqual(after, before);
+  assert.deepEqual([visions, last_vision, misses], [[], 0, 0]);
+  // Only a familiar is eligible. The grant costs no fragments and leaves the active slot alone.
+  await call("decline", 1);
+  await call("decline", 3);
+  const gift = (await read()).divinity.encounter;
+  assert.equal(gift.kind, "pet");
+  assert.equal(gift.id, 1);
+  assert.deepEqual((await call()).pets, [1]);
+  assert.equal((await call()).shards, before.shards);
+  assert.equal((await call()).companion, 0);
+  await assert.rejects(call("summon", 1));
+  assert.equal((await call("equip", 1)).companion, 1);
+
+  // The next story is eligible at 8, but the two chapters after the gift are protected.
+  assert.equal((await read()).divinity.encounter, undefined);
+  assert.equal((await read()).divinity.encounter, undefined);
+  for (let attempt = 1; attempt <= 8; attempt++) {
+    const roll = (await read()).divinity.encounter;
+    if (roll) {
+      assert.equal(roll.guaranteed, attempt === 8);
+      assert.equal((await call()).misses, 0);
+      break;
+    }
+    assert(attempt < 8);
+    assert.equal((await call()).misses, attempt);
+  }
+
+  const player = crypto.randomUUID();
+  await db.exec("reset role");
+  await db.query("insert into auth.users(id) values($1)", [player]);
+  await login(player);
+  const first = crypto.randomUUID();
+  assert.deepEqual((await read(first)).divinity.encounter, {
+    kind: "choose",
+    id: 1,
+    total: 1,
+    stage: 0,
+    chance: 20,
+    guaranteed: true,
+  });
+  assert.equal((await read(first)).chapter_added, false);
+  assert.equal((await call()).total, 1);
+  assert.equal((await read()).divinity.encounter, undefined);
+  assert.equal((await read()).divinity.encounter, undefined);
+  await db.exec("reset role");
+  await db.query("update divinity.souls set misses=7,declined='{1}' where uid=$1", [player]);
+  await login(player);
+  const rise = (await read()).divinity.encounter;
+  assert.equal(rise.kind, "ascend");
+  assert.equal(rise.guaranteed, true);
+  assert.equal((await call()).misses, 0);
+  await call("ascend", 1);
+  await call("recall");
+  await call("pledge", 1);
+  await call("choose", 11);
+  await db.exec("reset role");
+  await db.query(
+    "update divinity.souls set total=8,misses=7,pets='{1}',visions=array_append(visions,'choose:2') where uid=$1",
+    [player],
+  );
+  await db.query("update system_v2.heroes set allocation='{0,0,0,0,0,60}' where owner_id=$1", [
+    player,
+  ]);
+  await login(player);
+  const relic = (await read()).divinity.encounter;
+  assert.equal(relic.kind, "mission");
+  assert.equal(relic.chance, 30);
+  assert.equal((await call("mission")).mastered, true);
+  assert.equal((await call()).patron, 1);
+  console.log("Encontros OK");
 }

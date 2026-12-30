@@ -1,4 +1,6 @@
 import "./pulse/reveal.css";
+import type { Encounter } from "./divinity/data";
+import { EncounterDialog } from "./divinity/EncounterDialog";
 import { ReadingDropDialog, type ReadingDrop } from "./ReadingDropDialog";
 import { awakening } from "@/lib/awakenings";
 import { omens, type Omen } from "@/lib/reading-drops";
@@ -26,7 +28,7 @@ export function AchievementUnlockToast({ userId, profile }: { userId?: string | 
 function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean }) {
   const qc = useQueryClient();
   const { mode, reducedMotion } = usePerformance();
-  const [queue, setQueue] = useState<(string | ReadingDrop | { omen: Omen } | { pact: PactSign } | { mission: Unlocked })[]>([]);
+  const [queue, setQueue] = useState<(string | ReadingDrop | { omen: Omen } | { pact: PactSign } | { encounter: Encounter } | { mission: Unlocked })[]>([]);
   const notice = queue[0];
   const close = useCallback(() => setQueue(q => q[0] === notice ? q.slice(1) : q), [notice]);
   const shown = notice && typeof notice !== "string" && "mission" in notice ? notice.mission : null;
@@ -57,6 +59,13 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
         if (handled.current.has(key)) return;
         handled.current.add(key);
         setQueue(pending => [...pending, { pact: detail.pact }]);
+      } else if (enabled && detail.encounter) {
+        const { kind, id } = detail.encounter;
+        const key = "divinity:" + kind + ":" + id;
+        if (!["choose", "pledge", "ascend", "mission", "pet"].includes(kind) ||
+            !Number.isInteger(id) || id < 1 || id > 5 || handled.current.has(key)) return;
+        handled.current.add(key);
+        setQueue(pending => [...pending, { encounter: detail.encounter }]);
       } else announce(detail.code);
     };
     window.addEventListener("eternal:awakening", confirmed);
@@ -108,6 +117,8 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
   if (enabled && notice) {
     if (typeof notice === "string")
       return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={close} />;
+    if ("encounter" in notice)
+      return <EncounterDialog key={notice.encounter.kind + notice.encounter.id} event={notice.encounter} close={close} />;
     if ("omen" in notice)
       return <SystemOmen key={notice.omen} code={notice.omen} close={close} />;
     if ("pact" in notice)

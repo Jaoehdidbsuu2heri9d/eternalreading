@@ -743,6 +743,13 @@
       "when": 1799587200000,
       "tag": "0105_era_das_divindades",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1799673600000,
+      "tag": "0106_encontros_divinos",
+      "breakpoints": true
     }
   ]
 }

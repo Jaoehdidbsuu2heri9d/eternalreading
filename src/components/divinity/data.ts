@@ -96,7 +96,16 @@ export type Portal = {
   goal: number;
   reward: number;
 };
+export type Encounter = {
+  kind: "choose" | "pledge" | "ascend" | "mission" | "pet";
+  id: number;
+  total: number;
+  stage: number;
+  chance: number;
+  guaranteed: boolean;
+};
 export type Signal = {
+  encounter?: Encounter;
   choice: boolean;
   story: number;
   contract: boolean;
@@ -105,6 +114,8 @@ export type Signal = {
   ready: boolean;
 };
 export type Soul = {
+  visions?: string[];
+  misses?: number;
   total: number;
   stage: number;
   patron: number;

@@ -192,6 +192,24 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
         <div className="dv-panels" key={tab}>
           {tab === 0 && (
             <>
+              {s.visions && (
+                <details className="dv-wide text-sm">
+                  <summary className="cursor-pointer py-3 font-bold">
+                    Encontros durante a leitura · {s.visions.length} vistos
+                  </summary>
+                  <p>
+                    O primeiro encontro é garantido. Depois, dois capítulos de intervalo. Cada
+                    capítulo novo com uma oportunidade inédita tem de 20% a 30% de chance, conforme
+                    sua Sorte. A 8ª tentativa é garantida. Tentativas sem encontro · {s.misses ?? 0}
+                    /7.
+                  </p>
+                  <p>
+                    Decisões, contratos, ascensões e relíquias continuam disponíveis aqui se você
+                    adiar. Familiares podem aparecer de graça a partir de 5, 15, 50, 150 e 500
+                    capítulos, respeitando o estágio de invocação.
+                  </p>
+                </details>
+              )}
               {story && (
                 <article className="dv-wide dv-story">
                   <small>
