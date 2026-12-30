@@ -2,7 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { motionSurface } from "@/hooks/use-near-viewport";
 import { ReadingDropDialog, type ReadingDrop } from "./ReadingDropDialog";
 import { Training } from "./rupture/Season";
-import { rarities, tones } from "@/lib/reading-drops";
+import {
+  attributes as attrs,
+  rarities,
+  secretCondition,
+  tones,
+  type Interference,
+} from "@/lib/reading-drops";
 import { useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -34,7 +40,6 @@ import { weapons, type Weapon } from "@/lib/hunters";
 import { usePerformance } from "./PerformanceProvider";
 import "./system-v2.css";
 
-const attrs = ["Força", "Agilidade", "Resistência", "Inteligência", "Percepção", "Sorte"];
 const icons = [Swords, Footprints, Shield, WandSparkles, Eye, Clover];
 const kinds = {
   active: "Ativa",
@@ -76,6 +81,7 @@ type Sheet = {
   reads: number;
   points: number;
   pending?: ReadingDrop[];
+  skies?: Record<string, Interference>;
   fragments: number;
   stones: number;
   stats: number[];
@@ -113,6 +119,7 @@ export function SystemV2({
   const [filter, filterBy] = useState("");
   const [school, schoolBy] = useState("");
   const [term, search] = useState("");
+  const [celestial, onlyCelestial] = useState(false);
   const [owned, onlyOwned] = useState(false);
   const [amount, step] = useState(1);
   const [sound, toggleSound] = useState(() => {
@@ -175,6 +182,7 @@ export function SystemV2({
     schoolBy("");
     search("");
     onlyOwned(false);
+    onlyCelestial(false);
     notify("");
     save.reset();
   }
@@ -196,7 +204,9 @@ export function SystemV2({
     .filter(
       (i) =>
         level(i) > 0 ||
-        (!i.code.startsWith("rift-") && !i.code.startsWith("pact-") && (!/^(?:r\d+|veil)-/.test(i.code) || i.goal <= s.reads)),
+        (!i.code.startsWith("rift-") &&
+          !i.code.startsWith("pact-") &&
+          (!/^(?:r\d+|veil)-/.test(i.code) || i.goal <= s.reads)),
     )
     .filter((i) =>
       tab === 1 ? i.kind === "class" : tab === 2 ? !!i.school : !i.school && i.kind !== "class",
@@ -206,7 +216,11 @@ export function SystemV2({
         (!filter || i.kind === filter) &&
         (!school || school === i.school) &&
         (!owned || level(i) > 0) &&
-        i.label.toLocaleLowerCase("pt-BR").includes(term.trim().toLocaleLowerCase("pt-BR")),
+        (!celestial || !!s.skies?.[i.code]) &&
+        [i.label, s.skies?.[i.code]?.deity, s.skies?.[i.code]?.constellation]
+          .join(" ")
+          .toLocaleLowerCase("pt-BR")
+          .includes(term.trim().toLocaleLowerCase("pt-BR")),
     );
   const expanded = s?.catalog.some((i) => i.code === "r1-0");
   const motion = !reducedMotion && !protectedMode && !hidden && mode !== "light";
@@ -432,6 +446,11 @@ export function SystemV2({
                     Ao trocar de classe, remova a exclusiva inativa para liberar a vaga.
                   </p>
                   <div className="sv-actions">
+                    {s.skies && (
+                      <button aria-pressed={celestial} onClick={() => onlyCelestial(!celestial)}>
+                        ✧ Interferências · {Object.keys(s.skies).length}/50
+                      </button>
+                    )}
                     {Object.entries(slots).map(([k, v]) => (
                       <button
                         key={k}
@@ -442,6 +461,13 @@ export function SystemV2({
                       </button>
                     ))}
                   </div>
+                  {celestial && (
+                    <p>
+                      Conclua capítulos novos para atrair a atenção de dez deuses. Explore obras,
+                      leia em dias diferentes e avance no destino. A Sorte aumenta a chance de
+                      encontrar um sinal. Os nomes só aparecem após o encontro.
+                    </p>
+                  )}
                 </>
               ) : (
                 <>
@@ -499,6 +525,7 @@ export function SystemV2({
               )}
               <div key={[tab, filter, school, term, owned].join(":")} className="sv-grid sv-list">
                 {list?.map((i) => {
+                  const secret = s.skies?.[i.code];
                   const Icon = symbols[i.kind],
                     lv = level(i),
                     on = equipped(i),
@@ -522,6 +549,21 @@ export function SystemV2({
                         {attrs[i.stat - 1]}
                         {lv > 0 && !isClass && " · Nv. " + lv + "/5"}
                       </p>
+                      {secret && (
+                        <details className="text-sm">
+                          <summary className="cursor-pointer py-2">
+                            ✧ {secret.constellation}
+                          </summary>
+                          <strong>{secret.title}</strong>
+                          <p>
+                            {secret.deity} · {secret.story}
+                          </p>
+                          <p>
+                            {secretCondition(secret)} · Encontrada no capítulo validado nº{" "}
+                            {secret.total}
+                          </p>
+                        </details>
+                      )}
                       {i.bundle && (
                         <p>
                           Conjunto · {s.catalog.find((c) => c.code === i.bundle)?.label ?? "Oculto"}

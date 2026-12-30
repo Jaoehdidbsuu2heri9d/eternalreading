@@ -374,6 +374,9 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
             } else if (!disposed && data.system_omen) {
               window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId: user.id, omen: data.system_omen } }));
             }
+            if (!disposed && data.divinity?.secret) {
+              window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId: user.id, drop: data.divinity.secret } }));
+            }
             if (!disposed && data.divinity?.encounter) {
               window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId: user.id, encounter: data.divinity.encounter } }));
             }

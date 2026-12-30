@@ -18,7 +18,13 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { AwakeningSigil } from "./EternalSystem";
 import { usePerformance } from "./PerformanceProvider";
 
-import { rarities, tones } from "@/lib/reading-drops";
+import {
+  attributes,
+  rarities,
+  secretCondition,
+  tones,
+  type Interference,
+} from "@/lib/reading-drops";
 const symbols = {
   active: Swords,
   passive: Shield,
@@ -26,7 +32,13 @@ const symbols = {
   exclusive: Sparkles,
   class: Crown,
 };
-type Discovery = { code: string; name: string; rarity: number; kind: keyof typeof symbols };
+type Discovery = {
+  secret?: Interference;
+  code: string;
+  name: string;
+  rarity: number;
+  kind: keyof typeof symbols;
+};
 export type ReadingDrop = { id: string; goal: number; items: [Discovery, ...Discovery[]] };
 
 const messages: Record<string, string> = {
@@ -49,6 +61,58 @@ const crests: Record<string, typeof Crown> = {
   "veil-scribe": Feather,
   "veil-eclipse": Eclipse,
 };
+
+// The star paths follow the silhouettes of the ten constellations.
+const trails = [
+  "35,36 101,51 137,77 150,50 163,77 199,51 265,36 221,86 169,99 150,130 131,99 79,86 35,36",
+  "69,104 111,72 160,91 122,18 169,55 186,79 184,16 209,64 228,93 202,115 116,126 69,104",
+  "37,84 68,46 114,53 159,100 203,108 227,66 216,30 255,51 264,87 234,76 213,122 151,123 97,86 37,84",
+  "55,119 98,80 79,23 142,56 165,86 190,47 221,42 249,66 206,62 188,107 123,118 55,119",
+  "70,107 96,49 114,18 133,57 172,57 190,18 203,69 230,107 185,92 151,135 115,92 70,107",
+  "44,50 85,61 70,22 98,48 120,81 145,69 154,69 180,81 202,48 230,22 215,61 256,50 187,99 150,137 113,99 44,50",
+  "48,115 90,130 178,106 200,74 124,70 94,45 139,21 208,25 241,47 210,54 192,39",
+  "79,51 61,24 108,40 150,35 192,40 239,24 221,51 235,88 183,124 150,132 117,124 65,88 79,51 132,87 150,102 168,87 221,51",
+  "42,88 76,57 143,42 204,71 229,55 212,23 244,38 267,23 252,68 203,94 147,121 81,113 42,88",
+  "35,76 97,39 150,21 203,39 265,76 203,113 150,131 97,113 35,76 150,76 150,21 150,131",
+];
+function StarMap({ sky }: { sky: number }) {
+  const route = trails[sky - 1] ?? trails[0]!;
+  return (
+    <svg className="es-crystal" viewBox="0 0 300 152" fill="none" aria-hidden>
+      <circle
+        cx="150"
+        cy="76"
+        r="72"
+        stroke="currentColor"
+        strokeDasharray="1 5"
+        strokeWidth="3"
+        opacity=".6"
+      />
+      <circle cx="150" cy="76" r="61" stroke="currentColor" opacity=".35" />
+      <g>
+        <polyline
+          points={route}
+          stroke="currentColor"
+          strokeWidth="1.4"
+          fill="var(--ink)"
+          fillOpacity=".6"
+        />
+        {route
+          .split(" ")
+          .slice(0, -1)
+          .map((point, i) => (
+            <path
+              key={i}
+              transform={"translate(" + point + ") scale(" + (i % 3 === 0 ? 1 : 0.52) + ")"}
+              d="M0 -10 L2 -2 8 0 2 2 0 10 -2 2 -8 0 -2 -2Z"
+              fill="white"
+              stroke="currentColor"
+            />
+          ))}
+      </g>
+    </svg>
+  );
+}
 
 function SkillCrystal({ Icon }: { Icon: typeof Crown }) {
   return (
@@ -115,6 +179,21 @@ export function ReadingDropDialog({
   const { mode, reducedMotion, protectedMode, hidden } = usePerformance();
   const motion = !reducedMotion && !protectedMode && !hidden;
   const [main, ...others] = drop.items;
+  const secret = main.secret;
+  const [refusing, confirmRefusal] = useState(false);
+  const reject = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await (supabase as SupabaseClient).rpc("decline_interference", {
+        p_id: drop.id,
+      });
+      if (error || data !== true) throw new Error("Oferta indisponível");
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["system-v2", uid] });
+      close();
+    },
+    retry: false,
+  });
   const isClass = main.kind === "class";
   const fromVeil = main.code.startsWith("veil-");
   const action = isClass
@@ -124,7 +203,13 @@ export function ReadingDropDialog({
     : fromVeil
       ? "Receber dádiva"
       : "Aceitar habilidade";
-  const heading = isClass ? "Nova classe" : fromVeil ? "Dádiva desconhecida" : "Nova habilidade";
+  const heading = secret
+    ? "Interferência celeste"
+    : isClass
+      ? "Nova classe"
+      : fromVeil
+        ? "Dádiva desconhecida"
+        : "Nova habilidade";
   const [replay, setReplay] = useState(0);
   const [started, setStarted] = useState(false);
   const accept = useMutation({
@@ -152,7 +237,7 @@ export function ReadingDropDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !accept.isPending) close();
+        if (!open && !accept.isPending && !reject.isPending) close();
       }}
     >
       <DialogContent
@@ -167,20 +252,25 @@ export function ReadingDropDialog({
         }}
       >
         <div className="es-label es-transmission">
-          [ Sistema · {done ? "Registro confirmado" : heading} ]
+          [ {secret ? "" : "Sistema · "}
+          {done ? "Registro confirmado" : heading} ]
         </div>
+        {secret && <strong className="text-balance text-lg text-white">{secret.title}</strong>}
         <DialogDescription className="text-sm text-slate-200">
           {done
             ? isClass
               ? "Classe registrada. Você já pode equipá-la no Eternal RPG."
               : "Habilidade salva no Códice do Eternal RPG."
-            : (messages[main.code] ??
+            : (secret?.story ??
+              messages[main.code] ??
               (isClass
                 ? "Uma entidade superior reconheceu sua existência."
                 : "O Sistema detectou uma nova habilidade na sua leitura."))}
         </DialogDescription>
         <div className="es-scene" key={String(done) + replay}>
-          {isClass ? (
+          {secret ? (
+            <StarMap sky={secret.sky} />
+          ) : isClass ? (
             <AwakeningSigil Icon={crests[main.code] ?? Crown} wings={Math.min(6, main.rarity)} />
           ) : (
             <SkillCrystal Icon={symbols[main.kind] ?? Sparkles} />
@@ -196,12 +286,25 @@ export function ReadingDropDialog({
             </button>
           )}
         </div>
+        {secret && (
+          <p className="text-sm text-slate-200">
+            {secret.deity}
+            <span className="block text-xs tracking-wide text-[var(--es)]">
+              ✧ {secret.constellation} ✧
+            </span>
+          </p>
+        )}
         <DialogTitle className="text-balance text-2xl font-black uppercase text-white sm:text-3xl">
           {main.name}
         </DialogTitle>
         <div className="es-rank text-sm">
           {isClass ? "Classe" : types[main.kind]} · {rarities[main.rarity]}
         </div>
+        {secret && (
+          <p className="text-sm text-white">
+            +{secret.boost} {attributes[secret.stat - 1]} ao equipar
+          </p>
+        )}
         {fromVeil && !isClass && (
           <p className="es-label">{done ? "Nível 1" : "Nível de origem · ???"}</p>
         )}
@@ -209,7 +312,9 @@ export function ReadingDropDialog({
           {done && <BadgeCheck size={17} />}
           {done
             ? title + " adquirida"
-            : drop.goal + " " + (drop.goal === 1 ? "capítulo validado" : "capítulos validados")}
+            : secret
+              ? secretCondition(secret) + (main.code === "sky-50" ? " · 0,05%" : "")
+              : drop.goal + " " + (drop.goal === 1 ? "capítulo validado" : "capítulos validados")}
         </p>
         {others.length > 0 && (
           <div className="es-grants">
@@ -242,39 +347,78 @@ export function ReadingDropDialog({
             Falha ao confirmar. Tente novamente ou aceite depois no RPG.
           </p>
         )}
-        <button
-          type="button"
-          className="es-accept"
-          disabled={accept.isPending}
-          onClick={() => {
-            if (done) {
-              close();
-              return;
-            }
-            if (!started) {
-              chime();
-              setStarted(true);
-            }
-            accept.mutate();
-          }}
-        >
-          {done
-            ? inRpg
-              ? "Voltar ao RPG"
-              : "Continuar lendo"
-            : accept.isPending
-              ? "Confirmando…"
-              : action}
-        </button>
-        {!done && (
-          <button
-            type="button"
-            className="min-h-10 text-xs text-slate-300"
-            disabled={accept.isPending}
-            onClick={close}
-          >
-            {inRpg ? "Depois" : "Depois · Ver no RPG"}
-          </button>
+        {refusing && secret ? (
+          <>
+            <p className="text-sm text-white">
+              A oferta sairá do Códice e poderá ser sorteada novamente.
+            </p>
+            {reject.isError && <p role="alert">Confira a oferta no RPG e tente novamente.</p>}
+            <button
+              type="button"
+              className="es-accept"
+              disabled={reject.isPending}
+              onClick={() => reject.mutate()}
+            >
+              Confirmar recusa
+            </button>
+            <button
+              type="button"
+              className="min-h-10"
+              disabled={reject.isPending}
+              onClick={() => confirmRefusal(false)}
+            >
+              Voltar
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="es-accept"
+              disabled={accept.isPending}
+              onClick={() => {
+                if (done) {
+                  close();
+                  return;
+                }
+                if (!started) {
+                  chime();
+                  setStarted(true);
+                }
+                accept.mutate();
+              }}
+            >
+              {done
+                ? inRpg
+                  ? "Voltar ao RPG"
+                  : "Continuar lendo"
+                : accept.isPending
+                  ? "Confirmando…"
+                  : action}
+            </button>
+            {!done && (
+              <div className="flex justify-center gap-6">
+                <button
+                  type="button"
+                  className="min-h-10 text-xs text-slate-300"
+                  disabled={accept.isPending}
+                  onClick={close}
+                >
+                  {inRpg ? "Depois" : "Depois · Ver no RPG"}
+                </button>
+                {secret && (
+                  <button
+                    type="button"
+                    className="min-h-10 text-xs text-rose-200"
+                    disabled={accept.isPending}
+                    onClick={() => confirmRefusal(true)}
+                  >
+                    Recusar
+                  </button>
+                )}
+              </div>
+            )}
+          </>
         )}
       </DialogContent>
     </Dialog>

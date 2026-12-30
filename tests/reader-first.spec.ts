@@ -679,3 +679,75 @@ for (const [width, kind, label, action, op, n] of [
     expect(events.errors).toEqual([]);
   });
 }
+
+for (const width of [360, 390, 768, 1440]) {
+  test("Interferência celeste no leitor · " + width, async ({ page }, info) => {
+    const events = await fixture(page);
+    await page.setViewportSize({ width, height: width === 360 ? 660 : 820 });
+    const gift = {
+      id: id(76),
+      goal: 703,
+      items: [
+        {
+          code: "sky-50",
+          name: "Olhos do Criador",
+          kind: "ultimate",
+          rarity: 11,
+          secret: {
+            sky: 10,
+            title: "Interferência na criação",
+            story:
+              "Uma existência atravessou a margem do universo. Por um segundo, você enxerga as mãos que escrevem o mundo.",
+            deity: "Elyra, deusa da criação",
+            constellation: "Olho do Infinito",
+            stat: 5,
+            boost: 8,
+            gate: "destino",
+            required: 5,
+            chapters: 500,
+            total: 703,
+          },
+        },
+      ],
+    };
+    const calls: string[] = [];
+    for (const rpc of ["decline_interference", "accept_reading_drop"]) {
+      await page.route("**/rpc/" + rpc, (r) => {
+        expect(r.request().postDataJSON()).toEqual({ p_id: gift.id });
+        calls.push(rpc);
+        return r.fulfill({ json: true });
+      });
+    }
+    await page.route("**/rpc/record_chapter_read_with_rewards", (r) =>
+      r.fulfill({ json: { valid: true, chapter_added: true, divinity: { secret: gift } } }),
+    );
+    await page.goto(harness);
+    await complete(page);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Olhos do Criador");
+    await expect(dialog).toContainText("500 capítulos · 5 decisões · 0,05%");
+    await expect(dialog).toContainText("+8 Percepção");
+    expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+    await dialog.screenshot({
+      path: info.outputPath("sky-" + width + ".png"),
+      animations: "disabled",
+    });
+    if (width === 360) {
+      await dialog.getByText("Recusar", { exact: true }).click();
+      expect(calls).toEqual([]);
+      await dialog.getByText("Confirmar recusa").click();
+      await expect(dialog).toHaveCount(0);
+      expect(calls).toEqual(["decline_interference"]);
+    } else if (width === 768) {
+      await dialog.getByText(/Depois/).click();
+      expect(calls).toEqual([]);
+    } else {
+      await dialog.getByText("Aceitar habilidade").click();
+      await expect(dialog).toContainText("Habilidade adquirida");
+      await dialog.getByText("Continuar lendo").click();
+      expect(calls).toEqual(["accept_reading_drop"]);
+    }
+    await expect(dialog).toHaveCount(0);
+    expect(events.errors).toEqual([]);
+  });
+}

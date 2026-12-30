@@ -106,6 +106,7 @@ export type Encounter = {
 };
 export type Signal = {
   encounter?: Encounter;
+  secret?: import("../ReadingDropDialog").ReadingDrop;
   choice: boolean;
   story: number;
   contract: boolean;

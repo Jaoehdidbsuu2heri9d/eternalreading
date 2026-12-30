@@ -750,6 +750,13 @@
       "when": 1799673600000,
       "tag": "0106_encontros_divinos",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1799760000000,
+      "tag": "0107_interferencias_celestes",
+      "breakpoints": true
     }
   ]
 }

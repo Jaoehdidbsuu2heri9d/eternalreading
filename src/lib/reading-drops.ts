@@ -66,3 +66,29 @@ export const omens = {
   ],
 } as const;
 export type Omen = keyof typeof omens;
+
+export const attributes = ["Força", "Agilidade", "Resistência", "Inteligência", "Percepção", "Sorte"];
+export type Interference = {
+  title: string;
+  story: string;
+  sky: number;
+  deity: string;
+  constellation: string;
+  stat: number;
+  boost: number;
+  chapters: number;
+  gate: "obra" | "obras" | "dias" | "destino" | "estagio" | "familiares";
+  required: number;
+  total: number;
+};
+export function secretCondition({ chapters, gate, required: n }: Interference) {
+  const extra = {
+    obra: n === 1 ? "" : n + " nesta obra",
+    obras: n + " obras",
+    dias: n + " dias de leitura",
+    destino: n === 1 ? "1 decisão" : n + " decisões",
+    estagio: "estágio " + n,
+    familiares: n === 1 ? "1 familiar" : n + " familiares",
+  }[gate];
+  return chapters + " capítulos" + (extra ? " · " + extra : "");
+}
