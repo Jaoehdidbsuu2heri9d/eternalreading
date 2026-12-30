@@ -161,7 +161,7 @@ export function BoardView({ uid, id }: { uid: string; id: number }) {
       </label>
       {current && (
         <p>
-          {new Date(current.ends_at).toLocaleDateString("pt-BR")} · Seu dano{" "}
+          {current.ends_at === "infinity" ? "Sem prazo" : new Date(current.ends_at).toLocaleDateString("pt-BR")} · Seu dano{" "}
           {number(current.damage)}
         </p>
       )}

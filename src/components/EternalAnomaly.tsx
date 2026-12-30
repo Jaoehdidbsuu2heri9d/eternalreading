@@ -1,7 +1,8 @@
 import { DivineAppeal } from "./era/DivineAppeal";
 import { FinaleMusic } from "./era/FinaleMusic";
 import { motionSurface } from "@/hooks/use-near-viewport";
-import { Boss, devourer, grades, phaseOf } from "./rupture/Boss";
+import { Boss, devourer, isFinalBoss, grades, phaseOf } from "./rupture/Boss";
+import { SupremeReveal } from "./rupture/SupremeReveal";
 import { BoardView } from "./rupture/Season";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
@@ -31,10 +32,12 @@ export type AnomalyHit = {
   power?: number;
   mastery?: number;
 };
-type Encounter = Pick<AnomalyHit, "id" | "boss" | "hp" | "maximum" | "damage"> & {
+export type Encounter = Pick<AnomalyHit, "id" | "boss" | "hp" | "maximum" | "damage"> & {
   state: "idle" | "active" | "won" | "lost";
   season?: number;
   tier?: number;
+  supreme?: boolean;
+  summon?: boolean;
   cancelled?: boolean;
   endsAt: string;
   refresh: number;
@@ -185,7 +188,11 @@ export function AnomalyNotice({ uid, reader = false, hideAlert = false }: { uid:
         !event.cancelled && event.hp > 0 && (
           <FinaleMusic key={event.id} uid={uid} encounter={event.id} endsAt={event.endsAt} />
         )}
-      {!hideAlert && <EncounterAlert event={event} uid={uid} reader={reader} />}
+      {!reader && event && (event.summon || (event.supreme && event.state === "active")) ? (
+        <SupremeReveal uid={uid} event={event} queryKey={key(uid)} />
+      ) : (
+        !hideAlert && !event?.summon && <EncounterAlert event={event} uid={uid} reader={reader} />
+      )}
     </>
   );
 }
@@ -315,7 +322,7 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
       {hit.divineLoss && hit.hitNumber && hit.hp > 0 ? (
         <DivineAppeal key={hit.id + ":" + hit.hitNumber} encounter={hit.id} turn={hit.hitNumber} loss={hit.divineLoss} />
       ) : null}
-      {hit.boss === devourer && hit.guard === 8 && hit.hp > 0 && (
+      {isFinalBoss(hit.boss) && hit.guard === 8 && hit.hp > 0 && (
         <p role="status">✦ Defesa perfeita! Você bloqueou a penalidade divina por completo.</p>
       )}
       {hit.divineAid ? (
@@ -370,8 +377,8 @@ export function AnomalyPanel({ uid }: { uid: string }) {
       {event.season && active && (
         <div className="rupture-stage">
           <Boss name={event.boss} phase={phaseOf(event.hp, event.maximum, event.boss)} />
-          {grades[event.tier ?? 1]} · Fase {phaseOf(event.hp, event.maximum, event.boss)} ·{" "}
-          {event.boss === devourer
+          {event.supreme ? "Boss supremo" : grades[event.tier ?? 1]} · Fase {phaseOf(event.hp, event.maximum, event.boss)} ·{" "}
+          {isFinalBoss(event.boss)
             ? ["Eclosão", "As presas", "Ruptura do tempo", "Asas do vazio", "Último eclipse"][
                 phaseOf(event.hp, event.maximum, event.boss) - 1
               ]
@@ -389,7 +396,7 @@ export function AnomalyPanel({ uid }: { uid: string }) {
       )}
       {event.season && !active && !event.cancelled && (
         <div className="rupture-ending" data-loss={!won}>
-          <Boss name={event.boss} phase={event.boss === devourer ? 5 : 3} />
+          <Boss name={event.boss} phase={isFinalBoss(event.boss) ? 5 : 3} />
           {won ? "✦ RUPTURA SELADA ✦" : "O MUNDO CAIU · RENASCEREMOS"}
         </div>
       )}
@@ -416,7 +423,8 @@ export function AnomalyPanel({ uid }: { uid: string }) {
                   ? "Evento encerrado pela equipe. Progresso preservado."
                   : "O chefe sobreviveu. A morte do avatar é simbólica. Todo o seu progresso foi preservado."}
           </p>
-          {active && (
+          {active && event.supreme && <p>Sem prazo · Até a derrota de Nêmesis</p>}
+          {active && !event.supreme && (
             <time dateTime={event.endsAt}>
               Até{" "}
               {new Date(event.endsAt).toLocaleString("pt-BR", {
@@ -447,11 +455,13 @@ export function AnomalyPanel({ uid }: { uid: string }) {
         <>
           <div className="rift-stats">
             <span>
-              <Gift size={15} /> Recompensa desconhecida
+              <Gift size={15} /> {event.supreme ? "Vitória · 20 EC por participante" : "Recompensa desconhecida"}
             </span>
-            <span>
-              <Skull size={15} /> Falha · Morte simbólica
-            </span>
+            {!event.supreme && (
+              <span>
+                <Skull size={15} /> Falha · Morte simbólica
+              </span>
+            )}
           </div>
           <p>
             Seus golpes alternam as técnicas equipadas. Sem nenhuma, você usa as aprendidas ou o

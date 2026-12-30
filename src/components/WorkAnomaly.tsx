@@ -1,5 +1,5 @@
 import { motionSurface } from "@/hooks/use-near-viewport";
-import { Boss, devourer, invaders, invaderColor, phaseOf } from "./rupture/Boss";
+import { Boss, isFinalBoss, invaders, invaderColor, phaseOf } from "./rupture/Boss";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { useId, type CSSProperties } from "react";
@@ -90,7 +90,7 @@ export function WorkAnomaly({
       data-boss={boss}
       style={{ "--omen": invaderColor(data.boss) } as CSSProperties}
     >
-      {data.boss === devourer || invaders.includes(data.boss) ? (
+      {isFinalBoss(data.boss) || invaders.includes(data.boss) ? (
         <Boss name={data.boss} phase={phaseOf(data.hp, data.maximum, data.boss)} />
       ) : (
         <Gaze boss={boss} />

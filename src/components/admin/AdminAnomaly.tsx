@@ -157,11 +157,11 @@ export function AdminAnomaly() {
         <strong>{data.active ? data.boss : "Nenhuma anomalia ativa"}</strong>
         {data.active && data.endsAt && (
           <p>
-            {data.hp?.toLocaleString("pt-BR")} de vida · até {date(data.endsAt)}
+            {data.hp?.toLocaleString("pt-BR")} de vida · {data.endsAt === "infinity" ? "sem prazo" : "até " + date(data.endsAt)}
           </p>
         )}
         <p>
-          {data.nextAt
+          {data.endsAt === "infinity" ? "A agenda aguarda o fim do confronto supremo." : data.nextAt
             ? "Próxima abertura automática a partir de " + date(data.nextAt)
             : "Abertura automática desligada"}
         </p>

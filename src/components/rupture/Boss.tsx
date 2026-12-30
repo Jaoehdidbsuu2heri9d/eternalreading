@@ -16,9 +16,11 @@ export const invaders = [
   "Eris, a Rainha dos Espelhos",
 ];
 export const grades = ["", "Invasão", "Calamidade", "Extinção", "Catástrofe"];
+export const supreme = "Nêmesis, o Devorador Divino";
 export const devourer = "O Devorador de Eras";
+export const isFinalBoss = (name?: string) => name === devourer || name === supreme;
 export const phaseOf = (hp: number, max: number, name?: string) =>
-  name === devourer
+  isFinalBoss(name)
     ? Math.max(1, Math.min(5, 6 - Math.ceil((5 * hp) / Math.max(1, max))))
     : hp <= max / 4
       ? 3
@@ -47,15 +49,18 @@ const sigils = [
   ["#adedff", "M9 86 66 16 115 80 132 19 151 77 114 143 68 115 36 145 49 88Z"],
 ] as const;
 export function invaderColor(name: string) {
+  if (name === supreme) return "#ff526c";
   return name === devourer ? "#ffb84f" : sigils[invaders.indexOf(name)]?.[0];
 }
 export function Boss({ name, phase }: { name: string; phase: number }) {
   const id = useId(),
     index = invaders.findIndex((n) => n.split(",")[0] === name.split(",")[0]);
   const [tint, path] =
-    name === devourer
+    isFinalBoss(name)
       ? [
-          ["#ffc16b", "#e16545", "#dc4ca0", "#9666ff", "#fff0bb"][phase - 1]!,
+          name === supreme
+            ? ["#ff526c", "#ec8aff", "#af8cff", "#ee235e", "#ffdf93"][phase - 1]!
+            : ["#ffc16b", "#e16545", "#dc4ca0", "#9666ff", "#fff0bb"][phase - 1]!,
           "M169 118 113 166 104 137 64 159 69 114 11 71 46 76 18 11 115 53 111 9 160 50Z",
         ]
       : (sigils[index] ?? sigils[0]!);
@@ -65,7 +70,7 @@ export function Boss({ name, phase }: { name: string; phase: number }) {
       aria-hidden="true"
       viewBox="0 0 360 180"
       className="rupture-mask"
-      style={{ color: phase === 3 && name !== devourer ? "#ff674e" : tint }}
+      style={{ color: phase === 3 && !isFinalBoss(name) ? "#ff674e" : tint }}
     >
       <defs>
         <linearGradient id={id} x1="0" x2="0.5" y2="1">
@@ -98,10 +103,13 @@ export function Boss({ name, phase }: { name: string; phase: number }) {
               fill="currentColor"
             />
           )}
-          {name === devourer && (
+          {isFinalBoss(name) && (
             <g stroke="currentColor" strokeWidth="2" fill="#130c24">
               <path d="M159 63Q102 49 68 9Q68 63 127 92Z" />
               <path d="M149 135 164 146 169 129 176 153 180 126" fill="currentColor" />
+              {name === supreme && (
+                <path d="M9 76 82 83 33 67 118 87 73 113 33 129 69 98Z" fill="currentColor" />
+              )}
               {phase >= 4 && (
                 <path d="M60 103 5 51 32 118 8 111 81 169 65 127 109 152Z" fill="currentColor" />
               )}
@@ -123,6 +131,13 @@ export function Boss({ name, phase }: { name: string; phase: number }) {
         </g>
       ))}
       <path d="M180 43 190 64 180 82 170 64Z" fill="currentColor" stroke="white" />
+      {name === supreme && (
+        <g>
+          <path d="M147 53Q180 7 213 53Q180 93 147 53" fill="currentColor" />
+          <circle cx="180" cy="53" r="17" fill="#12071a" stroke="white" />
+          <path d="M180 37 186 53 180 69 174 53Z" fill="currentColor" />
+        </g>
+      )}
     </svg>
   );
 }

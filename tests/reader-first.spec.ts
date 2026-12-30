@@ -752,3 +752,78 @@ for (const width of [360, 390, 768, 1440]) {
     expect(events.errors).toEqual([]);
   });
 }
+
+test("Nêmesis · resgate fora do leitor, nova tentativa e revelação única", async ({
+  page,
+}, info) => {
+  const events = await fixture(page);
+  const first = {
+    id: 2,
+    boss: "O Devorador de Eras",
+    state: "won",
+    hp: 0,
+    summon: true,
+    hits: 1,
+    claimed: true,
+    pending: [],
+    refresh: 120,
+  };
+  const boss = {
+    ...first,
+    id: 3,
+    boss: "Nêmesis, o Devorador Divino",
+    state: "active",
+    supreme: true,
+    summon: false,
+    hp: 300000,
+    maximum: 300000,
+    hits: 0,
+    endsAt: "infinity",
+  };
+  let requests = 0;
+  await page.route("**/rpc/eternal_anomaly", (route) =>
+    route.fulfill({ json: requests < 2 ? first : boss }),
+  );
+  await page.route("**/rpc/awaken_supreme", (route) =>
+    ++requests === 1
+      ? route.fulfill({ status: 403, json: { message: "Falha" } })
+      : route.fulfill({ json: boss }),
+  );
+  await page.setViewportSize({ width: 360, height: 690 });
+  await Promise.all([page.waitForResponse("**/rpc/eternal_anomaly"), page.goto(harness)]);
+  await page.locator("[data-reader-page]").first().waitFor();
+  await expect(page.locator(".supreme-reminder, .supreme-card")).toHaveCount(0);
+  await page.goto(harness + "?path=/historico");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Resgate as recompensas da batalha final");
+  await dialog.screenshot({ path: info.outputPath("convite.png") });
+  await dialog.getByText("Ver depois").click();
+  expect(requests).toBe(0);
+  await page.getByRole("button", { name: "Recompensas da batalha final" }).click();
+  const open = dialog.getByRole("button", { name: "Resgatar recompensas" });
+  await open.click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await open.click();
+  await expect(dialog).toContainText("ERRO NO SISTEMA");
+  await expect(dialog).toContainText("300.000 PV · Sem prazo");
+  await expect(dialog).toContainText("20 EC");
+  await expect(dialog.getByText("Ver batalha no RPG")).toHaveAttribute("href", "/rpg#anomalia");
+  await expect(dialog.getByText("Começar a ler")).toHaveAttribute("href", "/explorar");
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: width < 390 ? 568 : 840 });
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await dialog.screenshot({
+      path: info.outputPath("nemesis-" + width + ".png"),
+      animations: "disabled",
+    });
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await Promise.all([
+    page.waitForResponse("**/rpc/eternal_anomaly"),
+    page.goto(harness + "?path=/favoritos"),
+  ]);
+  await expect(page.locator(".supreme-reminder, .supreme-card")).toHaveCount(0);
+  expect(requests).toBe(2);
+  expect(events.errors).toEqual([]);
+});

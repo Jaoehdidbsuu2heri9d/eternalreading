@@ -4716,6 +4716,7 @@ export type Database = {
       eternal_launch: { Args: { action?: string }; Returns: Json }
       eternal_life: { Args: { args?: Json; op: string }; Returns: Json }
       eternal_pulse: { Args: { args?: Json; op: string }; Returns: Json }
+      awaken_supreme: { Args: Record<PropertyKey, never>; Returns: Json }
       eternal_anomaly: { Args: { p_claim?: number }; Returns: Json }
       eternal_system: {
         Args: { p_activate?: string }
