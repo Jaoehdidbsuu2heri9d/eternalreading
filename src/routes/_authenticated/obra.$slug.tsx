@@ -12,6 +12,7 @@ import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
 import { ChapterList } from "@/components/ChapterList";
 import { LibraryWorkEditor } from "@/components/LibraryWorkEditor";
+import { WorkPortal } from "@/components/divinity/World";
 import { WorkRating } from "@/components/WorkRating";
 import { RadarWatchButton } from "@/components/RadarWatchButton";
 import { Comments } from "@/components/social/Comments";
@@ -204,6 +205,7 @@ function MangaPage() {
               {user && <LibraryWorkEditor manga={m} userId={user.id} />}
               {user && <RadarWatchButton userId={user.id} mangaId={m.id} favorite={!!fav.data} favoriteLoading={fav.isPending || fav.isError || toggle.isPending} />}
             </div>
+            {user && latest && <WorkPortal key={user.id + m.id} uid={user.id} work={m.id} />}
             {user && latest && <DivinePacts key={user.id + m.id} uid={user.id} work={m.id} />}
             {user && m.type === "manhwa" && (
               <WorkFrame key={"frame-" + m.id} work={m.id} user={user} />

@@ -17,6 +17,7 @@ export type AnomalyHit = {
   damage: number;
   hp: number;
   maximum: number;
+  celestial?: number;
   divineLoss?: number;
   hitNumber?: number;
   divineAid?: number;
@@ -301,6 +302,7 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
             hit.resonance?.boost ? "Ressonância +" + hit.resonance.boost : null,
             hit.guard ? "Defesa · " + hit.guard + "/8" : null,
             hit.mastery ? "Maestria " + hit.mastery : null,
+            hit.celestial ? "Poder divino +" + hit.celestial : null,
             hit.power ? "Poder " + number(hit.power) : null,
           ]
             .filter(Boolean)

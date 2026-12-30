@@ -238,10 +238,12 @@ test("só leitura preserva o registro e permite cancelar a maratona sem antecipa
         valid: true,
         chapter_added: true,
         loot_drop: { name: "Baú de teste", rarity: "comum" },
+        divinity: { choice: true, story: 1, damage: 3 },
         anomaly_hit: {
           id: 42,
           boss: "Nix",
           skill: "Extração Sombria",
+          celestial: 5,
           damage: 15,
           hp: 200,
           maximum: 400,
@@ -258,6 +260,7 @@ test("só leitura preserva o registro e permite cancelar a maratona sem antecipa
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(/Baú de teste/)).toHaveCount(0);
   await expect(page.locator(".rift-hit")).toHaveCount(0);
+  await expect(page.locator(".dv-signal")).toHaveCount(0);
   await expect(page.getByText(/Passe de temporada/i)).toHaveCount(0);
   await page.getByRole("button", { name: "Ficar aqui" }).click();
   await expect(page.getByText(/Avanço automático cancelado/)).toBeVisible();
@@ -339,9 +342,11 @@ test("Anomalia Eterna avisa uma vez e exibe o golpe sem interromper a leitura", 
       json: {
         valid: true,
         chapter_added: true,
+        divinity: { choice: true, story: 1, damage: 3 },
         anomaly_hit: {
           ...event,
           skill: "Extração Sombria",
+          celestial: 5,
           damage: 13,
           hp: 297,
           magical: true,
@@ -362,7 +367,25 @@ test("Anomalia Eterna avisa uma vez e exibe o golpe sem interromper a leitura", 
   await expect(hit).toContainText("Extração Sombria");
   await expect(hit).toContainText("Mágico · Ataque duplo · Crítico · Defesa · 4/8");
   await expect(hit).toContainText("13 de dano");
+  await expect(hit).toContainText("Poder divino +5");
+  await expect(page.locator(".dv-signal")).toContainText("Uma decisão");
   await expect(hit).toContainText("297 / 400");
+  const decisions: number[] = [];
+  await page.route("**/rpc/divine_system", (r) => {
+    const { op, n } = r.request().postDataJSON();
+    expect(op).toBe("choose");
+    decisions.push(n);
+    return r.fulfill({ json: { choices: [1] } });
+  });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Escolher destino" }).click();
+  const choice = page.getByRole("dialog");
+  await choice.getByRole("button", { name: /Libertar o anjo/ }).click();
+  expect(decisions).toEqual([]);
+  await choice.getByRole("button", { name: "Confirmar escolha" }).click();
+  await expect(choice).toContainText("Gravado no grimório");
+  await choice.getByRole("button", { name: "Continuar lendo" }).click();
+  expect(decisions).toEqual([11]);
   await hit.screenshot({ path: info.outputPath("hit.png") });
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await fits(page);

@@ -1,0 +1,69 @@
+.dv-seal {
+  position: relative;
+  color: var(--star);
+  width: clamp(108px, 21vw, 224px);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+}
+.dv-seal > svg:first-child {
+  width: 100%;
+  height: 100%;
+}
+.dv-pet {
+  display: inline-block;
+  flex-shrink: 0;
+}
+.dv-seal .dv-pet {
+  position: absolute;
+  inset: 30%;
+  width: 40%;
+  height: 40%;
+}
+.dv-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dv-aura {
+  pointer-events: none;
+  position: absolute;
+  inset: -8%;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 14px currentColor;
+}
+.dv-aura .dv-pet {
+  position: absolute;
+  bottom: -6%;
+  right: -9%;
+  width: 39%;
+  height: 39%;
+  z-index: 4;
+}
+.dv-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 750;
+  max-width: 100%;
+  margin: 3px 2px;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dv-orbit {
+    animation: dv-turn 90s linear infinite;
+  }
+  .dv-aura .dv-pet {
+    animation: dv-float 3s ease-in-out infinite alternate;
+  }
+}
+@keyframes dv-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes dv-float {
+  to {
+    transform: translateY(-4px);
+  }
+}

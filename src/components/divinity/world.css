@@ -1,0 +1,93 @@
+.dv-portal,
+.dv-alert,
+.dv-signal a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #f4eaff;
+  font-size: 13px;
+  min-width: 0;
+}
+.dv-portal {
+  --gate: #6deab9;
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--gate) 36%, transparent);
+  background:
+    radial-gradient(
+      ellipse at left top,
+      color-mix(in srgb, var(--gate) 17%, transparent),
+      transparent 75%
+    ),
+    #100e1d;
+}
+.dv-portal[data-tier="2"] {
+  --gate: #83c6ff;
+}
+.dv-portal[data-tier="3"] {
+  --gate: #c7a6ff;
+}
+.dv-portal[data-tier="4"] {
+  --gate: #ff888c;
+}
+.dv-portal[data-tier="5"] {
+  --gate: #fbd88f;
+}
+.dv-door {
+  display: grid;
+  place-items: center;
+  color: var(--gate);
+  width: 54px;
+  min-height: 72px;
+  border: 1px solid;
+  border-radius: 50% 50% 12px 12px;
+}
+.dv-portal progress {
+  width: min(62%, 200px);
+  height: 7px;
+  accent-color: var(--gate);
+}
+.dv-portal p {
+  margin-block: 4px;
+  font-size: 12px;
+  color: #dad1e5;
+}
+.dv-portal button {
+  font-weight: 700;
+  min-height: 44px;
+  text-decoration: underline;
+  color: var(--gate);
+}
+.dv-signal a {
+  display: block;
+  color: #efc389;
+  padding-block: 12px;
+}
+.dv-alert {
+  font-weight: bold;
+  min-height: 44px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+  color: #ffd2b8;
+  background: linear-gradient(110deg, #180d26, #632740, #180d26);
+  border-block: 1px solid #fe948455;
+}
+.eternal-app-shell:has(.dv-alert) .eternal-app-topbar {
+  background: linear-gradient(135deg, #3d1529, #140f21 60%);
+  border-bottom-color: #fe948466;
+}
+.eternal-app-shell:has(.dv-alert) .dv-door svg {
+  display: none;
+}
+.eternal-app-shell:has(.dv-alert) .dv-door:before {
+  content: "";
+  width: 32px;
+  height: 18px;
+  background: radial-gradient(ellipse 4px 10px, #fff4cc 40%, #ff7068 50%, #721933 88%, #2d051f);
+  border: 1px solid #ff8377;
+  border-radius: 80% 0;
+  transform: rotate(24deg);
+}

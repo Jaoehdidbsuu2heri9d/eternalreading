@@ -1,6 +1,7 @@
 import { Power } from "@/components/rupture/Season";
 import { HunterIdentity } from "@/components/HunterIdentity";
 import { LifeProfile, useLifeProfile, palette, useMotion } from "@/components/life/Visuals";
+import { DivineMark } from "@/components/divinity/Marks";
 import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { RpgCrest } from "@/components/RpgCrest";
 import { PeerControls } from "@/components/social/PeerControls";
@@ -483,7 +484,7 @@ function ProfilePage() {
                 <SupremeInsignia house={entryHouse} />
               </span>
             )}
-            <ClassIdentities ids={[p.id]}>
+            <ClassIdentities divine ids={[p.id]}>
             <div className="profile-art-content relative z-[1] flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
               <div
                 data-arrival-anchor
@@ -494,6 +495,7 @@ function ProfilePage() {
               >
                 {!intro && cardNear && <HunterIdentity id={p.id} portrait/>}
                 {scene && <ClassIdentity id={p.id} place="aura"/>}
+                {!intro && cardNear && <DivineMark id={p.id} place="aura"/>}
                 {scene && <PresenceAvatar scene={presence} />}
                 <UserAvatar
                   userId={p.id}

@@ -211,7 +211,7 @@ function RankingPage() {
   const showPodium = scope === "100" && !normalizedSearch && rankedRows.length > 0;
 
   return (
-    <ClassIdentities ids={rankedRows.map(r=>r.user_id)}><GuildTags ids={rankedRows.map(r=>r.user_id)}><main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 pb-28 sm:px-6 sm:py-9">
+    <ClassIdentities divine ids={rankedRows.map(r=>r.user_id)}><GuildTags ids={rankedRows.map(r=>r.user_id)}><main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 pb-28 sm:px-6 sm:py-9">
       <section className="relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/70 via-[#171020] to-background p-5 sm:p-8">
         <div
           aria-hidden

@@ -1,3 +1,4 @@
+import { DivineMark, DivineMarks } from "./divinity/Marks";
 import { HunterMarks, HunterIdentity } from "./HunterIdentity";
 import { createContext, useContext, type ReactNode, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import "./class-identity.css";
 
 type Mark = { code: string; branch: string; mastery: number };
 const Marks = createContext<Record<string, Mark>>({});
-export function ClassIdentities({ ids, children }: { ids: string[]; children: ReactNode }) {
+export function ClassIdentities({ ids, children, divine = false }: { ids: string[]; children: ReactNode; divine?:boolean }) {
   const users = [...new Set(ids)].sort();
   const query = useQuery({
     queryKey: ["class-badges", users],
@@ -29,7 +30,7 @@ export function ClassIdentities({ ids, children }: { ids: string[]; children: Re
   });
   return (
     <Marks.Provider value={query.data ?? {}}>
-      <HunterMarks users={users}>{children}</HunterMarks>
+      <HunterMarks users={users}>{divine ? <DivineMarks users={users}>{children}</DivineMarks> : children}</HunterMarks>
     </Marks.Provider>
   );
 }
@@ -40,6 +41,7 @@ export function ClassIdentity(props: IdentityProps) {
     <>
       {props.place !== "aura" && <HunterIdentity id={props.id} />}
       <AwakeningMark {...props} />
+      {props.place !== "aura" && <DivineMark {...props} />}
     </>
   );
 }

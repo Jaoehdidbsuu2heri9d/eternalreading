@@ -6,7 +6,7 @@ import { StatusWindow } from "@/components/StatusWindow";
 import { EternalSystem } from "@/components/EternalSystem";
 import { createFileRoute, Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { RpgSkills } from "@/components/RpgSkills";
 import { useProfile, useSession } from "@/hooks/useAuth";
 import { branches as allPaths, classes, levels, honors, rpg, type Hero, type Hub } from "@/lib/rpg";
@@ -17,6 +17,7 @@ export const Route = createFileRoute("/_authenticated/rpg")({
   head: () => ({ meta: [{ title: "Eternal RPG — Eternal Reading" }] }),
   component: Rpg,
 });
+const Divinities = lazy(()=>import("@/components/divinity/Divinities").then(m=>({default:m.Divinities})));
 const bosses = [
   ["Leviatã das Estrelas", "astral"],
   ["Rainha dos Corvos", "corvus"],
@@ -111,6 +112,9 @@ function Rpg() {
             h.role ? quests.filter(([key, , , count, goal]) => !h[key] && count >= goal).length : 0
           }
         />
+      )}
+      {section === "divindades" && user && (
+        <Suspense fallback={<p>Abrindo o grimório…</p>}><Divinities key={user.id + hash} uid={user.id} world={hash === "invasao"} /></Suspense>
       )}
       {save.isError && (
         <p role="alert">A ação não foi salva. Confira o progresso atualizado e tente novamente.</p>

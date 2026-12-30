@@ -13,6 +13,8 @@ import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
 import { Comments } from "@/components/social/Comments";
 import { fetchChapterPages, fetchChapters, fetchMangaBySlug, fetchReadingCheckpoint, saveProgress } from "@/lib/api";
+import { DivineSignal } from "@/components/divinity/World";
+import type { Signal } from "@/components/divinity/data";
 import { AnomalyImpact, type AnomalyHit } from "@/components/EternalAnomaly";
 import { EventReadReward } from "@/components/loot/EventChestPanel";
 import { useReaderOptions } from "@/hooks/use-reader-options";
@@ -153,6 +155,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const [lootDrop, setLootDrop] = useState<{ name: string; rarity: string } | null>(null);
   const [confirmation, setConfirmation] = useState<"idle" | "checking" | "confirmed" | "retry">("idle");
   const [bonus, setBonus] = useState<{ xp: number; coins: number; tier: number; evolved: boolean } | null>(null);
+  const [divineSignal,setDivineSignal] = useState<Signal|null>(null);
   const [hit, setHit] = useState<AnomalyHit | null>(null);
   const [newRead, setNewRead] = useState(false);
   const [canFinish, setCanFinish] = useState(false);
@@ -299,7 +302,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       const readRpc = supabase.rpc.bind(supabase) as unknown as (
         name: string, args: { p_chapter: string },
       ) => Promise<{
-        data: { valid: boolean; chapter_added?: boolean; anomaly_hit?: AnomalyHit; pact_sign?: import("@/components/DivinePacts").PactSign; system_omen?: string; reading_drop?: import("@/components/ReadingDropDialog").ReadingDrop; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
+        data: { valid: boolean; chapter_added?: boolean; anomaly_hit?: AnomalyHit; divinity?: Signal; pact_sign?: import("@/components/DivinePacts").PactSign; system_omen?: string; reading_drop?: import("@/components/ReadingDropDialog").ReadingDrop; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
         error: { message: string; code?: string } | null;
       }>;
       try {
@@ -356,6 +359,11 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           if (data.chapter_added) {
             void queryClient.invalidateQueries({ queryKey: ["system-v2", user.id] });
             void queryClient.invalidateQueries({ queryKey: ["rpg", user.id] });
+            if (data.divinity) {
+              if (!disposed) setDivineSignal(data.divinity);
+              void queryClient.invalidateQueries({queryKey:["divinity",user.id],refetchType:"none"});
+              void queryClient.invalidateQueries({queryKey:["divine-marks"],refetchType:"none"});
+            }
             if (data.anomaly_hit) {
               if (!disposed) setHit(data.anomaly_hit);
               void queryClient.invalidateQueries({ queryKey: ["eternal-anomaly", user.id], refetchType: data.anomaly_hit.hp === 0 ? "active" : "none" });
@@ -610,6 +618,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
                       ? "+10 XP · capítulo contabilizado no ranking."
                       : "Capítulo validado pelo servidor."}
                   </p>}
+                  {!quiet && newRead && divineSignal && <DivineSignal signal={divineSignal} />}
                   {!quiet && newRead && hit && <AnomalyImpact hit={hit} />}
                   {!quiet && newRead && bonus && <p className={bonus.evolved&&performanceReady&&mode==="full"&&!reducedMotion?"pulse-prism pulse-burst relative mt-2 overflow-hidden rounded-xl border border-cyan-300/40 bg-cyan-500/10 p-3 text-sm font-bold text-cyan-200":"mt-1 text-xs font-semibold text-cyan-200"}>
                     {bonus.evolved && <span className="block uppercase tracking-widest">✦ Evolução de classe</span>}

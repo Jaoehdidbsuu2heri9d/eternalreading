@@ -1,3 +1,4 @@
+import { DivineWorld } from "@/components/divinity/World";
 import { AnomalyNotice } from "@/components/EternalAnomaly";
 import { Invitation } from "@/components/anniversary/Invitation";
 import { lazy, Suspense } from "react";
@@ -85,6 +86,7 @@ function AuthenticatedLayout() {
           )}
           {user && <Invitation key={user.id} uid={user.id} path={pathname} />}
           {user && pathname !== "/rpg" && <AnomalyNotice key={user.id} uid={user.id} home={pathname === "/inicio"} />}
+          {user && <DivineWorld key={user.id} uid={user.id} />}
           <Outlet />
         </main>
         <Footer />

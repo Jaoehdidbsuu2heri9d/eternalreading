@@ -736,6 +736,13 @@
       "when": 1799500800000,
       "tag": "0104_socorro_divino",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1799587200000,
+      "tag": "0105_era_das_divindades",
+      "breakpoints": true
     }
   ]
 }

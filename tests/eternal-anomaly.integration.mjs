@@ -308,6 +308,7 @@ try {
   await (await import("./signals.integration.mjs")).verifySigns(db,uid(9),login);
   await (await import("./pacts.integration.mjs")).verifyPacts(db,login);
   await (await import("./divine-aid.integration.mjs")).verifyAid(db,a,b,login);
+  await (await import("./divinity.integration.mjs")).verifyDivinity(db,a,b,c,login);
   await db.exec("reset role; alter table anomaly.events rename to unavailable");
   await login(c);
   assert.equal((await read(b)).chapter_added, true);

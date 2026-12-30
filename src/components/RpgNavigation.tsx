@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Castle, Compass, Crown, ScrollText, Swords, UserRound } from "lucide-react";
+import { ArrowRight, Orbit, Castle, Compass, Crown, ScrollText, Swords, UserRound } from "lucide-react";
 import { branches, type Hub } from "@/lib/rpg";
 import { useEncounter } from "./EternalAnomaly";
 import "./rpg-navigation.css";
@@ -33,6 +33,7 @@ const tracks = {
 } as const;
 
 export function rpgSection(hash: string) {
+  if (hash === "divindades" || hash === "invasao") return "divindades";
   if (hash === "hunters" || hash === "arsenal") return "cacadores";
   if (hash === "titulos") return "personagem";
   for (const [key, links] of Object.entries(tracks)) {
@@ -53,7 +54,9 @@ export function RpgNavigation({
   uid: string;
 }) {
   const section = rpgSection(hash);
-  const [, , , title, hint] = groups.find(([id]) => id === section)!;
+  const group = groups.find(([id]) => id === section);
+  const title = group?.[3] ?? "Era das Divindades";
+  const hint = group?.[4] ?? "Eternal System V3 · Contratos e transcendência";
   const links = section === "rpg-classes" || section === "anomalia" ? tracks[section] : null;
   return (
     <>
@@ -109,6 +112,11 @@ export function RpgNavigation({
           </nav>
         )}
       </div>
+      {section !== "divindades" && (
+        <Link to="/rpg" hash="divindades" hashScrollIntoView={false} className="gap-2">
+          <Orbit size={19} aria-hidden /> V3 · Era das Divindades →
+        </Link>
+      )}
       {section === "personagem" && (
         <Link to="/atividade" hash="prestigio">
           ✦ Ascensão · Prestígio após o nível 100 →

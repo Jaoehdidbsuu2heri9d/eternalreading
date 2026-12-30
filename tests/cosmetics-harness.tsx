@@ -1,3 +1,4 @@
+import { DivineWorld } from "../src/components/divinity/World";
 import { Route as MissionRoute } from "../src/routes/_authenticated/conquistas";
 import { EditorialGuilds } from "../src/components/admin/PublicationDesk";
 import { AdminWorks } from "../src/components/admin/AdminWorks";
@@ -46,7 +47,7 @@ const Frames = FramesRoute.options.component as ComponentType;
 const Customize = CustomizeRoute.options.component as ComponentType;
 const Profile = ProfileRoute.options.component as ComponentType;
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, refetchOnWindowFocus: false }, mutations: { retry: false } } });
-const rootRoute = createRootRoute({ component: () => <PerformanceProvider><div className="eternal-app-shell flex min-h-screen w-full min-w-0"><DesktopSidebar username="tester" /><div className="min-w-0 flex-1"><Navbar profile={null} /><main className="min-h-screen min-w-0 pb-24 xl:pb-0"><Outlet /></main></div><MobileNav username="tester" /></div></PerformanceProvider> });
+const rootRoute = createRootRoute({ component: () => <PerformanceProvider><div className="eternal-app-shell flex min-h-screen w-full min-w-0"><DesktopSidebar username="tester" /><div className="min-w-0 flex-1"><Navbar profile={null} /><main className="min-h-screen min-w-0 pb-24 xl:pb-0">{params.has("invasion") && <DivineWorld uid={user.id}/>}<Outlet /></main></div><MobileNav username="tester" /></div></PerformanceProvider> });
 const authenticated = createRoute({getParentRoute: () => rootRoute, id: "_authenticated", component: Outlet});
 const shop = ShopRoute.update({getParentRoute: () => authenticated, id: "/loja", path: "/loja"});
 const collection = CollectionRoute.update({getParentRoute: () => shop, id: "/colecoes/$slug", path: "/colecoes/$slug"});
