@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Crown, Gift, LockKeyhole } from "lucide-react";
+import { Crown, Gift, LockKeyhole, Megaphone } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { equipPieces, refreshCosmetics } from "@/lib/cosmetic-collections";
@@ -134,7 +134,26 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
       void query.refetch();
     },
   });
-  if (!data || data.paused || data.day > 7) return null;
+  if (data?.paused) {
+    if (!home) return null;
+    return (
+      <aside
+        aria-label="Aviso de lançamento"
+        className="mx-auto my-4 flex w-[calc(100%-2rem)] max-w-6xl gap-3 rounded-2xl border border-amber-300/30 bg-[#171226] p-4 sm:px-6"
+      >
+        <Megaphone aria-hidden className="mt-0.5 size-5 shrink-0 text-amber-300" />
+        <div>
+          <h2 className="font-bold text-amber-100">O lançamento de 31/12 foi cancelado</h2>
+          <p className="mt-1 text-sm leading-relaxed text-violet-100">
+            A beta continua aberta e seu progresso será mantido. Vamos melhorar a estabilidade da
+            Eternal antes do lançamento oficial. Assim que tivermos uma nova data, avisaremos por
+            aqui.
+          </p>
+        </div>
+      </aside>
+    );
+  }
+  if (!data || data.day > 7) return null;
   const number = data.number ? "#" + String(data.number).padStart(4, "0") : "";
   function reward(id: string, label: string, amount: number, locked = false) {
     const claimed = data?.claimed?.includes(id);

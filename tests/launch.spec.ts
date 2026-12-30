@@ -33,16 +33,21 @@ test("a contagem não permite resgates", async ({ page }) => {
   await installCosmeticShopFixture(page);
   await page.route("**/rpc/eternal_launch", (r) => r.fulfill({ json: { day: 0, seconds: 600 } }));
   await page.goto("/tests/cosmetics-harness.html?page=launch");
+  await expect(page.getByText(/31\/12 foi cancelado/)).toHaveCount(0);
   await page.getByText("Lançamento da Eternal").click();
   await expect(page.getByText(/quem se cadastrou/)).toBeVisible();
   await expect(page.locator(".dawn-prize")).toHaveCount(0);
 });
 
-test("Alvorecer adiado não mostra contagem nem abre a celebração", async ({ page }) => {
-  await installCosmeticShopFixture(page);
-  await page.route("**/rpc/eternal_launch", (r) => r.fulfill({ json: { day: 8, paused: true } }));
-  const loaded = page.waitForResponse("**/rpc/eternal_launch");
-  await page.goto("/tests/cosmetics-harness.html?page=launch");
-  await loaded;
-  await expect(page.locator(".dawn-ribbon, .dawn-panel, .dawn-season")).toHaveCount(0);
-});
+for (const width of [360, 390, 768, 1440])
+  test("aviso de adiamento sem contagem ou celebração em " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 });
+    await installCosmeticShopFixture(page);
+    await page.route("**/rpc/eternal_launch", (r) => r.fulfill({ json: { day: 8, paused: true } }));
+    await page.goto("/tests/cosmetics-harness.html?page=launch");
+    const notice = page.getByRole("complementary", { name: "Aviso de lançamento" });
+    await expect(notice).toContainText("O lançamento de 31/12 foi cancelado");
+    await expect(notice).toContainText("A beta continua");
+    expect(await notice.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(page.locator(".dawn-ribbon, .dawn-panel, .dawn-season")).toHaveCount(0);
+  });
