@@ -53,7 +53,7 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
     queryKey: key,
     queryFn: () => divine<Soul>("hub"),
     retry: false,
-    refetchInterval: tab === 3 ? 45000 : false,
+    refetchInterval: tab === 3 || tab === 1 ? 45000 : false,
   });
   const act = useMutation({
     mutationFn: ({ op, n }: Action) => divine<Soul>(op, n),
@@ -86,7 +86,12 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
   const stage = s.stage;
   const next = limits[stage + 1];
   const mentor = gods[s.patron - 1];
-  const story = stories[s.choices.length];
+  const offered = (kind: string, id: number) => s.visions?.includes(kind + ":" + id) === true;
+  const story = offered("choose", s.choices.length + 1) ? stories[s.choices.length] : undefined;
+  const invited = (id: number) => offered("pledge", id) && !s.declined.includes(id);
+  const invitation = !mentor && gods.some((_, i) => invited(i + 1));
+  const mission = !!mentor && !s.mastered && offered("mission", s.patron);
+  const ascension = next !== undefined && offered("ascend", stage + 1);
   const level = (id: number) => Math.min(5, 1 + Math.floor((s.bond[id - 1] ?? 0) / 10));
   const run = (op: string, n = 0, ceremony?: string, verify = false) => {
     const a = { op, n, ceremony };
@@ -123,14 +128,16 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
         <div className="dv-path">
           <span>
             {total} capítulos ·{" "}
-            {next ? "Próximo estágio · " + stages[stage + 1] + " em " + next : "Estágio máximo"}
+            {next
+              ? "Próximo estágio · " + stages[stage + 1] + " a partir de " + next + " capítulos"
+              : "Estágio máximo"}
           </span>
           <div className="dv-line">
             {stages.map((v, i) => (
               <i key={v} title={v} data-filled={i <= stage} />
             ))}
           </div>
-          {next !== undefined && s.total >= next && (
+          {ascension && (
             <button
               className="dv-primary"
               onClick={() => run("ascend", stage + 1, "Ascensão · " + stages[stage + 1])}
@@ -144,6 +151,7 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
         {sections.map(([name, Icon], i) => (
           <button
             key={name}
+            className="relative"
             aria-pressed={tab === i}
             onClick={() => {
               select(i);
@@ -154,6 +162,12 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
           >
             <Icon aria-hidden size={18} />
             {name}
+            {((i === 0 && (story || invitation || mission)) ||
+              (i === 1 && s.throne_offer != null)) && (
+              <span aria-label="Convite pendente" className="absolute right-1 top-1 text-current">
+                ✦
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -195,7 +209,7 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
               {s.visions && (
                 <details className="dv-wide text-sm">
                   <summary className="cursor-pointer py-3 font-bold">
-                    Encontros durante a leitura · {s.visions.length} vistos
+                    Encontros durante a leitura · {s.visions.length} registrados
                   </summary>
                   <p>
                     O primeiro encontro é garantido. Depois, dois capítulos de intervalo. Cada
@@ -204,81 +218,74 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
                     /7.
                   </p>
                   <p>
-                    Decisões, contratos, ascensões e relíquias continuam disponíveis aqui se você
-                    adiar. Familiares podem aparecer de graça a partir de 5, 15, 50, 150 e 500
-                    capítulos, respeitando o estágio de invocação.
+                    Só capítulos novos validados geram encontros. No modo Só leitura, os convites
+                    também ficam salvos aqui. Familiares entram direto para a coleção. Convites de
+                    trono ficam em Poder até a renovação ou até alguém ocupar a vaga.
                   </p>
                 </details>
+              )}
+              {!story && !invitation && !mission && !mentor && (
+                <p className="dv-wide">
+                  Nenhum convite de destino ou contrato pendente. Continue lendo para encontrar uma
+                  constelação ou uma nova decisão.
+                </p>
               )}
               {story && (
                 <article className="dv-wide dv-story">
                   <small>
                     Destino · {s.choices.length + 1} de {stories.length}
                   </small>
-                  {s.total < story[0] ? (
-                    <p>O próximo encontro surge ao completar {story[0]} capítulos.</p>
-                  ) : (
-                    <>
-                      {previousChoice && (
-                        <p>
-                          {previousChoice === 1
-                            ? "Uma pena branca ilumina o próximo caminho."
-                            : previousChoice === 2
-                              ? "Uma voz do abismo reconhece sua marca."
-                              : "As constelações aguardam sua decisão em silêncio."}
-                        </p>
-                      )}
-                      <h3>{story[1]}</h3>
-                      <div className="dv-decisions">
-                        {choices.map((hint, i) => (
-                          <button
-                            key={hint}
-                            onClick={() =>
-                              run(
-                                "choose",
-                                (s.choices.length + 1) * 10 + i + 1,
-                                String(story[i + 2]),
-                                true,
-                              )
-                            }
-                          >
-                            {story[i + 2]}
-                            <span>{hint}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </>
+                  {previousChoice && (
+                    <p>
+                      {previousChoice === 1
+                        ? "Uma pena branca ilumina o próximo caminho."
+                        : previousChoice === 2
+                          ? "Uma voz do abismo reconhece sua marca."
+                          : "As constelações aguardam sua decisão em silêncio."}
+                    </p>
                   )}
+                  <h3>{story[1]}</h3>
+                  <div className="dv-decisions">
+                    {choices.map((hint, i) => (
+                      <button
+                        key={hint}
+                        onClick={() =>
+                          run(
+                            "choose",
+                            (s.choices.length + 1) * 10 + i + 1,
+                            String(story[i + 2]),
+                            true,
+                          )
+                        }
+                      >
+                        {story[i + 2]}
+                        <span>{hint}</span>
+                      </button>
+                    ))}
+                  </div>
                   <p>
                     Duas escolhas a mais de Luz ou Sombra despertam uma classe oculta com +2 de
                     poder. Sua classe principal continua equipada.
                   </p>
                 </article>
               )}
-              <div className="dv-wide">
-                <h3>{mentor ? "Seu contrato" : "Constelações"}</h3>
-                <p>
-                  {mentor
-                    ? "A missão conta novas leituras desde o juramento."
-                    : "Escolha um único patrono. Você pode rever convites recusados."}
-                </p>
-              </div>
-              {gods.map(([name, condition, skill, goal, relic], i) => {
+              {(mentor || invitation) && (
+                <div className="dv-wide">
+                  <h3>{mentor ? "Seu contrato" : "Convites das constelações"}</h3>
+                  <p>
+                    {mentor
+                      ? "A missão conta novas leituras desde o juramento."
+                      : "Escolha um único patrono entre os convites recebidos na leitura."}
+                  </p>
+                </div>
+              )}
+              {gods.map(([name, , skill, goal, relic], i) => {
                 const id = i + 1;
-                if (mentor && id !== s.patron) return null;
-                const active = s.offers[i] && !s.declined.includes(id);
+                if (mentor ? id !== s.patron : !invited(id)) return null;
                 const count = s.total - s.pledged;
                 return (
                   <article key={name} className={mentor ? "dv-wide" : ""}>
-                    <small>
-                      {mentor
-                        ? "Pacto ativo"
-                        : s.declined.includes(id)
-                          ? "Recusado"
-                          : active
-                            ? "Convite recebido"
-                            : "Condição · " + condition}
-                    </small>
+                    <small>{mentor ? "Pacto ativo" : "Convite recebido"}</small>
                     <h3>{name}</h3>
                     <p>{skill}</p>
                     {mentor ? (
@@ -289,32 +296,33 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
                           value={Math.min(count, goal)}
                           aria-label="Missão do contrato"
                         />
-                        <button
-                          disabled={s.mastered || count < goal}
-                          onClick={() => run("mission", 0, relic)}
-                        >
-                          {s.mastered
-                            ? "Relíquia obtida"
-                            : count >= goal
-                              ? "Resgatar relíquia"
-                              : count + " / " + goal + " capítulos"}
-                        </button>
+                        {mission ? (
+                          <button onClick={() => run("mission", id, relic)}>
+                            Resgatar relíquia
+                          </button>
+                        ) : (
+                          <p>
+                            {s.mastered
+                              ? "Relíquia obtida"
+                              : count >= goal
+                                ? "Meta cumprida. Continue lendo para encontrar a relíquia."
+                                : count + " / " + goal + " capítulos"}
+                          </p>
+                        )}
                       </>
                     ) : (
-                      active && (
-                        <div className="dv-actions">
-                          <button onClick={() => run("pledge", id, "Contrato · " + name, true)}>
-                            Aceitar contrato
-                          </button>
-                          <button onClick={() => run("decline", id)}>Recusar</button>
-                        </div>
-                      )
+                      <div className="dv-actions">
+                        <button onClick={() => run("pledge", id, "Contrato · " + name, true)}>
+                          Aceitar contrato
+                        </button>
+                        <button onClick={() => run("decline", id)}>Recusar</button>
+                      </div>
                     )}
                   </article>
                 );
               })}
               {!mentor && s.declined.length > 0 && (
-                <button onClick={() => run("recall")}>Rever convites recusados</button>
+                <button onClick={() => run("recall")}>Reconsiderar recusas</button>
               )}
             </>
           )}
@@ -356,13 +364,15 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
               <div className="dv-wide">
                 <h3>Autoridades únicas</h3>
                 <p>
-                  Um portador por trono, um trono por pessoa. Exige o estágio Imortal e a missão do
-                  contrato. Renovação em {date(s.reset + "T12:00:00Z")}.
+                  Ao atingir Imortal e concluir a missão do contrato, você pode receber um convite
+                  ao ler. Cada trono é exclusivo. Convites valem enquanto a vaga estiver livre.
+                  Renovação em {date(s.reset + "T12:00:00Z")}.
                 </p>
               </div>
               {thrones.slice(1).map((name, i) => {
                 const id = i + 1,
                   holder = s.authority[id];
+                if (!holder && s.throne_offer !== id) return null;
                 return (
                   <article key={name}>
                     <small>
@@ -379,7 +389,7 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
                         }
                         onClick={() => run("authority", id, "Autoridade · " + name, true)}
                       >
-                        Reivindicar trono
+                        Aceitar autoridade
                       </button>
                     )}
                   </article>
@@ -394,31 +404,25 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
                 {s.authority[1]?.mine ? "2 pontos" : "1 ponto"} de vínculo. A cada 10 pontos ele
                 sobe um nível, até o nível 5. Cada nível soma 1 de poder.
               </p>
+              {s.pets.length === 0 && (
+                <p className="dv-wide">
+                  Você ainda não encontrou familiares. Eles surgem ao concluir capítulos novos.
+                </p>
+              )}
               {pets.slice(1).map((name, i) => {
                 const id = i + 1,
-                  owned = s.pets.includes(id),
                   worn = id === s.companion;
+                if (!s.pets.includes(id)) return null;
                 return (
                   <article className="dv-beast" key={name}>
                     <Familiar pet={id} level={level(id)} />
                     <small>
-                      {owned
-                        ? "Nível " + level(id) + " · " + s.bond[i] + " de vínculo"
-                        : stages[i] + " · " + (id + 1) + " ✧"}
+                      Nível {level(id)} · {s.bond[i]} de vínculo
                     </small>
                     <h3>{name}</h3>
-                    {owned ? (
-                      <button aria-pressed={worn} onClick={() => run("equip", worn ? 0 : id)}>
-                        {worn ? "Recolher" : "Acompanhar"}
-                      </button>
-                    ) : (
-                      <button
-                        disabled={s.shards < id + 1 || stage < i}
-                        onClick={() => run("summon", id, "Invocação · " + name)}
-                      >
-                        Invocar por {id + 1} ✧
-                      </button>
-                    )}
+                    <button aria-pressed={worn} onClick={() => run("equip", worn ? 0 : id)}>
+                      {worn ? "Recolher" : "Acompanhar"}
+                    </button>
                   </article>
                 );
               })}

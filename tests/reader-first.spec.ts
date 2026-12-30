@@ -626,6 +626,7 @@ for (const [width, kind, label, action, op, n] of [
   [768, "pet", "Lobo lunar", "Equipar familiar", "equip", 1],
   [1440, "ascend", "Desperto", "Aceitar ascensão", "ascend", 1],
   [390, "mission", "Lança do Primeiro Sol", "Receber relíquia", "mission", 1],
+  [360, "authority", "Autoridade · Tempo", "Aceitar autoridade", "authority", 1],
 ] as const) {
   test("Encontro da V3 no leitor · " + kind, async ({ page }, info) => {
     const events = await fixture(page);

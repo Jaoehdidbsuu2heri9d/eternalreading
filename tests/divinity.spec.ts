@@ -35,8 +35,10 @@ for (const width of [360, 390, 768, 1440]) {
     );
     const calls: string[] = [];
     const soul = {
-      total: 180,
+      total: 680,
       stage: 4,
+      visions: ["choose:1", "pledge:1", "mission:1"],
+      throne_offer: null as number | null,
       patron: 0,
       declined: [],
       pledged: 0,
@@ -76,6 +78,15 @@ for (const width of [360, 390, 768, 1440]) {
         soul.taint = 55;
       }
       if (op === "pledge") soul.patron = n;
+      if (op === "mission") {
+        expect(n).toBe(1);
+        soul.mastered = true;
+        soul.throne_offer = 3;
+      }
+      if (op === "authority") {
+        expect(n).toBe(3);
+        soul.throne_offer = null;
+      }
       if (op === "equip") soul.companion = n;
       return r.fulfill({ json: soul });
     });
@@ -86,6 +97,9 @@ for (const width of [360, 390, 768, 1440]) {
     const fits = async () =>
       expect(await panel.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
     await expect(panel).toContainText("Transcendente");
+    await expect(panel.getByText(/Ascender para/)).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Aceitar contrato" })).toHaveCount(1);
+    await expect(panel.getByText("Monarca do Abismo")).toHaveCount(0);
     await fits();
     await page.screenshot({ path: info.outputPath("destino.png") });
     await panel.getByRole("button", { name: /Absorver a pena/ }).click();
@@ -97,10 +111,20 @@ for (const width of [360, 390, 768, 1440]) {
     await panel.getByRole("button", { name: "Aceitar contrato" }).first().click();
     await click("Confirmar escolha");
     await expect(panel).toContainText("Pacto ativo");
+    await expect(panel.getByText(/cidade dos espelhos/)).toHaveCount(0);
     await click("Poder");
+    await expect(panel.getByText("Aceitar autoridade")).toHaveCount(0);
+    await panel.getByRole("button", { name: /Destino/ }).click();
+    await click("Resgatar relíquia");
+    await panel.getByRole("button", { name: /Poder/ }).click();
+    await expect(panel.getByText("Aceitar autoridade")).toHaveCount(1);
+    await click("Aceitar autoridade");
+    await click("Confirmar escolha");
+    await expect(panel.getByText("Aceitar autoridade")).toHaveCount(0);
     await expect(panel).toContainText("@Artemis");
     await fits();
     await click("Familiares");
+    await expect(panel.getByText(/Invocar por|Lobo lunar/)).toHaveCount(0);
     await panel.getByRole("button", { name: "Acompanhar" }).click();
     await expect(panel.getByRole("img", { name: /Fênix/ }).first()).toBeVisible();
     await fits();

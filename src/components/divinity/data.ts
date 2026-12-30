@@ -97,7 +97,7 @@ export type Portal = {
   reward: number;
 };
 export type Encounter = {
-  kind: "choose" | "pledge" | "ascend" | "mission" | "pet";
+  kind: "choose" | "pledge" | "ascend" | "mission" | "pet" | "authority";
   id: number;
   total: number;
   stage: number;
@@ -116,6 +116,7 @@ export type Signal = {
 };
 export type Soul = {
   visions?: string[];
+  throne_offer?: number | null;
   misses?: number;
   total: number;
   stage: number;

@@ -62,7 +62,7 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
       } else if (enabled && detail.encounter) {
         const { kind, id } = detail.encounter;
         const key = "divinity:" + kind + ":" + id;
-        if (!["choose", "pledge", "ascend", "mission", "pet"].includes(kind) ||
+        if (!["choose", "pledge", "ascend", "mission", "pet", "authority"].includes(kind) ||
             !Number.isInteger(id) || id < 1 || id > 5 || handled.current.has(key)) return;
         handled.current.add(key);
         setQueue(pending => [...pending, { encounter: detail.encounter }]);

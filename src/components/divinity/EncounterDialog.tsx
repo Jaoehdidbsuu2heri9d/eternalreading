@@ -9,7 +9,17 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { CelestialSeal } from "./Seal";
-import { choices, colors, divine, gods, pets, stages, stories, type Encounter } from "./data";
+import {
+  choices,
+  colors,
+  divine,
+  gods,
+  pets,
+  stages,
+  stories,
+  thrones,
+  type Encounter,
+} from "./data";
 
 type Props = { event: Encounter; close: () => void } | { index: number };
 
@@ -50,7 +60,7 @@ export function EncounterDialog(props: Props) {
             god[2] +
             ".",
         confirm ? "Confirmar contrato permanente" : "Examinar contrato",
-        "Juramento firmado. Leia mais " + god[3] + " capítulos para conquistar a relíquia.",
+        "Juramento firmado. Leia mais " + god[3] + " capítulos para poder encontrar a relíquia.",
         "#eeabff",
       ],
       ascend: [
@@ -75,6 +85,14 @@ export function EncounterDialog(props: Props) {
         "Receber relíquia",
         "Relíquia recebida · +3 de poder e 4 fragmentos",
         "#ffc880",
+      ],
+      authority: [
+        "Um trono chamou você",
+        "Autoridade · " + thrones[id],
+        "Você pode ocupar este trono até segunda-feira. Se adiar, o convite fica em Poder enquanto o trono estiver livre. Só é possível ocupar um por semana.",
+        "Aceitar autoridade",
+        "O trono é seu até a próxima segunda-feira.",
+        "#ffe29e",
       ],
       pet: [
         "Um familiar encontrou você",
@@ -154,7 +172,11 @@ export function EncounterDialog(props: Props) {
               </span>
             )}
             {save.isError && (
-              <p role="alert">Confira o grimório no RPG. A ação pode já ter sido registrada.</p>
+              <p role="alert">
+                {kind === "authority"
+                  ? "O trono pode ter sido ocupado ou o convite pode ter expirado. Confira Poder no RPG."
+                  : "Confira o grimório no RPG. A ação pode já ter sido registrada."}
+              </p>
             )}
             <button
               type="button"

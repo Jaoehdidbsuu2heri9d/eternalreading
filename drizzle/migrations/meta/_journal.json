@@ -757,6 +757,13 @@
       "when": 1799760000000,
       "tag": "0107_interferencias_celestes",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1799846400000,
+      "tag": "0108_divindades_por_leitura",
+      "breakpoints": true
     }
   ]
 }
