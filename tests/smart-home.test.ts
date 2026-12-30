@@ -47,9 +47,12 @@ test("home and surprise reuse the same preferences, availability and ranking wit
   const surprise = readFileSync("src/routes/_authenticated/me-surpreenda.tsx", "utf8");
   const api = readFileSync("src/lib/recommendation-api.ts", "utf8");
   for (const page of [home, surprise]) {
-    expect(page).toContain("useRecommendationSignals(user?.id)");
+    expect(page).toContain("useRecommendationSignals(user?.id");
     expect(page).toContain("rankRecommendations(");
   }
+  expect(home).toContain("useRecommendationSignals(user?.id, tools.overviewQuery)");
+  expect(api).toContain("new Set(Object.keys(works))");
+  expect(api).toContain("(!overview || overview.isError)");
   expect(api).toContain("chapters!inner(id, chapter_pages!inner(id))");
   expect(api).toContain('.lte("chapters.published_at", now)');
   expect(api).toContain('.eq("user_id", userId)');

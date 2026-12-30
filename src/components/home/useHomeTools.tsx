@@ -22,10 +22,10 @@ export function useHomeTools(uid: string | undefined) {
       alert("Sem acesso ao armazenamento. Ajustes válidos apenas nesta tela.");
     }
   };
-  const { data: overview } = useQuery({
+  const overviewQuery = useQuery({
     queryKey: key,
     enabled: !!uid,
-    staleTime: 60000,
+    staleTime: 120000,
     retry: false,
     queryFn: async () => {
       const { data, error } = await db.rpc("home_overview");
@@ -41,6 +41,7 @@ export function useHomeTools(uid: string | undefined) {
       return result;
     },
   });
+  const overview = overviewQuery.data;
   const share = useMutation({
     mutationFn: async () => {
       const { error } = await db.rpc("home_share", { enabled: !overview?.sharing });
@@ -66,6 +67,7 @@ export function useHomeTools(uid: string | undefined) {
   });
   return {
     overview,
+    overviewQuery,
     layout,
     change,
     message,

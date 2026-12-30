@@ -46,12 +46,8 @@ export async function saveRadarWatch(userId: string, mangaId: string, enabled: b
 }
 
 // Existing inbox remains available before the migration or if radar sync fails.
-let unavailable = false;
 export async function syncRadarNotifications() {
-  if (unavailable) return;
   const { error } = await supabase.rpc("radar_sync_notifications", {});
-  if (error) {
-    if (radarMigrationMissing(error)) unavailable = true;
-    else console.warn("Não foi possível sincronizar avisos do Radar:", error.message);
-  }
+  if (error && !radarMigrationMissing(error)) throw error;
+  return !error;
 }

@@ -66,6 +66,12 @@ test("Sino agrupa capítulos e abre o presente uma vez", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await installCosmeticShopFixture(page);
   let windows = 0;
+  let inboxes = 0;
+  let syncs = 0;
+  await page.route("**/rest/v1/rpc/radar_sync_notifications", (route) => {
+    syncs++;
+    return route.fulfill({ json: 0 });
+  });
   const items = ["a", "b"].map((id) => ({
     id,
     title: "Novo capítulo de Eternal",
@@ -77,6 +83,7 @@ test("Sino agrupa capítulos e abre o presente uma vez", async ({ page }) => {
   await page.route("**/rest/v1/rpc/eternal_pulse", async (route) => {
     const { op } = route.request().postDataJSON();
     if (op === "popup") windows++;
+    if (op === "inbox") inboxes++;
     const json =
       op === "inbox"
         ? { items, unread: 2, popup: windows ? null : "p1" }
@@ -100,4 +107,6 @@ test("Sino agrupa capítulos e abre o presente uma vez", async ({ page }) => {
   await page.getByLabel(/Notificações.*2 novas/).click();
   await expect(page.getByText(/2 avisos/)).toBeVisible();
   expect(windows).toBe(1);
+  await expect.poll(() => inboxes).toBeGreaterThanOrEqual(2);
+  expect(syncs).toBe(1);
 });

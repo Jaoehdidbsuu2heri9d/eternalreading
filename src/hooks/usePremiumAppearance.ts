@@ -12,7 +12,7 @@ export function usePremiumAppearanceQuery() {
     queryFn: () => getAppearance(),
     enabled: !!user,
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: 180_000,
     refetchOnWindowFocus: true,
     retry: 1,
   });

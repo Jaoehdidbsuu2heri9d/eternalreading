@@ -23,27 +23,32 @@ export function NotificationBell({ userId }: { userId?: string }) {
   const didShow = useRef(false);
   useEffect(() => {
     if (!userId) return;
-    let timer: ReturnType<typeof setTimeout>;
+    // Coalesce campaigns and inbox changes. A hidden tab catches up on focus.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function refresh() {
+      if (timer !== undefined) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        const refetchType = document.hidden ? "none" : "active";
+        void qc.invalidateQueries({
+          queryKey: ["notifications", userId],
+          predicate: (query) => query.queryKey[2] !== "prefs",
+          refetchType,
+        });
+        void qc.invalidateQueries({ queryKey: ["pulse-feed", userId], refetchType });
+      }, 350);
+    }
     const channel = supabase
       .channel("pulse-" + userId)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "notifications", filter: "user_id=eq." + userId },
-        () => {
-          clearTimeout(timer);
-          timer = setTimeout(() => {
-            void qc.invalidateQueries({ queryKey: ["notifications", userId] });
-            void qc.invalidateQueries({ queryKey: ["pulse-feed", userId] });
-          }, 300);
-        },
+        refresh,
       )
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "pulse_revision" },
-        () => {
-          void qc.invalidateQueries({ queryKey: ["notifications", userId] });
-          void qc.invalidateQueries({ queryKey: ["pulse-feed", userId] });
-        },
+        refresh,
       )
       .subscribe();
     return () => {
@@ -55,10 +60,17 @@ export function NotificationBell({ userId }: { userId?: string }) {
   const list = useQuery({
     queryKey: ["notifications", userId],
     enabled: !!userId,
+    staleTime: 20_000,
     refetchInterval: 60_000,
+    retry: 1,
     queryFn: async () => {
       try {
-        await syncRadarNotifications();
+        await qc.fetchQuery({
+          queryKey: ["radar-sync", userId],
+          queryFn: syncRadarNotifications,
+          staleTime: 45_000,
+          retry: false,
+        });
       } catch (error) {
         console.warn("Falha na sincronização do Radar:", error);
       }

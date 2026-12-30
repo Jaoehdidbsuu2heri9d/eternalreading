@@ -181,11 +181,12 @@ function RankingPage() {
     refetch,
     isFetching,
   } = useQuery({
-    queryKey: ["reading-leaderboard"],
+    queryKey: ["reading-leaderboard", user?.id],
+    enabled: !!user,
     queryFn: fetchLeaderboard,
-    retry: 2,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    retry: 1,
+    staleTime: 60_000,
+    refetchInterval: 90_000,
   });
   const { data: profile } = useProfile(user);
 

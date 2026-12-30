@@ -771,6 +771,13 @@
       "when": 1799932800000,
       "tag": "0109_adiamento_alvorecer",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1800019200000,
+      "tag": "0110_eternal_optimize_v2",
+      "breakpoints": true
     }
   ]
 }

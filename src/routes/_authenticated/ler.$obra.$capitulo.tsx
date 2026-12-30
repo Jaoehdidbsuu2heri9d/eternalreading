@@ -255,6 +255,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       void saveProgress(user.id, manga.id, chapterId, point.progress, new Date(point.savedAt).toISOString(), point)
         .then(() => {
           void queryClient.invalidateQueries({ queryKey: ["history", user.id] });
+          void queryClient.invalidateQueries({ queryKey: ["home-overview", user.id], refetchType: "none" });
           void queryClient.invalidateQueries({ queryKey: ["work-reading-history", user.id, manga.id] });
           void queryClient.invalidateQueries({ queryKey: ["library", user.id], refetchType: "none" });
           void queryClient.invalidateQueries({ queryKey: ["reader-checkpoint", user.id, manga.id], refetchType: "none" });

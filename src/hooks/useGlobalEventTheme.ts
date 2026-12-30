@@ -78,12 +78,12 @@ export function useGlobalEventTheme() {
 }
 
 // Chest progress belongs to the scheduled server campaign, even during a personal celebration.
-export function useScheduledEventTheme() {
+export function useScheduledEventTheme(poll = true) {
   return useQuery({
     queryKey: ["global-event-theme"],
     queryFn: fetchGlobalEventTheme,
-    refetchInterval: 30_000,
-    staleTime: 10_000,
+    refetchInterval: poll ? 60_000 : false,
+    staleTime: 60_000,
     retry: 1,
   });
 }

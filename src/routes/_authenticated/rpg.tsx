@@ -38,7 +38,8 @@ function Rpg() {
     queryKey: key,
     enabled: !!user,
     retry: false,
-    refetchInterval: 60000,
+    staleTime: 30000,
+    refetchInterval: 90000,
     queryFn: () => rpg<Hub>("rpg_hub", {}),
   });
   const save = useMutation({

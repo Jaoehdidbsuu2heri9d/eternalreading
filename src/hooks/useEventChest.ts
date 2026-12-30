@@ -16,15 +16,15 @@ const eventProgress = z.object({
 // The server decides which campaign earned progress. Keep the ordinary vault
 // usable when the optional event migration has not yet been installed.
 export function useEventChest(userId: string) {
-  const { data: theme } = useScheduledEventTheme();
+  const { data: theme } = useScheduledEventTheme(false);
   const { data } = useQuery({
     queryKey: ["event-chest", userId, theme?.id],
     enabled: !!theme && !!userId,
-    staleTime: 10_000,
+    staleTime: 30_000,
     refetchInterval: (query) => {
       const end = query.state.data?.endsAt;
       const remaining = end ? Date.parse(end) - Date.now() : 0;
-      return remaining > 0 ? Math.min(30_000, remaining + 250) : 30_000;
+      return remaining > 0 ? Math.min(60_000, remaining + 250) : 60_000;
     },
     retry: 1,
     queryFn: async () => {

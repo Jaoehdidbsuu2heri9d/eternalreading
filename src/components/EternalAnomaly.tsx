@@ -4,7 +4,7 @@ import { motionSurface } from "@/hooks/use-near-viewport";
 import { Boss, devourer, grades, phaseOf } from "./rupture/Boss";
 import { BoardView } from "./rupture/Season";
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift, Swords, X, Users, Skull } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,7 +57,8 @@ async function fetchEncounter(claim?: number) {
     return null;
   return data as unknown as Encounter;
 }
-export function useEncounter(uid: string, panel = false) {
+// The shell owns the timer. Work pages and RPG widgets only observe the same query.
+export function useEncounter(uid: string, cadence: "observe" | "shell" | "panel" = "observe") {
   return useQuery({
     queryKey: key(uid),
     enabled: !!uid,
@@ -66,8 +67,8 @@ export function useEncounter(uid: string, panel = false) {
     refetchOnWindowFocus: true,
     retry: false,
     refetchInterval: ({ state: { data } }) => {
-      if (!data) return false;
-      const interval = data.state === "active" ? (panel ? 12 : 45) : 120;
+      if (!data || cadence === "observe") return false;
+      const interval = data.state === "active" ? (cadence === "panel" ? 12 : 45) : 120;
       return Math.max(1, Math.min(interval, data.refresh)) * 1000;
     },
   });
@@ -163,7 +164,8 @@ function LifeBar({ event }: { event: Pick<Encounter, "hp" | "maximum"> }) {
 const finaleOpening = Date.parse("2026-12-30T00:00:00-03:00");
 
 export function AnomalyNotice({ uid, reader = false, hideAlert = false }: { uid: string; reader?: boolean; hideAlert?: boolean }) {
-  const { data: event, refetch, dataUpdatedAt } = useEncounter(uid);
+  const panel = useLocation({ select: (l) => l.pathname === "/rpg" && l.hash === "anomalia" });
+  const { data: event, refetch, dataUpdatedAt } = useEncounter(uid, panel ? "panel" : "shell");
   useGauge(uid, event?.season && event.state === "active" ? event.id : undefined);
   useEffect(() => {
     if (reader) return;
@@ -329,7 +331,7 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
 }
 
 export function AnomalyPanel({ uid }: { uid: string }) {
-  const { data: event, isError, refetch } = useEncounter(uid, true);
+  const { data: event, isError, refetch } = useEncounter(uid);
   const qc = useQueryClient();
   // The layout keeps the live gauge connected across RPG tabs.
   const reward = useMutation({

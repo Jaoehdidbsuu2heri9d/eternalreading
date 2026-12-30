@@ -38,14 +38,14 @@ function HomePage() {
   const { data: profile } = useProfile(user);
   const tools = useHomeTools(user?.id);
   const catalog = useQuery({ queryKey: ["catalog", "featured"], queryFn: () => fetchCatalog({ sort: "updated" }), enabled: !!user, staleTime: 60_000 });
-  const history = useQuery({ queryKey: ["history", user?.id], enabled: !!user, queryFn: () => fetchHistory(user!.id) });
+  const history = useQuery({ queryKey: ["history", user?.id], enabled: !!user, queryFn: () => fetchHistory(user!.id), staleTime: 60_000 });
   const library = useLibrary(user?.id);
   const favorites = useQuery({ queryKey: ["favorites", user?.id], enabled: !!user && library.isError && !library.data, queryFn: () => fetchFavorites(user!.id) });
-  const { publishedChapters, preferences, feedback } = useRecommendationSignals(user?.id);
+  const { publishedChapters, preferences, feedback } = useRecommendationSignals(user?.id, tools.overviewQuery);
   const month = monthOf(brazilDay());
   const radar = useQuery({
     queryKey: [...radarKey(user?.id), month, null, true, false, 0],
-    enabled: !!user, queryFn: () => fetchRadar(month, null, true, false, 0), staleTime: 30_000, refetchInterval: 60_000, retry: 1,
+    enabled: !!user, queryFn: () => fetchRadar(month, null, true, false, 0), staleTime: 60_000, refetchInterval: 120_000, retry: 1,
   });
   const updates = useQuery({ queryKey: ["updates", "home", 8], enabled: !!user, queryFn: () => fetchLatestUpdates(8), staleTime: 30_000 });
 

@@ -13,7 +13,7 @@ export function useLibrary(userId: string | undefined, enabled = true) {
       if (error) throw error;
       return librarySnapshotSchema.parse(data);
     },
-    staleTime: 20_000,
+    staleTime: 60_000,
     retry: 1,
   });
 }

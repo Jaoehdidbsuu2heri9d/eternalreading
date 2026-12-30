@@ -17,6 +17,7 @@ export function RadarWatchButton({ userId, mangaId, favorite, favoriteLoading, t
       await qc.cancelQueries({ queryKey: key });
       qc.setQueryData<Record<string, boolean>>(key, old => ({ ...old, [mangaId]: next }));
       await Promise.all([
+        qc.invalidateQueries({ queryKey: ["radar-sync", userId] }),
         qc.invalidateQueries({ queryKey: radarKey(userId) }),
         qc.invalidateQueries({ queryKey: ["notifications", userId] }),
       ]);

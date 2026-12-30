@@ -45,7 +45,9 @@ test("preserves old updates, existing inbox and scheduled content access", () =>
   expect(page).toContain("fetchLatestUpdates(40)");
   expect(page).toContain("release.scheduled ? { to:");
   expect(page).toContain('"/obra/$slug" as const');
-  expect(bell).toContain("await syncRadarNotifications()");
+  expect(bell).toContain("await qc.fetchQuery(");
+  expect(bell).toContain('queryKey: ["radar-sync", userId]');
+  expect(bell).toContain("queryFn: syncRadarNotifications");
   expect(bell.replace(/\s+/g, "")).toContain('.from("notifications").select("*").eq("user_id",userId!)');
   expect(work).toContain("<RadarWatchButton");
 });

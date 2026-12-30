@@ -1,4 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import type { Overview } from "@/lib/home-v3";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Feedback, Preferences } from "@/lib/recommendations";
 
@@ -45,11 +47,22 @@ export async function fetchRecommendationFeedback(userId: string): Promise<Feedb
   }
 }
 
-export function useRecommendationSignals(userId?: string) {
-  const publishedChapters = useQuery({
+export function useRecommendationSignals(userId?: string, overview?: UseQueryResult<Overview>) {
+  // home_overview already excludes scheduled, empty and hidden chapters.
+  const works = overview?.data?.works;
+  const readable = useMemo(() => works && new Set(Object.keys(works)), [works]);
+  const fallback = useQuery({
     queryKey: ["recommendation-published-chapters", userId],
-    enabled: !!userId, queryFn: fetchReadableWorkIds, staleTime: 60_000,
+    enabled: !!userId && (!overview || overview.isError),
+    queryFn: fetchReadableWorkIds, staleTime: 60_000,
   });
+  const publishedChapters = overview && !overview.isError ? {
+    data: readable,
+    isPending: overview.isPending,
+    isSuccess: overview.isSuccess,
+    isError: overview.isError,
+    refetch: overview.refetch,
+  } : fallback;
   const preferences = useQuery({
     queryKey: ["recommendation-preferences", userId],
     enabled: !!userId, queryFn: () => fetchRecommendationPreferences(userId!), staleTime: 30_000,

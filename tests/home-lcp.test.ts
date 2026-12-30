@@ -8,7 +8,7 @@ test("home LCP images are discoverable and prioritized without lazy loading", ()
 
   expect(home).toContain('className="premiere-landscape"');
   expect(home).toContain('loading="eager"\n                fetchPriority="high"');
-  expect(invitation).toContain('src={data.image}');
+  expect(invitation).toContain('src={data.image || "/anniversary/castelo.webp"}');
   expect(invitation).toContain('loading="eager"');
   expect(invitation).toContain('fetchPriority="high"');
   expect(invitation).not.toContain('url("${data.image}")');
