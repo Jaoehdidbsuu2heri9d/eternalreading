@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { MoonStar, Castle, Swords, ScrollText, Globe2, Gem, RefreshCw } from "lucide-react";
 import { living, type Realm } from "./api";
+import { Sovereignty } from "./Sovereignty";
 import "./living.css";
 
 const gifts: Record<string, string> = {
@@ -187,6 +188,7 @@ export default function Living({ uid }: { uid: string }) {
               </div>
             </div>
           )}
+          <Sovereignty path={p} total={data.total} />
           <div className="ls-grid">
             <Card title="Sua profecia">
               <p>

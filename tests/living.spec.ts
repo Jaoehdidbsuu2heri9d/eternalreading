@@ -37,6 +37,11 @@ for (const width of [320, 768, 1366]) {
         json: {
           path: {
             steps: 32,
+            reign_reads: 57,
+            reign_days: 7,
+            reign_chain: 1,
+            sovereign: "Rei Demônio",
+            reign_until: "2099-01-01T14:00:00Z",
             studies: { Mana: 18 },
             fate: "Oráculo das Cinzas",
             goal: 100,
@@ -70,6 +75,10 @@ for (const width of [320, 768, 1366]) {
     await page.getByRole("link", { name: /V4 · Sistema Vivo/ }).click();
     const zone = page.locator("#sistema-vivo");
     await expect(zone.getByText("Tentativa de possessão")).toBeVisible();
+    await expect(zone.getByRole("heading", { name: "Rei Demônio" })).toBeVisible();
+    await expect(zone.getByText("57/100 capítulos · 7/10 dias distintos")).toBeVisible();
+    await zone.getByText("Como conquistar e manter o título").click();
+    await expect(zone.getByText(/Arauto da Luz/)).toBeVisible();
     await zone.screenshot({ path: info.outputPath("jornada.png") });
     await zone.getByText("Resistir", { exact: true }).click();
     await expect(zone.getByText("Tentativa de possessão")).toHaveCount(0);

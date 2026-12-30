@@ -10,7 +10,7 @@ export type Realm = {
   victories: number;
 };
 type LivingState = {
-  path: {
+  path: import("./Sovereignty").Reign & {
     steps: number;
     studies: Record<string, number>;
     fate: string;

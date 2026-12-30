@@ -1,3 +1,4 @@
+import { useReign } from "../living/useReign";
 import { createContext, useContext, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { eternalSupabase } from "@/lib/eternal-database";
@@ -12,6 +13,8 @@ type Mark = {
   dark: boolean;
   path: number;
   seat: number | null;
+  royal?: string | null;
+  until?: string | null;
 };
 type Marks = Record<string, Mark>;
 const Context = createContext<Marks>({});
@@ -43,7 +46,18 @@ export function DivineMark({
   place: "profile" | "ranking" | "aura" | "comment";
 }) {
   const m = useContext(Context)[id];
-  if (!m || place === "comment" || (!m.stage && !m.pet && !m.patron && !m.dark)) return null;
+  const { active } = useReign(m?.until);
+  if (!m || place === "comment") return null;
+  const title =
+    m.royal && active && place !== "aura" ? (
+      <span
+        className="dv-mark rounded-full border px-2 py-0.5"
+        style={{ color: m.royal === "Rei Demônio" ? "#ff839b" : "#ffdc92" }}
+      >
+        ♛ {m.royal}
+      </span>
+    ) : null;
+  if (!m.stage && !m.pet && !m.patron && !m.dark) return title;
   const style = { color: m.dark ? "#ff759d" : colors[m.stage] };
   if (place === "aura")
     return (
@@ -51,12 +65,15 @@ export function DivineMark({
         {m.pet > 0 && <Familiar pet={m.pet} level={m.level} />}
       </span>
     );
-  if (place === "ranking" && !m.seat) return null;
+  if (place === "ranking" && !m.seat) return title;
   return (
-    <span className="dv-mark" style={style}>
-      ✦ {m.seat ? "Autoridade · " + thrones[m.seat] : stages[m.stage]}
-      {place === "profile" && m.patron > 0 && " · " + gods[m.patron - 1]?.[0]}
-      {m.dark && " · Corrompido"}
-    </span>
+    <>
+      {title}
+      <span className="dv-mark" style={style}>
+        ✦ {m.seat ? "Autoridade · " + thrones[m.seat] : stages[m.stage]}
+        {place === "profile" && m.patron > 0 && " · " + gods[m.patron - 1]?.[0]}
+        {m.dark && " · Corrompido"}
+      </span>
+    </>
   );
 }

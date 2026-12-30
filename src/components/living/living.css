@@ -132,3 +132,19 @@
     max-width: 80%;
   }
 }
+
+.ls-world .ls-throne {
+ --seal:#ffda92;
+ border-color:#ebbf7959;
+ background:radial-gradient(ellipse at top right,#81572545,transparent 65%),#161221;
+}
+.ls-world .ls-throne[data-dark="true"] {
+ --seal:#ff96ac;
+ border-color:#ff567663;
+ background:radial-gradient(ellipse at top right,#87172f69,transparent 68%),#180e20;
+}
+.ls-throne :is(small,h3,strong,summary) {color:var(--seal)}
+.ls-world .ls-throne h3 {display:flex;align-items:center;gap:10px;font-size:23px;margin:12px 0}
+.ls-throne summary {cursor:pointer;font-size:14px;padding:12px 0}
+.ls-oath {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ls-world .ls-oath progress {accent-color:var(--seal)}
