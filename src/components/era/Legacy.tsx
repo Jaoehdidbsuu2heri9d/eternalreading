@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Award, Download, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { classes, type Hero } from "@/lib/rpg";
-import { era } from "@/lib/era";
+import { era, firstDawn } from "@/lib/era";
 import { refreshCosmetics } from "@/lib/cosmetic-collections";
 import { Boss, devourer, phaseOf } from "../rupture/Boss";
 import { StarSeal, starColors } from "./StarSeal";
@@ -271,10 +271,9 @@ export function Legacy({ uid, prestige }: { uid: string; prestige: boolean }) {
     <>
       {v.day <= 0 && (
         <p>
-          {v.paused
-            ? "O Primeiro Alvorecer foi adiado. O mural e as recompensas estarão disponíveis no lançamento."
-            : "O mural e as recompensas serão liberados no lançamento."}{" "}
-          A edição de fundador vale para cadastros até 30/12/2026, no horário de Brasília.
+          O Primeiro Alvorecer começa em {firstDawn.opening}. O mural e as recompensas serão
+          liberados na estreia. A edição de fundador vale para cadastros até 30/12/2026, no horário
+          de Brasília.
         </p>
       )}
       {!b && !ended && v.day <= 0 && (
@@ -308,7 +307,7 @@ export function Legacy({ uid, prestige }: { uid: string; prestige: boolean }) {
                   : "Última anomalia"}
           </small>
           <h2>{devourer}</h2>
-          {!b.won && !b.cancelled && !ended && v.day === 0 && (
+          {!b.won && !b.cancelled && !ended && (v.finalToday ?? v.day === 0) && (
             <>
               <p>Fase {phaseOf(b.hp, b.max, devourer)} de 5 · Conclua um capítulo para atacar.</p>
               <progress
@@ -341,7 +340,10 @@ export function Legacy({ uid, prestige }: { uid: string; prestige: boolean }) {
       {v.day > 0 && v.day <= 7 && (
         <section>
           <h2>Missões do Alvorecer</h2>
-          <p>Dia {v.day} de 7 · Baús e prêmios diários na página inicial.</p>
+          <p>
+            Dia {v.day} de 7 · Baús e prêmios diários na página inicial. Resgates até{" "}
+            {firstDawn.closing}.
+          </p>
           {tasks.map(([code, label, count, goal, amount]) => (
             <div className="epoch-line" key={code}>
               <strong>{label}</strong>

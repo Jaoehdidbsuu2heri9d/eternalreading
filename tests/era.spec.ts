@@ -148,8 +148,8 @@ for (const width of [360, 390, 768, 1440])
     await page.route("**/rpc/era_hub", (r) =>
       r.fulfill({
         json: {
-          day: 0,
-          paused: true,
+          day: ended ? -3 : -4,
+          paused: false,
           finalToday: !ended,
           finalEnded: ended,
           boss: { won: false, hp: 100, max: 1500, hits: 6, fighters: 53, cancelled: false },
@@ -157,7 +157,7 @@ for (const width of [360, 390, 768, 1440])
       }),
     );
     await page.goto("/tests/cosmetics-harness.html?page=era");
-    await expect(page.getByText(/Primeiro Alvorecer foi adiado/)).toBeVisible();
+    await expect(page.getByText(/Primeiro Alvorecer começa em 4 de janeiro de 2027/)).toBeVisible();
     await expect(page.getByRole("progressbar")).toBeVisible();
     ended = true;
     await page.goto("/tests/cosmetics-harness.html?page=era");

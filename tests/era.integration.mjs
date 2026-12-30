@@ -108,9 +108,16 @@ export async function verifyEra(db, a, b, c, login) {
   assert.deepEqual(paused.wall, []);
   await assert.rejects(run("claim", { code: "final" }), /Fora da semana/);
   await assert.rejects(run("claim", { code: "victory" }), /Fora da semana/);
-  await db.exec(
-    "reset role;insert into era.launch_calendar(starts_on) values ('2027-01-20');set era.clock='2027-01-20 03:00Z'",
-  );
+  const schedule = await readEditorMigration("0111_primeiro_alvorecer", 111);
+  await db.exec("reset role");
+  await db.exec(schedule.original);
+  await db.exec("set era.clock='2027-01-04 02:59:59Z'");
+  await login(a);
+  const waiting = await run("legacy");
+  assert(!waiting.paused && waiting.day === 0 && waiting.boss.hits === 5);
+  assert.deepEqual(waiting.wall, []);
+  await assert.rejects(run("claim", { code: "final" }), /Fora da semana/);
+  await db.exec("set era.clock='2027-01-04 03:00Z'");
   await login(a);
   const opening = await run("legacy");
   assert.equal(opening.day, 1);
@@ -125,7 +132,7 @@ export async function verifyEra(db, a, b, c, login) {
   assert.equal((await run("claim", { code: "victory" })).amount, 5);
   await assert.rejects(run("claim", { code: "welcome" }));
   await db.exec(
-    `reset role;insert into chapter_reads(user_id,chapter_id,manga_id,read_at,read_on) values ('${a}',gen_random_uuid(),'${a}',public.era_clock(),'2027-01-20')`,
+    `reset role;insert into chapter_reads(user_id,chapter_id,manga_id,read_at,read_on) values ('${a}',gen_random_uuid(),'${a}',public.era_clock(),'2027-01-04')`,
   );
   await login(a);
   assert.deepEqual((await run("legacy")).archive, record);
@@ -134,7 +141,7 @@ export async function verifyEra(db, a, b, c, login) {
   await login(c);
   assert.equal((await run("legacy")).archive, null);
   assert.equal((await run("claim", { code: "welcome" })).amount, 5);
-  await db.exec("set era.clock='2027-01-27 03:00Z'");
+  await db.exec("set era.clock='2027-01-11 03:00Z'");
   await assert.rejects(run("claim", { code: "victory" }));
   console.log("Era OK");
 }

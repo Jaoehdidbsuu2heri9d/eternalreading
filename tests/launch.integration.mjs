@@ -68,19 +68,27 @@ try {
     await assert.rejects(call(code), /Aguarde/);
   }
   await assert.rejects(
-    db.exec("insert into era.launch_calendar(starts_on) values ('2027-01-20')"),
+    db.exec("insert into era.launch_calendar(starts_on) values ('2027-01-04')"),
     /permission denied/,
   );
   await db.exec("reset role");
   assert.equal(await one("select count(*)::int from launch_seal"), 0);
   assert.equal(await one("select count(*)::int from user_cosmetics"), 0);
-  await db.exec(`insert into era.launch_calendar(starts_on) values ('2027-01-20');
-    insert into chapter_reads select date '2026-12-31' from generate_series(1,100);
+  const schedule = await readEditorMigration("0111_primeiro_alvorecer", 111);
+  const calendar = await readFile("drizzle/manual/0111_primeiro_alvorecer_editor.sql", "utf8");
+  assert(calendar.includes(schedule.original));
+  const optimize = schedule.previous[110];
+  await db.query("insert into drizzle.__drizzle_migrations values ($1,$2)", [
+    optimize.hash,
+    optimize.folderMillis,
+  ]);
+  await db.exec(calendar);
+  await db.exec(`insert into chapter_reads select date '2026-12-31' from generate_series(1,100);
     set role authenticated`);
-  await time("2027-01-20 02:59:59+00");
+  await time("2027-01-04 02:59:59+00");
   assert.equal((await call()).seconds, 1);
   await assert.rejects(call("launch"), /Aguarde/);
-  await time("2027-01-20 03:00+00");
+  await time("2027-01-04 03:00+00");
   assert.equal((await call()).number, 2);
   assert.equal(await one("select count(*)::int from user_cosmetics where not equipped"), 16);
   await equip();
@@ -99,17 +107,19 @@ try {
   await assert.rejects(call("day-2"), /indisponível/);
   await assert.rejects(call("goal-100"), /indisponível/);
   await db.exec(
-    "reset role; insert into chapter_reads select date '2027-01-20' from generate_series(1,100); set role authenticated",
+    "reset role; insert into chapter_reads select date '2027-01-04' from generate_series(1,100); set role authenticated",
   );
   assert.equal((await call("goal-100")).amount, 5);
   assert.equal((await call("launch")).amount, 20);
   for (let d = 1; d <= 7; d++) {
-    await time(new Date(Date.UTC(2027, 0, 19 + d, 3)).toISOString());
+    await time(new Date(Date.UTC(2027, 0, 3 + d, 3)).toISOString());
     assert.ok((await call("day-" + d)).claimed.includes("day-" + d));
     await assert.rejects(call("day-" + d), /já recebida/);
   }
   assert.equal(await one("select balance from coin_wallets where user_id=auth.uid()"), 62);
-  await time("2027-01-27 03:00+00");
+  await time("2027-01-11 02:59:59+00");
+  assert.equal((await call()).day, 7);
+  await time("2027-01-11 03:00+00");
   await assert.rejects(call("launch"), /encerrado/);
   console.log("Launch, numbering, permissions, seven days and wallet OK");
 } finally {

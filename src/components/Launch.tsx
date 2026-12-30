@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { supabase } from "@/integrations/supabase/client";
 import { equipPieces, refreshCosmetics } from "@/lib/cosmetic-collections";
 import type { CosmeticRow } from "@/lib/cosmetics";
+import { firstDawn } from "@/lib/era";
 import { usePerformance } from "./PerformanceProvider";
 import { DawnFrame } from "./cosmetics/DawnFrame";
 import "./launch.css";
@@ -143,11 +144,10 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
       >
         <Megaphone aria-hidden className="mt-0.5 size-5 shrink-0 text-amber-300" />
         <div>
-          <h2 className="font-bold text-amber-100">O lançamento de 31/12 foi cancelado</h2>
+          <h2 className="font-bold text-amber-100">Lançamento da Eternal em {firstDawn.opening}</h2>
           <p className="mt-1 text-sm leading-relaxed text-violet-100">
-            A beta continua aberta e seu progresso será mantido. Vamos melhorar a estabilidade da
-            Eternal antes do lançamento oficial. Assim que tivermos uma nova data, avisaremos por
-            aqui.
+            A beta continua aberta e seu progresso será mantido. O Primeiro Alvorecer terá sete dias
+            de baús, missões e recompensas.
           </p>
         </div>
       </aside>
@@ -184,6 +184,11 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
           <span>
             <small>ETERNAL READING / 1.0</small>
             <strong>{active ? "Primeiro Alvorecer" : "Lançamento da Eternal"}</strong>
+            {!active && (
+              <time className="mt-1 block" dateTime="2027-01-04T00:00:00-03:00">
+                {firstDawn.opening}
+              </time>
+            )}
           </span>
           <span>
             {active ? (
@@ -223,7 +228,7 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
             </DialogTitle>
             <DialogDescription className="my-3 text-sm text-violet-100">
               {!active
-                ? "No lançamento, quem se cadastrou até 30/12/2026 recebe as oito peças da edição de fundadores, na ordem de cadastro."
+                ? `A Eternal 1.0 chega em ${firstDawn.opening}. Seu progresso continua. De 4 a 10 de janeiro, abra baús e complete missões. Quem se cadastrou até 30/12/2026 recebe as oito peças de fundador, com a moldura numerada por ordem de cadastro.`
                 : number
                   ? "Fundador " +
                     number +
@@ -285,8 +290,8 @@ export default function Launch({ uid, home }: { uid: string; home: boolean }) {
                   reward("goal-" + goal, goal + " capítulos", amount, data.reads < goal),
                 )}
                 <p className="mt-3 text-xs text-violet-200">
-                  Resgates até 06/01/2027 às 23h59 de Brasília. Cada capítulo registrado aproxima
-                  todos da próxima meta.
+                  Resgates até {firstDawn.closing}. Cada capítulo registrado aproxima todos da
+                  próxima meta.
                 </p>
               </>
             )}
