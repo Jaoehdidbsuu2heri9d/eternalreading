@@ -10,6 +10,7 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
   const [expired, setExpired] = useState(() => !(end > Date.now()));
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [needsTap, setNeedsTap] = useState(false);
   const paused = useRef(false);
 
   useEffect(() => {
@@ -21,6 +22,20 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
       /* The button still works without storage. */
     }
     track.volume = 0.35;
+    let active = true;
+    function disarm() {
+      document.removeEventListener("click", unlock, true);
+    }
+    function unlock(event: MouseEvent) {
+      if (!event.isTrusted || !track || paused.current || !track.paused || document.hidden) return;
+      // Links may open the reader. Let the player button handle its own tap.
+      if (event.target instanceof Element) {
+        if (event.target.closest("a")) return;
+        if (track.parentElement?.contains(event.target.closest("button"))) return;
+      }
+      disarm();
+      sync();
+    }
     function stop() {
       track?.pause();
     }
@@ -31,16 +46,28 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
       } else if (document.hidden || paused.current) {
         stop();
       } else {
-        // Autoplay can require a gesture. Keep the play button available.
-        void track?.play().catch(() => {});
+        void track?.play().catch((error: Error) => {
+          if (!active || paused.current || error.name === "AbortError") return;
+          if (error.name === "NotAllowedError") {
+            // Mobile browsers require play() inside a trusted gesture, before any await.
+            setNeedsTap(true);
+            document.addEventListener("click", unlock, true);
+          } else {
+            setFailed(true);
+          }
+        });
       }
     }
+    track.addEventListener("play", disarm);
     sync();
     const timeout = window.setTimeout(sync, Math.max(0, end - Date.now()));
     document.addEventListener("visibilitychange", sync);
     window.addEventListener("pagehide", stop);
     window.addEventListener("pageshow", sync);
     return () => {
+      active = false;
+      track.removeEventListener("play", disarm);
+      disarm();
       window.clearTimeout(timeout);
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("pagehide", stop);
@@ -52,6 +79,7 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
   function toggle() {
     const track = audio.current;
     if (!track || Date.now() >= end) return;
+    setNeedsTap(false);
     paused.current = !track.paused;
     try {
       if (paused.current) localStorage.setItem(pref, "1");
@@ -81,6 +109,7 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
         loop
         preload="none"
         onPlaying={() => {
+          setNeedsTap(false);
           setPlaying(true);
           setFailed(false);
         }}
@@ -96,9 +125,9 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
           Confronto final
         </p>
         <p className="text-sm font-semibold">Proi Proi</p>
-        {failed && (
+        {(failed || needsTap) && (
           <p role="status" className="text-xs text-muted-foreground">
-            Não foi possível tocar.
+            {failed ? "Não foi possível tocar." : "Toque na tela para ouvir."}
           </p>
         )}
       </div>

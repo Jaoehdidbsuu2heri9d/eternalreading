@@ -94,3 +94,62 @@ test("Autoplay bloqueado oferece controle e respeita o fim programado", async ({
   await expect(player(page).getByText("Pausar")).toBeVisible();
   await expect(player(page)).toHaveCount(0);
 });
+
+test.describe("Trilha no celular", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 800 } });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const play = HTMLMediaElement.prototype.play;
+      let touched = false;
+      document.addEventListener(
+        "click",
+        () => {
+          touched = true;
+        },
+        { capture: true, once: true },
+      );
+      HTMLMediaElement.prototype.play = function () {
+        if (this.src.includes("proi-proi") && !touched)
+          return Promise.reject(new DOMException("Gesto necessário", "NotAllowedError"));
+        return play.call(this);
+      };
+    });
+    await page.route("**/rpc/eternal_anomaly", (r) => r.fulfill({ json: live() }));
+    await page.goto(home);
+    await expect(player(page).getByRole("status")).toHaveText("Toque na tela para ouvir.");
+  });
+
+  test("o toque no aviso desbloqueia a música e a pausa continua valendo", async ({ page }) => {
+    const panel = player(page);
+    const audio = panel.locator("audio");
+    await page.getByRole("button", { name: "Fechar aviso da anomalia" }).tap();
+    await expect(panel.getByText("Pausar")).toBeVisible();
+    await expect
+      .poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+      .toBeGreaterThan(0);
+    await expect(panel.getByRole("status")).toHaveCount(0);
+    await panel.getByText("Pausar").tap();
+    await panel.getByText("Proi Proi").tap();
+    await expect(audio).toHaveJSProperty("paused", true);
+    await page.goto(home);
+    await panel.getByText("Proi Proi").tap();
+    await expect(audio).toHaveJSProperty("paused", true);
+    await panel.getByText("Tocar").tap();
+    await expect(panel.getByText("Pausar")).toBeVisible();
+  });
+
+  test("o primeiro toque para abrir a leitura não inicia a música", async ({ page }) => {
+    // Revisit after the one-time notice so the resume link is unobstructed.
+    await page.getByRole("button", { name: "Fechar aviso da anomalia" }).waitFor();
+    await page.goto(home);
+    await expect(player(page).getByRole("status")).toHaveText("Toque na tela para ouvir.");
+    const requests: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().includes("proi-proi")) requests.push(req.url());
+    });
+    await page.locator('[data-home-section="resume"] a[href^="/ler/"]').first().tap();
+    await expect(page.getByRole("heading", { name: "Leitura" })).toBeVisible();
+    expect(requests).toHaveLength(0);
+  });
+});
