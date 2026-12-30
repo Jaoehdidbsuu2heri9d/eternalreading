@@ -184,9 +184,9 @@ export function AnomalyNotice({ uid, reader = false, hideAlert = false }: { uid:
   }, [reader, refetch, dataUpdatedAt]);
   return (
     <>
-      {!reader && event?.boss === devourer && event.state === "active" &&
+      {!reader && event?.state === "active" && isFinalBoss(event.boss) &&
         !event.cancelled && event.hp > 0 && (
-          <FinaleMusic key={event.id} uid={uid} encounter={event.id} endsAt={event.endsAt} />
+          <FinaleMusic key={event.id} uid={uid} endsAt={event.endsAt} />
         )}
       {!reader && event && (event.summon || (event.supreme && event.state === "active")) ? (
         <SupremeReveal uid={uid} event={event} queryKey={key(uid)} />

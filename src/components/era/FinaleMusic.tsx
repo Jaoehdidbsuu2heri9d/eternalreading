@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Pause, Play } from "lucide-react";
 
-type Props = { uid: string; encounter: number; endsAt: string };
+type Props = { uid: string; endsAt: string };
 
-export function FinaleMusic({ uid, encounter, endsAt }: Props) {
+export function FinaleMusic({ uid, endsAt }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
-  const pref = "eternal:finale:paused:" + uid + ":" + encounter;
-  const end = Date.parse(endsAt);
+  const pref = "eternal:finale:paused:" + uid;
+  const end = endsAt === "infinity" ? Infinity : Date.parse(endsAt);
   const [expired, setExpired] = useState(() => !(end > Date.now()));
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -17,7 +17,14 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
     const track = audio.current;
     if (!track || expired) return;
     try {
-      paused.current = localStorage.getItem(pref) === "1";
+      // Carry over the pause saved by the original, encounter-specific player.
+      const saved = localStorage.getItem(pref);
+      paused.current =
+        saved === "1" ||
+        (saved === null &&
+          Object.keys(localStorage).some(
+            (key) => key.startsWith(pref + ":") && localStorage.getItem(key) === "1",
+          ));
     } catch {
       /* The button still works without storage. */
     }
@@ -61,7 +68,9 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
     }
     track.addEventListener("play", disarm);
     sync();
-    const timeout = window.setTimeout(sync, Math.max(0, end - Date.now()));
+    const timeout = Number.isFinite(end)
+      ? window.setTimeout(sync, Math.max(0, end - Date.now()))
+      : undefined;
     document.addEventListener("visibilitychange", sync);
     window.addEventListener("pagehide", stop);
     window.addEventListener("pageshow", sync);
@@ -83,8 +92,7 @@ export function FinaleMusic({ uid, encounter, endsAt }: Props) {
     setNeedsTap(false);
     paused.current = !track.paused;
     try {
-      if (paused.current) localStorage.setItem(pref, "1");
-      else localStorage.removeItem(pref);
+      localStorage.setItem(pref, paused.current ? "1" : "0");
     } catch {
       /* Keep the in-memory preference. */
     }

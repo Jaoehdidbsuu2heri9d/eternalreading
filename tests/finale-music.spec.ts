@@ -197,3 +197,40 @@ test.describe("Trilha no celular", () => {
     expect(requests).toHaveLength(0);
   });
 });
+
+test("Nêmesis sem prazo respeita a pausa anterior e encerra a trilha na vitória", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("eternal:finale:paused:fixture-reader:2", "1"),
+  );
+  let won = false;
+  await page.route("**/rpc/eternal_anomaly", (route) =>
+    route.fulfill({
+      json: {
+        ...live(),
+        boss: "Nêmesis, o Devorador Divino",
+        supreme: true,
+        endsAt: "infinity",
+        refresh: 1,
+        state: won ? "won" : "active",
+        hp: won ? 0 : 300000,
+        maximum: 300000,
+      },
+    }),
+  );
+  await page.goto(home);
+  const panel = player(page);
+  const audio = panel.locator("audio");
+  await expect(audio).toHaveJSProperty("paused", true);
+  await panel.getByText("Tocar").click();
+  await expect(panel.getByText("Pausar")).toBeVisible();
+  await page.goto(home);
+  await expect(panel).toBeVisible();
+  await panel.getByText("Proi Proi").click();
+  await expect(panel.getByText("Pausar")).toBeVisible();
+  const handle = await audio.elementHandle();
+  won = true;
+  await expect(panel).toHaveCount(0);
+  expect(await handle?.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(true);
+});
