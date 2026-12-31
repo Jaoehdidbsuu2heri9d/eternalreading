@@ -3161,6 +3161,9 @@ export type Database = {
       }
       premium_preferences: {
         Row: {
+          member_emblem: string
+          member_frame: string
+          member_nick: string
           skin_id: string | null
           theme_id: string | null
           updated_at: string
@@ -3168,12 +3171,18 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          member_emblem?: string
+          member_frame?: string
+          member_nick?: string
           skin_id?: string | null
           theme_id?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          member_emblem?: string
+          member_frame?: string
+          member_nick?: string
           skin_id?: string | null
           theme_id?: string | null
           updated_at?: string
@@ -3642,6 +3651,31 @@ export type Database = {
           defender?: string
           player?: string
           week?: string
+        }
+        Relationships: []
+      }
+      rupture_live: {
+        Row: {
+          encounter: number
+          ends_at: string
+          fighters: number
+          hp: number
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          encounter: number
+          ends_at: string
+          fighters: number
+          hp: number
+          singleton?: boolean
+        }
+        Update: {
+          encounter?: number
+          ends_at?: string
+          fighters?: number
+          hp?: number
+          singleton?: boolean
         }
         Relationships: []
       }
@@ -4241,6 +4275,33 @@ export type Database = {
         }
         Relationships: []
       }
+      work_votes: {
+        Row: {
+          manga_id: string
+          stars: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          manga_id: string
+          stars: number
+          user_id: string
+        }
+        Update: {
+          manga_id?: string
+          stars?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_votes_manga_id_fkey"
+            columns: ["manga_id"]
+            isOneToOne: false
+            referencedRelation: "manga"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       xp_history: {
         Row: {
           actor_id: string | null
@@ -4309,10 +4370,6 @@ export type Database = {
         Returns: number
       }
       add_xp: { Args: { p_amount: number }; Returns: undefined }
-      rupture_board: { Args: { p_event?: number }; Returns: Json }
-      rupture_hero: { Args: { p_action?: string; p_code?: string; p_player?: string }; Returns: Json }
-      rupture_offline: { Args: { p_slug: string; p_allow?: boolean }; Returns: boolean }
-      admin_anomaly: { Args: { p_action?: string; p_value?: string }; Returns: Json }
       admin_achievement_stats: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4324,6 +4381,10 @@ export type Database = {
         Args: { p_amount: number; p_reason: string; p_user: string }
         Returns: number
       }
+      admin_anomaly: {
+        Args: { p_action?: string; p_value?: string }
+        Returns: Json
+      }
       admin_cosmetic_stats: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4332,6 +4393,7 @@ export type Database = {
           owners: number
         }[]
       }
+      admin_database_health: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_delete_cosmetic: {
         Args: { p_cosmetic: string }
         Returns: undefined
@@ -4385,6 +4447,7 @@ export type Database = {
           xp: number
         }[]
       }
+      admin_live_updates: { Args: { p_build: number }; Returns: Json }
       admin_moderate_comment: {
         Args: { p_action: string; p_comment: string }
         Returns: undefined
@@ -4393,6 +4456,10 @@ export type Database = {
       admin_premium_dashboard: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      admin_publish_draft: {
+        Args: { p_chapter: string; p_urls: string[]; p_work: string }
+        Returns: undefined
       }
       admin_record_event: {
         Args: {
@@ -4535,6 +4602,10 @@ export type Database = {
         Args: { p_event_id: string; p_payment: Json }
         Returns: string
       }
+      ask_divine_aid: {
+        Args: { p_encounter: number; p_hit: number }
+        Returns: number
+      }
       atelier_sets: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4545,6 +4616,7 @@ export type Database = {
         }[]
       }
       aura_milestones: { Args: Record<PropertyKey, never>; Returns: number[] }
+      awaken_supreme: { Args: Record<PropertyKey, never>; Returns: Json }
       awakening_codes: { Args: Record<PropertyKey, never>; Returns: string[] }
       award_achievement: {
         Args: {
@@ -4663,6 +4735,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      creator_hub: { Args: { op?: string; payload?: Json }; Returns: Json }
       daily_reading_leaders: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4675,7 +4748,13 @@ export type Database = {
           username: string
         }[]
       }
+      decline_interference: { Args: { p_id: string }; Returns: boolean }
       discover_secret: { Args: { p_key: string }; Returns: boolean }
+      divine_marks: { Args: { p_users: string[] }; Returns: Json }
+      divine_system: {
+        Args: { n?: number; op?: string; work?: string }
+        Returns: Json
+      }
       dragon_sequence_stats: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4698,9 +4777,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      editorial_upload: {
+        Args: { book: string; person: string }
+        Returns: boolean
+      }
       ensure_profile: { Args: { p_username?: string }; Returns: undefined }
       equip_cosmetic: { Args: { p_cosmetic: string }; Returns: undefined }
       equipped_frame_stage: { Args: { p_reader: string }; Returns: number }
+      era_hub: { Args: { args?: Json; op: string }; Returns: Json }
+      era_reply: { Args: { args: Json }; Returns: string }
+      eternal_anomaly: { Args: { p_claim?: number }; Returns: Json }
       eternal_award_standings: {
         Args: { p_edition: string }
         Returns: {
@@ -4716,8 +4802,6 @@ export type Database = {
       eternal_launch: { Args: { action?: string }; Returns: Json }
       eternal_life: { Args: { args?: Json; op: string }; Returns: Json }
       eternal_pulse: { Args: { args?: Json; op: string }; Returns: Json }
-      awaken_supreme: { Args: Record<PropertyKey, never>; Returns: Json }
-      eternal_anomaly: { Args: { p_claim?: number }; Returns: Json }
       eternal_system: {
         Args: { p_activate?: string }
         Returns: {
@@ -4897,9 +4981,14 @@ export type Database = {
       }
       library_snapshot: { Args: Record<PropertyKey, never>; Returns: Json }
       life_voice: { Args: { args: Json }; Returns: string }
+      living_system: { Args: { arg?: string; op?: string }; Returns: Json }
       manhwa_frame: {
         Args: { p_claim?: boolean; p_manga: string }
         Returns: Json
+      }
+      member_style_allowed: {
+        Args: { choice: string; tier: string }
+        Returns: boolean
       }
       my_achievement_reward_totals: {
         Args: Record<PropertyKey, never>
@@ -4979,11 +5068,23 @@ export type Database = {
       }
       premium_delete_preset: { Args: { p_preset: string }; Returns: undefined }
       premium_hub: { Args: Record<PropertyKey, never>; Returns: Json }
+      premium_identity_base: {
+        Args: { p_ids: string[] }
+        Returns: {
+          loyalty_months: number
+          loyalty_name: string
+          plan: string
+          user_id: string
+        }[]
+      }
       premium_public_identity: {
         Args: { p_ids: string[] }
         Returns: {
           loyalty_months: number
           loyalty_name: string
+          member_emblem: string
+          member_frame: string
+          member_nick: string
           plan: string
           user_id: string
         }[]
@@ -5081,6 +5182,7 @@ export type Database = {
           username: string
         }[]
       }
+      publication_desk: { Args: { args?: Json; op?: string }; Returns: Json }
       pulse_delivery: { Args: { args?: Json; op: string }; Returns: Json }
       radar_snapshot: {
         Args: {
@@ -5155,8 +5257,21 @@ export type Database = {
       }
       rpg_card: { Args: { p_user: string }; Returns: Json }
       rpg_hub: { Args: { p_action?: string; p_code?: string }; Returns: Json }
+      rupture_board: { Args: { p_event?: number }; Returns: Json }
+      rupture_hero: {
+        Args: { p_action?: string; p_code?: string; p_player?: string }
+        Returns: Json
+      }
+      rupture_offline: {
+        Args: { p_allow?: boolean; p_slug: string }
+        Returns: boolean
+      }
       save_cosmetic_outfit: {
         Args: { p_expected: string[]; p_items: string[] }
+        Returns: undefined
+      }
+      save_member_signature: {
+        Args: { p_emblem: string; p_frame: string; p_nick: string }
         Returns: undefined
       }
       set_featured_achievements: {
@@ -5183,6 +5298,10 @@ export type Database = {
         Args: { p_user: string }
         Returns: Database["public"]["Enums"]["plan_tier"]
       }
+      system_pacts: {
+        Args: { p_patron?: number; p_slot?: number; p_work?: string }
+        Returns: Json
+      }
       system_v2_hub: {
         Args: { p_action?: string; p_code?: string; p_revision?: number }
         Returns: Json
@@ -5194,6 +5313,7 @@ export type Database = {
       unequip_cosmetic: { Args: { p_cosmetic: string }; Returns: undefined }
       valid_frame_tuning: { Args: { t: Json }; Returns: boolean }
       validate_invite_code: { Args: { p_code: string }; Returns: boolean }
+      work_rating: { Args: { p_stars?: number; p_work: string }; Returns: Json }
       write_admin_log: {
         Args: { p_action: string; p_details: Json; p_target: string }
         Returns: undefined
