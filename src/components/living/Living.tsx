@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { MoonStar, Castle, Swords, ScrollText, Globe2, Gem, RefreshCw } from "lucide-react";
+import { MoonStar, Castle, Swords, ScrollText, Globe2, RefreshCw } from "lucide-react";
 import { living, type Realm } from "./api";
 import { Exchanges, Sell } from "./Market";
 import { Sovereignty } from "./Sovereignty";
@@ -18,7 +18,6 @@ const tabs = [
   ["Domínio", Castle],
   ["Rivais", Swords],
   ["Mundo", Globe2],
-  ["Mercado Negro · Relíquias", Gem],
 ] as const;
 const date = (iso: string) => iso.split("-").reverse().join("/");
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -80,7 +79,7 @@ function RealmScene({ realm: r }: { realm: Realm }) {
   );
 }
 export default function Living({ uid, market }: { uid: string; market?: boolean }) {
-  const [tab, setTab] = useState(market ? 4 : 0);
+  const [tab, setTab] = useState<number | null>(market ? null : 0);
   const qc = useQueryClient();
   const queryKey = ["divinity", uid, "living"];
   const q = useQuery({ queryKey, queryFn: () => living(), staleTime: 15000, retry: false });
@@ -126,48 +125,57 @@ export default function Living({ uid, market }: { uid: string; market?: boolean 
       : p.mission === "Corvo sem Sombra"
         ? 30
         : 5;
+  const refresh = (
+    <button
+      type="button"
+      disabled={q.isFetching || act.isPending}
+      onClick={() => {
+        act.reset();
+        void q.refetch();
+      }}
+    >
+      <RefreshCw size={14} /> Atualizar
+    </button>
+  );
   return (
     <section
       id={market ? "mercado" : "sistema-vivo"}
       className="ls-world"
-      aria-label="Sistema Vivo"
+      aria-label={market ? "Mercado Negro" : "Sistema Vivo"}
     >
-      <header>
-        <div className="ls-orbit" aria-hidden="true">
-          <MoonStar size={42} />
-        </div>
-        <small>◈ {data.eclipse ? "Eclipse em curso" : "Crônica de " + r.name}</small>
-        <h2>{p.fulfilled ? p.fate : r.lineage || "O primeiro sinal"}</h2>
-        <p>
-          {r.alignment} · +{data.bonus} de poder · {p.steps} leituras na V4
-        </p>
-        <button
-          type="button"
-          disabled={q.isFetching || act.isPending}
-          onClick={() => {
-            act.reset();
-            void q.refetch();
-          }}
-        >
-          <RefreshCw size={14} /> Atualizar
-        </button>
-      </header>
-      <nav aria-label="Áreas do Sistema Vivo">
-        {tabs.map(([name, Icon], i) => (
-          <button
-            key={name}
-            aria-pressed={i === tab}
-            onClick={() => {
-              setTab(i);
-              act.reset();
-            }}
-            disabled={act.isPending}
-          >
-            <Icon size={16} />
-            {name}
-          </button>
-        ))}
-      </nav>
+      {market ? (
+        <div className="flex justify-end">{refresh}</div>
+      ) : (
+        <>
+          <header>
+            <div className="ls-orbit" aria-hidden="true">
+              <MoonStar size={42} />
+            </div>
+            <small>◈ {data.eclipse ? "Eclipse em curso" : "Crônica de " + r.name}</small>
+            <h2>{p.fulfilled ? p.fate : r.lineage || "O primeiro sinal"}</h2>
+            <p>
+              {r.alignment} · +{data.bonus} de poder · {p.steps} leituras na V4
+            </p>
+            {refresh}
+          </header>
+          <nav aria-label="Áreas do Sistema Vivo">
+            {tabs.map(([name, Icon], i) => (
+              <button
+                key={name}
+                aria-pressed={i === tab}
+                onClick={() => {
+                  setTab(i);
+                  act.reset();
+                }}
+                disabled={act.isPending}
+              >
+                <Icon size={16} />
+                {name}
+              </button>
+            ))}
+          </nav>
+        </>
+      )}
       {act.error && <p role="alert">{act.error.message}</p>}
       {act.isSuccess && act.variables.op !== "visit" && (
         <p role="status">
@@ -454,7 +462,7 @@ export default function Living({ uid, market }: { uid: string; market?: boolean 
           </div>
         </>
       )}
-      {tab === 4 && (
+      {market && (
         <>
           <Exchanges data={data} pending={act.isPending} run={run} />
           <Card title="Inventário">

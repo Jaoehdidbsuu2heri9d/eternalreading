@@ -36,14 +36,29 @@
   font-size: 12px;
   color: #cbc7d9;
 }
+.rpg-directory {
+  padding: 5px;
+  border: 1px solid #ffffff1f;
+  border-radius: 18px;
+  background: linear-gradient(115deg, #161426, #0c0c19 65%);
+}
 .rpg-guide nav {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
-  padding: 5px;
-  border: 1px solid #ffffff1f;
-  border-radius: 18px;
-  background: #0c0c19;
+}
+.rpg-guide .rpg-world {
+  border-top: 1px solid #ffffff1a;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 5px;
+  padding-top: 5px;
+}
+.rpg-guide .rpg-world a svg {
+  flex: none;
+  color: #bdaaff;
+}
+.rpg-guide .rpg-world a[data-current="true"] svg {
+  color: var(--tint);
 }
 .rpg-guide nav a {
   display: flex;
@@ -140,11 +155,34 @@
   .rpg-heading {
     padding: 0 4px 12px;
   }
+  .rpg-heading > div {
+    flex: 1;
+    min-width: 0;
+  }
   .rpg-heading strong {
-    display: none;
+    font-size: 17px;
+  }
+  .rpg-heading strong span {
+    font-size: 11px;
+  }
+  .rpg-heading small {
+    font-size: 10px;
+    letter-spacing: 0.09em;
   }
   .rpg-guide .rpg-index {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rpg-guide .rpg-world {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 0;
+  }
+  .rpg-guide .rpg-world a {
+    justify-content: start;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .rpg-guide .rpg-index a {
+    padding: 5px 1px;
   }
   .rpg-guide .rpg-paths a {
     font-size: 12px;

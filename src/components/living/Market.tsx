@@ -30,10 +30,8 @@ export function Exchanges({
         borderColor: "#cc965866",
       }}
     >
-      <small>
-        ◈ Banca da Eternal · {(data.balance ?? 0).toLocaleString("pt-BR")} EC disponíveis
-      </small>
-      <h3>Mercado Negro</h3>
+      <small>◈ {(data.balance ?? 0).toLocaleString("pt-BR")} EC disponíveis</small>
+      <h3>Banca da Eternal</h3>
       <p>
         Cada troca custa 30.000 Eternal Coins. Você mantém o progresso e as habilidades. Classes
         secretas continuam exclusivas da leitura.

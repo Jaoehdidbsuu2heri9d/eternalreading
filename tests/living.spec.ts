@@ -86,7 +86,7 @@ for (const width of [320, 768, 1366]) {
       });
     });
     await page.goto("/tests/cosmetics-harness.html?page=rpg");
-    await page.getByRole("link", { name: /V4 · Sistema Vivo/ }).click();
+    await page.getByRole("link", { name: "Sistema Vivo" }).click();
     const zone = page.locator("#sistema-vivo");
     await expect(zone.getByText("Tentativa de possessão")).toBeVisible();
     await expect(zone.getByRole("heading", { name: "Rei Demônio" })).toBeVisible();
@@ -100,36 +100,35 @@ for (const width of [320, 768, 1366]) {
       ["Domínio", "Castelo de Lua"],
       ["Rivais", "Rivalidade semanal"],
       ["Mundo", "Conselho dos Monarcas"],
-      ["Mercado Negro · Relíquias", "Fragmento do espelho"],
       ["Jornada", "Sua profecia"],
     ] as const) {
       await zone.getByRole("button", { name: tab, exact: true }).click();
       await expect(zone.getByText(text).first()).toBeVisible();
-      if (tab.startsWith("Mercado")) {
-        await zone.getByLabel(/Preço em EC de Fragmento/).fill("250");
-        await zone.getByRole("button", { name: "Vender por EC" }).click();
-        await expect.poll(() => listing).toBe("1:250");
-        await zone.getByLabel("Classe base").selectOption("paladin");
-        await zone
-          .getByRole("button", { name: /Trocar · 30/ })
-          .first()
-          .click();
-        await expect(zone.getByText("Atual · Paladino")).toBeVisible();
-        await expect(zone.getByRole("button", { name: /Trocar · 30/ }).first()).toBeDisabled();
-        await zone
-          .locator("article")
-          .first()
-          .screenshot({ path: info.outputPath("mercado.png") });
-      }
       expect(await zone.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     }
-    await page.goto("/tests/cosmetics-harness.html?page=rpg");
-    await page
-      .getByRole("link", { name: /Mercado Negro/ })
+    const link = page.getByRole("link", { name: "Mercado Negro", exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("#rpg-heading")).toHaveText("Mercado Negro");
+    const market = page.locator("#mercado");
+    await expect(market.getByText("Fragmento do espelho")).toBeVisible();
+    await expect(market.getByRole("navigation")).toHaveCount(0);
+    await market.getByLabel(/Preço em EC de Fragmento/).fill("250");
+    await market.getByRole("button", { name: "Vender por EC" }).click();
+    await expect.poll(() => listing).toBe("1:250");
+    await market.getByLabel("Classe base").selectOption("paladin");
+    await market
+      .getByRole("button", { name: /Trocar · 30/ })
       .first()
       .click();
-    await expect(
-      page.locator("#mercado").getByRole("heading", { name: "Mercado Negro" }),
-    ).toBeVisible();
+    await expect(market.getByText("Atual · Paladino")).toBeVisible();
+    await expect(market.getByRole("button", { name: /Trocar · 30/ }).first()).toBeDisabled();
+    await market
+      .locator("article")
+      .first()
+      .screenshot({ path: info.outputPath("mercado.png") });
+    expect(await market.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.goBack();
+    await expect(zone.getByRole("navigation")).toBeVisible();
   });
 }

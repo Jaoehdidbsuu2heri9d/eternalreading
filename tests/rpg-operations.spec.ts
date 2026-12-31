@@ -71,6 +71,10 @@ for (const width of [360, 1280]) {
     const menu = page.getByRole("navigation", { name: "Seções do RPG" });
     const open = (name: string) => menu.getByRole("link", { name, exact: true }).click();
     await expect(menu.getByRole("link")).toHaveCount(6);
+    const world = page.getByRole("navigation", { name: "Mundo e mercado" });
+    await expect(world.getByRole("link")).toHaveCount(4);
+    await expect(world.getByRole("link", { name: "Mercado Negro" })).toBeVisible();
+    expect(await world.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     await expect(page.locator(".sv2, .hunters, .skill-map, .rpg-scene")).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("resumo.png") });
     await expect(status).toContainText("Batedor do Véu");
@@ -87,6 +91,8 @@ for (const width of [360, 1280]) {
     await page.getByRole("button", { name: "Escolher classe" }).click();
     await expect(page.getByRole("button", { name: "Classe ativa" })).toBeVisible();
     await page.getByRole("link", { name: "Habilidades", exact: true }).click();
+    await expect(menu.locator('[data-current="true"]')).toHaveText("Classes");
+    await expect(world.locator('[data-current="true"]')).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Aura/ })).toBeDisabled();
     await page.getByRole("button", { name: /^Brasão/ }).click();
     await expect(page.getByRole("dialog")).toContainText("Saldo após aprender");

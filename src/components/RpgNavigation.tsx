@@ -1,5 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Orbit, Castle, Compass, Crown, ScrollText, Swords, UserRound } from "lucide-react";
+import {
+  ArrowRight,
+  Orbit,
+  Sparkles,
+  Feather,
+  Store,
+  Castle,
+  Compass,
+  Crown,
+  ScrollText,
+  Swords,
+  UserRound,
+} from "lucide-react";
 import { branches, type Hub } from "@/lib/rpg";
 import { useEncounter } from "./EternalAnomaly";
 import "./rpg-navigation.css";
@@ -17,6 +29,19 @@ const groups = [
   ["rpg-missions", "Missões", ScrollText, "Missões de leitura", "Objetivos e recompensas"],
   ["anomalia", "Batalhas", Swords, "Batalhas", "Ataque lendo capítulos e ajude sua guilda"],
   ["cacadores", "Hunters", Castle, "Eternal Hunters", "Ascensão, armas, legado e ranking"],
+] as const;
+
+const world = [
+  ["sistema-vivo", "Sistema Vivo", Orbit, "Sistema Vivo", "Linhagem, domínio, rivais e soberanias"],
+  [
+    "divindades",
+    "Divindades",
+    Sparkles,
+    "Era das Divindades",
+    "Contratos, constelações e transcendência",
+  ],
+  ["criador", "Criador", Feather, "Constelação do Criador", "As 12 Asas, mensagens e bênçãos"],
+  ["mercado", "Mercado Negro", Store, "Mercado Negro", "Relíquias, trocas de classe e linhagem"],
 ] as const;
 
 const tracks = {
@@ -56,10 +81,10 @@ export function RpgNavigation({
   uid: string;
 }) {
   const section = rpgSection(hash);
-  const group = groups.find(([id]) => id === section);
-  const living = section === "sistema-vivo";
-  const title = section === "criador" ? "Constelação do Criador" : living ? "Sistema Vivo" : group?.[3] ?? "Era das Divindades";
-  const hint = section === "criador" ? "As 12 Asas do Criador · Mensagens e bênçãos" : living ? "Eternal System V4 · Além do Sistema" : group?.[4] ?? "Eternal System V3 · Contratos e transcendência";
+  const destination = hash === "mercado" ? hash : section;
+  const current =
+    world.find(([id]) => id === destination) ?? groups.find(([id]) => id === section) ?? groups[0];
+  const [, , , title, hint] = current;
   const links = section === "rpg-classes" || section === "anomalia" ? tracks[section] : null;
   return (
     <>
@@ -78,25 +103,45 @@ export function RpgNavigation({
             {hub.total.toLocaleString("pt-BR")} <span>capítulos</span>
           </strong>
         </div>
-        <nav className="rpg-index" aria-label="Seções do RPG">
-          {groups.map(([id, name, Icon]) => (
-            <Link
-              key={id}
-              to="/rpg"
-              hash={id}
-              hashScrollIntoView={false}
-              activeOptions={{ includeHash: true }}
-              data-current={section === id}
-              aria-current={section === id ? "page" : undefined}
-            >
-              <Icon size={19} aria-hidden />
-              {name}
-              {id === "rpg-missions" && !!available && (
-                <i aria-label={available + " resgates disponíveis"}>{available}</i>
-              )}
-            </Link>
-          ))}
-        </nav>
+        <div className="rpg-directory">
+          <nav className="rpg-index" aria-label="Seções do RPG">
+            {groups.map(([id, name, Icon]) => (
+              <Link
+                key={id}
+                to="/rpg"
+                hash={id}
+                hashScrollIntoView={false}
+                activeOptions={{ includeHash: true }}
+                data-current={section === id}
+                aria-current={section === id ? "page" : undefined}
+              >
+                <Icon size={19} aria-hidden />
+                {name}
+                {id === "rpg-missions" && !!available && (
+                  <i aria-label={available + " resgates disponíveis"}>{available}</i>
+                )}
+              </Link>
+            ))}
+          </nav>
+          <nav className="rpg-world" aria-label="Mundo e mercado">
+            {world.map(([id, name, Icon, label]) => (
+              <Link
+                key={id}
+                to="/rpg"
+                hash={id}
+                hashScrollIntoView={false}
+                activeOptions={{ includeHash: true }}
+                aria-label={label}
+                title={label}
+                data-current={destination === id}
+                aria-current={destination === id ? "page" : undefined}
+              >
+                <Icon size={17} aria-hidden />
+                {name}
+              </Link>
+            ))}
+          </nav>
+        </div>
         {links && (
           <nav className="rpg-paths" aria-label={title}>
             {links.map(([id, name]) => (
@@ -115,22 +160,6 @@ export function RpgNavigation({
           </nav>
         )}
       </div>
-      {section==="resumo" && <Link to="/rpg" hash="mercado" hashScrollIntoView={false}>◈ Mercado Negro →</Link>}
-      {section !== "criador" && (section === "resumo" || living) && (
-        <Link to="/rpg" hash="criador" hashScrollIntoView={false} className="gap-2">
-          <Crown size={19} aria-hidden /> Constelação do Criador →
-        </Link>
-      )}
-      {!living && (
-        <Link to="/rpg" hash="sistema-vivo" hashScrollIntoView={false} className="gap-2">
-          <Orbit size={19} aria-hidden /> V4 · Sistema Vivo →
-        </Link>
-      )}
-      {section !== "divindades" && (
-        <Link to="/rpg" hash="divindades" hashScrollIntoView={false} className="gap-2">
-          <Orbit size={19} aria-hidden /> V3 · Era das Divindades →
-        </Link>
-      )}
       {section === "personagem" && (
         <Link to="/atividade" hash="prestigio">
           ✦ Ascensão · Prestígio após o nível 100 →
