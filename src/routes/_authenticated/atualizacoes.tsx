@@ -1,3 +1,4 @@
+import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -51,8 +52,8 @@ function RadarContent({ userId }: { userId: string }) {
   const [offset, setOffset] = useState(0);
   const radar = useQuery({
     queryKey: [...radarKey(userId), month, day, followed, unread, offset],
-    queryFn: () => fetchRadar(month, day, followed, unread, offset),
-    staleTime: 30_000, refetchInterval: 60_000, retry: 1,
+    queryFn: ({ signal }) => snapshot(request => fetchRadar(month, day, followed, unread, offset, request), signal),
+    staleTime: 30_000, refetchInterval: q => pollDelay(60_000, q.state.status === "error" ? 1 : 0), ...recoverRead,
   });
   const fallback = useQuery({
     queryKey: ["updates", "all"], enabled: radar.isError && !radar.data,

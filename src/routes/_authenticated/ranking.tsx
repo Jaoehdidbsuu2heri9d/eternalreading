@@ -1,3 +1,4 @@
+import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
 import { motionSurface } from "@/hooks/use-near-viewport";
 import "./ranking.css";
 import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
@@ -41,8 +42,8 @@ interface Row {
 type RankedRow = Row & { position: number };
 type RankingScope = "10" | "50" | "100";
 
-async function fetchLeaderboard(): Promise<Row[]> {
-  const { data, error } = await supabase.rpc("reading_leaderboard", { p_limit: 100 });
+async function fetchLeaderboard(signal: AbortSignal): Promise<Row[]> {
+  const { data, error } = await supabase.rpc("reading_leaderboard", { p_limit: 100 }).abortSignal(signal);
   if (error) throw error;
   return (data ?? []).map((row) => ({
     ...row,
@@ -183,10 +184,10 @@ function RankingPage() {
   } = useQuery({
     queryKey: ["reading-leaderboard", user?.id],
     enabled: !!user,
-    queryFn: fetchLeaderboard,
-    retry: 1,
+    queryFn: ({ signal }) => snapshot(fetchLeaderboard, signal),
+    ...recoverRead,
     staleTime: 60_000,
-    refetchInterval: 90_000,
+    refetchInterval: q => pollDelay(90_000, q.state.status === "error" ? 1 : 0),
   });
   const { data: profile } = useProfile(user);
 

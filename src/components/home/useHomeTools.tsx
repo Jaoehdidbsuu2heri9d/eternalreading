@@ -1,3 +1,4 @@
+import { snapshot, recoverRead } from "@/lib/optimized-reads";
 import { lazy, Suspense, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -26,9 +27,9 @@ export function useHomeTools(uid: string | undefined) {
     queryKey: key,
     enabled: !!uid,
     staleTime: 120000,
-    retry: false,
-    queryFn: async () => {
-      const { data, error } = await db.rpc("home_overview");
+    ...recoverRead,
+    queryFn: ({ signal }) => snapshot(async request => {
+      const { data, error } = await db.rpc("home_overview").abortSignal(request);
       if (error) throw error;
       const result = data as Overview;
       const illustrated = Object.values(result.works).filter((w) => w.art);
@@ -39,7 +40,7 @@ export function useHomeTools(uid: string | undefined) {
         });
       }
       return result;
-    },
+    }, signal),
   });
   const overview = overviewQuery.data;
   const share = useMutation({

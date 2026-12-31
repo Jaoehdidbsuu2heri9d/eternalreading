@@ -40,6 +40,53 @@ const bytes = (b: number) =>
     : b < 1e9
       ? (b / 1e6).toFixed(2) + " MB"
       : (b / 1e9).toFixed(3) + " GB";
+type DatabaseHealth = {
+  sampled: string;
+  reset: string | null;
+  clients: number;
+  capacity: number;
+  waiting: number;
+  rollbacks: number;
+  deadlocks: number;
+  temporary: number;
+  progress: number | null;
+};
+
+function DatabaseStatus() {
+  const health = useQuery({
+    queryKey: ["ops-database"],
+    enabled: false,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await (supabase as SupabaseClient).rpc("admin_database_health");
+      if (error || !data) throw new Error(error?.code === "PGRST202"
+        ? "Aplique a migração 0119 para consultar o banco."
+        : "Consulta indisponível. Tente novamente em alguns instantes.");
+      return data as DatabaseHealth;
+    },
+  });
+  const row = health.data;
+  return (
+    <details>
+      <summary className="cursor-pointer font-bold">Banco de dados · Eternal Optimize V3</summary>
+      <button type="button" className="my-3 rounded-full border px-4 py-2 disabled:opacity-60"
+        disabled={health.isFetching} onClick={() => void health.refetch({ cancelRefetch: false })}>
+        {health.isFetching ? "Consultando…" : "Verificar agora"}
+      </button>
+      {health.error && <p role="alert">{health.error.message}</p>}
+      {row && <div className="space-y-2" aria-live="polite">
+        <p>Última amostra em {new Date(row.sampled).toLocaleString("pt-BR")}</p>
+        <p className={row.clients >= row.capacity * 0.8 || row.waiting ? "text-amber-400" : ""}>
+          {row.clients}/{row.capacity} conexões · {row.waiting} aguardando bloqueio
+        </p>
+        <p>Contadores acumulados{row.reset ? " desde " + new Date(row.reset).toLocaleString("pt-BR") : " (início desconhecido)"}</p>
+        <p>{row.progress ?? "—"} gravações de progresso · {row.rollbacks} reversões · {row.deadlocks} impasses · {bytes(row.temporary)} temporários</p>
+        <p className="text-muted-foreground">Compare amostras ao longo do tempo. Esses totais não medem a carga atual de CPU ou disco.</p>
+      </div>}
+    </details>
+  );
+}
+
 export function Operations({ alerts }: { alerts: boolean }) {
   const issues = useQuery({
     queryKey: ["ops-era"],
@@ -59,7 +106,7 @@ export function Operations({ alerts }: { alerts: boolean }) {
   const live = useQuery({
     queryKey: ["ops-live"],
     queryFn: () => metrics(true),
-    refetchInterval: 10000,
+    refetchInterval: q => q.state.status === "error" ? 60000 : 10000,
     retry: false,
   });
   const report = useQuery({
@@ -124,6 +171,7 @@ export function Operations({ alerts }: { alerts: boolean }) {
   return (
     <div className="surface-panel space-y-4 rounded-2xl border p-4 text-sm">
       <h2 className="text-lg font-bold">Saúde da leitura</h2>
+      <DatabaseStatus />
       <details>
         <summary className="cursor-pointer font-bold">
           Falhas por dispositivo · últimas 24 h

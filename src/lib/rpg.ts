@@ -70,8 +70,9 @@ export type Hub = Omit<Hero, "stage" | "role"> & {
   sent: number | null;
   strike: number;
 };
-export async function rpg<T>(name: string, params: Record<string, string>) {
-  const { data, error } = await (supabase as SupabaseClient).rpc(name, params);
+export async function rpg<T>(name: string, params: Record<string, string>, signal?: AbortSignal) {
+  const query = (supabase as SupabaseClient).rpc(name, params);
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
   if (error) throw error;
   return data as T;
 }

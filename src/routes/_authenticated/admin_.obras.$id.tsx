@@ -85,7 +85,7 @@ function ChaptersAdmin() {
           <li key={c.id} className="surface-panel flex flex-wrap items-center gap-3 rounded-2xl p-3">
             <div className="min-w-0 flex-1">
               <p className="font-medium">Capítulo {formatChapterNumber(c.number)}{c.title ? ` — ${c.title}` : ""} {c.volume && <span className="text-xs text-muted-foreground">Vol. {c.volume}</span>}</p>
-              <p className="text-xs text-muted-foreground">{scanName(c.scan_id)} · {formatDate(c.published_at)} · {c.chapter_pages.length} página(s)</p>
+              <p className="text-xs text-muted-foreground">{scanName(c.scan_id)} · {formatDate(c.published_at)} · {c.chapter_pages[0]?.count ?? 0} página(s)</p>
             </div>
             <Badge tone={c.status === "published" ? "success" : "muted"}>
               {c.status === "published"

@@ -869,3 +869,28 @@ test("Sistema Vivo mostra a voz no leitor sem bloquear a leitura", async ({ page
   await expect(signal).toContainText("Linha de corte");
   await fits(page);
 });
+
+test("Optimize V3 · recupera o último ponto após falha sem repetir a gravação ao sair", async ({page}) => {
+  const events = await fixture(page);
+  const writes: { page_anchor: string; progress: number }[] = [];
+  await page.route("**/rest/v1/reading_history*", route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    writes.push(route.request().postDataJSON());
+    return route.fulfill(writes.length === 1
+      ? { status: 503, json: { message: "Service unavailable" } }
+      : { json: [] });
+  });
+  await page.goto(harness);
+  const pages = page.locator("[data-reader-page]");
+  await pages.first().waitFor();
+  await page.mouse.wheel(0, 180);
+  await expect.poll(() => writes.length).toBe(1);
+  await pages.nth(3).evaluate(el => el.scrollIntoView());
+  await expect.poll(() => writes.length, { timeout: 10000 }).toBe(2);
+  expect(writes[1]!.progress).toBeGreaterThan(writes[0]!.progress);
+  expect(writes[1]!.page_anchor).toBe(await pages.nth(3).getAttribute("data-reader-page"));
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await page.waitForTimeout(350);
+  expect(writes).toHaveLength(2);
+  expect(events.reads).toBe(0);
+});

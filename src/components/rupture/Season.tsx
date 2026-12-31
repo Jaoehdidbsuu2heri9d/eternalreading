@@ -1,3 +1,4 @@
+import { snapshot } from "@/lib/optimized-reads";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -135,11 +136,12 @@ export function BoardView({ uid, id }: { uid: string; id: number }) {
     [guilds, toggle] = useState(false);
   const { data, refetch, isError } = useQuery({
     queryKey: ["rupture-board", uid, past],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("rupture_board", { p_event: past });
+    staleTime: 30000,
+    queryFn: ({ signal }) => snapshot(async request => {
+      const { data, error } = await supabase.rpc("rupture_board", { p_event: past }).abortSignal(request);
       if (error) throw error;
       return data as unknown as Board;
-    },
+    }, signal),
     retry: false,
     refetchInterval: past === id ? 30000 : false,
   });

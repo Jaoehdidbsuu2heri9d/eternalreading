@@ -1,3 +1,4 @@
+import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
 import { ReadingRhythm } from "@/components/ReadingRhythm";
 import { useHomeTools } from "@/components/home/useHomeTools";
 import { readLocalCheckpoint } from "@/lib/reader-progress";
@@ -45,7 +46,7 @@ function HomePage() {
   const month = monthOf(brazilDay());
   const radar = useQuery({
     queryKey: [...radarKey(user?.id), month, null, true, false, 0],
-    enabled: !!user, queryFn: () => fetchRadar(month, null, true, false, 0), staleTime: 60_000, refetchInterval: 120_000, retry: 1,
+    enabled: !!user, queryFn: ({ signal }) => snapshot(request => fetchRadar(month, null, true, false, 0, request), signal), staleTime: 60_000, refetchInterval: q => pollDelay(120_000, q.state.status === "error" ? 1 : 0), ...recoverRead,
   });
   const updates = useQuery({ queryKey: ["updates", "home", 8], enabled: !!user, queryFn: () => fetchLatestUpdates(8), staleTime: 30_000 });
 

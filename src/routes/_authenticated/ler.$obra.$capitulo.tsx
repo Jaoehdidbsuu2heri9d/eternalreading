@@ -21,7 +21,7 @@ import { useReaderOptions } from "@/hooks/use-reader-options";
 import { MarathonNext, ReaderSwitches } from "@/components/ReaderSession";
 import { ReaderImage } from "@/components/ReaderImage";
 import { usePerformance } from "@/components/PerformanceProvider";
-import { atChapterEnd, chooseResume, clamp, locatePage, percentFromPosition, readLocalCheckpoint, writeLocalCheckpoint, type CloudCheckpoint, type ReadingCheckpoint } from "@/lib/reader-progress";
+import { atChapterEnd, samePosition, chooseResume, clamp, locatePage, percentFromPosition, readLocalCheckpoint, writeLocalCheckpoint, type CloudCheckpoint, type ReadingCheckpoint } from "@/lib/reader-progress";
 import { isAdultRating, type Chapter, type Manga } from "@/lib/types";
 import { formatChapterNumber } from "@/lib/format";
 import { useSession } from "@/hooks/useAuth";
@@ -224,7 +224,10 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
     let savedLocally = false;
     let lastPoint: ReadingCheckpoint | null = null;
     let lastWrite = 0;
-    let saving = false;
+    let writes = 0;
+    let confirmed: ReadingCheckpoint | null = null;
+    let failures = 0;
+    let retryAfter = 0;
 
     const viewTop = () => Math.max(0, headerRef.current?.getBoundingClientRect().bottom ?? 0);
     // Avoid decoding intermediate pages as their measured heights change during a jump.
@@ -245,28 +248,38 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
     };
 
     const flush = (force = false) => {
-      if (!pending || (!force && saving)) return;
+      if (!pending || (!force && (writes || Date.now() < retryAfter))) return;
+      if (!writes && samePosition(confirmed, pending)) {
+        pending = null;
+        if (!disposed) setSync("saved");
+        return;
+      }
       if (!navigator.onLine) { if (!disposed) setSync(savedLocally ? "local" : "error"); return; }
       const point = pending;
       pending = null;
-      saving = true;
+      writes++;
       lastWrite = Date.now();
       if (!disposed) setSync("saving");
       void saveProgress(user.id, manga.id, chapterId, point.progress, new Date(point.savedAt).toISOString(), point)
         .then(() => {
-          void queryClient.invalidateQueries({ queryKey: ["history", user.id] });
+          confirmed = point;
+          failures = retryAfter = 0;
+          void queryClient.invalidateQueries({ queryKey: ["history", user.id], refetchType: disposed ? "active" : "none" });
           void queryClient.invalidateQueries({ queryKey: ["home-overview", user.id], refetchType: "none" });
-          void queryClient.invalidateQueries({ queryKey: ["work-reading-history", user.id, manga.id] });
-          void queryClient.invalidateQueries({ queryKey: ["library", user.id], refetchType: "none" });
+          void queryClient.invalidateQueries({ queryKey: ["work-reading-history", user.id, manga.id], refetchType: disposed ? "active" : "none" });
+          void queryClient.invalidateQueries({ queryKey: ["library", user.id], refetchType: disposed ? "active" : "none" });
           void queryClient.invalidateQueries({ queryKey: ["reader-checkpoint", user.id, manga.id], refetchType: "none" });
-          if (!disposed && !pending) setSync("saved");
+          if (!disposed && !pending && writes === 1) setSync("saved");
         })
         .catch((error: unknown) => {
+          confirmed = null;
+          retryAfter = Date.now() + Math.min(30000, 3000 * 2 ** Math.min(failures++, 4));
+          if (writes > 1) return;
           signal("sync", chapter.id);
           console.warn("Falha ao sincronizar progresso:", error);
           if ((!lastPoint || lastPoint.savedAt <= point.savedAt) && (!pending || pending.savedAt < point.savedAt)) pending = point;
           if (!disposed) setSync(savedLocally ? "local" : "error");
-        }).finally(() => { saving = false; });
+        }).finally(() => { writes--; });
     };
 
     const openSession = (): Promise<boolean> => {
@@ -448,7 +461,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       if (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,button,[contenteditable=true]")) return;
       if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) engage(event);
     };
-    const onOnline = () => { attempts = 0; flush(); if (reachedEnd) void confirmRead(); };
+    const onOnline = () => { attempts = 0; retryAfter = 0; flush(); if (reachedEnd) void confirmRead(); };
     const onOffline = () => { if (pending) setSync(savedLocally ? "local" : "error"); };
     const onVisibility = () => { if (document.visibilityState === "hidden") flush(true); };
     const onPageHide = () => flush(true);

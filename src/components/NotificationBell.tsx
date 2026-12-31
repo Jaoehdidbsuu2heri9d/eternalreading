@@ -1,3 +1,4 @@
+import { recoverRead, pollDelay } from "@/lib/optimized-reads";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
@@ -61,8 +62,8 @@ export function NotificationBell({ userId }: { userId?: string }) {
     queryKey: ["notifications", userId],
     enabled: !!userId,
     staleTime: 20_000,
-    refetchInterval: 60_000,
-    retry: 1,
+    refetchInterval: q => pollDelay(60_000, q.state.status === "error" ? 1 : 0),
+    ...recoverRead,
     queryFn: async () => {
       try {
         await qc.fetchQuery({

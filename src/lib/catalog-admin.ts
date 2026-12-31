@@ -282,13 +282,13 @@ export async function deleteWork(id: string) {
 export type AdminChapter = {
   id: string; manga_id: string; number: number; title: string | null; volume: string | null;
   scan_id: string | null; status: "draft" | "published"; published_at: string;
-  chapter_pages: { id: string }[];
+  chapter_pages: { count: number }[];
 };
 
 export async function listChapters(mangaId: string): Promise<AdminChapter[]> {
   const { data, error } = await supabase
     .from("chapters")
-    .select("id, manga_id, number, title, volume, scan_id, status, published_at, chapter_pages(id)")
+    .select("id, manga_id, number, title, volume, scan_id, status, published_at, chapter_pages(count)")
     .eq("manga_id", mangaId)
     .is("deleted_at", null)
     .order("number", { ascending: true });
@@ -339,6 +339,14 @@ export async function saveChapter(mangaId: string, id: string | null, c: Chapter
     }
     // Store permanent media paths, never the editor's expiring preview signatures.
     const paths = pageUrls.map((url) => url.startsWith("/api/public/media/") ? url.split("?")[0]! : url);
+    if (!id && c.status === "published") {
+      // Only a missing RPC permits fallback. Never repeat a possibly committed publication.
+      const result = await (client as SupabaseClient).rpc("admin_publish_draft", {
+        p_work: mangaId, p_chapter: chapterId, p_urls: paths,
+      });
+      if (!result.error) return;
+      if (result.error.code !== "PGRST202") throw result.error;
+    }
     const { error } = await client.rpc("admin_set_chapter_pages", { p_chapter: chapterId!, p_urls: paths });
     if (error) throw error;
     const { error: mangaError } = await client.from("manga").update({ updated_at: new Date().toISOString() }).eq("id", mangaId);

@@ -1,3 +1,4 @@
+import { snapshot } from "@/lib/optimized-reads";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,7 +52,8 @@ export function Divinities({ uid, world }: { uid: string; world: boolean }) {
   }, [confirm, vision]);
   const q = useQuery({
     queryKey: key,
-    queryFn: () => divine<Soul>("hub"),
+    queryFn: ({ signal }) => snapshot(request => divine<Soul>("hub", 0, undefined, request), signal),
+    staleTime: 30000,
     retry: false,
     refetchInterval: tab === 3 || tab === 1 ? 45000 : false,
   });

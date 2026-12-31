@@ -5,10 +5,11 @@ import { radarSchema, radarMigrationMissing, type RadarSnapshot } from "@/lib/ra
 
 export const radarKey = (userId: string | undefined) => ["radar", userId] as const;
 
-export async function fetchRadar(month: string, day: string | null, followed: boolean, unread: boolean, offset: number): Promise<RadarSnapshot> {
-  const { data, error } = await supabase.rpc("radar_snapshot", {
+export async function fetchRadar(month: string, day: string | null, followed: boolean, unread: boolean, offset: number, signal?: AbortSignal): Promise<RadarSnapshot> {
+  const query = supabase.rpc("radar_snapshot", {
     p_month: month, ...(day ? { p_day: day } : {}), p_followed: followed, p_unread: unread, p_offset: offset,
   });
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
   if (error) throw error;
   const result = radarSchema.parse(data);
   const covers = await signMediaUrls([...result.releases.map((row) => row.cover_url), ...result.trending.map((row) => row.cover_url)]);

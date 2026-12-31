@@ -1,3 +1,4 @@
+import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
 import { RpgNavigation, rpgSection } from "@/components/RpgNavigation";
 import { SystemV2 } from "@/components/SystemV2";
 import { AnomalyPanel } from "@/components/EternalAnomaly";
@@ -36,13 +37,13 @@ function Rpg() {
   const qc = useQueryClient();
   const key = ["rpg", user?.id];
   const [pick, choose] = useState<Hero["role"] | null>(null);
-  const hub = useQuery({
+  const hub = useQuery<Hub>({
     queryKey: key,
     enabled: !!user,
-    retry: false,
-    staleTime: 30000,
-    refetchInterval: 90000,
-    queryFn: () => rpg<Hub>("rpg_hub", {}),
+    ...recoverRead,
+    staleTime: 60000,
+    refetchInterval: q => pollDelay(90000, q.state.status === "error" ? 1 : 0),
+    queryFn: ({ signal }) => snapshot(request => rpg<Hub>("rpg_hub", {}, request), signal),
   });
   const save = useMutation({
     mutationFn: ([p_action, p_code]: [string, string]) => rpg<Hub>("rpg_hub", { p_action, p_code }),

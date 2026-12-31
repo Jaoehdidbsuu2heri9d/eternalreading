@@ -1,3 +1,4 @@
+import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -26,8 +27,8 @@ async function sign(bucket: string, paths: (string | null | undefined)[]) {
   return new Map((data ?? []).map((item) => [item.path, item.signedUrl]));
 }
 
-async function loadReaders(still: boolean) {
-  const { data, error } = await (supabase as SupabaseClient).rpc("daily_reading_leaders");
+async function loadReaders(still: boolean, signal: AbortSignal) {
+  const { data, error } = await (supabase as SupabaseClient).rpc("daily_reading_leaders").abortSignal(signal);
   if (error) throw error;
   const rows = ((data ?? []) as Reader[]).map(r =>
     still && r.avatar_path ? { ...r, avatar_path: avatarStill(r.avatar_path) } : r);
@@ -95,11 +96,11 @@ export function DailyReaders() {
 
   const { data: rows = [] } = useQuery({
     queryKey: ["daily-reading-leaders", day, still],
-    queryFn: () => loadReaders(still),
+    queryFn: ({ signal }) => snapshot(request => loadReaders(still, request), signal),
     enabled: active,
     staleTime: 120000,
-    refetchInterval: active ? 180000 : false,
-    retry: false,
+    refetchInterval: q => active ? pollDelay(180000, q.state.status === "error" ? 1 : 0) : false,
+    ...recoverRead,
   });
   useEffect(() => {
     const el = ref.current;

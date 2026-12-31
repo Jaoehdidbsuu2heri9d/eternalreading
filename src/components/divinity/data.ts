@@ -156,12 +156,13 @@ export type Soul = {
   invasion: Siege;
   reset: string;
 };
-export async function divine<T>(op: string, n = 0, work?: string) {
-  const { data, error } = await eternalSupabase.rpc("divine_system", {
+export async function divine<T>(op: string, n = 0, work?: string, signal?: AbortSignal) {
+  const query = eternalSupabase.rpc("divine_system", {
     op,
     n,
     ...(work ? { work } : {}),
   });
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
   if (error) throw error;
   if (!data || Array.isArray(data) || typeof data !== "object") throw Error("Sistema indisponível");
   return data as unknown as T;

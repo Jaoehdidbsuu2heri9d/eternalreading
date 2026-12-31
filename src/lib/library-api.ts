@@ -1,3 +1,4 @@
+import { snapshot, recoverRead } from "@/lib/optimized-reads";
 import { useQuery } from "@tanstack/react-query";
 import { eternalSupabase as supabase } from "@/lib/eternal-database";
 import { collectionNameSchema, librarySnapshotSchema, type LibraryStatus } from "@/lib/library";
@@ -8,13 +9,13 @@ export function useLibrary(userId: string | undefined, enabled = true) {
   return useQuery({
     queryKey: libraryKey(userId),
     enabled: !!userId && enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("library_snapshot", {});
+    queryFn: ({ signal }) => snapshot(async request => {
+      const { data, error } = await supabase.rpc("library_snapshot", {}).abortSignal(request);
       if (error) throw error;
       return librarySnapshotSchema.parse(data);
-    },
+    }, signal),
     staleTime: 60_000,
-    retry: 1,
+    ...recoverRead,
   });
 }
 

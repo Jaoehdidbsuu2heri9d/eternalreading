@@ -7,6 +7,11 @@ export type ReadingCheckpoint = {
   progress: number;
   savedAt: number;
 };
+// Compare only within the current chapter, never across accounts or rereads.
+export function samePosition(a: ReadingCheckpoint | null, b: ReadingCheckpoint) {
+  return a?.pageId === b.pageId && a.progress === b.progress && a.offset === b.offset;
+}
+
 export type CloudCheckpoint = { page_anchor?:string|null; page_offset?:number|null; chapter_id: string; progress: number; read_at: string };
 export type ReaderPosition = { index: number; offset: number };
 
