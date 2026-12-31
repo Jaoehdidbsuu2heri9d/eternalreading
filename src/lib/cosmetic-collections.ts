@@ -1,3 +1,4 @@
+import { sharedRows } from "@/lib/cache/client";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -34,6 +35,8 @@ export function useCollections(admin = false, enabled = true) {
     enabled,
     staleTime: 60000,
     queryFn: async () => {
+      const cached = admin ? null : await sharedRows<Collection>({ kind: "shop" });
+      if (cached) return schema.array().parse(cached);
       const query = db.from("cosmetic_collections").select("*").order("sort").order("name");
       const { data, error } = await (admin ? query : query.eq("active", true));
       if (error?.code === "PGRST205" || error?.code === "42P01") return null;

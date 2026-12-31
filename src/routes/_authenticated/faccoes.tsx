@@ -1,3 +1,4 @@
+import { sharedQuery } from "@/lib/cache/client";
 import { useGuilds } from "@/lib/guilds";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -37,7 +38,14 @@ function FactionCenter({ userId }: { userId: string | undefined }) {
   const myMembershipQuery = useMyFaction(userId);
   const overviewQuery = useQuery({
     queryKey: ["eternal-faction-overview"], enabled: !!userId,
-    queryFn: async () => { const { data, error } = await supabase.rpc("faction_roster_overview"); if (error) throw error; return data ?? []; },
+    queryFn: async () => {
+      const { data, error } = await sharedQuery(
+        { kind: "guilds" },
+        supabase.rpc("faction_roster_overview"),
+      );
+      if (error) throw error;
+      return data ?? [];
+    },
     staleTime: 30_000,
   });
   const myMembership = myMembershipQuery.data ?? null;

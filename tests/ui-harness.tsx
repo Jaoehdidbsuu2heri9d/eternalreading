@@ -13,6 +13,7 @@ import { Navbar } from "../src/components/Navbar";
 import { DesktopSidebar } from "../src/components/DesktopSidebar";
 import { PerformanceProvider } from "../src/components/PerformanceProvider";
 import { AdminControlCenter } from "../src/components/admin/AdminControlCenter";
+import { AdminCache } from "../src/components/admin/AdminCache";
 import { MobileNav } from "../src/components/MobileNav";
 import { FactionHub, type FactionTab, type MembershipState } from "../src/components/FactionHub";
 import { FactionHomeCard } from "../src/components/FactionHomeCard";
@@ -172,10 +173,15 @@ const adminPreviewRoute = createRoute({
     view: typeof s.view === "string" ? s.view : undefined,
   }),
   component: () => {
-    const {area,view}=adminPreviewRoute.useSearch();
-    return <AdminControlCenter area={area??"visao-geral"} view={view??"dashboard"}>
-      <p role="status">Painel administrativo de teste · {area??"visao-geral"} · {view??"dashboard"}</p>
-    </AdminControlCenter>;
+    const { area, view } = adminPreviewRoute.useSearch();
+    return (
+      <AdminControlCenter area={area ?? "visao-geral"} view={view ?? "dashboard"}>
+        {area === "sistema" && view === "desempenho-cache" && <AdminCache />}
+        <p role="status">
+          Painel administrativo de teste · {area ?? "visao-geral"} · {view ?? "dashboard"}
+        </p>
+      </AdminControlCenter>
+    );
   },
 });
 const pages = [adminPreviewRoute,

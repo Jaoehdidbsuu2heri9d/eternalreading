@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { Button } from "@/components/common/EButton";
 import { Badge } from "@/components/common/EBadge";
+import { AdminCache } from "@/components/admin/AdminCache";
 import { AdminControlCenter } from "@/components/admin/AdminControlCenter";
 import { AdminInsights } from "@/components/admin/AdminInsights";
 import { AdminDonorContributions } from "@/components/admin/AdminDonorContributions";
@@ -235,6 +236,7 @@ function AdminPage() {
       {is("apoiadores","reconhecimentos") && <AdminSupporters />}
       {is("apoiadores","contribuicoes") && <AdminDonorContributions />}
       {is("assinaturas","beneficios") && <AdminPremium />}
+      {is("sistema", "desempenho-cache") && <AdminCache />}
       {(is("assinaturas","assinaturas") || is("assinaturas","pagamentos") || is("sistema","webhooks")) &&
         <AdminBilling initialTab={is("assinaturas","pagamentos")?"pays":is("sistema","webhooks")?"events":"subs"} />}
       {(is("visao-geral","atividade") || is("sistema","auditoria") || is("seguranca","logs")) && <AdminLogs />}

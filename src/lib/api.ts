@@ -6,12 +6,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Chapter, Genre, Manga, MangaStatus, MangaType } from "@/lib/types";
 
-const MANGA_SELECT = `
-  id, slug, title, alt_title, synopsis, author, artist, cover_url, banner_url,
-  status, type, age_rating, featured, views, updated_at,
-  scan:scans ( id, name, slug ),
-  manga_genres ( genres ( id, slug, name ) )
-`;
+import { CHAPTER_SELECT, LATEST_SELECT, MANGA_SELECT } from "./cache/columns";
+import { sharedQuery, sharedRows } from "./cache/client";
 
 type RawManga = Record<string, unknown>;
 
@@ -148,7 +144,10 @@ export async function fetchCatalog(filters: CatalogFilters = {}): Promise<Manga[
   else if (filters.sort === "alpha") query = query.order("title", { ascending: true });
   else query = query.order("updated_at", { ascending: false });
 
-  const { data, error } = await query;
+  const { data, error } =
+    filters.search || filters.status || filters.type
+      ? await query
+      : await sharedQuery({ kind: "catalog", sort: filters.sort ?? "updated" }, query);
   if (error) throw error;
 
   let list = (data ?? []).map(mapManga);
@@ -159,6 +158,10 @@ export async function fetchCatalog(filters: CatalogFilters = {}): Promise<Manga[
 }
 
 export async function fetchMangaBySlug(slug: string): Promise<Manga | null> {
+  const rows = /^[a-z0-9-]{1,150}$/.test(slug)
+    ? await sharedRows<RawManga>({ kind: "work", slug })
+    : null;
+  if (rows) return rows[0] ? signMangaImages(mapManga(rows[0])) : null;
   const { data, error } = await supabase
     .from("manga")
     .select(MANGA_SELECT)
@@ -170,12 +173,15 @@ export async function fetchMangaBySlug(slug: string): Promise<Manga | null> {
 }
 
 export async function fetchChapters(mangaId: string): Promise<Chapter[]> {
-  const { data, error } = await supabase
-    .from("chapters")
-    .select("id, manga_id, number, title, published_at")
-    .eq("manga_id", mangaId)
-    .is("deleted_at", null)
-    .order("number", { ascending: false });
+  const { data, error } = await sharedQuery(
+    { kind: "chapters", id: mangaId },
+    supabase
+      .from("chapters")
+      .select(CHAPTER_SELECT)
+      .eq("manga_id", mangaId)
+      .is("deleted_at", null)
+      .order("number", { ascending: false }),
+  );
   if (error) throw error;
   return (data ?? []).map((c) => ({ ...c, number: Number(c.number) })) as Chapter[];
 }
@@ -193,13 +199,22 @@ export async function fetchChapterPages(chapterId: string) {
 }
 
 export async function fetchGenres(): Promise<Genre[]> {
-  const { data, error } = await supabase.from("genres").select("*").order("name");
+  const { data, error } = await sharedQuery(
+    { kind: "genres" },
+    supabase.from("genres").select("*").order("name"),
+  );
   if (error) throw error;
   return (data ?? []) as Genre[];
 }
 
 export async function fetchScans() {
-  const { data, error } = await supabase.from("scans").select("*").order("name");
+  const { data, error } = await sharedQuery(
+    { kind: "scans" },
+    supabase
+      .from("scans")
+      .select("id,name,slug,description,logo_url,banner_url,community_url")
+      .order("name"),
+  );
   if (error) throw error;
   const rows = data ?? [];
   const signed = await signMediaUrls(rows.flatMap((scan) => [scan.logo_url ?? null, scan.banner_url ?? null]));
@@ -212,14 +227,18 @@ export async function fetchScans() {
 
 /** Últimas atualizações: capítulos publicados recentemente com a obra. */
 export async function fetchLatestUpdates(limit = 12) {
-  const { data, error } = await supabase
+  const query = supabase
     .from("chapters")
-    .select("id, number, published_at, manga:manga ( id, slug, title, cover_url, scan:scans ( name ) )")
+    .select(LATEST_SELECT)
     .is("deleted_at", null)
     .eq("status", "published")
     .lte("published_at", new Date().toISOString())
     .order("published_at", { ascending: false })
     .limit(limit);
+  const { data, error } =
+    limit === 8 || limit === 12 || limit === 40
+      ? await sharedQuery({ kind: "latest", limit }, query)
+      : await query;
   if (error) throw error;
   const rows = data ?? [];
   const covers = rows.map((row) => row.manga?.cover_url ?? null);

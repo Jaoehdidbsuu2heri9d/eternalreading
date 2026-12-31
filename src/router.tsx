@@ -1,9 +1,12 @@
+import { getSharedRead } from "@/lib/cache/cache.functions";
+import { bindReadClient } from "@/lib/cache/client";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
   const queryClient = new QueryClient();
+  bindReadClient(queryClient, getSharedRead);
   // Drop unused signed chapter lists and stale boards after navigation.
   queryClient.setQueryDefaults(["pages"], { gcTime: 90_000 });
   queryClient.setQueryDefaults(["rupture-board"], { gcTime: 60_000 });

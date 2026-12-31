@@ -12,6 +12,9 @@ export default defineConfig({
   // TanStack Start's server-function transform. Crate operations are not tested here.
   resolve: {
     alias: {
+      "@/lib/cache/cache.functions": fileURLToPath(
+        new URL("./fixtures/cache.functions.ts", import.meta.url),
+      ),
       "@/lib/loot.functions": fileURLToPath(new URL("./fixtures/loot.functions.ts", import.meta.url)),
     },
   },

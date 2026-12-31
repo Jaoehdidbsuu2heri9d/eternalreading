@@ -1,3 +1,4 @@
+import { sharedQuery } from "@/lib/cache/client";
 import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -28,7 +29,11 @@ async function sign(bucket: string, paths: (string | null | undefined)[]) {
 }
 
 async function loadReaders(still: boolean, signal: AbortSignal) {
-  const { data, error } = await (supabase as SupabaseClient).rpc("daily_reading_leaders").abortSignal(signal);
+  const { data, error } = await sharedQuery(
+    { kind: "daily" },
+    (supabase as SupabaseClient).rpc("daily_reading_leaders").abortSignal(signal),
+    signal,
+  );
   if (error) throw error;
   const rows = ((data ?? []) as Reader[]).map(r =>
     still && r.avatar_path ? { ...r, avatar_path: avatarStill(r.avatar_path) } : r);

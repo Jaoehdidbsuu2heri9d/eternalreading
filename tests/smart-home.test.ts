@@ -52,13 +52,15 @@ test("home and surprise reuse the same preferences, availability and ranking wit
   }
   expect(home).toContain("useRecommendationSignals(user?.id, tools.overviewQuery)");
   expect(api).toContain("new Set(Object.keys(works))");
-  expect(api).toContain("(!overview || overview.isError)");
+  expect(api).toContain("(!overview || (overview.isError && !works))");
+  expect(api).toContain('sharedRows<string>({ kind: "readable" }, signal)');
+  expect(api).toContain("return new Set(Object.keys(cached.data.works))");
   expect(api).toContain("chapters!inner(id, chapter_pages!inner(id))");
   expect(api).toContain('.lte("chapters.published_at", now)');
   expect(api).toContain('.eq("user_id", userId)');
   expect(api).not.toMatch(/\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
   expect(home).toContain("DragonSequenceWidget compact");
-  expect(home).toContain("fetchRadar(month, null, true, false, 0)");
+  expect(home).toContain("fetchRadar(month, null, true, false, 0, request)");
   expect(home).toContain("leituras validadas em 7 dias");
   expect(home).toContain("makeResumeItems");
 });

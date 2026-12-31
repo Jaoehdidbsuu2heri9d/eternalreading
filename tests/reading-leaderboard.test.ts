@@ -26,7 +26,8 @@ test("ranking mantém acesso autenticado e não expõe o histórico privado", ()
 test("confirmação de leitura invalida a consulta correta do ranking", () => {
   const successBlock = reader.match(/if \(data\?\.valid && !error\) \{([\s\S]*?)\} else if/)?.[1] ?? "";
   expect(successBlock).toContain('invalidateQueries({ queryKey: ["reading-leaderboard"] })');
-  expect(ranking).toContain('queryKey: ["reading-leaderboard"]');
+  expect(ranking).toContain('queryKey: ["reading-leaderboard", user?.id]');
+  expect(ranking).toMatch(/sharedQuery\(\s*\{ kind: "ranking" \}/);
   expect(ranking).toContain("leitura validada pelo servidor");
 });
 

@@ -848,6 +848,13 @@
       "when": 1800883200000,
       "tag": "0120_eternal_live_update",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1800969600000,
+      "tag": "0121_shared_read_cache",
+      "breakpoints": true
     }
   ]
 }

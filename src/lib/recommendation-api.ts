@@ -1,3 +1,4 @@
+import { sharedRows } from "@/lib/cache/client";
 import { snapshot, recoverRead } from "@/lib/optimized-reads";
 import { useMemo } from "react";
 import type { Overview } from "@/lib/home-v3";
@@ -7,6 +8,8 @@ import type { Feedback, Preferences } from "@/lib/recommendations";
 
 /** Only metadata: one published chapter with at least one page per visible work. */
 export async function fetchReadableWorkIds(signal?: AbortSignal): Promise<Set<string>> {
+  const cached = await sharedRows<string>({ kind: "readable" }, signal);
+  if (cached) return new Set(cached);
   const ids = new Set<string>();
   const now = new Date().toISOString();
   const size = 100;

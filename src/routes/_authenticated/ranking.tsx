@@ -1,3 +1,4 @@
+import { sharedQuery } from "@/lib/cache/client";
 import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
 import { motionSurface } from "@/hooks/use-near-viewport";
 import "./ranking.css";
@@ -43,7 +44,11 @@ type RankedRow = Row & { position: number };
 type RankingScope = "10" | "50" | "100";
 
 async function fetchLeaderboard(signal: AbortSignal): Promise<Row[]> {
-  const { data, error } = await supabase.rpc("reading_leaderboard", { p_limit: 100 }).abortSignal(signal);
+  const { data, error } = await sharedQuery(
+    { kind: "ranking" },
+    supabase.rpc("reading_leaderboard", { p_limit: 100 }).abortSignal(signal),
+    signal,
+  );
   if (error) throw error;
   return (data ?? []).map((row) => ({
     ...row,
