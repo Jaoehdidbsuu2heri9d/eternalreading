@@ -381,6 +381,7 @@ function ProfilePage() {
   return (
     <div
       {...(scene ? presence.props : {})}
+      data-update-block={editingTrophies || undefined}
       data-profile-quality={mobile ? quality : undefined}
       data-mobile-house={entryHouse || undefined}
       data-local-art={((local || (mobile && entryTier === "lite" && !ambientOnly)) && canPlay) || undefined}

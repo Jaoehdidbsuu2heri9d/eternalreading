@@ -1,4 +1,5 @@
 import {ReaderTools,useReaderTools,ContinueReading} from "@/components/ReaderTools";
+import { holdUpdate } from "@/lib/silent-update";
 import { Nights } from "@/components/life/Nights";
 import { ReadingGoal } from "@/components/ReadingRhythm";
 import { signal, useReadingPulse } from "@/lib/reader-health";
@@ -222,6 +223,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
     let restoring = resume.index > 0 || resume.offset > 0;
     let pending: ReadingCheckpoint | null = null;
     let savedLocally = false;
+    let unsaved: ReturnType<typeof holdUpdate> | undefined;
     let lastPoint: ReadingCheckpoint | null = null;
     let lastWrite = 0;
     let writes = 0;
@@ -244,6 +246,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       lastPoint = point;
       pending = point;
       savedLocally = writeLocalCheckpoint(user.id, chapterId, point);
+      if (!savedLocally) unsaved ??= holdUpdate();
+      else { unsaved?.(); unsaved = undefined; }
       if (!disposed && !navigator.onLine) setSync(savedLocally ? "local" : "error");
     };
 
@@ -251,18 +255,21 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       if (!pending || (!force && (writes || Date.now() < retryAfter))) return;
       if (!writes && samePosition(confirmed, pending)) {
         pending = null;
+        unsaved?.(); unsaved = undefined;
         if (!disposed) setSync("saved");
         return;
       }
       if (!navigator.onLine) { if (!disposed) setSync(savedLocally ? "local" : "error"); return; }
       const point = pending;
       pending = null;
+      const release = holdUpdate();
       writes++;
       lastWrite = Date.now();
       if (!disposed) setSync("saving");
       void saveProgress(user.id, manga.id, chapterId, point.progress, new Date(point.savedAt).toISOString(), point)
         .then(() => {
           confirmed = point;
+          if (point === lastPoint) { unsaved?.(); unsaved = undefined; }
           failures = retryAfter = 0;
           void queryClient.invalidateQueries({ queryKey: ["history", user.id], refetchType: disposed ? "active" : "none" });
           void queryClient.invalidateQueries({ queryKey: ["home-overview", user.id], refetchType: "none" });
@@ -279,7 +286,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           console.warn("Falha ao sincronizar progresso:", error);
           if ((!lastPoint || lastPoint.savedAt <= point.savedAt) && (!pending || pending.savedAt < point.savedAt)) pending = point;
           if (!disposed) setSync(savedLocally ? "local" : "error");
-        }).finally(() => { writes--; });
+        }).finally(() => { writes--; release(); });
     };
 
     const openSession = (): Promise<boolean> => {
@@ -319,6 +326,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
         data: { valid: boolean; chapter_added?: boolean; anomaly_hit?: AnomalyHit; divinity?: Signal; pact_sign?: import("@/components/DivinePacts").PactSign; system_omen?: string; reading_drop?: import("@/components/ReadingDropDialog").ReadingDrop; class_bonus?: NonNullable<typeof bonus>; awakening?: string; awakenings?: string[]; loot_drop: { name: string; rarity: string } | null } | null;
         error: { message: string; code?: string } | null;
       }>;
+      const release = holdUpdate();
       try {
         let { data, error } = await readRpc("record_chapter_read_with_rewards", { p_chapter: chapterId });
         const newRpcUnavailable = error?.code === "PGRST202"
@@ -418,7 +426,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       } catch (error) {
         console.warn("Falha ao registrar leitura:", error);
         retryLater();
-      } finally { inFlight = false; }
+      } finally { inFlight = false; release(); }
     };
 
     const measure = () => {

@@ -1,3 +1,4 @@
+import { watchUpdates } from "../src/lib/silent-update";
 import { createRoot } from "react-dom/client";
 import {
   createRootRoute,
@@ -93,6 +94,13 @@ const router = createRouter({
   routeTree: root.addChildren([authenticated.addChildren(routes)]),
   context: {},
 });
+if (params.has("live")) {
+  const updates = watchUpdates(100, () => router.state.status !== "idle" || client.isMutating() > 0);
+  router.subscribe("onBeforeNavigate", updates.cancel);
+  router.subscribe("onResolved", (event) => {
+    if (event.pathChanged) updates.navigated();
+  });
+}
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={client}>
     <RouterProvider router={router} />

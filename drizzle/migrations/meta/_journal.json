@@ -841,6 +841,13 @@
       "when": 1800796800000,
       "tag": "0119_eternal_optimize_v3",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1800883200000,
+      "tag": "0120_eternal_live_update",
+      "breakpoints": true
     }
   ]
 }

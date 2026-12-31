@@ -1,3 +1,4 @@
+import { tagBuild } from "./silent-update";
 import { useQuery } from "@tanstack/react-query";
 import { eternalSupabase as supabase } from "@/lib/eternal-database";
 import { signMediaUrls } from "@/lib/api";
@@ -48,7 +49,9 @@ export async function saveRadarWatch(userId: string, mangaId: string, enabled: b
 
 // Existing inbox remains available before the migration or if radar sync fails.
 export async function syncRadarNotifications() {
-  const { error } = await supabase.rpc("radar_sync_notifications", {});
+  const request = supabase.rpc("radar_sync_notifications", {});
+  tagBuild(request);
+  const { error } = await request;
   if (error && !radarMigrationMissing(error)) throw error;
   return !error;
 }

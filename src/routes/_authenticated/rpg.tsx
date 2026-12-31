@@ -105,6 +105,7 @@ function Rpg() {
     <fieldset
       className="rpg"
       style={{ "--rune": spec.tone } as CSSProperties}
+      data-update-block={pick ? true : undefined}
       disabled={save.isPending}
     >
       {user && (

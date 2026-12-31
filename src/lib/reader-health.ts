@@ -1,3 +1,4 @@
+import { tagBuild } from "./silent-update";
 import { useEffect } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,12 +38,13 @@ export function signal(kind: Signal, chapter?: string, page?: number) {
     void era("signal", { kind, platform, browser, screen }).catch(() => {});
     if (kind === "blank") return;
   }
-  void (supabase as SupabaseClient)
-    .rpc("reader_signal", { p_kind: kind, p_chapter: chapter ?? null, p_page: page ?? null })
-    .then(
-      () => undefined,
-      () => undefined,
-    );
+  const request = (supabase as SupabaseClient)
+    .rpc("reader_signal", { p_kind: kind, p_chapter: chapter ?? null, p_page: page ?? null });
+  if (kind === "active") tagBuild(request);
+  void request.then(
+    () => undefined,
+    () => undefined,
+  );
 }
 export function useFaultSignals(pathname: string) {
   // An empty document is observable. A compositor fault can leave the DOM intact.

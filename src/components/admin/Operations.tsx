@@ -1,3 +1,4 @@
+import { publishedBuild } from "@/lib/silent-update";
 import { era } from "@/lib/era";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -51,6 +52,57 @@ type DatabaseHealth = {
   temporary: number;
   progress: number | null;
 };
+
+type ReleaseCounts = {
+  sampled: string;
+  current: number;
+  older: number;
+  unknown: number;
+  older_web: number;
+  older_app: number;
+};
+
+function ReleaseStatus() {
+  const report = useQuery({
+    queryKey: ["admin-live-updates"],
+    enabled: false,
+    retry: false,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const build = await publishedBuild(signal);
+      const { data, error } = await (supabase as SupabaseClient)
+        .rpc("admin_live_updates", { p_build: build }).abortSignal(signal);
+      if (error || !data) throw new Error(error?.code === "PGRST202"
+        ? "Aplique a migração 0120 para consultar as versões."
+        : "Não foi possível consultar as versões agora.");
+      return { build, counts: data as ReleaseCounts };
+    },
+  });
+  const row = report.data?.counts;
+  return (
+    <details>
+      <summary className="cursor-pointer font-bold">Eternal Live Update · versões em uso</summary>
+      <p className="mt-2 text-muted-foreground">
+        Último sinal por conta nos últimos 10 minutos. Sessões sem versão identificada ficam separadas.
+      </p>
+      <button type="button" className="my-3 rounded-full border px-4 py-2 disabled:opacity-60"
+        disabled={report.isFetching} onClick={() => void report.refetch({ cancelRefetch: false })}>
+        {report.isFetching ? "Consultando…" : "Consultar versões"}
+      </button>
+      {report.error && <p role="alert">{report.error.message}</p>}
+      {row && report.data && <div className="space-y-2" aria-live="polite">
+        <p>Versão publicada em {new Date(report.data.build).toLocaleString("pt-BR")}</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <div className="rounded-xl border p-3">Atualizada <b>{row.current}</b></div>
+          <div className="rounded-xl border p-3">Versão antiga <b>{row.older}</b></div>
+          <div className="rounded-xl border p-3">Sem identificação <b>{row.unknown}</b></div>
+        </div>
+        <p>Versões antigas no site · {row.older_web} / no app · {row.older_app}</p>
+        <p className="text-muted-foreground">Amostra de {new Date(row.sampled).toLocaleString("pt-BR")}</p>
+      </div>}
+    </details>
+  );
+}
 
 function DatabaseStatus() {
   const health = useQuery({
@@ -171,6 +223,7 @@ export function Operations({ alerts }: { alerts: boolean }) {
   return (
     <div className="surface-panel space-y-4 rounded-2xl border p-4 text-sm">
       <h2 className="text-lg font-bold">Saúde da leitura</h2>
+      <ReleaseStatus />
       <DatabaseStatus />
       <details>
         <summary className="cursor-pointer font-bold">

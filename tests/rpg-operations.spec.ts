@@ -146,7 +146,17 @@ for (const width of [360, 1280]) {
         },
       }),
     );
+    await page.route("**/eternal-version.json*", r => r.fulfill({ json: { version: 1798716655542 } }));
+    await page.route("**/rpc/admin_live_updates", r => {
+      expect(r.request().postDataJSON()).toEqual({ p_build: 1798716655542 });
+      return r.fulfill({ json: { current: 11, older: 3, older_web: 1, older_app: 2, unknown: 4, sampled: new Date().toISOString() } });
+    });
     await page.goto("/tests/cosmetics-harness.html?page=operations");
+    await page.getByText(/Eternal Live Update/).click();
+    await page.getByRole("button", { name: "Consultar versões" }).click();
+    await expect(page.getByText("Versão antiga 3")).toBeVisible();
+    await expect(page.getByText("Sem identificação 4")).toBeVisible();
+    await expect(page.getByText(/no site · 1 .*no app · 2/)).toBeVisible();
     await expect(page.getByText(/6 leitores ativos/)).toBeVisible();
     await page.getByText("Medir armazenamento").click();
     await expect(page.getByText(/2000 objetos/)).toContainText("10.000 GB");

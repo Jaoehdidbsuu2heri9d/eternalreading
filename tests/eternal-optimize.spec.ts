@@ -48,7 +48,7 @@ test("ranking consulta apenas cosméticos próximos e mantém a busca nos cem le
   expect(users.has(readers[99]!.user_id)).toBe(true);
 });
 
-test("a reconexão não consulta versões nem interrompe a leitura", async ({ page }) => {
+test("a reconexão consulta a versão sem interromper a leitura", async ({ page }) => {
   let checks = 0;
   await page.route("**/eternal-version.json*", (route) => {
     checks++;
@@ -56,9 +56,14 @@ test("a reconexão não consulta versões nem interrompe a leitura", async ({ pa
   });
   await page.goto("/tests/mobile-performance-harness.html#capitulo");
   await expect(page.getByTestId("reader")).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await page.evaluate(async () => {
+    const file = "/src/lib/silent-update.ts";
+    const { watchUpdates } = await import(file);
+    watchUpdates(100, () => false);
+    window.dispatchEvent(new Event("online"));
+  });
+  await expect.poll(() => checks).toBeGreaterThan(0);
   await page.waitForLoadState("networkidle");
-  expect(checks).toBe(0);
   await expect(page.getByText("Nova versão da Eternal disponível")).toHaveCount(0);
   await expect(page).toHaveURL(/#capitulo$/);
 });

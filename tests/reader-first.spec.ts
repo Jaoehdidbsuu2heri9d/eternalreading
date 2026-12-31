@@ -894,3 +894,30 @@ test("Optimize V3 · recupera o último ponto após falha sem repetir a gravaç�
   expect(writes).toHaveLength(2);
   expect(events.reads).toBe(0);
 });
+
+test("Live Update aguarda a gravação real do leitor depois de voltar à obra", async ({page}) => {
+  await fixture(page);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let writes = 0;
+  await page.route("**/rest/v1/reading_history*", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    writes++;
+    await gate;
+    return route.fulfill({json: []});
+  });
+  await page.route("**/eternal-version.json*", route => route.fulfill({ json: { version: 101 } }));
+  await page.route("**/obra/ceu", route => route.fulfill({ contentType:"text/html; charset=utf-8", body:"Versão nova da obra" }));
+  await page.goto(harness + "?live=1");
+  await page.locator("[data-reader-page]").first().waitFor();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => writes).toBe(1);
+  await page.locator('a[href="/obra/ceu"]').first().evaluate((el: HTMLAnchorElement) => el.click());
+  await expect(page.getByRole("heading",{ name: "Obra", exact: true })).toBeVisible();
+  await page.waitForTimeout(3100);
+  await expect(page.getByRole("heading",{ name: "Obra", exact: true })).toBeVisible();
+  release();
+  await expect(page.getByText("Versão nova da obra")).toBeVisible({timeout:8000});
+  const key = "eternal-reader-v2:" + uid + ":" + chapters[0]!.id;
+  expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)!).pageId, key)).toBeTruthy();
+});

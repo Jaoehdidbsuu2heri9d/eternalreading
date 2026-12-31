@@ -1,3 +1,4 @@
+import { holdUpdate } from "@/lib/silent-update";
 import { runChapterLanes } from "@/lib/chapter-lanes";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -253,6 +254,7 @@ export function useChapterQueue(scope = "multi") {
 
   async function processQueue(mode?: QueueMode, resume = false) {
     if (runningRef.current) return;
+    const releaseUpdate = holdUpdate();
     runningRef.current = true;
     setRunning(true);
     setError(null);
@@ -325,6 +327,7 @@ export function useChapterQueue(scope = "multi") {
       );
     } finally {
       setNotice("");
+      releaseUpdate();
       runningRef.current = false;
       setRunning(false);
       for (const key of [
