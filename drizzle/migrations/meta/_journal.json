@@ -827,6 +827,13 @@
       "when": 1800624000000,
       "tag": "0117_reliquias_de_leitura",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1800710400000,
+      "tag": "0118_bencao_mundial",
+      "breakpoints": true
     }
   ]
 }
