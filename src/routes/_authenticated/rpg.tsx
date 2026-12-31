@@ -17,6 +17,7 @@ export const Route = createFileRoute("/_authenticated/rpg")({
   head: () => ({ meta: [{ title: "Eternal RPG — Eternal Reading" }] }),
   component: Rpg,
 });
+const Circle = lazy(() => import("@/components/creator/Circle"));
 const Living = lazy(() => import("@/components/living/Living"));
 const Divinities = lazy(()=>import("@/components/divinity/Divinities").then(m=>({default:m.Divinities})));
 const bosses = [
@@ -114,6 +115,9 @@ function Rpg() {
             h.role ? quests.filter(([key, , , count, goal]) => !h[key] && count >= goal).length : 0
           }
         />
+      )}
+      {section === "criador" && user && (
+        <Suspense fallback={<p>Abrindo o firmamento…</p>}><Circle key={user.id} uid={user.id} /></Suspense>
       )}
       {section === "sistema-vivo" && user && (
         <Suspense fallback={<p>Abrindo seu universo…</p>}><Living key={user.id} uid={user.id} /></Suspense>

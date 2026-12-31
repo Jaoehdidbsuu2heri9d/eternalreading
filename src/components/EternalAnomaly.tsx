@@ -36,6 +36,9 @@ export type Encounter = Pick<AnomalyHit, "id" | "boss" | "hp" | "maximum" | "dam
   state: "idle" | "active" | "won" | "lost";
   season?: number;
   tier?: number;
+  creatorReturn?: boolean;
+  creatorMail?: boolean;
+  creatorBlessing?: boolean;
   eclipse?: boolean;
   headline?: { id: number; text: string };
   supreme?: boolean;
@@ -186,6 +189,13 @@ export function AnomalyNotice({ uid, reader = false, hideAlert = false }: { uid:
   }, [reader, refetch, dataUpdatedAt]);
   return (
     <>
+      {!reader && (event?.creatorReturn || event?.creatorMail || event?.creatorBlessing) && (
+        <Link className="living-news" to="/rpg" hash="criador">
+          {event.creatorReturn && <strong>♛ Os deuses silenciaram. O Criador retornou ao seu universo.</strong>}
+          {event.creatorBlessing && <span>✧ Bênção mundial · +4 de poder</span>}
+          {event.creatorMail && <span>✦ Mensagem do Criador →</span>}
+        </Link>
+      )}
       {!reader && (event?.eclipse || event?.headline) && (
         <Link className="living-news" to="/rpg" hash="sistema-vivo">
           {event.eclipse && <strong>◐ Eclipse lunar</strong>}

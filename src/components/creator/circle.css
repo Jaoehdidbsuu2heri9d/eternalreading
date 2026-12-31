@@ -1,0 +1,82 @@
+.cr-circle {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  --rune: #ffe3a1;
+  color: #fdf2ff;
+  overflow-wrap: anywhere;
+}
+.cr-circle header {
+  border: 1px solid #dfa96d6b;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at center top, #54297d, #130f24 70%);
+  text-align: center;
+  padding: 18px;
+}
+.cr-circle header .cr-seraph {
+  max-width: 420px;
+}
+.cr-circle header h2 {
+  font:
+    600 clamp(24px, 5vw, 38px) Georgia,
+    serif;
+  color: #ffdda2;
+  margin: 10px auto;
+}
+.cr-seats,
+.cr-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.cr-seats > div {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border-radius: 14px;
+  background: #161126;
+  border: 1px solid #b690e531;
+  font-size: 13px;
+}
+.cr-seats [data-filled="true"] {
+  background: linear-gradient(130deg, #361d59, #21172a);
+  border-color: #e4c27899;
+}
+.cr-seats strong {
+  color: var(--rune);
+  font-family: Georgia, serif;
+}
+.cr-search {
+  display: flex;
+  gap: 8px;
+}
+.cr-circle :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  background: #0d091a;
+  color: white;
+  border: 1px solid #b690e559;
+  padding: 10px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.cr-circle :is(summary, textarea, h3, label) {
+  display: block;
+  margin: 14px 0;
+}
+.cr-circle summary {
+  cursor: pointer;
+  color: #ffda93;
+}
+.cr-circle [role="alert"] {
+  color: #ffadc2;
+}
+.cr-circle [role="status"] {
+  color: #aaeedb;
+}

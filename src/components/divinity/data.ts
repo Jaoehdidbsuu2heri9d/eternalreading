@@ -105,7 +105,7 @@ export type Encounter = {
   guaranteed: boolean;
 };
 export type Signal = {
-  living?: { coronation?: string; notes: string[]; voice: string | null; damage: number | null; hp: number };
+  living?: { creator?: import("../creator/powers").Letter; coronation?: string; notes: string[]; voice: string | null; damage: number | null; hp: number };
   encounter?: Encounter;
   secret?: import("../ReadingDropDialog").ReadingDrop;
   choice: boolean;

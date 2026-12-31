@@ -1,0 +1,182 @@
+.cr-seraph {
+  display: block;
+  width: min(100%, 570px);
+  margin: auto;
+  overflow: visible;
+}
+.cr-portrait {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: 14;
+  display: grid;
+  place-items: center;
+}
+.cr-portrait .cr-seraph {
+  position: absolute;
+  width: 292%;
+  max-width: none;
+  left: -96%;
+  top: -38%;
+}
+.cr-portrait[data-wing="true"] .cr-seraph {
+  width: 265%;
+  left: -82.5%;
+  top: -30.5%;
+}
+.profile-art-content:has(.cr-portrait) [data-arrival-anchor] {
+  margin: 48px 61px 40px !important;
+}
+.profile-art-content:has(.cr-portrait[data-wing="false"]) .profile-art-info h1,
+.profile-art-content:has(.cr-portrait[data-wing="false"]) .profile-art-info h1 * {
+  background-image: linear-gradient(104deg, #ffe591, #fff8df, #c6a2ff, #ffe591) !important;
+  background-size: 220% 100% !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+.cr-arrival {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  color: #ffdd9a;
+  gap: clamp(10px, 2vh, 20px);
+  background: radial-gradient(ellipse at center, #3f2060, #120923 52%, #03020a 85%);
+  cursor: pointer;
+  text-align: center;
+}
+.cr-firmament {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #ffdc93 1px, transparent 1.6px) 7px 20px/91px 115px,
+    radial-gradient(circle, #fff7 1px, transparent 1.6px) 27px 52px/137px 197px,
+    conic-gradient(
+      from 40deg at 50% 45%,
+      transparent 0deg,
+      #9e68ee24 23deg,
+      transparent 25deg 135deg,
+      #c397ff27 165deg,
+      transparent 190deg
+    );
+}
+.cr-arrival .cr-seraph {
+  margin: 0;
+  width: min(95%, 85dvh, 800px);
+}
+.cr-arrival strong {
+  font:
+    600 clamp(24px, min(7.8vw, 6dvh), 64px)/1.08 Georgia,
+    serif;
+  letter-spacing: -0.032em;
+}
+.cr-arrival small {
+  color: #c9beda;
+  font-size: 13px;
+}
+.cr-line {
+  font: 600 clamp(10px, 2vw, 13px) monospace;
+  letter-spacing: 0.23em;
+  color: #f4e4ff;
+}
+@media (min-width: 640px) {
+  .profile-art-content:has(.cr-portrait) [data-arrival-anchor] {
+    margin: 60px 100px 48px !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-arrival {
+    animation: cr-gate 3.4s ease both;
+  }
+  .cr-arrival .cr-seraph {
+    animation: cr-manifest 1.1s cubic-bezier(0.14, 0.74, 0.2, 1) both;
+  }
+  .cr-portrait[data-moving="true"] .cr-watcher {
+    transform-origin: 300px 292px;
+    animation: cr-blink 6s ease infinite;
+  }
+  .cr-arrival .cr-gaze {
+    transform-origin: 300px 182px;
+    animation: cr-open 1s 0.35s both;
+  }
+  .cr-arrival strong {
+    animation: cr-manifest 1s 0.62s both;
+  }
+  .cr-arrival .cr-wheel,
+  .cr-portrait[data-moving="true"] .cr-wheel,
+  .cr-circle .cr-wheel {
+    transform-origin: 300px 182px;
+    animation: cr-turn 36s linear infinite;
+  }
+  .cr-portrait[data-moving="true"] .cr-diadem,
+  .cr-circle .cr-diadem {
+    animation: cr-rise 3s ease-in-out infinite alternate;
+  }
+  .profile-art-content:has(.cr-portrait[data-moving="true"][data-wing="false"])
+    .profile-art-info
+    :is(h1, h1 *) {
+    animation: cr-script 5s ease-in-out infinite alternate;
+  }
+}
+@keyframes cr-script {
+  to {
+    background-position: 100% 50%;
+  }
+}
+@keyframes cr-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cr-rise {
+  to {
+    transform: translateY(-9px);
+  }
+}
+@keyframes cr-open {
+  from {
+    transform: scaleY(0.01);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes cr-manifest {
+  from {
+    opacity: 0;
+    transform: translateY(25px) scale(0.73);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cr-gate {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  86% {
+    opacity: 1;
+  }
+}
+
+@keyframes cr-blink {
+  0%,
+  88%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  92% {
+    transform: scaleY(0.08);
+  }
+}

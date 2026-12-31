@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Signal } from "../divinity/data";
+import { Gift } from "../creator/Gift";
 import { living } from "./api";
 
 export function LivingSignal({ signal }: { signal: NonNullable<Signal["living"]> }) {
@@ -9,13 +10,14 @@ export function LivingSignal({ signal }: { signal: NonNullable<Signal["living"]>
     mutationFn: (arg: string) => living("answer", arg),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["divinity"], refetchType: "none" }),
   });
-  if (!signal.coronation && !signal.notes.length && !signal.damage && !signal.voice) return null;
+  if (!signal.creator && !signal.coronation && !signal.notes.length && !signal.damage && !signal.voice) return null;
   return (
     <div
       className="my-3 rounded-xl border border-violet-300/30 bg-[#130f24] p-4 text-left text-sm text-violet-100"
       aria-live="polite"
     >
       <strong className="font-mono text-xs tracking-widest text-amber-200">[ SISTEMA VIVO ]</strong>
+      {signal.creator && <Gift key={signal.creator.id} letter={signal.creator} reader />}
       {signal.coronation && (
         <div role="status" className="mt-3 rounded-xl border border-amber-300/40 bg-gradient-to-r from-amber-400/10 to-violet-500/10 p-4 text-center">
           <strong className="font-mono text-xs tracking-widest text-amber-200">♛ SOBERANIA</strong>

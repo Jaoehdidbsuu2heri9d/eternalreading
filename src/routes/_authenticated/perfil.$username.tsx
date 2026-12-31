@@ -1,7 +1,7 @@
 import { Power } from "@/components/rupture/Season";
 import { HunterIdentity } from "@/components/HunterIdentity";
 import { LifeProfile, useLifeProfile, palette, useMotion } from "@/components/life/Visuals";
-import { DivineMark } from "@/components/divinity/Marks";
+import { DivineMark, CreatorPortrait } from "@/components/divinity/Marks";
 import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { RpgCrest } from "@/components/RpgCrest";
 import { PeerControls } from "@/components/social/PeerControls";
@@ -493,6 +493,7 @@ function ProfilePage() {
                 className={`relative m-2 shrink-0 self-start sm:m-0 sm:self-center ${art&&scene?"life-frame "+lifeMotion:""}`}
                 data-life-side={duet?(duet.left?"dawn":"dusk"):undefined}
               >
+                <CreatorPortrait id={p.id} motion={mediaActive && !intro && (!mobile || effectsRequested)} />
                 {!intro && cardNear && <HunterIdentity id={p.id} portrait/>}
                 {scene && <ClassIdentity id={p.id} place="aura"/>}
                 {!intro && cardNear && <DivineMark id={p.id} place="aura"/>}

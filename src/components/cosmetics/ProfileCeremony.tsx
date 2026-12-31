@@ -111,6 +111,7 @@ export function ProfileCeremony({
         data-set={set?.slug}
         data-play={motion}
         data-entrance={allowEntry}
+        data-screening={play && allowEntry ? "true" : undefined}
         data-lite={mode === "light"}
       >
         {set?.slug === "ascensao-das-auras" && (

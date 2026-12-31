@@ -1,11 +1,15 @@
 import { useReign } from "../living/useReign";
-import { createContext, useContext, type ReactNode } from "react";
+import { roman } from "../creator/powers";
+import { lazy, Suspense, createContext, useContext, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { eternalSupabase } from "@/lib/eternal-database";
 import { colors, stages, thrones, gods } from "./data";
 import { Familiar } from "./Seal";
 
+const Portrait = lazy(() => import("../creator/Portrait"));
 type Mark = {
+  creator?: boolean;
+  wing?: number | null;
   stage: number;
   patron: number;
   pet: number;
@@ -38,6 +42,15 @@ export function DivineMarks({ users, children }: { users: string[]; children: Re
   });
   return <Context.Provider value={q.data ?? {}}>{children}</Context.Provider>;
 }
+export function CreatorPortrait({ id, motion }: { id: string; motion: boolean }) {
+  const m = useContext(Context)[id];
+  if (!m?.creator && !m?.wing) return null;
+  return (
+    <Suspense fallback={null}>
+      <Portrait key={id} motion={motion} wing={!m.creator} />
+    </Suspense>
+  );
+}
 export function DivineMark({
   id,
   place,
@@ -48,7 +61,7 @@ export function DivineMark({
   const m = useContext(Context)[id];
   const { active } = useReign(m?.until);
   if (!m || place === "comment") return null;
-  const title =
+  const legacy =
     m.royal && active && place !== "aura" ? (
       <span
         className="dv-mark rounded-full border px-2 py-0.5"
@@ -57,6 +70,17 @@ export function DivineMark({
         ♛ {m.royal}
       </span>
     ) : null;
+  const title =
+    place !== "aura" && (m.creator || m.wing) ? (
+      <>
+        <span className="dv-mark rounded-full border border-amber-300/50 bg-[#241334] px-2 py-1 text-amber-200">
+          {m.creator ? "♛ Criador · EX" : "✧ Asa " + roman[m.wing! - 1] + " do Criador"}
+        </span>
+        {legacy}
+      </>
+    ) : (
+      legacy
+    );
   if (!m.stage && !m.pet && !m.patron && !m.dark) return title;
   const style = { color: m.dark ? "#ff759d" : colors[m.stage] };
   if (place === "aura")

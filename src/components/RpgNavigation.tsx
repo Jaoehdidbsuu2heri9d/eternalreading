@@ -33,7 +33,7 @@ const tracks = {
 } as const;
 
 export function rpgSection(hash: string) {
-  if (hash === "sistema-vivo") return hash;
+  if (hash === "sistema-vivo" || hash === "criador") return hash;
   if (hash === "divindades" || hash === "invasao") return "divindades";
   if (hash === "hunters" || hash === "arsenal") return "cacadores";
   if (hash === "titulos") return "personagem";
@@ -57,8 +57,8 @@ export function RpgNavigation({
   const section = rpgSection(hash);
   const group = groups.find(([id]) => id === section);
   const living = section === "sistema-vivo";
-  const title = living ? "Sistema Vivo" : group?.[3] ?? "Era das Divindades";
-  const hint = living ? "Eternal System V4 · Além do Sistema" : group?.[4] ?? "Eternal System V3 · Contratos e transcendência";
+  const title = section === "criador" ? "Constelação do Criador" : living ? "Sistema Vivo" : group?.[3] ?? "Era das Divindades";
+  const hint = section === "criador" ? "As 12 Asas do Criador · Mensagens e bênçãos" : living ? "Eternal System V4 · Além do Sistema" : group?.[4] ?? "Eternal System V3 · Contratos e transcendência";
   const links = section === "rpg-classes" || section === "anomalia" ? tracks[section] : null;
   return (
     <>
@@ -114,6 +114,11 @@ export function RpgNavigation({
           </nav>
         )}
       </div>
+      {section !== "criador" && (section === "resumo" || living) && (
+        <Link to="/rpg" hash="criador" hashScrollIntoView={false} className="gap-2">
+          <Crown size={19} aria-hidden /> Constelação do Criador →
+        </Link>
+      )}
       {!living && (
         <Link to="/rpg" hash="sistema-vivo" hashScrollIntoView={false} className="gap-2">
           <Orbit size={19} aria-hidden /> V4 · Sistema Vivo →
