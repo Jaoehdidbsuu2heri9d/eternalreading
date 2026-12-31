@@ -846,7 +846,7 @@ test("Sistema Vivo mostra a voz no leitor sem bloquear a leitura", async ({ page
         valid: true,
         chapter_added: true,
         divinity: {
-          living: { notes: ["Patrocínio · +10 XP"], voice: "Posso voltar?", damage: 12, hp: 30 },
+          living: { artifact: {label:"Pena do Escriba",rarity:"Comum",technique:"Linha de corte",power:6,period:2}, notes: ["Patrocínio · +10 XP"], voice: "Posso voltar?", damage: 12, hp: 30 },
         },
       },
     }),
@@ -864,6 +864,8 @@ test("Sistema Vivo mostra a voz no leitor sem bloquear a leitura", async ({ page
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await signal.getByRole("button", { name: "Permitir" }).click();
   await expect(signal).toContainText("A voz habita em você.");
-  await expect(signal.getByRole("link")).toHaveAttribute("href", "/rpg#sistema-vivo");
+  await expect(signal.getByRole("link",{name:/Abrir Sistema Vivo/})).toHaveAttribute("href", "/rpg#sistema-vivo");
+  await expect(signal.getByRole("link",{name:/Equipar ou vender/})).toHaveAttribute("href", "/rpg#mercado");
+  await expect(signal).toContainText("Linha de corte");
   await fits(page);
 });

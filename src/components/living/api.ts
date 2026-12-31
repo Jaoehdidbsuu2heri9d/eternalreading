@@ -9,7 +9,30 @@ export type Realm = {
   relic: string | null;
   victories: number;
 };
+export type Artifact = {
+  label: string;
+  rarity: string;
+  technique: string;
+  power: number;
+  period: number;
+};
+export type Listing = {
+  label: string;
+  price: number;
+  art?: string | null;
+  artifact?: Artifact | null;
+  stat?: number;
+  boost?: number;
+};
 export type LivingState = {
+  accountDays?: number;
+  readingDays?: number;
+  listings?: number;
+  arts?:
+    | { id: string; label: string; level: number; stat: number; boost: number; equipped: boolean }[]
+    | null;
+  inventoryOffset?: number;
+  offersOffset?: number;
   balance: number;
   role: keyof typeof import("@/lib/rpg").classes | null;
   path: import("./Sovereignty").Reign & {
@@ -46,9 +69,8 @@ export type LivingState = {
   vote: string | null;
   votes: Record<string, number> | null;
   trade: boolean;
-  items:
-    { price: number; id: string; label: string; offer: string | null; acquired: string }[] | null;
-  market: { price: number; offer: string; label: string; seller: string }[] | null;
+  items: (Listing & { id: string; offer: string | null; acquired: string })[] | null;
+  market: (Listing & { offer: string; seller: string })[] | null;
   friends: { id: string; name: string; open: boolean; invited: boolean }[] | null;
   duels:
     | {
@@ -76,5 +98,9 @@ export async function living(op = "hub", arg?: string) {
           ? error.message
           : "O Sistema não respondeu. Atualize e tente novamente.",
     );
-  return data as unknown as LivingState;
+  return {
+    ...(data as unknown as LivingState),
+    inventoryOffset: op === "inventory" ? Number(arg) : 0,
+    offersOffset: op === "offers" ? Number(arg) : 0,
+  };
 }

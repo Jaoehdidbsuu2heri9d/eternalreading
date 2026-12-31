@@ -148,3 +148,18 @@
 .ls-throne summary {cursor:pointer;font-size:14px;padding:12px 0}
 .ls-oath {display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ls-world .ls-oath progress {accent-color:var(--seal)}
+
+.ls-world nav.ls-trade-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ls-world .ls-trade-tabs button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+@media (max-width: 520px) {
+  .ls-world .ls-trade-tabs button {
+    flex-direction: column;
+    font-size: 12px;
+  }
+}

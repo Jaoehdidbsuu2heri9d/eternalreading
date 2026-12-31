@@ -316,6 +316,7 @@ try {
   await (await import("./sovereign.integration.mjs")).verifySovereign(db, login, a);
   await (await import("./creator.integration.mjs")).verifyCreator(db, login, a,b,c);
   await (await import("./market.integration.mjs")).verifyMarket(db,login,a,b,c);
+  await (await import("./relics.integration.mjs")).verifyRelics(db,login,a,b,c);
   await db.exec("reset role; alter table anomaly.events rename to unavailable");
   await login(c);
   assert.equal((await read(b)).chapter_added, true);

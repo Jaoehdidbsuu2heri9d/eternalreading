@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { MoonStar, Castle, Swords, ScrollText, Globe2, RefreshCw } from "lucide-react";
 import { living, type Realm } from "./api";
-import { Exchanges, Sell } from "./Market";
+import { TradeDesk } from "./Market";
 import { Sovereignty } from "./Sovereignty";
 import "./living.css";
 
@@ -82,12 +82,21 @@ export default function Living({ uid, market }: { uid: string; market?: boolean 
   const [tab, setTab] = useState<number | null>(market ? null : 0);
   const qc = useQueryClient();
   const queryKey = ["divinity", uid, "living"];
-  const q = useQuery({ queryKey, queryFn: () => living(), staleTime: 15000, retry: false });
+  const q = useQuery({
+    queryKey,
+    queryFn: () => living(),
+    staleTime: market ? 0 : 15000,
+    retry: false,
+  });
   const act = useMutation({
     mutationFn: ({ op, arg }: { op: string; arg?: string }) => living(op, arg),
     onMutate: () => qc.cancelQueries({ queryKey }),
     onSuccess: (data, { op }) => {
       qc.setQueryData(queryKey, data);
+      if (["buy", "display", "sell", "sell_art", "withdraw"].includes(op)) {
+        for (const name of ["system-v2", "rupture-power", "divinity"])
+          void qc.invalidateQueries({ queryKey: [name, uid], refetchType: "none" });
+      }
       if (["buy", "reclass", "rebirth"].includes(op))
         for (const name of ["wallet", "coin-history", "rpg", "rpg-card", "profile"])
           void qc.invalidateQueries({ queryKey: [name, uid] });
@@ -177,15 +186,19 @@ export default function Living({ uid, market }: { uid: string; market?: boolean 
         </>
       )}
       {act.error && <p role="alert">{act.error.message}</p>}
-      {act.isSuccess && act.variables.op !== "visit" && (
+      {act.isSuccess && !["visit", "inventory", "offers"].includes(act.variables.op) && (
         <p role="status">
           {act.variables.op === "buy"
-            ? "Compra concluída. A relíquia já está no seu inventário."
-            : act.variables.op === "reclass"
-              ? "Classe alterada. Foram debitados 30.000 EC."
-              : act.variables.op === "rebirth"
-                ? "Linhagem alterada. Foram debitados 30.000 EC."
-                : "O Sistema registrou sua decisão."}
+            ? "Compra concluída. Confira o inventário ou as habilidades do personagem."
+            : ["sell", "sell_art"].includes(act.variables.op)
+              ? "Anúncio publicado. Você pode retirar a oferta até a compra."
+              : act.variables.op === "withdraw"
+                ? "Oferta retirada. O item continua com você."
+                : act.variables.op === "reclass"
+                  ? "Classe alterada. Foram debitados 30.000 EC."
+                  : act.variables.op === "rebirth"
+                    ? "Linhagem alterada. Foram debitados 30.000 EC."
+                    : "O Sistema registrou sua decisão."}
         </p>
       )}
       {tab === 0 && (
@@ -462,57 +475,7 @@ export default function Living({ uid, market }: { uid: string; market?: boolean 
           </div>
         </>
       )}
-      {market && (
-        <>
-          <Exchanges data={data} pending={act.isPending} run={run} />
-          <Card title="Inventário">
-            <p>
-              Relíquias decoram seu domínio. Preço de 1 a 30.000 EC na carteira Eternal, sem bônus
-              de combate. Venda a partir do dia seguinte, até 3 ofertas ativas.
-            </p>
-            {!data.trade && (
-              <p>Para negociar, tenha 7 dias de conta, leituras em 5 dias e 50 capítulos na V4.</p>
-            )}
-            {data.items?.map((item) => (
-              <div key={item.id} className="ls-line">
-                {item.label}
-                {item.offer ? (
-                  button("Retirar oferta · " + (item.price ?? 10) + " EC", "withdraw", item.id)
-                ) : (
-                  <div className="rpg-row">
-                    {p.exhibit === item.id
-                      ? button("Guardar", "display")
-                      : button("Expor", "display", item.id)}
-                    {data.trade && (
-                      <Sell
-                        item={item}
-                        disabled={act.isPending || item.acquired >= data.day}
-                        run={run}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            )) || <p>Derrote seu reflexo ou cumpra um contrato para obter sua primeira peça.</p>}
-          </Card>
-          <Card title="Mercado de relíquias">
-            {data.market?.map((x) => (
-              <div key={x.offer} className="ls-line">
-                {x.label} · {x.seller}
-                <button
-                  disabled={!data.trade || act.isPending}
-                  onClick={() => {
-                    if (window.confirm("Comprar " + x.label + " por " + (x.price ?? 10) + " EC?"))
-                      run("buy", x.offer + ":" + (x.price ?? 10));
-                  }}
-                >
-                  Comprar · {(x.price ?? 10).toLocaleString("pt-BR")} EC
-                </button>
-              </div>
-            )) || <p>Sem ofertas no momento.</p>}
-          </Card>
-        </>
-      )}
+      {market && <TradeDesk data={data} run={run} pending={act.isPending} />}
     </section>
   );
 }

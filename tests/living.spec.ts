@@ -30,12 +30,13 @@ for (const width of [320, 768, 1366]) {
       }),
     );
     let voice: string | null = "Você achou que eu esqueceria sua recusa?";
+    let allowed = true;
     let order = "",
       listing = "";
     page.on("dialog", (d) => d.accept());
     await page.route("**/rpc/living_system", (r) => {
       const { op, arg } = r.request().postDataJSON();
-      if (op === "sell") listing = arg;
+      if (op === "sell" || op === "sell_art") listing = arg;
       if (op === "reclass") order = JSON.parse(arg).next;
       if (op === "answer" && arg === "resistir") voice = null;
       return r.fulfill({
@@ -79,7 +80,27 @@ for (const width of [320, 768, 1366]) {
           eclipse: false,
           edict: "Aurora",
           crowns: [{ name: "Tempo", owner: "Lua", until: "2027-02-13", mine: true }],
-          trade: true,
+          trade: allowed,
+          accountDays: allowed ? 20 : 2,
+          readingDays: allowed ? 5 : 1,
+          arts: [
+            { id: "mage-2", label: "Lança de Gelo", stat: 2, boost: 3, level: 1, equipped: false },
+          ],
+          market: [
+            {
+              offer: "offer",
+              label: "Pena do Escriba",
+              seller: "Lua",
+              price: 50,
+              artifact: {
+                label: "Pena do Escriba",
+                rarity: "Comum",
+                technique: "Linha de corte",
+                power: 6,
+                period: 2,
+              },
+            },
+          ],
           items: [{ acquired: "2026-01-01", id: "1", label: "Fragmento do espelho" }],
           friends: [{ name: "Sol", id: "2", invited: true, open: true }],
         },
@@ -112,10 +133,22 @@ for (const width of [320, 768, 1366]) {
     await expect(page.locator("#rpg-heading")).toHaveText("Mercado Negro");
     const market = page.locator("#mercado");
     await expect(market.getByText("Fragmento do espelho")).toBeVisible();
-    await expect(market.getByRole("navigation")).toHaveCount(0);
+    await expect(market.getByRole("button", { name: "Vender", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await market.screenshot({ path: info.outputPath("vender.png") });
+    expect(await market.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     await market.getByLabel(/Preço em EC de Fragmento/).fill("250");
     await market.getByRole("button", { name: "Vender por EC" }).click();
     await expect.poll(() => listing).toBe("1:250");
+    await market.getByRole("button", { name: "Habilidades" }).click();
+    await market.getByLabel(/Preço em EC de Lança/).fill("75");
+    await market.getByRole("button", { name: "Vender por EC" }).click();
+    await expect.poll(() => listing).toBe("mage-2:75");
+    await market.getByRole("button", { name: "Comprar", exact: true }).click();
+    await expect(market.getByText(/Linha de corte/)).toBeVisible();
+    await market.getByRole("button", { name: "Banca da Eternal" }).click();
     await market.getByLabel("Classe base").selectOption("paladin");
     await market
       .getByRole("button", { name: /Trocar · 30/ })
@@ -128,6 +161,12 @@ for (const width of [320, 768, 1366]) {
       .first()
       .screenshot({ path: info.outputPath("mercado.png") });
     expect(await market.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    allowed = false;
+    await market.getByRole("button", { name: "Atualizar" }).click();
+    await market.getByRole("button", { name: "Vender", exact: true }).click();
+    await expect(market.getByText(/Conta · 2\/7 dias/)).toBeVisible();
+    await market.getByRole("button", { name: "Relíquias", exact: true }).click();
+    await expect(market.getByRole("button", { name: "Vender por EC" })).toBeDisabled();
     await page.goBack();
     await expect(zone.getByRole("navigation")).toBeVisible();
   });
