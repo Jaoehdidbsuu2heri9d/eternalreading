@@ -9,7 +9,9 @@ export type Realm = {
   relic: string | null;
   victories: number;
 };
-type LivingState = {
+export type LivingState = {
+  balance: number;
+  role: keyof typeof import("@/lib/rpg").classes | null;
   path: import("./Sovereignty").Reign & {
     steps: number;
     studies: Record<string, number>;
@@ -44,8 +46,9 @@ type LivingState = {
   vote: string | null;
   votes: Record<string, number> | null;
   trade: boolean;
-  items: { id: string; label: string; offer: string | null; acquired: string }[] | null;
-  market: { offer: string; label: string; seller: string }[] | null;
+  items:
+    { price: number; id: string; label: string; offer: string | null; acquired: string }[] | null;
+  market: { price: number; offer: string; label: string; seller: string }[] | null;
   friends: { id: string; name: string; open: boolean; invited: boolean }[] | null;
   duels:
     | {

@@ -120,7 +120,7 @@ function Rpg() {
         <Suspense fallback={<p>Abrindo o firmamento…</p>}><Circle key={user.id} uid={user.id} /></Suspense>
       )}
       {section === "sistema-vivo" && user && (
-        <Suspense fallback={<p>Abrindo seu universo…</p>}><Living key={user.id} uid={user.id} /></Suspense>
+        <Suspense fallback={<p>Abrindo seu universo…</p>}><Living key={user.id+hash} market={hash==="mercado"} uid={user.id} /></Suspense>
       )}
       {section === "divindades" && user && (
         <Suspense fallback={<p>Abrindo o grimório…</p>}><Divinities key={user.id + hash} uid={user.id} world={hash === "invasao"} /></Suspense>
@@ -183,12 +183,12 @@ function Rpg() {
           </div>
           <div className="rpg-row">
             <p>Trocar de classe mantém suas habilidades e altera o brasão do perfil.</p>
-            <button disabled={h.role === selected} onClick={() => save.mutate(["class", selected])}>
+            <button disabled={h.role === selected} onClick={() => h.role ? open("mercado") : save.mutate(["class", selected])}>
               {!h.role
                 ? "Escolher classe"
                 : h.role === selected
                   ? "Classe ativa"
-                  : "Confirmar troca"}
+                  : "Mercado Negro · 30.000 EC"}
             </button>
           </div>
           <Link to="/rpg" hash="rpg-skills" hashScrollIntoView={false}>

@@ -30,8 +30,13 @@ for (const width of [320, 768, 1366]) {
       }),
     );
     let voice: string | null = "Você achou que eu esqueceria sua recusa?";
+    let order = "",
+      listing = "";
+    page.on("dialog", (d) => d.accept());
     await page.route("**/rpc/living_system", (r) => {
       const { op, arg } = r.request().postDataJSON();
+      if (op === "sell") listing = arg;
+      if (op === "reclass") order = JSON.parse(arg).next;
       if (op === "answer" && arg === "resistir") voice = null;
       return r.fulfill({
         json: {
@@ -60,13 +65,22 @@ for (const width of [320, 768, 1366]) {
           },
           total: 120,
           bonus: 5,
-          realm: { name: "Lua", stage: 3, domain: "Castelo", alignment: "Herói", victories: 1 },
+          balance: order ? 0 : 30000,
+          role: order || "mage",
+          realm: {
+            lineage: "Dragão ancestral",
+            name: "Lua",
+            stage: 3,
+            domain: "Castelo",
+            alignment: "Herói",
+            victories: 1,
+          },
           day: "2027-02-10",
           eclipse: false,
           edict: "Aurora",
           crowns: [{ name: "Tempo", owner: "Lua", until: "2027-02-13", mine: true }],
-          trade: false,
-          items: [{ id: "1", label: "Fragmento do espelho" }],
+          trade: true,
+          items: [{ acquired: "2026-01-01", id: "1", label: "Fragmento do espelho" }],
           friends: [{ name: "Sol", id: "2", invited: true, open: true }],
         },
       });
@@ -86,12 +100,36 @@ for (const width of [320, 768, 1366]) {
       ["Domínio", "Castelo de Lua"],
       ["Rivais", "Rivalidade semanal"],
       ["Mundo", "Conselho dos Monarcas"],
-      ["Relíquias", "Fragmento do espelho"],
+      ["Mercado Negro · Relíquias", "Fragmento do espelho"],
       ["Jornada", "Sua profecia"],
     ] as const) {
       await zone.getByRole("button", { name: tab, exact: true }).click();
       await expect(zone.getByText(text).first()).toBeVisible();
+      if (tab.startsWith("Mercado")) {
+        await zone.getByLabel(/Preço em EC de Fragmento/).fill("250");
+        await zone.getByRole("button", { name: "Vender por EC" }).click();
+        await expect.poll(() => listing).toBe("1:250");
+        await zone.getByLabel("Classe base").selectOption("paladin");
+        await zone
+          .getByRole("button", { name: /Trocar · 30/ })
+          .first()
+          .click();
+        await expect(zone.getByText("Atual · Paladino")).toBeVisible();
+        await expect(zone.getByRole("button", { name: /Trocar · 30/ }).first()).toBeDisabled();
+        await zone
+          .locator("article")
+          .first()
+          .screenshot({ path: info.outputPath("mercado.png") });
+      }
       expect(await zone.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     }
+    await page.goto("/tests/cosmetics-harness.html?page=rpg");
+    await page
+      .getByRole("link", { name: /Mercado Negro/ })
+      .first()
+      .click();
+    await expect(
+      page.locator("#mercado").getByRole("heading", { name: "Mercado Negro" }),
+    ).toBeVisible();
   });
 }

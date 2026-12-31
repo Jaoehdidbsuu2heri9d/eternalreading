@@ -11,7 +11,11 @@ import { Gift, Swords, X, Users, Skull } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import "./eternal-anomaly.css";
 
+import { creator,answers,graces } from "./creator/powers";
 export type AnomalyHit = {
+  wingPrayer?:number;
+  creatorBoost?:number;
+  grace?:number;
   id: number;
   boss: string;
   skill: string;
@@ -37,6 +41,7 @@ export type Encounter = Pick<AnomalyHit, "id" | "boss" | "hp" | "maximum" | "dam
   season?: number;
   tier?: number;
   creatorReturn?: boolean;
+  prayerPending?:boolean;
   creatorMail?: boolean;
   creatorBlessing?: boolean;
   eclipse?: boolean;
@@ -189,10 +194,11 @@ export function AnomalyNotice({ uid, reader = false, hideAlert = false }: { uid:
   }, [reader, refetch, dataUpdatedAt]);
   return (
     <>
-      {!reader && (event?.creatorReturn || event?.creatorMail || event?.creatorBlessing) && (
+      {!reader && (event?.prayerPending || event?.creatorReturn || event?.creatorMail || event?.creatorBlessing) && (
         <Link className="living-news" to="/rpg" hash="criador">
           {event.creatorReturn && <strong>♛ Os deuses silenciaram. O Criador retornou ao seu universo.</strong>}
           {event.creatorBlessing && <span>✧ Bênção mundial · +4 de poder</span>}
+          {event.prayerPending && <strong>✦ Uma Asa pediu sua ajuda na batalha →</strong>}
           {event.creatorMail && <span>✦ Mensagem do Criador →</span>}
         </Link>
       )}
@@ -308,6 +314,25 @@ function EncounterAlert({ event, uid, reader }: { event: Encounter | null | unde
   );
 }
 
+function WingPrayer({ event, status }: { event: number; status: number }) {
+  const request = useMutation({ mutationFn: () => creator({ op: "pray", payload: { event } }) });
+  if (status >= 0) return <p>✧ {answers[status]}</p>;
+  if (status === -1 || request.isSuccess)
+    return <p>✦ Pedido enviado ao Criador. Continue lendo enquanto aguarda.</p>;
+  return (
+    <div className="mt-3">
+      <button
+        className="min-h-11 rounded-xl bg-amber-200 px-4 font-bold text-black"
+        disabled={request.isPending}
+        onClick={() => request.mutate()}
+      >
+        {request.isPending ? "Enviando…" : "Pedir ajuda ao Criador"}
+      </button>
+      {request.error && <p role="alert">{request.error.message}</p>}
+    </div>
+  );
+}
+
 export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
   return (
     <div className="rift-card rift-hit" role="status">
@@ -337,14 +362,28 @@ export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
         </p>
       )}
       <LifeBar event={hit} />
+      {hit.grace ? <p>✧ {graces[hit.grace]}</p> : null}
+      {hit.creatorBoost !== undefined && (
+        <p>Intervenção do Criador · +{hit.creatorBoost} no ataque antes do limite de vida</p>
+      )}
+      {hit.hp > 0 && hit.wingPrayer !== undefined && (
+        <WingPrayer key={hit.id} event={hit.id} status={hit.wingPrayer} />
+      )}
       {hit.divineLoss && hit.hitNumber && hit.hp > 0 ? (
-        <DivineAppeal key={hit.id + ":" + hit.hitNumber} encounter={hit.id} turn={hit.hitNumber} loss={hit.divineLoss} />
+        <DivineAppeal
+          key={hit.id + ":" + hit.hitNumber}
+          encounter={hit.id}
+          turn={hit.hitNumber}
+          loss={hit.divineLoss}
+        />
       ) : null}
       {isFinalBoss(hit.boss) && hit.guard === 8 && hit.hp > 0 && (
         <p role="status">✦ Defesa perfeita! Você bloqueou a penalidade divina por completo.</p>
       )}
       {hit.divineAid ? (
-        <p role="status">✦ Os deuses atenderam seu pedido. O golpe incluiu +{hit.divineAid} de dano divino.</p>
+        <p role="status">
+          ✦ Os deuses atenderam seu pedido. O golpe incluiu +{hit.divineAid} de dano divino.
+        </p>
       ) : null}
       {hit.hp === 0 && (
         <Link className="rift-link" to="/rpg" hash="anomalia">

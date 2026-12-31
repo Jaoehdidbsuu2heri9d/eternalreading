@@ -594,11 +594,17 @@ test("Socorro divino após o quarto golpe, sem tocar música no leitor", async (
           guard: 3,
           hitNumber: 4,
           divineLoss: 5,
+          wingPrayer: -2,
           hp: 379,
         },
       },
     }),
   );
+  let call;
+  await page.route("**/rpc/creator_hub", (r) => {
+    call = r.request().postDataJSON();
+    return r.fulfill({ json: { master: false } });
+  });
   const prayers: unknown[] = [];
   await page.route("**/rpc/ask_divine_aid", (r) => {
     prayers.push(r.request().postDataJSON());
@@ -612,6 +618,9 @@ test("Socorro divino após o quarto golpe, sem tocar música no leitor", async (
   await expect(hit).toContainText("drenou 5 de força");
   await expect(page.locator('audio[src*="proi-proi"]')).toHaveCount(0);
   await hit.screenshot({ path: info.outputPath("divina.png") });
+  await hit.getByRole("button",{name:"Pedir ajuda ao Criador"}).click();
+  await expect(hit).toContainText("Pedido enviado ao Criador");
+  expect(call).toEqual({op:"pray",payload:{event:42}});
   await hit.getByRole("button", { name: "Pedir ajuda aos deuses" }).click();
   await expect(hit).toContainText("+5 de dano");
   await expect(hit.getByRole("button")).toHaveCount(0);

@@ -33,6 +33,7 @@ const tracks = {
 } as const;
 
 export function rpgSection(hash: string) {
+  if (hash === "mercado") return "sistema-vivo";
   if (hash === "sistema-vivo" || hash === "criador") return hash;
   if (hash === "divindades" || hash === "invasao") return "divindades";
   if (hash === "hunters" || hash === "arsenal") return "cacadores";
@@ -114,6 +115,7 @@ export function RpgNavigation({
           </nav>
         )}
       </div>
+      {section==="resumo" && <Link to="/rpg" hash="mercado" hashScrollIntoView={false}>◈ Mercado Negro →</Link>}
       {section !== "criador" && (section === "resumo" || living) && (
         <Link to="/rpg" hash="criador" hashScrollIntoView={false} className="gap-2">
           <Crown size={19} aria-hidden /> Constelação do Criador →

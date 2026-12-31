@@ -32,15 +32,18 @@ for (const width of [360, 1280]) {
         },
       }),
     );
+    let answered = false;
     let master = true,
       seat = 0;
     const user = { id: "test", name: "Lua" };
     await page.route("**/rpc/creator_hub", (r) => {
       const { op, payload } = r.request().postDataJSON();
+      if (op === "answer" && payload.answer === 1) answered = true;
       if (op === "appoint") seat = payload.amount;
       return r.fulfill({
         json: {
           master,
+          prayers: answered ? [] : [{ ...user, event: 9, boss: "Orun", answer: null }],
           seats: seat ? [{ ...user, seat, mine: !master }] : null,
           target: op === "search" ? user : null,
         },
@@ -54,6 +57,8 @@ for (const width of [360, 1280]) {
     };
     await open();
     await page.locator(".cr-circle header").screenshot({ path: info.outputPath("trono.png") });
+    await page.getByRole("button", { name: /Espada do Criador/ }).click();
+    await expect(page.getByText(/pediu sua ajuda/)).toHaveCount(0);
     await page.getByPlaceholder("@nome exato").fill("Lua");
     await page.getByRole("button", { name: "Buscar", exact: true }).click();
     await page.getByRole("button", { name: "Nomear Asa", exact: true }).click();

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { MoonStar, Castle, Swords, ScrollText, Globe2, Gem, RefreshCw } from "lucide-react";
 import { living, type Realm } from "./api";
+import { Exchanges, Sell } from "./Market";
 import { Sovereignty } from "./Sovereignty";
 import "./living.css";
 
@@ -17,7 +18,7 @@ const tabs = [
   ["Domínio", Castle],
   ["Rivais", Swords],
   ["Mundo", Globe2],
-  ["Relíquias", Gem],
+  ["Mercado Negro · Relíquias", Gem],
 ] as const;
 const date = (iso: string) => iso.split("-").reverse().join("/");
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -78,8 +79,8 @@ function RealmScene({ realm: r }: { realm: Realm }) {
     </div>
   );
 }
-export default function Living({ uid }: { uid: string }) {
-  const [tab, setTab] = useState(0);
+export default function Living({ uid, market }: { uid: string; market?: boolean }) {
+  const [tab, setTab] = useState(market ? 4 : 0);
   const qc = useQueryClient();
   const queryKey = ["divinity", uid, "living"];
   const q = useQuery({ queryKey, queryFn: () => living(), staleTime: 15000, retry: false });
@@ -88,8 +89,8 @@ export default function Living({ uid }: { uid: string }) {
     onMutate: () => qc.cancelQueries({ queryKey }),
     onSuccess: (data, { op }) => {
       qc.setQueryData(queryKey, data);
-      if (op === "buy")
-        for (const name of ["wallet", "coin-history"])
+      if (["buy", "reclass", "rebirth"].includes(op))
+        for (const name of ["wallet", "coin-history", "rpg", "rpg-card", "profile"])
           void qc.invalidateQueries({ queryKey: [name, uid] });
     },
     onError: () => void q.refetch(),
@@ -126,7 +127,11 @@ export default function Living({ uid }: { uid: string }) {
         ? 30
         : 5;
   return (
-    <section id="sistema-vivo" className="ls-world" aria-label="Sistema Vivo">
+    <section
+      id={market ? "mercado" : "sistema-vivo"}
+      className="ls-world"
+      aria-label="Sistema Vivo"
+    >
       <header>
         <div className="ls-orbit" aria-hidden="true">
           <MoonStar size={42} />
@@ -168,7 +173,11 @@ export default function Living({ uid }: { uid: string }) {
         <p role="status">
           {act.variables.op === "buy"
             ? "Compra concluída. A relíquia já está no seu inventário."
-            : "O Sistema registrou sua decisão."}
+            : act.variables.op === "reclass"
+              ? "Classe alterada. Foram debitados 30.000 EC."
+              : act.variables.op === "rebirth"
+                ? "Linhagem alterada. Foram debitados 30.000 EC."
+                : "O Sistema registrou sua decisão."}
         </p>
       )}
       {tab === 0 && (
@@ -302,7 +311,10 @@ export default function Living({ uid }: { uid: string }) {
                 </button>
               ))}
             </div>
-            <p>O domínio cresce a cada 15 leituras da V4. Exponha uma peça na aba Relíquias.</p>
+            <p>
+              O domínio cresce a cada 15 leituras da V4. Exponha uma peça no inventário do Mercado
+              Negro.
+            </p>
             {button(
               p.visitors ? "Fechar para visitas" : "Permitir visitas de amigos",
               "privacy",
@@ -444,10 +456,11 @@ export default function Living({ uid }: { uid: string }) {
       )}
       {tab === 4 && (
         <>
+          <Exchanges data={data} pending={act.isPending} run={run} />
           <Card title="Inventário">
             <p>
-              Relíquias decoram seu domínio. Trocas por 10 EC na carteira Eternal, sem bônus de
-              combate. Venda a partir do dia seguinte, até 3 ofertas ativas.
+              Relíquias decoram seu domínio. Preço de 1 a 30.000 EC na carteira Eternal, sem bônus
+              de combate. Venda a partir do dia seguinte, até 3 ofertas ativas.
             </p>
             {!data.trade && (
               <p>Para negociar, tenha 7 dias de conta, leituras em 5 dias e 50 capítulos na V4.</p>
@@ -456,14 +469,19 @@ export default function Living({ uid }: { uid: string }) {
               <div key={item.id} className="ls-line">
                 {item.label}
                 {item.offer ? (
-                  button("Retirar oferta", "withdraw", item.id)
+                  button("Retirar oferta · " + (item.price ?? 10) + " EC", "withdraw", item.id)
                 ) : (
                   <div className="rpg-row">
                     {p.exhibit === item.id
                       ? button("Guardar", "display")
                       : button("Expor", "display", item.id)}
-                    {data.trade &&
-                      button("Vender · 10 EC", "sell", item.id, item.acquired >= data.day)}
+                    {data.trade && (
+                      <Sell
+                        item={item}
+                        disabled={act.isPending || item.acquired >= data.day}
+                        run={run}
+                      />
+                    )}
                   </div>
                 )}
               </div>
@@ -476,10 +494,11 @@ export default function Living({ uid }: { uid: string }) {
                 <button
                   disabled={!data.trade || act.isPending}
                   onClick={() => {
-                    if (window.confirm("Comprar " + x.label + " por 10 EC?")) run("buy", x.offer);
+                    if (window.confirm("Comprar " + x.label + " por " + (x.price ?? 10) + " EC?"))
+                      run("buy", x.offer + ":" + (x.price ?? 10));
                   }}
                 >
-                  Comprar · 10 EC
+                  Comprar · {(x.price ?? 10).toLocaleString("pt-BR")} EC
                 </button>
               </div>
             )) || <p>Sem ofertas no momento.</p>}

@@ -1,10 +1,19 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { creator, powers, skills, roman, type Power, type Action } from "./powers";
+import { creator, powers, skills, roman, graces, answers, type Power, type Action } from "./powers";
 import { Gift } from "./Gift";
 import { Seraph } from "./Seraph";
 import "./circle.css";
-const direct: Power[] = ["observe", "message", "xp", "coins", "skill", "contract", "appoint"];
+const direct: Power[] = [
+  "observe",
+  "message",
+  "xp",
+  "coins",
+  "skill",
+  "grace",
+  "contract",
+  "appoint",
+];
 export default function Circle({ uid }: { uid: string }) {
   const qc = useQueryClient();
   const key = ["creator", uid];
@@ -85,6 +94,39 @@ export default function Circle({ uid }: { uid: string }) {
           Atualizar
         </button>
       </div>
+      {state.prayers?.map((p) => (
+        <section key={p.event + p.id} className="rpg-panel border-amber-300/40">
+          <small>✦ Chamado da Asa · {p.boss}</small>
+          {state.master ? (
+            <>
+              <h3>@{p.name} pediu sua ajuda</h3>
+              <p>Escolha um efeito para os próximos ataques até o fim desta batalha.</p>
+              <div className="cr-actions">
+                {[1, 2, 3, 0].map((answer) => (
+                  <button
+                    key={answer}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          (answer ? answers[answer] : "Recusar pedido") + " · @" + p.name + "?",
+                        )
+                      )
+                        act.mutate({
+                          op: "answer",
+                          payload: { target: p.id, event: p.event, answer },
+                        });
+                    }}
+                  >
+                    {answer ? answers[answer] : "Recusar"}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p>{p.answer === null ? "O Criador recebeu seu pedido." : answers[p.answer]}</p>
+          )}
+        </section>
+      ))}
       <div className="cr-seats">
         {roman.map((label, i) => {
           const s = seats.find((x) => x.seat === i + 1);
@@ -176,6 +218,18 @@ export default function Circle({ uid }: { uid: string }) {
                   />
                 </label>
               )}
+              {kind === "grace" && (
+                <label>
+                  Bênção de combate · 1 hora a partir do envio, uma por leitor a cada 24 h
+                  <select value={amount} onChange={(e) => setAmount(Number(e.target.value))}>
+                    {graces.slice(1).map((name, i) => (
+                      <option value={i + 1} key={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {kind === "skill" && (
                 <label>
                   Habilidade permanente
@@ -245,11 +299,13 @@ export default function Circle({ uid }: { uid: string }) {
                       " para @" +
                       target.name +
                       "? " +
-                      (kind === "skill"
-                        ? skills[amount]
-                        : ["coins", "xp", "contract", "appoint"].includes(kind)
-                          ? amount
-                          : ""),
+                      (kind === "grace"
+                        ? graces[amount]
+                        : kind === "skill"
+                          ? skills[amount]
+                          : ["coins", "xp", "contract", "appoint"].includes(kind)
+                            ? amount
+                            : ""),
                     body,
                   )
                 }
@@ -298,7 +354,13 @@ export default function Circle({ uid }: { uid: string }) {
       )}
       {act.error && <p role="alert">{act.error.message}</p>}
       {act.isSuccess && act.variables.op !== "search" && (
-        <p role="status">✦ {powers[act.variables.op as Power]} · Intervenção registrada</p>
+        <p role="status">
+          ✦{" "}
+          {act.variables.op === "answer"
+            ? "Resposta enviada à Asa"
+            : powers[act.variables.op as Power]}{" "}
+          · Intervenção registrada
+        </p>
       )}
       {state.skills?.map((n) => (
         <strong key={n}>EX · {skills[n]}</strong>
