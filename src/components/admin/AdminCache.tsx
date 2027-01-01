@@ -1,3 +1,4 @@
+import { PerformanceV5 } from "./PerformanceV5";
 import { useEffect, useState } from "react";
 import { Activity, Database, RefreshCw } from "lucide-react";
 import { Button } from "@/components/common/EButton";
@@ -199,6 +200,7 @@ export function AdminCache() {
           </div>
         </>
       )}
+      <PerformanceV5 />
     </section>
   );
 }

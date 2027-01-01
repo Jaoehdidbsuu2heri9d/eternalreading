@@ -1,3 +1,4 @@
+import {HomeImage} from "@/components/home/HomeImage";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
@@ -14,7 +15,7 @@ function TrendArtwork({ src }: { src: string | null }) {
   const [failed, setFailed] = useState(false);
   return <span className="eternal-trending-artwork" aria-hidden="true">
     {src && !failed
-      ? <img src={src} alt="" width={360} height={540} loading="lazy" decoding="async" onError={() => setFailed(true)} className="eternal-trending-cover"/>
+      ? <HomeImage src={src} alt="" width={360} height={540} loading="lazy" decoding="async" onError={() => setFailed(true)} className="eternal-trending-cover"/>
       : <span className="eternal-trending-placeholder"><BookOpen className="h-12 w-12" aria-hidden/></span>}
   </span>;
 }
@@ -40,7 +41,7 @@ export function TrendingCarousel({ items, light=false }: { items: HomeTrend[]; l
   // The compositor moves the strip. Only update React when the dominant cover changes.
   useEffect(() => {
     const row = strip.current;
-    if (!rolling || !row) return;
+    if (!rolling || !row || !near || hidden || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.intersectionRatio < .5) continue;
@@ -50,7 +51,7 @@ export function TrendingCarousel({ items, light=false }: { items: HomeTrend[]; l
     }, { root: row.parentElement, threshold: .5 });
     for (const slide of row.children) observer.observe(slide);
     return () => observer.disconnect();
-  }, [rolling, items]);
+  }, [rolling, near, hidden, count]);
 
   // An explicit request in reduced-motion mode uses cuts, without sliding.
   useEffect(() => {

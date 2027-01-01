@@ -46,7 +46,8 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   const [device, setDevice] = useState<DeviceSignals>(desktop);
   const [hidden, setHidden] = useState(false);
   const [protect, setProtect] = useState(false);
-  const mode = !ready || protect ? "light" : resolvePerformance(preference, device);
+  const [cooling, setCooling] = useState(false);
+  const mode = !ready || protect || cooling ? "light" : resolvePerformance(preference, device);
 
   // Keep emergency reductions local to this tab. A manual choice retries the requested quality.
   useEffect(() => {
@@ -60,27 +61,39 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (hidden ||
+    if (hidden || protect ||
         typeof PerformanceObserver === "undefined" ||
         !PerformanceObserver.supportedEntryTypes?.includes("long-animation-frame")) return;
     // Only react to sustained stalls, without adding another animation loop.
     const stalls: number[] = [];
+    // A brief CPU spike should not disable motion for the rest of the session.
+    // Recover only after 30 visible seconds without another long frame.
+    let recovery: number | undefined;
+    const postpone = () => {
+      clearTimeout(recovery);
+      recovery = window.setTimeout(() => setCooling(false), 30_000);
+    };
+    if (cooling) postpone();
     const observer = new PerformanceObserver(list => {
       for (const entry of list.getEntries()) {
         if (entry.duration < 120 || document.hidden) continue;
+        if (cooling) postpone();
         stalls.push(entry.startTime);
         if (stalls.length > 5) stalls.shift();
         if (stalls.length === 5 && entry.startTime - stalls[0]! < 2000) {
           signal("stall");
-          if (preference==="auto" && mode!=="light") setProtect(true);
+          if (preference === "auto") {
+            if (cooling) setProtect(true);
+            else if (mode !== "light") setCooling(true);
+          }
           observer.disconnect();
           break;
         }
       }
     });
     observer.observe({ type: "long-animation-frame" });
-    return () => observer.disconnect();
-  }, [hidden, device.mobile, mode, preference]);
+    return () => { clearTimeout(recovery); observer.disconnect(); };
+  }, [hidden, device.mobile, mode, preference, cooling, protect]);
 
   useEffect(() => {
     const nav = navigator as Navigator & {
@@ -139,6 +152,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
 
   const setPreference = useCallback((value: PerformancePreference) => {
     const safe = parsePerformancePreference(value);
+    setCooling(false);
     setProtect(false);
     setPreferenceState(safe);
     try { window.localStorage.setItem(PERFORMANCE_KEY, safe); } catch { /* In-memory preference still works. */ }

@@ -252,6 +252,7 @@ export const Route = createFileRoute("/api/public/media/$")({
 
         let folder: string;
         let file: File | null = null;
+        let thumbnail: File | undefined;
         if (directFolder !== null) {
           folder = directFolder;
           if (!folder.startsWith("chapters/"))
@@ -271,6 +272,9 @@ export const Route = createFileRoute("/api/public/media/$")({
           }
           file = value;
           folder = folderValue.trim();
+          const thumb = form.get("thumb");
+          if (folder === "covers" && thumb instanceof File && thumb.size <= 120 * 1024 && thumb.size < file.size)
+            thumbnail = thumb;
         }
         const allowedFolder =
           folder === "covers" ||
@@ -288,7 +292,7 @@ export const Route = createFileRoute("/api/public/media/$")({
         const body = await (file ?? request).arrayBuffer();
         if (body.byteLength > limit) return tooLarge(chapter);
         if (!body.byteLength) return Response.json({ error: "file_required" }, { status: 400 });
-        return storeImage(folder,body,file?.type ?? request.headers.get("content-type") ?? "");
+        return storeImage(folder,body,file?.type ?? request.headers.get("content-type") ?? "", thumbnail);
       },
     },
   },
@@ -342,7 +346,7 @@ async function uploadBatch(request: Request,person:string) {
   return Response.json({ results });
 }
 
-async function storeImage(folder: string, body: ArrayBuffer, declaredType: string) {
+async function storeImage(folder: string, body: ArrayBuffer, declaredType: string, thumbnail?: File) {
   const chapter = folder.startsWith("chapters/");
   const mime = detectImageType(new Uint8Array(body));
   if (!mime || (!chapter && !["image/jpeg", "image/png", "image/webp"].includes(mime))) {
@@ -400,7 +404,17 @@ async function storeImage(folder: string, body: ArrayBuffer, declaredType: strin
   }
 
   // Prefix separates R2 objects from all existing Supabase keys.
-  const key = `r2/${folder}/${crypto.randomUUID()}.${ext}`;
+  let id: string = crypto.randomUUID();
+  if (thumbnail && folder === "covers") {
+    try {
+      const bytes = await thumbnail.arrayBuffer();
+      if (detectImageType(new Uint8Array(bytes)) === "image/webp") {
+        await putR2Object(`r2/covers/v5-${id}-240.webp`, bytes, "image/webp");
+        id = "v5-" + id;
+      }
+    } catch { /* Keep the original usable when the optional thumbnail fails. */ }
+  }
+  const key = `r2/${folder}/${id}.${ext}`;
   try {
     await putR2Object(key, body, mime);
   } catch (error) {

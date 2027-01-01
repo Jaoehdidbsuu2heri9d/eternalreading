@@ -22,7 +22,7 @@ import { useReaderOptions } from "@/hooks/use-reader-options";
 import { MarathonNext, ReaderSwitches } from "@/components/ReaderSession";
 import { ReaderImage } from "@/components/ReaderImage";
 import { usePerformance } from "@/components/PerformanceProvider";
-import { atChapterEnd, samePosition, chooseResume, clamp, locatePage, percentFromPosition, readLocalCheckpoint, writeLocalCheckpoint, type CloudCheckpoint, type ReadingCheckpoint } from "@/lib/reader-progress";
+import { checkpointDue, pendingAnchor, atChapterEnd, samePosition, chooseResume, clamp, locatePage, percentFromPosition, readLocalCheckpoint, writeLocalCheckpoint, type CloudCheckpoint, type ReadingCheckpoint } from "@/lib/reader-progress";
 import { isAdultRating, type Chapter, type Manga } from "@/lib/types";
 import { formatChapterNumber } from "@/lib/format";
 import { useSession } from "@/hooks/useAuth";
@@ -150,7 +150,12 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
   const headerRef = useRef<HTMLElement>(null);
   const controls = useRef<{ retry: () => void; flush: () => void; finish: () => void; jump: (index: number) => void } | null>(null);
   useReadingPulse(chapter.id);
-  const [resume] = useState(() => chooseResume(pages.map((page) => page.id), readLocalCheckpoint(user.id, chapter.id), cloudCheckpoint));
+  const [{resume, retryPoint}] = useState(() => {
+    const ids = pages.map(page => page.id);
+    const point = readLocalCheckpoint(user.id, chapter.id);
+    return {resume: chooseResume(ids, point, cloudCheckpoint),
+      retryPoint: pendingAnchor(point, cloudCheckpoint, chapter.id, ids, Date.now())};
+  });
   const [readingProgress, setReadingProgress] = useState(() => percentFromPosition(resume, pages.length));
   const [activePage, setActivePage] = useState(resume.index);
   const [lootDrop, setLootDrop] = useState<{ name: string; rarity: string } | null>(null);
@@ -221,8 +226,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
     let frame = 0;
     let interacted = false;
     let restoring = resume.index > 0 || resume.offset > 0;
-    let pending: ReadingCheckpoint | null = null;
-    let savedLocally = false;
+    let pending: ReadingCheckpoint | null = retryPoint;
+    let savedLocally = !!retryPoint;
     let unsaved: ReturnType<typeof holdUpdate> | undefined;
     let lastPoint: ReadingCheckpoint | null = null;
     let lastWrite = 0;
@@ -453,7 +458,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       if (!lastPoint || point.pageId !== lastPoint.pageId || point.progress !== lastPoint.progress || Math.abs(point.offset - lastPoint.offset) >= 0.02) {
         remember(point);
       }
-      if (pending && Date.now() - lastWrite >= 3000) flush();
+      if (pending && checkpointDue(Date.now(), lastWrite, pending.savedAt, savedLocally)) flush();
       // Auto-scroll saves the position. Only the reader can confirm completion.
       if (atEnd && interacted && !autoReading.current && !reachedEnd) {
         reachedEnd = true;
@@ -512,7 +517,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
     window.addEventListener("offline", onOffline);
     window.addEventListener("pagehide", onPageHide);
     document.addEventListener("visibilitychange", onVisibility);
-    const timer = window.setInterval(() => { if (pending && Date.now() - lastWrite >= 3000) flush(); }, 3000);
+    const timer = window.setInterval(() => { if (pending && checkpointDue(Date.now(), lastWrite, pending.savedAt, savedLocally)) flush(); }, 1000);
     schedule();
     return () => {
       // Local checkpoint is already written. Enqueue the last unsynced position before the next chapter.
@@ -535,7 +540,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
       window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [user.id, manga.id, chapter.id, resume, queryClient, pages.length]);
+  }, [user.id, manga.id, chapter.id, resume, retryPoint, queryClient, pages.length]);
 
   const nav = (
     <div className="grid grid-cols-2 gap-2">
@@ -616,8 +621,8 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
               compact={tools.compact}
               key={page.id}
               page={page}
-              compactMemory={tools.compact || economy || !performanceReady || mode !== "full" || device.mobile}
-              eager={economy ? index === activePage : Math.abs(index - activePage) <= (mode === "light" ? 1 : 2)}
+              compactMemory={tools.compact || economy || !performanceReady || mode !== "full" || device.mobile || pages.length > 24}
+              eager={economy ? index === activePage : index >= activePage - 1 && index <= activePage + (mode === "light" ? 1 : 2)}
               refreshPage={refreshPage}
             />
           ))}

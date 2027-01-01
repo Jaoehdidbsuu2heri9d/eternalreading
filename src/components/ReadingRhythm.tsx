@@ -1,3 +1,4 @@
+import {HomeImage} from "@/components/home/HomeImage";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -135,7 +136,7 @@ export function ReadingRhythm({
       {pick && first != null && (
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
           {pick.cover_url && (
-            <img
+            <HomeImage
               alt=""
               src={pick.cover_url}
               className="h-20 w-14 rounded-lg object-cover"

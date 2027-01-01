@@ -117,7 +117,13 @@ export class SharedReads {
       this.stats.fallbacks++;
       return null;
     }
-    const key = [rule.group, versions[rule.group], rule.variant].join(":");
+    // The Home also depends on the presence of at least one readable page.
+    const key = [
+      rule.group,
+      versions[rule.group],
+      rule.variant,
+      ...(request.kind === "home" ? [versions.readable] : []),
+    ].join(":");
     const item = this.local.get(key);
     if (item && item.until > this.now()) {
       this.stats.localHits++;

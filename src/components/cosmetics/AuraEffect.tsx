@@ -49,7 +49,7 @@ export function AuraEffect({ effect, color, avatarSize, animation }: {
   const orbit = r + 3.6 * scale;
   const paint = `url(#${id}-color)`;
   const bevel = `url(#${id}-bevel)`;
-  const bolts = useMemo(() => [17, 41].map((seed, i) => boltPath(50, r + (2 + i * 2) * scale, .9 * scale, seed, 48)), [r, scale]);
+  const bolts = useMemo(() => [17, 41].map((seed, i) => boltPath(50, r + (2 + i * 2) * scale, .9 * scale, seed, detailed ? 48 : 24)), [r, scale, detailed]);
 
   let body: ReactNode;
   switch (style) {
@@ -112,7 +112,7 @@ export function AuraEffect({ effect, color, avatarSize, animation }: {
     case "ice":
       body = (
         <g className="avatar-aura__crystals" stroke={palette.light} strokeWidth=".55">
-          {(compact ? [0, 180] : [0, 60, 120, 180, 240, 300]).map((angle, i) => <g key={angle} transform={`rotate(${angle} 50 50) translate(50 ${50 - r}) scale(${scale})`}>
+          {(compact ? [0, 180] : detailed ? [0, 60, 120, 180, 240, 300] : [0, 90, 180, 270]).map((angle, i) => <g key={angle} transform={`rotate(${angle} 50 50) translate(50 ${50 - r}) scale(${scale})`}>
             <path d={`M-3 0L-2-5 0-${compact ? 7 : 10} 3-4 3 0 0 2Z`} fill={paint} fillOpacity=".62" />
             <path d={`M0 2V-${compact ? 7 : 10}L3-4Z`} fill={palette.light} fillOpacity=".25" stroke="none" />
             <path d="M-2-5L0-3 3-4" strokeWidth=".45" />

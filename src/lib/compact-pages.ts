@@ -2,7 +2,7 @@ import { staticDimensions } from "./catalog-images";
 
 // Only re-encode known still images. Avoid allocating several full comic pages at once.
 let encoding = Promise.resolve();
-export async function compactPage(source: Blob, signal: AbortSignal) {
+export async function compactPage(source: Blob, signal: AbortSignal, width = 760) {
   if (
     !["image/jpeg", "image/png", "image/webp"].includes(source.type) ||
     !globalThis.createImageBitmap ||
@@ -20,7 +20,7 @@ export async function compactPage(source: Blob, signal: AbortSignal) {
       dims = [size(24), size(27)];
     }
   }
-  if (!dims || dims[0] <= 760 || !dims[1] || dims[0] * dims[1] > 12000000 || dims[1] > 16383)
+  if (!dims || dims[0] <= width || !dims[1] || dims[0] * dims[1] > 12000000 || dims[1] > 16383)
     return source;
   const prior = encoding;
   let done!: () => void;
@@ -31,7 +31,7 @@ export async function compactPage(source: Blob, signal: AbortSignal) {
   let bmp: ImageBitmap | undefined;
   try {
     if (signal.aborted) return source;
-    bmp = await createImageBitmap(source, { resizeWidth: 760, resizeQuality: "high" });
+    bmp = await createImageBitmap(source, { resizeWidth: width, resizeQuality: "high" });
     const canvas = new OffscreenCanvas(bmp.width, bmp.height);
     const cx = canvas.getContext("2d");
     if (!cx || signal.aborted) return source;

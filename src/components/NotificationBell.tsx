@@ -10,10 +10,12 @@ import { pulse, chime, type Inbox, type Notice } from "@/lib/pulse";
 import { lazy, Suspense } from "react";
 import { NoticeList } from "./pulse/NoticeList";
 const Delivery = lazy(() => import("./pulse/Delivery").then((m) => ({ default: m.Delivery })));
+import { syncInboxOnce } from "@/lib/inbox-sync";
 import { syncRadarNotifications } from "@/lib/radar-api";
 
 /** Sino de notificações com lista suspensa. */
 export function NotificationBell({ userId }: { userId?: string }) {
+  const [live, setLive] = useState(false);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const qc = useQueryClient();
@@ -39,6 +41,7 @@ export function NotificationBell({ userId }: { userId?: string }) {
         void qc.invalidateQueries({ queryKey: ["pulse-feed", userId], refetchType });
       }, 350);
     }
+    let listening = true;
     const channel = supabase
       .channel("pulse-" + userId)
       .on(
@@ -51,8 +54,9 @@ export function NotificationBell({ userId }: { userId?: string }) {
         { event: "UPDATE", schema: "public", table: "pulse_revision" },
         refresh,
       )
-      .subscribe();
+      .subscribe(status => { if (listening) setLive(status === "SUBSCRIBED"); });
     return () => {
+      listening = false;
       clearTimeout(timer);
       void supabase.removeChannel(channel);
     };
@@ -62,13 +66,13 @@ export function NotificationBell({ userId }: { userId?: string }) {
     queryKey: ["notifications", userId],
     enabled: !!userId,
     staleTime: 20_000,
-    refetchInterval: q => pollDelay(60_000, q.state.status === "error" ? 1 : 0),
+    refetchInterval: q => pollDelay(live && !open ? 90_000 : 60_000, q.state.status === "error" ? 1 : 0),
     ...recoverRead,
     queryFn: async () => {
       try {
         await qc.fetchQuery({
           queryKey: ["radar-sync", userId],
-          queryFn: syncRadarNotifications,
+          queryFn: () => syncInboxOnce(userId!, syncRadarNotifications),
           staleTime: 45_000,
           retry: false,
         });

@@ -16,6 +16,13 @@ async function rows(query: PromiseLike<{ data: unknown[] | null; error: unknown 
 export async function loadPublished(db: Db, input: SharedRequest) {
   const now = new Date().toISOString();
   switch (input.kind) {
+    case "home": {
+      const result = await (db as SupabaseClient).rpc("home_public_v5");
+      if (result.error || !result.data) throw result.error ?? new Error("Home indisponível");
+      // Only the common projection may cross session boundaries.
+      const { works, trending } = result.data;
+      return [{ works, trending }];
+    }
     case "catalog":
     case "work": {
       const query = db

@@ -79,3 +79,18 @@ export function writeLocalCheckpoint(userId: string, chapterId: string, checkpoi
     return true;
   } catch { return false; }
 }
+
+// Local anchors are still saved immediately. Exit, chapter end and reconnect bypass this budget.
+export function checkpointDue(now: number, lastWrite: number, savedAt: number, local: boolean) {
+  return !lastWrite || now - lastWrite >= (local ? 8000 : 3000) ||
+    (now - savedAt >= 2000 && now - lastWrite >= 3000);
+}
+
+// Only replay against a known older position in this chapter. A missing row could
+// mean the reader has already moved to another chapter on a second device.
+export function pendingAnchor(point: ReadingCheckpoint | null, remote: CloudCheckpoint | null,
+  chapter: string, pages: string[], now: number) {
+  if (!point || !remote || remote.chapter_id !== chapter || !pages.includes(point.pageId) ||
+      point.savedAt > now || !(point.savedAt > Date.parse(remote.read_at))) return null;
+  return point;
+}

@@ -253,6 +253,8 @@ test("public projections even for an admin, two reader sessions, no personal rea
           expect(new Headers(init?.headers).get("authorization")).toBe("Bearer " + user);
           if (path.includes("shared_read_versions")) return Response.json(tags);
           if (path.includes("/rpc/has_role")) return Response.json(user === "admin");
+          if (path.includes("/rpc/home_public_v5"))
+            return Response.json({ works: {}, trending: [], progress: user, friends: [user] });
           return Response.json([{ id: "public" }]);
         },
       },
@@ -265,6 +267,10 @@ test("public projections even for an admin, two reader sessions, no personal rea
   expect(seen.length).toBe(2);
   expect(seen[1]).toContain("status=eq.published");
   expect(seen[1]).toContain("manga.published=eq.true");
+  for (const session of [admin, reader]) {
+    expect((await serve(a, session, { kind: "home" })).json).toBe('[{"works":{},"trending":[]}]');
+  }
+  expect(seen.filter(path => path.includes("/rpc/home_public_v5"))).toHaveLength(1);
   await loadPublished(admin, { kind: "catalog", sort: "updated" });
   expect(seen.at(-1)).toContain("published=eq.true");
   await loadPublished(admin, { kind: "scans" });

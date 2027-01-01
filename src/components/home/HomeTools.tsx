@@ -1,3 +1,4 @@
+import {HomeImage} from "@/components/home/HomeImage";
 import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -338,7 +339,7 @@ export function Shelves({ t }: { t: Tools }) {
                   onClick={() => select(m)}
                 >
                   {m.cover_url ? (
-                    <img
+                    <HomeImage
                       className="size-full object-cover"
                       src={m.cover_url}
                       loading="lazy"

@@ -1,3 +1,4 @@
+import {recordNavigation} from "@/lib/navigation-samples";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -44,6 +45,24 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  useEffect(() => {
+    let start: number | undefined, frame = 0;
+    const cancel = () => { start = undefined; cancelAnimationFrame(frame); };
+    const before = router.subscribe("onBeforeNavigate", () => {
+      cancel();
+      if (!document.hidden) start = performance.now();
+    });
+    const after = router.subscribe("onResolved", event => {
+      const since = start;
+      start = undefined;
+      if (!event.pathChanged || since === undefined || document.hidden) return;
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => recordNavigation(event.toLocation.pathname, performance.now() - since));
+      });
+    });
+    document.addEventListener("visibilitychange", cancel);
+    return () => { cancel(); before(); after(); document.removeEventListener("visibilitychange", cancel); };
+  }, [router]);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
     void import("@/lib/reader-health").then(({ signal }) => signal("script")).catch(() => {});

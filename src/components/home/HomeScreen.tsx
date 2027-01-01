@@ -1,10 +1,13 @@
+import { HomeImage } from "./HomeImage";
+import { useHomeSource } from "./useHomeSource";
+import { motionSurface } from "@/hooks/use-near-viewport";
 import { DailyReaders } from "./DailyReaders";
 import { Customize, Deferred, Favorite, Read, Shelves, type Tools } from "./HomeTools";
 import { tone, type Section } from "@/lib/home-v3";
 import { usePerformance } from "@/components/PerformanceProvider";
 import "./v3.css";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { ArrowRight, BookMarked, BookOpen, ChevronRight, Compass, History, Play, Radar, Sparkles, Swords, TrendingUp } from "lucide-react";
 import { formatChapterNumber, formatRelativeDate } from "@/lib/format";
 import { STATUS_LABEL, TYPE_LABEL, type Manga } from "@/lib/types";
@@ -20,6 +23,7 @@ export type HomeRelease = { id: string; manga: WorkSummary; number: number; publ
 export type HomeTrend = { manga: Manga; metric: string };
 export type HomeCollection<T> = { items: T[]; state: HomeState; retry: () => void };
 export type HomeScreenProps = {
+  newsRef?: React.Ref<HTMLDivElement>;
   tools?: Tools;
   displayName: string;
   hero: Manga | undefined;
@@ -52,7 +56,7 @@ function SectionHeader({ title, children }: { title: string; children?: ReactNod
   return <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1"><h2 className="min-w-0 text-xl font-bold leading-tight tracking-tight sm:text-2xl">{title}</h2>{children}</div>;
 }
 function SmallCover({ src, className = "" }: { src: string | null; className?: string }) {
-  return <span className={"grid h-[72px] w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2 " + className}>{src ? <img src={src} alt="" width={96} height={144} loading="lazy" decoding="async" className="h-full w-full object-cover"/> : <BookOpen className="h-5 w-5 text-muted-foreground" aria-hidden/>}</span>;
+  return <span className={"grid h-[72px] w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2 " + className}>{src ? <HomeImage src={src} alt="" width={96} height={144} loading="lazy" decoding="async" className="h-full w-full object-cover"/> : <BookOpen className="h-5 w-5 text-muted-foreground" aria-hidden/>}</span>;
 }
 function Spotlight({
   hero,
@@ -74,14 +78,18 @@ function Spotlight({
   const [failed, setFailed] = useState<string | null>(null);
   const options = hero ? [hero, ...picks.filter((m) => m.id !== hero.id).slice(0, 3)] : [];
   const featured = options.find((m) => m.id === choice) ?? hero;
-  const cover = featured?.cover_url !== failed ? featured?.cover_url : null;
+  const readyCover = useHomeSource(featured?.cover_url);
+  const cover = readyCover !== failed ? readyCover : null;
+  const banner = useHomeSource(light ? null : featured?.banner_url);
   const media=featured&&tools?.overview?.works[featured.id];
   const [brokenArt,markBroken]=useState<string>();
-  const art=!light && media?.art && media.art!==brokenArt ? media.art : null;
-  const scene = light ? null : featured?.banner_url || cover;
+  const illustration=useHomeSource(light?null:media?.art);
+  const art=illustration!==brokenArt?illustration:null;
+  const scene = light ? null : banner || cover;
   return (
     <section
       style={{"--v3":tone(featured,tools?.layout.color??"auto")} as CSSProperties}
+      ref={motionSurface}
       data-home-section="spotlight"
       aria-label="Obra em destaque"
       className="premiere eternal-home-spotlight relative isolate min-w-0 overflow-hidden rounded-2xl border border-border"
@@ -167,7 +175,7 @@ function Spotlight({
                       <span>
                         {i + 1}
                         {!light && item.cover_url && (
-                          <img
+                          <HomeImage
                             src={item.cover_url}
                             alt=""
                             width={42}
@@ -212,10 +220,18 @@ const quickLinks = [
   { to: "/faccoes", label: "Guildas", icon: Swords },
 ] as const;
 function ResumeItem({ entry }: { entry: HomeResume }) {
+  const {device} = usePerformance();
   const progress = entry.row ? libraryProgress(entry.row) : null;
   const chapterPct = entry.chapterProgress == null ? null : Math.round(Math.max(0, Math.min(100, entry.chapterProgress)));
   const direct = (entry.partial && entry.chapterNumber !== null) || entry.next!=null;
-  return <Link {...(direct ? { to: "/ler/$obra/$capitulo" as const, params: { obra: entry.manga.slug, capitulo: String(entry.next??entry.chapterNumber) } } : { to: "/obra/$slug" as const, params: { slug: entry.manga.slug } })}
+  const router = useRouter();
+  const warm = () => {
+    if (device.saveData) return;
+    // Only the JS chunk. Running beforeLoad here would revalidate auth on hover.
+    const route = router.routesById[direct ? "/_authenticated/ler/$obra/$capitulo" : "/_authenticated/obra/$slug"];
+    if (route) void router.loadRouteChunk(route)?.catch(() => undefined);
+  };
+  return <Link preload={false} onPointerEnter={warm} onFocus={warm} {...(direct ? { to: "/ler/$obra/$capitulo" as const, params: { obra: entry.manga.slug, capitulo: String(entry.next??entry.chapterNumber) } } : { to: "/obra/$slug" as const, params: { slug: entry.manga.slug } })}
     className={"premiere-resume group flex min-h-24 min-w-0 items-center gap-3 rounded-xl bg-card p-3 hover:bg-secondary " + focus}>
     <SmallCover src={entry.manga.cover_url} className="h-[84px] w-14"/>
     <span className="min-w-0 flex-1">
@@ -247,7 +263,7 @@ function RecommendationWork({ item, compact, single }: { item: Candidate; compac
   return <Link to="/obra/$slug" params={{ slug: manga.slug }} aria-label={"Ver obra: " + manga.title}
     className={"eternal-home-work eternal-home-recommendation group flex min-w-0 flex-col rounded-xl " + (compact ? "eternal-home-recommendation-compact " : "") + focus}>
     <span className="eternal-home-recommendation-cover relative block aspect-[2/3] min-w-0 overflow-hidden rounded-lg bg-surface-2">
-      {manga.cover_url ? <img src={manga.cover_url} alt="" width={360} height={540} loading="lazy" decoding="async" className="h-full w-full object-cover"/> : <span className="grid h-full place-items-center"><BookOpen className="h-8 w-8 text-muted-foreground" aria-hidden/></span>}
+      {manga.cover_url ? <HomeImage src={manga.cover_url} alt="" width={360} height={540} loading="lazy" decoding="async" className="h-full w-full object-cover"/> : <span className="grid h-full place-items-center"><BookOpen className="h-8 w-8 text-muted-foreground" aria-hidden/></span>}
     </span>
     <span className="eternal-home-recommendation-copy flex min-w-0 flex-1 flex-col">
       <strong title={manga.title} className="break-words text-base font-bold leading-snug group-hover:underline sm:text-lg">{manga.title}</strong>
@@ -351,8 +367,8 @@ export function HomeScreen(p: HomeScreenProps) {
     {tools?.message&&<p role="status" className="mb-3">{tools.message}</p>}
 
     {order.map(k => tools?.layout.hidden.includes(k) ? null : (
-      <div key={k} className={"v3-section v3-" + k}>
-        {k === "discover" && p.rhythm}
+      <div key={k} ref={k==="news"?p.newsRef:undefined} className={"v3-section v3-" + k}>
+        {k === "discover" && p.rhythm && <Deferred margin="400px">{p.rhythm}</Deferred>}
         {tools && ["events", "journey", "shelves", "discover", "news"].includes(k)
           ? <Deferred margin="100px">{parts[k]}</Deferred>
           : parts[k]}

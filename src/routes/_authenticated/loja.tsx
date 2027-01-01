@@ -1,5 +1,6 @@
 import { useAnniversary } from "@/hooks/useAnniversary";
-import { GoldReveal } from "@/components/cosmetics/GoldCinema";
+import { lazy, Suspense } from "react";
+const GoldReveal = lazy(() => import("@/components/cosmetics/GoldCinema").then(m => ({default:m.GoldReveal})));
 import {
   completePack,
   packHouse,
@@ -561,7 +562,7 @@ function ShopContent({ collectionSlug }: { collectionSlug: string | undefined })
               <p className="cosmetic-studio-dialog__hint">{selectedPack ? `Uma compra entrega as ${selectedPack.length} peças. Equipar substitui os ${selectedPack.length} itens dessas categorias. Você pode misturar as peças no editor. Não altera pontos do ranking.` : "Visualizar é gratuito. Seu saldo só muda depois de confirmar a compra. O item não é equipado automaticamente."}</p>
             </div>
           </div>
-        {receipt && <GoldReveal receipt={receipt} close={() => setReceipt(undefined)} />}
+        {receipt && <Suspense fallback={null}><GoldReveal receipt={receipt} close={() => setReceipt(undefined)} /></Suspense>}
         </DialogContent>}
       </Dialog>
     </div>

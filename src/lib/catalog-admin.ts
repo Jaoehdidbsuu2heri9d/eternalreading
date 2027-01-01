@@ -1,3 +1,4 @@
+import { compactPage } from "./compact-pages";
 /** Funções da Administração para obras, capítulos e páginas. O banco confere o cargo em cada ação. */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -63,6 +64,11 @@ async function sendImage(folder: string, image: File, chapter: boolean, token?: 
   if (!chapter) {
     form.append("file", image);
     form.append("folder", folder);
+    if (folder === "covers") {
+      const thumb = await compactPage(image, new AbortController().signal, 240).catch(() => image);
+      if (thumb !== image && thumb.type === "image/webp" && thumb.size <= 120 * 1024)
+        form.append("thumb", thumb, "cover.webp");
+    }
   }
   const response = chapter
     ? await postImages("upload?folder=" + encodeURIComponent(folder), image, token)

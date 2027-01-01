@@ -45,8 +45,16 @@ export function useVisibleAnim<T extends Element>(initial = true) {
 export function useCatalogTime() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
+    let timer: number | undefined;
+    const resume = () => {
+      clearInterval(timer);
+      if (document.hidden) return;
+      setNow(Date.now());
+      timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    };
+    resume();
+    document.addEventListener("visibilitychange", resume);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", resume); };
   }, []);
   return now;
 }

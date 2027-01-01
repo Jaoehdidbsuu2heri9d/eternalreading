@@ -38,7 +38,8 @@ import { AchievementEmblem, AchievementRarity } from "@/components/AchievementEm
 import { achievementTier } from "@/lib/achievement-art";
 import { MangaGrid } from "@/components/MangaGrid";
 import { UserAvatar } from "@/components/UserAvatar";
-import { ProfileEditDialog } from "@/components/ProfileEditDialog";
+import { lazy, Suspense } from "react";
+const ProfileEditDialog = lazy(() => import("@/components/ProfileEditDialog").then(m => ({default:m.ProfileEditDialog})));
 import { PremiumLoyaltyBadge, PremiumPlanBadge } from "@/components/premium/PremiumIdentityBadge";
 import { MemberName } from "@/components/premium/MemberArt";
 import { fetchPremiumIdentities, premiumNameClass } from "@/lib/premium/identity";
@@ -595,7 +596,7 @@ function ProfilePage() {
               <div className="profile-art-actions flex w-full flex-wrap items-center gap-2">
                 {isMe && user && (
                   <>
-                    <ProfileEditDialog key={p.id} profile={p} userId={user.id} />
+                    <Suspense fallback={null}><ProfileEditDialog key={p.id} profile={p} userId={user.id} /></Suspense>
                     <Link to="/personalizar" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-primary/35 bg-primary/10 px-3 py-2 text-xs font-bold text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden /> Personalizar
                     </Link>

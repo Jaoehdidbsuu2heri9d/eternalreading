@@ -1,9 +1,10 @@
+import { homeOverview } from "@/lib/home-lite";
 import { snapshot, recoverRead } from "@/lib/optimized-reads";
 import { lazy, Suspense, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { toggleFavorite, signMediaUrls } from "@/lib/api";
+import { toggleFavorite } from "@/lib/api";
 import { loadLayout, type Layout, type Overview } from "@/lib/home-v3";
 import { libraryKey } from "@/lib/library-api";
 const HomeEvents = lazy(() => import("./HomeEvents"));
@@ -28,19 +29,7 @@ export function useHomeTools(uid: string | undefined) {
     enabled: !!uid,
     staleTime: 120000,
     ...recoverRead,
-    queryFn: ({ signal }) => snapshot(async request => {
-      const { data, error } = await db.rpc("home_overview").abortSignal(request);
-      if (error) throw error;
-      const result = data as Overview;
-      const illustrated = Object.values(result.works).filter((w) => w.art);
-      if (illustrated.length) {
-        const urls = await signMediaUrls(illustrated.map((w) => w.art)).catch(() => []);
-        illustrated.forEach((w, i) => {
-          w.art = urls[i] ?? null;
-        });
-      }
-      return result;
-    }, signal),
+    queryFn: ({ signal }) => snapshot(homeOverview,signal),
   });
   const overview = overviewQuery.data;
   const share = useMutation({

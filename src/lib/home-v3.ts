@@ -14,6 +14,7 @@ export type WorkStats = {
   score: number | null;
 };
 export type Overview = {
+  trending?: { manga_id: string; reads: number }[];
   works: Record<string, WorkStats>;
   sharing: boolean;
   crates: number;

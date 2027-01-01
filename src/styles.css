@@ -1297,6 +1297,8 @@ html[data-performance="light"] :is(header, nav, .sticky, .fixed)[class*="backdro
   --border:#272727;
   --foreground:#fff;
 }
-html [data-engine-idle], html [data-engine-idle] *, html [data-engine-idle]::before, html [data-engine-idle]::after {
+html [data-engine-idle], html [data-engine-idle] *,
+html :is([data-engine-idle], .cos-paused, [data-engine-idle] *, .cos-paused *)::before,
+html :is([data-engine-idle], .cos-paused, [data-engine-idle] *, .cos-paused *)::after {
   animation-play-state: paused !important;
 }

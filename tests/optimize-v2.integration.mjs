@@ -69,6 +69,43 @@ try {
   await db.exec(sql);
   assert.deepEqual(await snapshot(uid), before);
   assert.deepEqual(await snapshot(peer), other);
+  // Compare the V5 split projections against the previous RPCs using actual RLS.
+  const v5 = await readEditorMigration("0122_eternal_optimize_v5",122);
+  const editor = await readFile("drizzle/manual/0122_eternal_optimize_v5_editor.sql","utf8");
+  assert(editor.includes(v5.original.replaceAll("--> statement-breakpoint\n", "")));
+  await db.exec(`reset role;
+    insert into drizzle.__drizzle_migrations select hash,created_at from (values ${v5.expected}) q(tag,hash,created_at)
+      where created_at>(select max(created_at) from drizzle.__drizzle_migrations);
+    create function radar_private.bump_read_revisions() returns trigger language plpgsql as $$ begin return null; end $$;
+    create schema era;
+    create table era.health(kind text,platform text,browser text,screen text,seen timestamptz);
+    insert into era.health values ('blank','Android','Chrome','Perfil',now()),
+      ('stall','PC','Chrome','Início',now()-interval '2 days');
+    create function has_role(uuid,text) returns boolean language sql as $$ select current_setting('test.admin')::boolean $$;
+    set test.admin='false';`);
+  await db.exec(editor);
+  let common;
+  for(const [id,old] of [[uid,before],[peer,other]]){
+    assert.deepEqual(await snapshot(id),old);
+    const shared=await one("select home_public_v5()");
+    if(common)assert.deepEqual(shared,common);
+    common=shared;
+    const {progress,...privateFields}=await one("select home_reader_v5()");
+    const works=Object.fromEntries(Object.entries(shared.works).map(([key,value])=>[key,{...value,next:null,fresh:0,...progress[key]}]));
+    assert.deepEqual({...privateFields,works},old[1]);
+    const radar=await one("select radar_snapshot(current_date,null,true,false)");
+    assert.deepEqual(shared.trending,radar.trending.map(({manga_id,reads})=>({manga_id,reads})));
+    assert.deepEqual(await one("select home_following_v5()"),radar.releases.filter(r=>!r.is_read).slice(0,4).map(({id,manga_id,slug,title,cover_url,number,published_at})=>({id,manga_id,slug,title,cover_url,number,published_at})));
+  }
+  await assert.rejects(db.exec("select admin_performance_v5()"),/admin only/);
+  await db.exec("set test.admin='true'");
+  const report=await one("select admin_performance_v5()");
+  assert.deepEqual(report.faults,{blank:1});
+  assert.deepEqual(report.devices,[{kind:"blank",platform:"Android",browser:"Chrome",screen:"Perfil",n:1}]);
+  await db.exec("reset role; set role anon");
+  await assert.rejects(db.exec("select home_public_v5()"),/permission denied/);
+  await snapshot(peer);
+  console.log("V5 OK: library, overlay, trending, followed releases, admin and RLS");
   assert.equal(other[0].works.length, 0);
   assert.equal(other[1].friends.length, 1);
   await assert.rejects(

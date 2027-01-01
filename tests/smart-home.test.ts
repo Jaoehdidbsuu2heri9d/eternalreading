@@ -60,7 +60,10 @@ test("home and surprise reuse the same preferences, availability and ranking wit
   expect(api).toContain('.eq("user_id", userId)');
   expect(api).not.toMatch(/\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
   expect(home).toContain("DragonSequenceWidget compact");
-  expect(home).toContain("fetchRadar(month, null, true, false, 0, request)");
+  const lite = readFileSync("src/lib/home-lite.ts", "utf8");
+  expect(home).toContain("enabled: readyForNews");
+  expect(lite).toContain("home_following_v5");
+  expect(lite).toContain("fetchRadar(month, null, true, false, 0, request)");
   expect(home).toContain("leituras validadas em 7 dias");
   expect(home).toContain("makeResumeItems");
 });

@@ -133,7 +133,7 @@ export interface CatalogFilters {
   sort?: "updated" | "popular" | "alpha";
 }
 
-export async function fetchCatalog(filters: CatalogFilters = {}): Promise<Manga[]> {
+export async function fetchCatalog(filters: CatalogFilters = {}, deferArtwork = false): Promise<Manga[]> {
   let query = supabase.from("manga").select(MANGA_SELECT).is("deleted_at", null);
 
   if (filters.search) query = query.ilike("title", `%${filters.search}%`);
@@ -154,7 +154,7 @@ export async function fetchCatalog(filters: CatalogFilters = {}): Promise<Manga[
   // Filtros de relacionamento aplicados no cliente (listas pequenas por página).
   if (filters.genre) list = list.filter((m) => m.genres?.some((g) => g.slug === filters.genre));
   if (filters.scan) list = list.filter((m) => m.scan?.slug === filters.scan);
-  return signMangaList(list);
+  return deferArtwork ? list : signMangaList(list);
 }
 
 export async function fetchMangaBySlug(slug: string): Promise<Manga | null> {
@@ -312,7 +312,7 @@ export async function toggleFavorite(userId: string, mangaId: string, favorited:
   return true;
 }
 
-export async function fetchHistory(userId: string) {
+export async function fetchHistory(userId: string, deferArtwork = false) {
   const { data, error } = await supabase
     .from("reading_history")
     .select(
@@ -333,6 +333,7 @@ export async function fetchHistory(userId: string) {
     const { manga_genres: _ignored, ...rest } = manga;
     return { ...row, manga: { ...rest, genres: relations.map((r) => r.genres).filter(Boolean) } };
   });
+  if (deferArtwork) return rows;
   const covers = rows.map((row) => (row.manga as { cover_url?: string | null } | null)?.cover_url ?? null);
   const signed = await signMediaUrls(covers);
   return rows.map((row, index) => {

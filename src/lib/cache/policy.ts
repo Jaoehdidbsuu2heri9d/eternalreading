@@ -12,7 +12,7 @@ export const scopes = [
 ] as const;
 export type Scope = (typeof scopes)[number];
 export const labels: Record<Scope, string> = {
-  catalog: "Catálogo, obras e gêneros",
+  catalog: "Início, catálogo, obras e gêneros",
   chapters: "Capítulos publicados",
   latest: "Lançamentos",
   readable: "Obras com páginas",
@@ -32,7 +32,7 @@ export const requestSchema = z.discriminatedUnion("kind", [
       limit: z.union([z.literal(8), z.literal(12), z.literal(40)]),
     })
     .strict(),
-  ...(["genres", "scans", "readable", "daily", "ranking", "guilds", "shop"] as const).map((kind) =>
+  ...(["home", "genres", "scans", "readable", "daily", "ranking", "guilds", "shop"] as const).map((kind) =>
     z.object({ kind: z.literal(kind) }).strict(),
   ),
 ]);
@@ -52,6 +52,8 @@ export function policy(request: SharedRequest, now: number) {
     hotOnly = false,
   ) => ({ group, ttl, local, variant, hotOnly });
   switch (request.kind) {
+    case "home":
+      return rule("catalog", 60, 20);
     case "catalog":
       return rule("catalog", request.sort === "popular" ? 300 : 120, 30, "catalog:" + request.sort);
     case "work":

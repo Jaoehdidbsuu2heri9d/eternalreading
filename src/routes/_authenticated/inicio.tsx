@@ -1,5 +1,8 @@
 import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
-import { ReadingRhythm } from "@/components/ReadingRhythm";
+import { lazy, Suspense } from "react";
+import { useNearViewport } from "@/hooks/use-near-viewport";
+import { homeRadar } from "@/lib/home-lite";
+const ReadingRhythm = lazy(()=>import("@/components/ReadingRhythm").then(m=>({default:m.ReadingRhythm})));
 import { useHomeTools } from "@/components/home/useHomeTools";
 import { readLocalCheckpoint } from "@/lib/reader-progress";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -8,9 +11,9 @@ import { ArrowRight, BookOpen, Trophy } from "lucide-react";
 
 import { HomeScreen, type HomeResume, type HomeRelease, type HomeState } from "@/components/home/HomeScreen";
 import { AwardsRibbon } from "@/components/awards/AwardsEntry";
-import { DragonSequenceWidget } from "@/components/DragonSequenceWidget";
-import { InstallAppCard } from "@/components/InstallAppCard";
-import { FactionHomeCard } from "@/components/FactionHomeCard";
+const DragonSequenceWidget = lazy(()=>import("@/components/DragonSequenceWidget").then(m=>({default:m.DragonSequenceWidget})));
+const InstallAppCard = lazy(()=>import("@/components/InstallAppCard").then(m=>({default:m.InstallAppCard})));
+const FactionHomeCard = lazy(()=>import("@/components/FactionHomeCard").then(m=>({default:m.FactionHomeCard})));
 import { fetchCatalog, fetchFavorites, fetchHistory, fetchLatestUpdates } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 import { useProfile, useSession } from "@/hooks/useAuth";
@@ -19,7 +22,7 @@ import { useLibrary } from "@/lib/library-api";
 import { libraryProgress, libraryStatus } from "@/lib/library";
 import { buildTaste, EMPTY_PREFERENCES, hiddenDiscoveries, historyMangaIds, makeResumeItems, matchingGenres, rankRecommendations } from "@/lib/recommendations";
 import { useRecommendationSignals } from "@/lib/recommendation-api";
-import { fetchRadar, radarKey } from "@/lib/radar-api";
+import { radarKey } from "@/lib/radar-api";
 import { brazilDay, monthOf } from "@/lib/radar";
 
 export const Route = createFileRoute("/_authenticated/inicio")({
@@ -38,17 +41,19 @@ function HomePage() {
   const { user } = useSession();
   const { data: profile } = useProfile(user);
   const tools = useHomeTools(user?.id);
-  const catalog = useQuery({ queryKey: ["catalog", "featured"], queryFn: () => fetchCatalog({ sort: "updated" }), enabled: !!user, staleTime: 60_000 });
-  const history = useQuery({ queryKey: ["history", user?.id], enabled: !!user, queryFn: () => fetchHistory(user!.id), staleTime: 60_000 });
+  const catalog = useQuery({ queryKey: ["catalog", "home-v5",user?.id], queryFn: () => fetchCatalog({ sort: "updated" },true), enabled: !!user, staleTime: 60_000 });
+  const history = useQuery({ queryKey: ["history", user?.id,"home-v5"], enabled: !!user, queryFn: () => fetchHistory(user!.id,true), staleTime: 60_000 });
   const library = useLibrary(user?.id);
   const favorites = useQuery({ queryKey: ["favorites", user?.id], enabled: !!user && library.isError && !library.data, queryFn: () => fetchFavorites(user!.id) });
   const { publishedChapters, preferences, feedback } = useRecommendationSignals(user?.id, tools.overviewQuery);
+  const news=useNearViewport<HTMLDivElement>("650px");
+  const readyForNews=!!user && news.near && !tools.layout.hidden.includes("news");
   const month = monthOf(brazilDay());
   const radar = useQuery({
-    queryKey: [...radarKey(user?.id), month, null, true, false, 0],
-    enabled: !!user, queryFn: ({ signal }) => snapshot(request => fetchRadar(month, null, true, false, 0, request), signal), staleTime: 60_000, refetchInterval: q => pollDelay(120_000, q.state.status === "error" ? 1 : 0), ...recoverRead,
+    queryKey: [...radarKey(user?.id), "home-v5",month,!!tools.overview?.trending],
+    enabled: readyForNews && !tools.overviewQuery.isPending, queryFn: ({ signal }) => snapshot(request => homeRadar(month,request,!!tools.overview?.trending), signal), staleTime: 60_000, refetchInterval: q => pollDelay(120_000, q.state.status === "error" ? 1 : 0), ...recoverRead,
   });
-  const updates = useQuery({ queryKey: ["updates", "home", 8], enabled: !!user, queryFn: () => fetchLatestUpdates(8), staleTime: 30_000 });
+  const updates = useQuery({ queryKey: ["updates", "home", 8], enabled: readyForNews, queryFn: () => fetchLatestUpdates(8), staleTime: 30_000 });
 
   const mangas = catalog.data ?? [];
   const byId = new Map(mangas.map((m) => [m.id, m]));
@@ -76,10 +81,10 @@ function HomePage() {
     if (!manga || !available?.has(manga.id) || libraryStatus(row, manga) !== "planned" || row.last_read_at || row.completed_chapters) return [];
     return [manga];
   }).slice(0, 4);
-  const trending = (radar.data?.trending ?? []).flatMap((row) => {
+  const trending = (tools.overview?.trending ?? radar.data?.trending ?? []).flatMap((row) => {
     const manga = byId.get(row.manga_id); return manga ? [{ manga, reads: row.reads }] : [];
   }).slice(0, 6);
-  const followedUpdates = (radar.data?.releases ?? []).filter((row) => row.followed && !row.scheduled && !row.is_read).slice(0, 4);
+  const followedUpdates = radar.data?.releases ?? [];
   const popular = [...readable].sort((a, b) => b.views - a.views || a.id.localeCompare(b.id)).slice(0, 4);
   const progress = profile ? levelProgress(profile.xp, profile.level) : null;
   // fetchLatestUpdates already filters by publication time on the server.
@@ -117,11 +122,12 @@ function HomePage() {
   return (
     <HomeScreen
       key={user?.id ?? "loading"}
+      newsRef={news.ref}
       displayName={displayName}
       rhythm={user && !tools.layout.hidden.includes("discover") && (
-        <ReadingRhythm uid={user.id} overview={tools.overview}
+        <Suspense fallback={null}><ReadingRhythm uid={user.id} overview={tools.overview}
           works={[...planned, ...recommendations.slice(0, 12).map(item => item.manga)]
-            .filter((m, i, all) => all.findIndex(other => other.id === m.id) === i && !tools.layout.dismissed.includes(m.id))} />
+            .filter((m, i, all) => all.findIndex(other => other.id === m.id) === i && !tools.layout.dismissed.includes(m.id))} /></Suspense>
       )}
       tools={{...tools, catalog:readable, last:byId.get(historyMangaIds(history.data??[])[0]??""),
         omit:[...excluded,...discoveries.map(c=>c.manga.id),...planned.map(m=>m.id),...resumeItems.map(r=>r.key)],
@@ -257,9 +263,11 @@ function HomePage() {
               </Link>
             </div>
           </div>
+          <Suspense fallback={null}>
           <FactionHomeCard userId={user?.id} />
           <DragonSequenceWidget compact />
           <InstallAppCard />
+          </Suspense>
         </>
       }
     />

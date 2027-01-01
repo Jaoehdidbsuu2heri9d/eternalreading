@@ -1,6 +1,6 @@
-import { DivineWorld } from "@/components/divinity/World";
-import { AnomalyNotice } from "@/components/EternalAnomaly";
-import { Invitation } from "@/components/anniversary/Invitation";
+const DivineWorld = lazy(() => import("@/components/divinity/World").then(m => ({default:m.DivineWorld})));
+const AnomalyNotice = lazy(() => import("@/components/EternalAnomaly").then(m => ({default:m.AnomalyNotice})));
+const Invitation = lazy(() => import("@/components/anniversary/Invitation").then(m => ({default:m.Invitation})));
 import { lazy, Suspense } from "react";
 import { googleState } from "@/lib/google-login";
 import { authDeadline } from "@/lib/auth-request";
@@ -84,9 +84,9 @@ function AuthenticatedLayout() {
               <Suspense fallback={null}><Launch key={user.id} uid={user.id} home={pathname === "/inicio"} /></Suspense>
             </CatchBoundary>
           )}
-          {user && <Invitation key={user.id} uid={user.id} path={pathname} />}
-          {user && <AnomalyNotice key={user.id} uid={user.id} hideAlert={pathname === "/rpg"} />}
-          {user && <DivineWorld key={user.id} uid={user.id} />}
+          {user && <Suspense fallback={null}><Invitation key={user.id} uid={user.id} path={pathname} /></Suspense>}
+          {user && <Suspense fallback={null}><AnomalyNotice key={user.id} uid={user.id} hideAlert={pathname === "/rpg"} /></Suspense>}
+          {user && <Suspense fallback={null}><DivineWorld key={user.id} uid={user.id} /></Suspense>}
           <Outlet />
         </main>
         <Footer />

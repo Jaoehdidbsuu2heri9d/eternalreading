@@ -170,3 +170,42 @@ test("ranking mantém os avatares no lugar ao carregar e reciclar os efeitos", a
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(row.locator(".supreme-frame")).toHaveAttribute("data-running", "false");
 });
+
+test("V5 recupera o modo automático após lentidão e mantém proteção após perder o contexto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.clock.install();
+  await page.addInitScript(() => {
+    class Frames {
+      static supportedEntryTypes = ["long-animation-frame"];
+      private notify: () => void;
+      constructor(callback: (list: unknown) => void) {
+        this.notify = () =>
+          callback({
+            getEntries: () =>
+              Array.from({ length: 5 }, (_, i) => ({ duration: 160, startTime: 200 * i })),
+          });
+      }
+      observe() {
+        window.addEventListener("slow-test", this.notify);
+      }
+      disconnect() {
+        window.removeEventListener("slow-test", this.notify);
+      }
+    }
+    Object.defineProperty(window, "PerformanceObserver", { value: Frames, configurable: true });
+  });
+  await page.route("**/rest/v1/**", (r) => r.fulfill({ json: [] }));
+  await page.goto("/tests/ui-harness.html?page=home&v3");
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-performance", "full");
+  await page.evaluate(() => window.dispatchEvent(new Event("slow-test")));
+  await expect(root).toHaveAttribute("data-performance", "light");
+  await page.clock.fastForward(31_000);
+  await expect(root).toHaveAttribute("data-performance", "full");
+  await page.evaluate(() => document.dispatchEvent(new Event("contextlost")));
+  await expect(root).toHaveAttribute("data-performance", "light");
+  await page.clock.fastForward(31_000);
+  await expect(root).toHaveAttribute("data-performance", "light");
+});
