@@ -90,12 +90,17 @@ test("cache-aside across instances, local hit, jitter, expiry and separation", a
   const a = cache();
   expect(await run(a)).toBe('[{"id":1}]');
   expect(a.status().misses).toBe(1);
+  expect(a.status().byKind).toEqual([
+    { kind: "latest", hits: 0, misses: 1, local: 0, joined: 0, loads: 1, bypass: 0, errors: 0 },
+  ]);
   const count = calls.length;
   expect(await run(a)).toBe('[{"id":1}]');
   expect(calls).toHaveLength(count);
   const b = cache();
   expect(await run(b)).toBe('[{"id":1}]');
   expect(b.status().hits).toBe(1);
+  expect(a.status().byKind[0]?.local).toBe(1);
+  expect(b.status().byKind[0]?.hits).toBe(1);
   expect(await run(cache("another"))).toBe('[{"id":2}]');
   const ttl = ([...entries].find(([k]) => k.endsWith(":latest:8"))![1].until - time) / 1000;
   expect(ttl).toBeGreaterThanOrEqual(27);
@@ -208,7 +213,12 @@ test("progressive cold waves on the same key", async () => {
   }
 });
 test("multiple workers deduplicate origin misses by lease", async () => {
-  const results = await Promise.all(Array.from({ length: 6 }, () => run(cache())));
+  const workers = Array.from({ length: 6 }, () => cache());
+  const results = await Promise.all(workers.map(run));
+  const samples = workers.map((worker) => worker.status().byKind[0]!);
+  expect(samples.reduce((n, row) => n + row.hits + row.misses, 0)).toBe(
+    calls.filter(([op]) => op?.toLowerCase() === "get").length,
+  );
   expect(new Set(results).size).toBe(1);
   expect(loads).toBe(1);
 });
@@ -270,7 +280,7 @@ test("public projections even for an admin, two reader sessions, no personal rea
   for (const session of [admin, reader]) {
     expect((await serve(a, session, { kind: "home" })).json).toBe('[{"works":{},"trending":[]}]');
   }
-  expect(seen.filter(path => path.includes("/rpc/home_public_v5"))).toHaveLength(1);
+  expect(seen.filter((path) => path.includes("/rpc/home_public_v5"))).toHaveLength(1);
   await loadPublished(admin, { kind: "catalog", sort: "updated" });
   expect(seen.at(-1)).toContain("published=eq.true");
   await loadPublished(admin, { kind: "scans" });

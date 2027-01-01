@@ -5,6 +5,20 @@ import { Button } from "@/components/common/EButton";
 import { labels, scopes, type AdminAction, type Scope } from "@/lib/cache/policy";
 import type { manageSharedReads } from "@/lib/cache/cache.functions";
 
+const resources = {
+  home: "Início",
+  catalog: "Catálogo",
+  work: "Obras",
+  chapters: "Capítulos",
+  latest: "Lançamentos",
+  genres: "Gêneros",
+  scans: "Scans",
+  readable: "Obras disponíveis",
+  daily: "Leitores do dia",
+  ranking: "Ranking",
+  guilds: "Guildas",
+  shop: "Loja",
+} as const;
 const states: Record<string, string> = {
   unknown: "Aguardando teste",
   online: "Conectado",
@@ -113,6 +127,51 @@ export function AdminCache() {
               Cache compartilhado em espera. Confira as Secrets, a configuração e a migração 0121.
             </p>
           )}
+          <section className="space-y-2 rounded-xl border border-border p-3">
+            <h3 className="font-semibold">Eternal Optimize V6 · Cache por área</h3>
+            <p className="text-xs text-muted-foreground">
+              Desde o início desta instância. A taxa do Redis considera apenas buscas respondidas,
+              inclusive novas tentativas. As leituras locais e agrupadas aparecem separadamente.
+            </p>
+            {report.byKind?.length ? (
+              <div className="grid gap-2 md:grid-cols-2">
+                {report.byKind.map((row) => {
+                  const gets = row.hits + row.misses;
+                  return (
+                    <div key={row.kind} className="min-w-0 rounded-lg bg-secondary/60 p-3 text-sm">
+                      <strong>{resources[row.kind]}</strong>
+                      <p>
+                        {gets
+                          ? "Redis · " +
+                            format(row.hits) +
+                            " de " +
+                            format(gets) +
+                            " (" +
+                            (row.hits / gets).toLocaleString("pt-BR", {
+                              style: "percent",
+                              maximumFractionDigits: 1,
+                            }) +
+                            ")"
+                          : "Redis sem amostras"}
+                      </p>
+                      <p>
+                        Local · {format(row.local)} · Agrupadas · {format(row.joined)}
+                      </p>
+                      <p>Buscas no banco · {format(row.loads)}</p>
+                      {(row.bypass > 0 || row.errors > 0) && (
+                        <p className="text-amber-400">
+                          Desvios para o cliente · {format(row.bypass)} · Falhas de acesso ·{" "}
+                          {format(row.errors)}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm">Nenhuma leitura nesta instância.</p>
+            )}
+          </section>
           <dl className="grid grid-cols-2 gap-2 lg:grid-cols-3">
             {[
               ["Acertos no Redis", format(report.hits)],

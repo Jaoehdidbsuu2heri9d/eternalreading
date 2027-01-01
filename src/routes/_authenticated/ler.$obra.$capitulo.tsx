@@ -1,3 +1,4 @@
+import { readingRefresh } from "@/lib/reading-refresh";
 import {ReaderTools,useReaderTools,ContinueReading} from "@/components/ReaderTools";
 import { holdUpdate } from "@/lib/silent-update";
 import { Nights } from "@/components/life/Nights";
@@ -343,49 +344,53 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
         }
         if (data?.valid && !error) {
           xpGiven.current = true;
+          const refresh = readingRefresh(queryClient);
           if (data.class_bonus) {
             for (const key of ["class-progress", "wallet", "coin-history", "xp-history"]) {
-              void queryClient.invalidateQueries({ queryKey: [key, user.id] });
+              refresh.invalidateQueries({ queryKey: [key, user.id] });
             }
-            if (data.class_bonus.evolved) void queryClient.invalidateQueries({ queryKey: ["class-badges"] });
+            if (data.class_bonus.evolved) refresh.invalidateQueries({ queryKey: ["class-badges"] });
           }
-          void queryClient.invalidateQueries({ queryKey: ["catalog"] });
-          void queryClient.invalidateQueries({ queryKey: ["manga"] });
-          if (data.chapter_added) void queryClient.invalidateQueries({ queryKey: ["reading-goal", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["reading-leaderboard"] });
-          void queryClient.invalidateQueries({ queryKey: ["eternal-my-faction", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["eternal-faction-overview"] });
-          void queryClient.invalidateQueries({ queryKey: ["eternal-factions-v2"] });
-          void queryClient.invalidateQueries({ queryKey: ["guild-center"] });
-          void queryClient.invalidateQueries({ queryKey: ["guild-war"] });
-          void queryClient.invalidateQueries({ queryKey: ["eternal-faction-top-members"] });
-          void queryClient.invalidateQueries({ queryKey: ["profile-faction", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["faction-mission-dashboard"] });
-          void queryClient.invalidateQueries({ queryKey: ["faction-my-season-rank"] });
-          void queryClient.invalidateQueries({ queryKey: ["faction-season-scores"] });
-          void queryClient.invalidateQueries({ queryKey: ["faction-season-members-counts"] });
-          void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["profile-public-stats", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["achievements", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["achievement-reward-totals", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["profile-achievements", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["chapter-reads", user.id, manga.id] });
-          void queryClient.invalidateQueries({ queryKey: ["atelier", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["work-frame", user.id, manga.id] });
-          void queryClient.invalidateQueries({ queryKey: ["equipped", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["radar", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["library", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
+          refresh.invalidateQueries({ queryKey: ["catalog"] });
+          refresh.invalidateQueries({ queryKey: ["manga"] });
+          if (data.chapter_added) refresh.invalidateQueries({ queryKey: ["reading-goal", user.id] });
+          refresh.invalidateQueries({ queryKey: ["dragon-sequence-stats", user.id] });
+          refresh.invalidateQueries({ queryKey: ["profile-stats", user.id] });
+          refresh.invalidateQueries({ queryKey: ["reading-leaderboard"] });
+          refresh.invalidateQueries({ queryKey: ["eternal-my-faction", user.id] });
+          refresh.invalidateQueries({ queryKey: ["eternal-faction-overview"] });
+          refresh.invalidateQueries({ queryKey: ["eternal-factions-v2"] });
+          refresh.invalidateQueries({ queryKey: ["guild-center"] });
+          refresh.invalidateQueries({ queryKey: ["guild-war"] });
+          refresh.invalidateQueries({ queryKey: ["eternal-faction-top-members"] });
+          refresh.invalidateQueries({ queryKey: ["profile-faction", user.id] });
+          refresh.invalidateQueries({ queryKey: ["faction-mission-dashboard"] });
+          refresh.invalidateQueries({ queryKey: ["faction-my-season-rank"] });
+          refresh.invalidateQueries({ queryKey: ["faction-season-scores"] });
+          refresh.invalidateQueries({ queryKey: ["faction-season-members-counts"] });
+          refresh.invalidateQueries({ queryKey: ["profile", user.id] });
+          refresh.invalidateQueries({ queryKey: ["profile-public-stats", user.id] });
+          refresh.invalidateQueries({ queryKey: ["achievements", user.id] });
+          refresh.invalidateQueries({ queryKey: ["achievement-reward-totals", user.id] });
+          refresh.invalidateQueries({ queryKey: ["profile-achievements", user.id] });
+          refresh.invalidateQueries({ queryKey: ["chapter-reads", user.id, manga.id] });
+          refresh.invalidateQueries({ queryKey: ["atelier", user.id] });
+          refresh.invalidateQueries({ queryKey: ["work-frame", user.id, manga.id] });
+          refresh.invalidateQueries({ queryKey: ["equipped", user.id] });
+          refresh.invalidateQueries({ queryKey: ["radar", user.id] });
+          refresh.invalidateQueries({ queryKey: ["library", user.id] });
+          refresh.invalidateQueries({ queryKey: ["notifications", user.id] });
           if (data.chapter_added)
-            void queryClient.invalidateQueries({ queryKey: ["season-pass", user.id] });
-          void queryClient.invalidateQueries({ queryKey: ["event-chest", user.id] });
+            refresh.invalidateQueries({ queryKey: ["season-pass", user.id] });
+          refresh.invalidateQueries({ queryKey: ["event-chest", user.id] });
           if (data.loot_drop || data.chapter_added)
-            void queryClient.invalidateQueries({ queryKey: ["loot-center", user.id] });
+            refresh.invalidateQueries({ queryKey: ["loot-center", user.id] });
           if (data.chapter_added) {
-            void queryClient.invalidateQueries({ queryKey: ["system-v2", user.id] });
-            void queryClient.invalidateQueries({ queryKey: ["rpg", user.id] });
+            refresh.invalidateQueries({ queryKey: ["system-v2", user.id] });
+            refresh.invalidateQueries({ queryKey: ["rpg", user.id] });
+          }
+          void refresh.flush();
+          if (data.chapter_added) {
             if (data.divinity) {
               if (!disposed) setDivineSignal(data.divinity);
               void queryClient.invalidateQueries({queryKey:["divinity",user.id],refetchType:"none"});

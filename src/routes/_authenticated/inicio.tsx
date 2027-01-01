@@ -1,5 +1,5 @@
 import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { homeRadar } from "@/lib/home-lite";
 const ReadingRhythm = lazy(()=>import("@/components/ReadingRhythm").then(m=>({default:m.ReadingRhythm})));
@@ -42,8 +42,12 @@ function HomePage() {
   const { data: profile } = useProfile(user);
   const tools = useHomeTools(user?.id);
   const catalog = useQuery({ queryKey: ["catalog", "home-v5",user?.id], queryFn: () => fetchCatalog({ sort: "updated" },true), enabled: !!user, staleTime: 60_000 });
-  const history = useQuery({ queryKey: ["history", user?.id,"home-v5"], enabled: !!user, queryFn: () => fetchHistory(user!.id,true), staleTime: 60_000 });
   const library = useLibrary(user?.id);
+  const resumeReady = library.data?.resume_version === 6;
+  // Only pre-0123 databases or a failed shelf need the joined history request.
+  const needsHistory = !resumeReady && (library.isSuccess || library.isError);
+  const history = useQuery({ queryKey: ["history", user?.id,"home-v5"], enabled: !!user && needsHistory,
+    queryFn: () => fetchHistory(user!.id,true), staleTime: 60_000 });
   const favorites = useQuery({ queryKey: ["favorites", user?.id], enabled: !!user && library.isError && !library.data, queryFn: () => fetchFavorites(user!.id) });
   const { publishedChapters, preferences, feedback } = useRecommendationSignals(user?.id, tools.overviewQuery);
   const news=useNearViewport<HTMLDivElement>("650px");
@@ -55,17 +59,24 @@ function HomePage() {
   });
   const updates = useQuery({ queryKey: ["updates", "home", 8], enabled: readyForNews, queryFn: () => fetchLatestUpdates(8), staleTime: 30_000 });
 
-  const mangas = catalog.data ?? [];
-  const byId = new Map(mangas.map((m) => [m.id, m]));
+  const mangas = useMemo(() => catalog.data ?? [], [catalog.data]);
+  const byId = useMemo(() => new Map(mangas.map((m) => [m.id, m])), [mangas]);
   const available = publishedChapters.data;
-  const readable = available ? mangas.filter((m) => available.has(m.id)) : [];
-  const works = library.data?.works ?? [];
+  const readable = useMemo(() => available ? mangas.filter((m) => available.has(m.id)) : [], [available, mangas]);
+  const works = useMemo(() => library.data?.works ?? [], [library.data]);
+  const recentIds = useMemo(() => resumeReady
+    ? works.filter(row => row.last_read_at)
+        .sort((a, b) => Date.parse(b.last_read_at!) - Date.parse(a.last_read_at!))
+        .map(row => row.manga_id)
+    : historyMangaIds(history.data ?? []), [resumeReady, works, history.data]);
   const base = preferences.data ?? EMPTY_PREFERENCES;
-  const pref = { ...base, genre_slugs: [...new Set([...base.genre_slugs,...tools.layout.genres])] };
-  const taste = buildTaste({ catalog: mangas, favoriteIds: (favorites.data ?? []).map((m) => m.id),
-    historyIds: historyMangaIds(history.data ?? []), preferences: pref, feedback: feedback.data ?? [], library: works });
-  const signalsReady = preferences.isSuccess && feedback.isSuccess && (library.isSuccess || (library.isError && favorites.isSuccess)) && !history.isPending;
-  const recommendations = signalsReady && available ? rankRecommendations(mangas, available, taste, pref) : [];
+  const pref = useMemo(() => ({ ...base, genre_slugs: [...new Set([...base.genre_slugs,...tools.layout.genres])] }), [base, tools.layout.genres]);
+  const taste = useMemo(() => buildTaste({ catalog: mangas, favoriteIds: (favorites.data ?? []).map((m) => m.id),
+    historyIds: recentIds, preferences: pref, feedback: feedback.data ?? [], library: works }),
+    [mangas, favorites.data, recentIds, pref, feedback.data, works]);
+  const signalsReady = preferences.isSuccess && feedback.isSuccess && (library.isSuccess || (library.isError && favorites.isSuccess)) && (resumeReady || !history.isPending);
+  const recommendations = useMemo(() => signalsReady && available ? rankRecommendations(mangas, available, taste, pref) : [],
+    [signalsReady, mangas, available, taste, pref]);
   const personalized = taste.topGenres.length > 0;
   const matching = recommendations.filter((item) => matchingGenres(item.manga, taste).length > 0);
   const heroChoice = readable.find((m) => m.featured) ?? matching[0]?.manga ?? readable[0];
@@ -92,7 +103,7 @@ function HomePage() {
   const displayName = profile?.display_name ?? profile?.username ?? "leitor";
 
   const resumeItems: HomeResume[] = resumes.map(({ manga, row, partial }) => ({ key: manga.id, manga, row, chapterNumber: row.last_chapter_number, chapterProgress: row.last_progress, partial }));
-  if (library.isError && resumeItems.length === 0) {
+  if (needsHistory && library.isError && resumeItems.length === 0) {
     for (const h of history.data ?? []) {
       const manga = h.manga as { slug: string; title: string; cover_url: string | null } | null;
       const chapter = h.chapter as { number: number } | null;
@@ -103,21 +114,24 @@ function HomePage() {
   }
   for (const entry of resumeItems) {
     const stats = tools.overview?.works[entry.key];
-    if(stats) {
-      entry.fresh=stats.fresh;
-      if(!entry.partial && stats.next!=null) entry.next=stats.next;
-    }
-    if(!entry.partial || !user) continue;
-    const historyRow=history.data?.find(h=>h.manga && "slug" in h.manga && h.manga.slug===entry.manga.slug && Number(h.chapter?.number)===entry.chapterNumber);
-    const point=historyRow?.chapter?.id ? readLocalCheckpoint(user.id,historyRow.chapter.id) : null;
-    if(point?.pageNumber && point.savedAt>=Date.parse(historyRow!.read_at) && point.progress<100) entry.page=point.pageNumber;
+    entry.fresh = entry.row?.fresh_chapters ?? stats?.fresh ?? 0;
+    const next = resumeReady ? entry.row?.next_chapter_number : stats?.next;
+    if (!entry.partial && next != null) entry.next = next;
+    if (!entry.partial || !user) continue;
+    const old = needsHistory ? history.data?.find(h => h.manga && "slug" in h.manga &&
+      h.manga.slug === entry.manga.slug && Number(h.chapter?.number) === entry.chapterNumber) : null;
+    const chapterId = entry.row?.last_chapter_id ?? old?.chapter?.id;
+    const saved = entry.row?.last_read_at ?? old?.read_at;
+    const point = chapterId ? readLocalCheckpoint(user.id, chapterId) : null;
+    if (saved && point?.pageNumber && point.savedAt >= Date.parse(saved) && point.progress < 100)
+      entry.page = point.pageNumber;
   }
   const favoriteIds = new Set([...works.filter(w=>w.favorite).map(w=>w.manga_id),...(library.isSuccess?[]:favorites.data??[]).map(m=>m.id)]);
   const latestItems: HomeRelease[] = latest.flatMap(u => u.manga ? [{ id: u.id, manga: u.manga, number: Number(u.number), publishedAt: u.published_at, direct: false }] : []);
   const followedItems: HomeRelease[] = followedUpdates.map(u => ({ id: u.id, manga: { slug: u.slug, title: u.title, cover_url: u.cover_url }, number: u.number, publishedAt: u.published_at, direct: true }));
   const recommendationError = catalog.isError || publishedChapters.isError || preferences.isError || feedback.isError || (library.isError && favorites.isError);
   const recommendationState = status(!signalsReady || publishedChapters.isPending || catalog.isPending, recommendationError);
-  const retryRecommendations = () => { void catalog.refetch(); void publishedChapters.refetch(); void preferences.refetch(); void feedback.refetch(); void library.refetch(); void history.refetch(); if (library.isError) void favorites.refetch(); };
+  const retryRecommendations = () => { void catalog.refetch(); void publishedChapters.refetch(); void preferences.refetch(); void feedback.refetch(); void library.refetch(); if (needsHistory) void history.refetch(); if (library.isError) void favorites.refetch(); };
   const trendItems = trending.length ? trending.map(({ manga, reads }) => ({ manga, metric: formatNumber(reads) + " leituras validadas em 7 dias" })) : popular.map(manga => ({ manga, metric: formatNumber(manga.views) + " visualizações" }));
   return (
     <HomeScreen
@@ -129,7 +143,7 @@ function HomePage() {
           works={[...planned, ...recommendations.slice(0, 12).map(item => item.manga)]
             .filter((m, i, all) => all.findIndex(other => other.id === m.id) === i && !tools.layout.dismissed.includes(m.id))} /></Suspense>
       )}
-      tools={{...tools, catalog:readable, last:byId.get(historyMangaIds(history.data??[])[0]??""),
+      tools={{...tools, catalog:readable, last:byId.get(recentIds[0]??""),
         omit:[...excluded,...discoveries.map(c=>c.manga.id),...planned.map(m=>m.id),...resumeItems.map(r=>r.key)],
         favorites:favoriteIds,busy:tools.favorite.isPending||(!library.isSuccess&&!favorites.isSuccess),
         favorite:id=>tools.favorite.mutate({id,on:favoriteIds.has(id)})}}
@@ -155,13 +169,13 @@ function HomePage() {
         state: status(
           library.isPending ||
             (catalog.isPending && !catalog.data) ||
-            (library.isError && history.isPending),
-          (library.isError && !history.data && history.isError) ||
+            (needsHistory && library.isError && history.isPending),
+          (needsHistory && library.isError && !history.data && history.isError) ||
             (catalog.isError && !catalog.data),
         ),
         retry: () => {
           void library.refetch();
-          void history.refetch();
+          if (needsHistory) void history.refetch();
           void catalog.refetch();
         },
       }}

@@ -14,16 +14,29 @@ type Overlay = Pick<Overview, "friends" | "sharing" | "crates"> & {
   progress: Record<string, Pick<WorkStats, "next" | "fresh">>;
 };
 let legacyUntil = 0;
+let v5Until = 0;
+async function social(request: AbortSignal) {
+  if (Date.now() >= v5Until) {
+    const result = await db.rpc("home_social_v6").abortSignal(request);
+    if (!missing(result.error?.code)) return result;
+    v5Until = Date.now() + 120000;
+  }
+  return db.rpc("home_reader_v5").abortSignal(request);
+}
 function missing(code?: string) {
   return code === "PGRST202" || code === "42883";
 }
 
 export async function homeOverview(request: AbortSignal): Promise<Overview> {
   if (Date.now() >= legacyUntil) {
-    const privateRead = await db.rpc("home_reader_v5").abortSignal(request);
+    // Independent requests. The shared endpoint never receives the social result.
+    const [privateRead, shared] = await Promise.all([
+      social(request),
+      sharedRows<Common>({ kind: "home" }, request),
+    ]);
     if (!privateRead.error && privateRead.data) {
-      const { progress, ...personal } = privateRead.data as Overlay;
-      let common = (await sharedRows<Common>({ kind: "home" }, request))?.[0];
+      const { progress = {}, ...personal } = privateRead.data as Overlay;
+      let common = shared?.[0];
       if (!common) {
         const fallback = await db.rpc("home_public_v5").abortSignal(request);
         if (fallback.error) throw fallback.error;

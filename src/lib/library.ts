@@ -13,6 +13,7 @@ export const LIBRARY_STATUSES = Object.keys(LIBRARY_STATUS) as LibraryStatus[];
 const statusSchema = z.enum(["reading", "planned", "completed", "paused", "dropped"]);
 
 export const librarySnapshotSchema = z.object({
+  resume_version: z.number().optional(),
   works: z.array(z.object({
     manga_id: z.string().uuid(),
     total_chapters: z.number().int().nonnegative(),
@@ -21,6 +22,9 @@ export const librarySnapshotSchema = z.object({
     last_read_at: z.string().nullable(),
     last_progress: z.number().nullable(),
     last_chapter_number: z.number().nullable(),
+    last_chapter_id: z.string().uuid().nullable().optional(),
+    next_chapter_number: z.number().nullable().optional(),
+    fresh_chapters: z.number().int().nonnegative().optional(),
     reading_status: statusSchema.nullable(),
     rating: z.number().int().min(1).max(5).nullable(),
   })),

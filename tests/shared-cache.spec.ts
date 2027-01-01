@@ -22,6 +22,7 @@ for (const width of [360, 768, 1440]) {
     await menu.locator("summary").filter({ hasText: "Sistema" }).click();
     await menu.getByRole("button", { name: "Desempenho e Cache", exact: true }).click();
     await expect(page.getByText("Upstash Redis · Conectado")).toBeVisible();
+    await expect(page.getByText("Redis · 4 de 5 (80%)")).toBeVisible();
     await expect(page.getByText("80%", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Testar conexão" }).click();
     await expect(page.getByText("PONG")).toBeVisible();

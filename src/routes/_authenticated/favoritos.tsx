@@ -11,7 +11,8 @@ import { fetchFavorites, fetchLibraryWorks } from "@/lib/api";
 import { useSession } from "@/hooks/useAuth";
 import { LIBRARY_STATUS, LIBRARY_STATUSES, collectionNameSchema, isLibraryMigrationMissing, libraryProgress, libraryStatus, matchesLibraryTab, type LibrarySnapshot, type LibraryTab, type LibraryWork } from "@/lib/library";
 import { createLibraryCollection, libraryError, libraryKey, removeLibraryCollection, renameLibraryCollection, useLibrary } from "@/lib/library-api";
-import type { Manga } from "@/lib/types";
+import type { LibraryTitle } from "@/lib/api";
+import { HomeImage } from "@/components/home/HomeImage";
 
 export const Route = createFileRoute("/_authenticated/favoritos")({
   staticData: { sitemap: false },
@@ -63,7 +64,7 @@ function LibraryPage() {
 }
 
 function LibraryShelf({ snapshot, mangas, userId, loading, failed, reload }: {
-  snapshot: LibrarySnapshot; mangas: Manga[]; userId: string; loading: boolean; failed: boolean; reload: () => void;
+  snapshot: LibrarySnapshot; mangas: LibraryTitle[]; userId: string; loading: boolean; failed: boolean; reload: () => void;
 }) {
   const qc = useQueryClient();
   const [tab, setTab] = useState<LibraryTab>("all");
@@ -165,12 +166,12 @@ function LibraryShelf({ snapshot, mangas, userId, loading, failed, reload }: {
   </div>;
 }
 
-function LibraryCard({ manga, row, userId }: { manga: Manga; row: LibraryWork; userId: string }) {
+function LibraryCard({ manga, row, userId }: { manga: LibraryTitle; row: LibraryWork; userId: string }) {
   const progress = libraryProgress(row);
   return <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm">
     <Link to="/obra/$slug" params={{ slug: manga.slug }} className="flex min-w-0 gap-3 rounded-xl focus-visible:ring-2 focus-visible:ring-ring">
       <div className="relative aspect-[2/3] w-[72px] shrink-0 overflow-hidden rounded-lg bg-surface-2 sm:w-20">
-        {manga.cover_url ? <img src={manga.cover_url} alt="" loading="lazy" decoding="async" width={120} height={180} className="h-full w-full object-cover" /> : <BookOpen className="absolute inset-0 m-auto h-6 w-6 text-muted-foreground" />}
+        {manga.cover_url ? <HomeImage src={manga.cover_url} alt="" loading="lazy" decoding="async" width={120} height={180} className="h-full w-full object-cover" /> : <BookOpen className="absolute inset-0 m-auto h-6 w-6 text-muted-foreground" />}
       </div>
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm font-bold">{manga.title}</p>

@@ -106,6 +106,45 @@ try {
   await assert.rejects(db.exec("select home_public_v5()"),/permission denied/);
   await snapshot(peer);
   console.log("V5 OK: library, overlay, trending, followed releases, admin and RLS");
+  // V6 keeps the old callers working and moves next/fresh into the existing shelf scan.
+  const v6 = await readEditorMigration("0123_eternal_optimize_v6",123);
+  const sql6 = await readFile("drizzle/manual/0123_eternal_optimize_v6_editor.sql","utf8");
+  assert(sql6.includes(v6.original.replaceAll("--> statement-breakpoint\n","")));
+  const oldPacts=v6.previous[101].sql.join("\n");
+  await db.exec("reset role; create schema system_v2; create table user_achievements(user_id uuid); alter table chapter_reads add column read_on date default current_date;");
+  await db.exec(oldPacts.slice(oldPacts.indexOf("CREATE FUNCTION system_v2.patron("),oldPacts.indexOf("CREATE FUNCTION public.system_pacts(")));
+  const pact=async w=>one("select jsonb_agg(t order by patron) from system_v2.pact_progress(md5('u1')::uuid,"+w+") t");
+  const variants=["null","md5('m1')::uuid","md5('m3')::uuid","md5('none')::uuid"];
+  async function sample(){
+    await db.exec("begin; insert into chapter_reads select md5('u1')::uuid,md5('bonus'||i)::uuid,md5('m1')::uuid,now(),current_date-i/9 from generate_series(1,32) i;");
+    const snapshots=[];
+    for(const key of variants)snapshots.push(await pact(key));
+    await db.exec("rollback");
+    return snapshots;
+  }
+  const originalPacts=await sample();
+  await db.exec(sql6);
+  assert.deepEqual(await sample(),originalPacts);
+  for(const [id,old] of [[uid,before],[peer,other]]){
+    const [shelf]=await snapshot(id);
+    assert.equal(shelf.resume_version,6);
+    const {progress,...social}=await one("select home_reader_v5()");
+    assert.deepEqual(await one("select home_social_v6()"),social);
+    for(const row of shelf.works){
+      assert.equal(row.next_chapter_number,progress[row.manga_id]?.next??null);
+      assert.equal(row.fresh_chapters,progress[row.manga_id]?.fresh??0);
+      assert.equal(row.last_chapter_id,await one("select chapter_id from reading_history where user_id=auth.uid() and manga_id='"+row.manga_id+"'"));
+      delete row.next_chapter_number;
+      delete row.fresh_chapters;
+      delete row.last_chapter_id;
+    }
+    delete shelf.resume_version;
+    assert.deepEqual(shelf,old[0]);
+  }
+  await db.exec("reset role;set role anon");
+  await assert.rejects(db.exec("select home_social_v6()"),/permission denied/);
+  await snapshot(peer);
+  console.log("V6 OK: shelf, social privacy, chapter progress and exact pact thresholds");
   assert.equal(other[0].works.length, 0);
   assert.equal(other[1].friends.length, 1);
   await assert.rejects(

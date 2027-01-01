@@ -13,6 +13,7 @@ import { AnomalyNotice } from "../src/components/EternalAnomaly";
 import { ReaderSession } from "../src/components/ReaderSession";
 import { supabase } from "../src/integrations/supabase/client";
 import { Route as Reader } from "../src/routes/_authenticated/ler.$obra.$capitulo";
+import { Route as Home } from "../src/routes/_authenticated/inicio";
 import { Route as Library } from "../src/routes/_authenticated/favoritos";
 import { Route as History } from "../src/routes/_authenticated/historico";
 import { Route as Releases } from "../src/routes/_authenticated/atualizacoes";
@@ -71,6 +72,7 @@ const authenticated = createRoute({
     ),
 });
 const routes = [
+  Home.update({ getParentRoute: () => authenticated, id: "/inicio", path: "/inicio" }),
   Reader.update({
     getParentRoute: () => authenticated,
     id: "/ler/$obra/$capitulo",

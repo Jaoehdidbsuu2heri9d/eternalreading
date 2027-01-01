@@ -249,15 +249,17 @@ export async function fetchLatestUpdates(limit = 12) {
 }
 
 /** Fetch only visible works referenced by the private library, in bounded batches. */
-export async function fetchLibraryWorks(ids: string[]): Promise<Manga[]> {
-  const works: Manga[] = [];
+export type LibraryTitle = Pick<Manga, "id" | "slug" | "title" | "alt_title" | "cover_url" | "status" | "updated_at">;
+
+export async function fetchLibraryWorks(ids: string[]): Promise<LibraryTitle[]> {
+  const works: LibraryTitle[] = [];
   for (let from = 0; from < ids.length; from += 100) {
-    const { data, error } = await supabase.from("manga").select(MANGA_SELECT)
+    const { data, error } = await supabase.from("manga").select("id,slug,title,alt_title,cover_url,status,updated_at")
       .in("id", ids.slice(from, from + 100)).eq("published", true).is("deleted_at", null);
     if (error) throw error;
-    works.push(...(data ?? []).map(mapManga));
+    works.push(...(data ?? []) as LibraryTitle[]);
   }
-  return signMangaList(works);
+  return works;
 }
 
 export async function fetchFavorites(userId: string) {

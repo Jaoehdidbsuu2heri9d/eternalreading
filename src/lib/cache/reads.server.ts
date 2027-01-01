@@ -10,7 +10,21 @@ type Revision = Record<Scope, string>;
 const revisions = z.record(z.enum(scopes), z.string().uuid());
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// One bounded aggregate per validated request kind. Never include a key, slug,
+// reader, or response in the report, and never spend a command to sample it.
+const counters = () => ({
+  hits: 0,
+  misses: 0,
+  local: 0,
+  joined: 0,
+  loads: 0,
+  bypass: 0,
+  errors: 0,
+});
+type Counters = ReturnType<typeof counters>;
+
 export class SharedReads {
+  private readonly aggregates = new Map<SharedRequest["kind"], Counters>();
   private readonly local = new Map<string, Item>();
   private chars = 0;
   private readonly flights = new Map<string, Promise<string>>();
@@ -41,6 +55,7 @@ export class SharedReads {
     return {
       ...this.stats,
       ...this.transport.status(),
+      byKind: Array.from(this.aggregates, ([kind, counts]) => ({ kind, ...counts })),
       started: this.started,
       sampled: this.now(),
       versionsReady: this.versions !== null,
@@ -106,8 +121,11 @@ export class SharedReads {
     revision: () => Promise<unknown>,
     load: Loader,
   ): Promise<string | null> {
+    const counts = this.aggregates.get(request.kind) ?? counters();
+    this.aggregates.set(request.kind, counts);
     if (!this.transport.configured) {
       this.stats.fallbacks++;
+      counts.bypass++;
       return null;
     }
     const rule = policy(request, this.now());
@@ -115,6 +133,7 @@ export class SharedReads {
     // Missing migration or version check unavailable: use the original RLS query.
     if (!versions) {
       this.stats.fallbacks++;
+      counts.bypass++;
       return null;
     }
     // The Home also depends on the presence of at least one readable page.
@@ -127,6 +146,7 @@ export class SharedReads {
     const item = this.local.get(key);
     if (item && item.until > this.now()) {
       this.stats.localHits++;
+      counts.local++;
       return item.json;
     }
     if (item) this.drop(key);
@@ -134,17 +154,19 @@ export class SharedReads {
     if (pending) {
       const json = await pending;
       this.stats.joined++;
+      counts.joined++;
       return json;
     }
     if (this.flights.size >= 64) {
       this.stats.fallbacks++;
+      counts.bypass++;
       return null;
     }
-    const task = this.fill(key, rule, load).finally(() => this.flights.delete(key));
+    const task = this.fill(key, rule, load, counts).finally(() => this.flights.delete(key));
     this.flights.set(key, task);
     return task;
   }
-  private async fill(key: string, rule: Rule, load: Loader) {
+  private async fill(key: string, rule: Rule, load: Loader, counts: Counters) {
     const remote = this.transport.prefix + ":" + key;
     let lease = false;
     let fallback = false;
@@ -157,12 +179,15 @@ export class SharedReads {
             const item = await decode(wire, this.now(), rule.ttl);
             if (item) {
               this.stats.hits++;
+              counts.hits++;
               this.remember(key, item, rule.local);
               return item.json;
             }
           }
+          // Count every completed GET, including contention retries.
+          counts.misses++;
+          this.stats.misses++;
           if (!attempt) {
-            this.stats.misses++;
             // Short self-expiring lease. No unconditional unlock of another writer's lease.
             lease = !!(await this.transport.run((db) =>
               db.set(remote + ":lease", "1", { ex: 8, nx: true }),
@@ -173,12 +198,14 @@ export class SharedReads {
         }
         if (!lease) fallback = true;
       } catch {
+        counts.errors++;
         fallback = true;
       }
     } else this.stats.skipped++;
 
     if (fallback) this.stats.fallbacks++;
     this.stats.loads++;
+    counts.loads++;
     const rows = await load(); // Database errors propagate. Never cache a failure.
     const json = JSON.stringify(rows);
     if (!admissible(json) || (rule.hotOnly && !rows.length)) {

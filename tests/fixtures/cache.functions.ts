@@ -2,6 +2,9 @@
 
 export async function manageSharedReads({ data }: { data: { action: string; scope?: string } }) {
   return {
+    byKind: [
+      { kind: "home", hits: 4, misses: 1, local: 3, joined: 2, loads: 1, bypass: 0, errors: 0 },
+    ],
     started: 1,
     sampled: 2,
     blockedUntil: 0,

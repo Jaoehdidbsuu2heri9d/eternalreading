@@ -921,3 +921,88 @@ test("Live Update aguarda a gravação real do leitor depois de voltar à obra",
   const key = "eternal-reader-v2:" + uid + ":" + chapters[0]!.id;
   expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)!).pageId, key)).toBeTruthy();
 });
+
+for (const version of [5, 6]) {
+  test("Optimize V6 · retoma o capítulo na Home com SQL V" + version, async ({ page }) => {
+    const events = await fixture(page);
+    let history = 0;
+    await page.route("**/rest/v1/reading_history*", (r) => {
+      history++;
+      return r.fallback();
+    });
+    const common = {
+      works: { [id(1)]: { first: 1, total: 2 }, [id(2)]: { first: 1, total: 2 } },
+      trending: [],
+    };
+    const social = { friends: [], sharing: false, crates: 0 };
+    await page.route("**/rpc/home_social_v6", (r) =>
+      r.fulfill(version === 6 ? { json: social } : { status: 404, json: { code: "PGRST202" } }),
+    );
+    await page.route("**/rpc/home_public_v5", (r) => r.fulfill({ json: common }));
+    await page.route("**/rpc/home_reader_v5", (r) =>
+      r.fulfill({ json: { ...social, progress: { [id(1)]: { next: 2, fresh: 1 } } } }),
+    );
+    await page.route("**/rpc/library_snapshot", (r) =>
+      r.fulfill({
+        json: {
+          ...(version === 6 ? { resume_version: 6 } : {}),
+          items: [],
+          collections: [],
+          works: [
+            {
+              manga_id: id(1),
+              total_chapters: 2,
+              completed_chapters: 1,
+              favorite: true,
+              last_read_at: "2026-02-10T00:00:00Z",
+              last_progress: 100,
+              last_chapter_number: 1,
+              ...(version === 6
+                ? { last_chapter_id: id(11), next_chapter_number: 2, fresh_chapters: 1 }
+                : {}),
+              rating: null,
+              reading_status: "reading",
+            },
+            {
+              manga_id: id(2),
+              total_chapters: 2,
+              completed_chapters: 0,
+              favorite: false,
+              last_read_at: "2026-02-10T00:00:00Z",
+              last_progress: 40,
+              last_chapter_number: 2,
+              ...(version === 6
+                ? { last_chapter_id: id(12), next_chapter_number: null, fresh_chapters: 0 }
+                : {}),
+              rating: null,
+              reading_status: "reading",
+            },
+          ],
+        },
+      }),
+    );
+    await page.addInitScript(
+      ({ uid, chapter }) => {
+        localStorage.setItem(
+          "eternal-reader-v2:" + uid + ":" + chapter,
+          JSON.stringify({
+            pageId: "local-anchor",
+            pageNumber: 4,
+            progress: 45,
+            offset: 0.2,
+            savedAt: Date.now(),
+          }),
+        );
+      },
+      { uid, chapter: id(12) },
+    );
+    await page.goto(harness + "?path=/inicio");
+    await expect(page.locator('.premiere-resume[href="/ler/sol/2"]')).toContainText("Página 4");
+    await expect(page.locator('.premiere-resume[href="/ler/ceu/2"]')).toContainText(
+      "1 novo capítulo",
+    );
+    await fits(page);
+    expect(history).toBe(version === 6 ? 0 : 1);
+    expect(events.errors).toEqual([]);
+  });
+}

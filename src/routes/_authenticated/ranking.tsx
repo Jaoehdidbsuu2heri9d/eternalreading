@@ -1,11 +1,11 @@
 import { sharedQuery } from "@/lib/cache/client";
 import { snapshot, recoverRead, pollDelay } from "@/lib/optimized-reads";
-import { motionSurface } from "@/hooks/use-near-viewport";
+import { motionSurface, useNearViewport } from "@/hooks/use-near-viewport";
 import "./ranking.css";
 import { ClassIdentities, ClassIdentity } from "@/components/ClassIdentity";
 import { GuildTags, GuildTag } from "@/components/guilds/GuildTag";
 import { EquippedTrace } from "@/components/cosmetics/SupremeTrace";
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -21,7 +21,8 @@ import {
   X,
 } from "lucide-react";
 
-import { TitleBadge } from "@/components/TitleBadge";
+import { type ReaderTitle, titleForLevel, useTitles } from "@/lib/titles";
+import { ReaderSeal, TitleBadge } from "@/components/TitleBadge";
 import { MemberName } from "@/components/premium/MemberArt";
 import { fetchPremiumIdentities, type PremiumIdentity } from "@/lib/premium/identity";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -175,7 +176,49 @@ function PodiumCard({
   );
 }
 
+const RankingItem = memo(function RankingItem({row, member, title, isMe}: {
+  row: RankedRow; member: PremiumIdentity | undefined; title: ReaderTitle | null; isMe: boolean;
+}) {
+  // Keep the link, title and name searchable. Reserve the same space when the
+  // avatar, its animated frame and trace are outside the prefetch margin.
+  const {ref,near} = useNearViewport<HTMLLIElement>("160px");
+  return (
+    <li ref={ref} data-engine-idle={near ? undefined : ""}>
+      <Link
+        to="/perfil/$username"
+        params={{ username: row.username }}
+        className={`ranking-entry group flex min-w-0 items-center gap-3 rounded-2xl border p-3 transition-colors sm:gap-4 sm:p-4 ${isMe ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "border-border bg-card hover:border-primary/40 hover:bg-card/80"}`}
+      >
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black tabular-nums ${row.position <= 3 ? "bg-primary/10 text-primary" : "bg-secondary/70 text-muted-foreground"}`}>
+          {row.position}
+        </span>
+        {near ? <>
+        <EquippedTrace userId={row.user_id} surface="rank" />
+        <UserAvatar signature={member} userId={row.user_id} username={row.username} avatarPath={row.avatar_path} avatarUrl={row.avatar_url} size={44} />
+        </> : <span aria-hidden className="relative inline-flex size-[44px] shrink-0 rounded-full bg-secondary" />}
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <p className="max-w-full truncate font-semibold group-hover:text-primary"><MemberName identity={member}>{row.display_name || row.username}</MemberName></p>
+            {isMe ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-primary">VOCÊ</span> : null}
+          </div>
+          <p className="truncate text-xs text-muted-foreground"><GuildTag id={row.user_id}/>@{row.username}</p><ClassIdentity id={row.user_id} place="ranking"/>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>Nível {row.level}</span>
+            {title && <ReaderSeal title={title} />}
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="text-sm font-black tabular-nums text-primary">{row.chapters_read.toLocaleString("pt-BR")}</p>
+          <p className="text-[10px] text-muted-foreground">capítulos</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">{row.xp.toLocaleString("pt-BR")} XP</p>
+        </div>
+      </Link>
+    </li>
+  );
+});
+
 function RankingPage() {
+  const {data: titles} = useTitles();
   const { user } = useSession();
   const [search, setSearch] = useState("");
   const [scope, setScope] = useState<RankingScope>("100");
@@ -201,7 +244,7 @@ function RankingPage() {
     () => (rows ?? []).map((row, index) => ({ ...row, position: index + 1 })),
     [rows],
   );
-  const ids = rankedRows.map(row=>row.user_id);
+  const ids = useMemo(() => rankedRows.map(row=>row.user_id), [rankedRows]);
   const { data: members } = useQuery({
     queryKey: ["ranking-members",ids], enabled: ids.length>0,
     queryFn: ()=>fetchPremiumIdentities(ids), staleTime: 60000, retry:false,
@@ -218,7 +261,7 @@ function RankingPage() {
   const showPodium = scope === "100" && !normalizedSearch && rankedRows.length > 0;
 
   return (
-    <ClassIdentities divine ids={rankedRows.map(r=>r.user_id)}><GuildTags ids={rankedRows.map(r=>r.user_id)}><main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 pb-28 sm:px-6 sm:py-9">
+    <ClassIdentities divine ids={ids}><GuildTags ids={ids}><main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 pb-28 sm:px-6 sm:py-9">
       <section className="relative mb-6 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-violet-950/70 via-[#171020] to-background p-5 sm:p-8">
         <div
           aria-hidden
@@ -439,41 +482,10 @@ function RankingPage() {
 
             {visibleRows.length ? (
               <ol className="space-y-2">
-                {(showPodium ? visibleRows.filter((row) => row.position > 3) : visibleRows).map((row) => {
-                  const member = members?.get(row.user_id);
-                  const isMe = row.user_id === user?.id;
-                  return (
-                    <li key={row.user_id} ref={motionSurface}>
-                      <Link
-                        to="/perfil/$username"
-                        params={{ username: row.username }}
-                        className={`ranking-entry group flex min-w-0 items-center gap-3 rounded-2xl border p-3 transition-colors sm:gap-4 sm:p-4 ${isMe ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "border-border bg-card hover:border-primary/40 hover:bg-card/80"}`}
-                      >
-                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black tabular-nums ${row.position <= 3 ? "bg-primary/10 text-primary" : "bg-secondary/70 text-muted-foreground"}`}>
-                          {row.position}
-                        </span>
-                        <EquippedTrace userId={row.user_id} surface="rank" />
-                        <UserAvatar signature={member} userId={row.user_id} username={row.username} avatarPath={row.avatar_path} avatarUrl={row.avatar_url} size={44} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <p className="max-w-full truncate font-semibold group-hover:text-primary"><MemberName identity={member}>{row.display_name || row.username}</MemberName></p>
-                            {isMe ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-primary">VOCÊ</span> : null}
-                          </div>
-                          <p className="truncate text-xs text-muted-foreground"><GuildTag id={row.user_id}/>@{row.username}</p><ClassIdentity id={row.user_id} place="ranking"/>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            <span>Nível {row.level}</span>
-                            <TitleBadge level={row.level} />
-                          </div>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p className="text-sm font-black tabular-nums text-primary">{row.chapters_read.toLocaleString("pt-BR")}</p>
-                          <p className="text-[10px] text-muted-foreground">capítulos</p>
-                          <p className="mt-1 text-[10px] text-muted-foreground">{row.xp.toLocaleString("pt-BR")} XP</p>
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
+                {(showPodium ? visibleRows.filter((row) => row.position > 3) : visibleRows).map(row => (
+                  <RankingItem key={row.user_id} row={row} member={members?.get(row.user_id)}
+                    title={titleForLevel(titles,row.level)} isMe={row.user_id === user?.id} />
+                ))}
               </ol>
             ) : (
               <div className="rounded-2xl border border-dashed border-border bg-card/50 px-5 py-10 text-center">
