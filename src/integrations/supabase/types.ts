@@ -4616,6 +4616,7 @@ export type Database = {
         }[]
       }
       aura_milestones: { Args: Record<PropertyKey, never>; Returns: number[] }
+      accept_creator_spear: { Args: { p_encounter: number }; Returns: Json }
       awaken_supreme: { Args: Record<PropertyKey, never>; Returns: Json }
       awakening_codes: { Args: Record<PropertyKey, never>; Returns: string[] }
       award_achievement: {

@@ -2,6 +2,7 @@ import { DivineAppeal } from "./era/DivineAppeal";
 import { FinaleMusic } from "./era/FinaleMusic";
 import { motionSurface } from "@/hooks/use-near-viewport";
 import { Boss, devourer, isFinalBoss, grades, phaseOf } from "./rupture/Boss";
+import { SpearScene } from "./rupture/SpearScene";
 import { SupremeReveal } from "./rupture/SupremeReveal";
 import { BoardView } from "./rupture/Season";
 import { useEffect, useState } from "react";
@@ -13,6 +14,7 @@ import "./eternal-anomaly.css";
 
 import { creator,answers,graces } from "./creator/powers";
 export type AnomalyHit = {
+  spear?: "breach" | "victory";
   wingPrayer?:number;
   creatorBoost?:number;
   grace?:number;
@@ -46,6 +48,8 @@ export type Encounter = Pick<AnomalyHit, "id" | "boss" | "hp" | "maximum" | "dam
   creatorBlessing?: boolean;
   eclipse?: boolean;
   headline?: { id: number; text: string };
+  spear?: "breach" | "armed";
+  spearVictory?: number;
   supreme?: boolean;
   summon?: boolean;
   cancelled?: boolean;
@@ -112,7 +116,7 @@ function useGauge(uid: string, id?: number) {
               fighters: number;
               ends_at: string;
             };
-            if (row.encounter !== id || row.hp === 0 || Date.parse(row.ends_at) <= Date.now()) {
+            if (row.encounter !== id || row.hp <= 1 || Date.parse(row.ends_at) <= Date.now()) {
               void qc.invalidateQueries({ queryKey: key(uid) });
               void qc.invalidateQueries({ queryKey: ["rupture-board", uid] });
               return;
@@ -157,17 +161,18 @@ function Rift() {
     </svg>
   );
 }
-function LifeBar({ event }: { event: Pick<Encounter, "hp" | "maximum"> }) {
+function LifeBar({ event }: { event: Pick<Encounter, "hp" | "maximum"> & { spear?: string } }) {
+  const infinite = event.spear === "breach" || event.spear === "armed";
   return (
     <div className="rift-life">
       <div className="flex justify-between gap-2 text-xs font-bold tabular-nums">
         <span>Vida do chefe</span>
         <span>
-          {number(event.hp)} / {number(event.maximum)}
+          {infinite ? "∞ Vida infinita" : number(event.hp) + " / " + number(event.maximum)}
         </span>
       </div>
       <div className="rift-track" aria-hidden>
-        <span style={{ width: (100 * event.hp) / event.maximum + "%" }} />
+        <span style={{ width: infinite ? "100%" : (100 * event.hp) / event.maximum + "%" }} />
       </div>
     </div>
   );
@@ -212,10 +217,15 @@ export function AnomalyNotice({ uid, reader = false, hideAlert = false }: { uid:
         !event.cancelled && event.hp > 0 && (
           <FinaleMusic key={event.id} uid={uid} endsAt={event.endsAt} />
         )}
-      {!reader && event && (event.summon || (event.supreme && event.state === "active")) ? (
+      {event?.spearVictory && (
+        <SpearScene key={"victory-" + event.spearVictory} event={event} uid={uid} reader={reader} />
+      )}
+      {event?.spear ? (
+        <SpearScene key={event.id} event={event} uid={uid} reader={reader} hideReminder={hideAlert} />
+      ) : !reader && event && (event.summon || (event.supreme && event.state === "active")) ? (
         <SupremeReveal uid={uid} event={event} queryKey={key(uid)} />
       ) : (
-        !hideAlert && !event?.summon && <EncounterAlert event={event} uid={uid} reader={reader} />
+        !hideAlert && !event?.summon && event?.spearVictory !== event?.id && <EncounterAlert event={event} uid={uid} reader={reader} />
       )}
     </>
   );
@@ -334,6 +344,18 @@ function WingPrayer({ event, status }: { event: number; status: number }) {
 }
 
 export function AnomalyImpact({ hit }: { hit: AnomalyHit }) {
+  if (hit.spear) return (
+    <div className="rift-card rift-hit" role="status">
+      {hit.spear === "victory" ? (
+        <strong>Golpe final · Sua Lança do Criador destruiu Nêmesis!</strong>
+      ) : (
+        <strong>{hit.damage ? number(hit.damage) + " de dano · " : "Golpe bloqueado · "}Nêmesis ativou vida infinita.</strong>
+      )}
+      <Link className="rift-link" to="/rpg" hash="anomalia">
+        {hit.spear === "victory" ? "Resgatar no RPG →" : "Ver Pacto do Criador →"}
+      </Link>
+    </div>
+  );
   return (
     <div className="rift-card rift-hit" role="status">
       <div className="rift-kicker">
@@ -472,7 +494,11 @@ export function AnomalyPanel({ uid }: { uid: string }) {
           </div>
           <h2>{event.boss}</h2>
           <p>
-            {active
+            {event.spear
+              ? event.spear === "armed"
+                ? "Pacto aceito. Valide um capítulo novo para lançar a Lança do Criador."
+                : "Nêmesis invadiu o sistema. Só a Lança do Criador rompe sua imortalidade."
+              : active
               ? "Os deuses do Eterno pedem sua ajuda. Cada capítulo novo validado ativa uma habilidade sua contra o chefe."
               : won
                 ? "A comunidade selou a fenda. O reino está a salvo."
@@ -497,6 +523,9 @@ export function AnomalyPanel({ uid }: { uid: string }) {
         </div>
       </div>
       {active && <LifeBar event={event} />}
+      {(event.spear || event.spearVictory) && (
+        <SpearScene key={event.spearVictory ?? "pact"} event={event} uid={uid} manual />
+      )}
       {event.season && <BoardView key={event.id} uid={uid} id={event.id} />}
       <div className="rift-stats">
         <span>

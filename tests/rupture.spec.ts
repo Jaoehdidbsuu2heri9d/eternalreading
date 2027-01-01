@@ -162,3 +162,59 @@ test("Ruptura · treino, evolução, missão secreta, fases e histórico em disp
     );
   }
 });
+
+test("Nêmesis · participantes podem rever a lança após o resgate", async ({ page }) => {
+  await installCosmeticShopFixture(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.route("**/rpc/rpg_hub", (r) =>
+    r.fulfill({
+      json: {
+        role: null,
+        skills: [],
+        titles: [],
+        cycle: "2027-01-01",
+        total: 10,
+        points: 0,
+        week: 0,
+        today: 0,
+        world: 0,
+        variety: 1,
+        attack: 1,
+        defense: 0,
+        strike: 1,
+      },
+    }),
+  );
+  await page.route("**/rpc/eternal_anomaly", (r) =>
+    r.fulfill({
+      json: {
+        id: 33,
+        boss: "Nêmesis, o Devorador Divino",
+        season: 1,
+        supreme: true,
+        state: "won",
+        hp: 0,
+        maximum: 30000000,
+        fighters: 20,
+        damage: 175,
+        hits: 2,
+        claimed: true,
+        pending: [],
+        spearVictory: 33,
+        refresh: 120,
+      },
+    }),
+  );
+  await page.route("**/rpc/rupture_board", (r) =>
+    r.fulfill({ json: { id: 33, players: [], guilds: [], history: [] } }),
+  );
+  await page.goto("/tests/cosmetics-harness.html?page=rpg");
+  await page.getByRole("link", { name: "Batalhas", exact: true }).click();
+  await page.getByText("Rever a queda de Nêmesis").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Nêmesis caiu");
+  await expect(dialog.locator(".spear-blade")).toHaveCSS("animation-name", "none");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Rever a queda de Nêmesis")).toBeVisible();
+});

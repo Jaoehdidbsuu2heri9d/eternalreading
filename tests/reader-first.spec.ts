@@ -1062,3 +1062,65 @@ for (const kind of ["observe", "skill"]) {
     expect(claims).toBe(skill ? 1 : 0);
   });
 }
+
+test("Nêmesis · invasão, pacto, nova leitura e cena da lança", async ({ page }, info) => {
+  const events = await fixture(page);
+  const boss = {
+    id: 33, boss: "Nêmesis, o Devorador Divino", state: "active", supreme: true, season: 1,
+    hits: 2, hp: 1, maximum: 30000000, endsAt: "infinity", pending: [], refresh: 45,
+  };
+  let attempts = 0;
+  let won = false;
+  const status = () => won
+    ? { ...boss, state: "won", hp: 0, spearVictory: boss.id }
+    : { ...boss, spear: attempts > 1 ? "armed" : "breach" };
+  await page.route("**/rpc/eternal_anomaly", r => r.fulfill({ json: status() }));
+  await page.route("**/rpc/accept_creator_spear", r => {
+    expect(r.request().postDataJSON()).toEqual({ p_encounter: boss.id });
+    return ++attempts === 1
+      ? r.fulfill({ status: 503, json: { message: "Falha" } })
+      : r.fulfill({ json: status() });
+  });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(harness);
+  const dialog = page.getByRole("dialog");
+  await page.locator("[data-reader-page]").first().waitFor();
+  await expect(dialog).toHaveCount(0);
+  await complete(page);
+  await expect(dialog).toContainText("Hackeando o sistema");
+  await expect(dialog).toContainText("vida infinita");
+  await dialog.screenshot({ path: info.outputPath("hack.png"), animations: "disabled" });
+  await dialog.getByText("Ouvir o Criador").click();
+  await expect(dialog).toContainText("força da minha lança");
+  await dialog.screenshot({ path: info.outputPath("convite.png"), animations: "disabled" });
+  await dialog.getByText("Ver depois no RPG").click();
+  expect(attempts).toBe(0);
+  await page.goto(harness + "?path=/historico");
+  await page.getByRole("button", { name: "Pacto do Criador" }).click();
+  await dialog.getByText("Aceitar pacto").click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByText("Aceitar pacto").click();
+  await expect(dialog).toContainText("Pacto aceito");
+  expect(won).toBe(false);
+  await dialog.getByText("Continuar").click();
+  await page.route("**/rpc/record_chapter_read_with_rewards", r => {
+    won = true;
+    return r.fulfill({ json: { valid: true, chapter_added: true,
+      anomaly_hit: { ...boss, hp: 0, damage: 1, spear: "victory" } } });
+  });
+  await page.goto(harness + "?path=/ler/ceu/2");
+  await complete(page);
+  await expect(dialog).toContainText("Nêmesis caiu");
+  await expect(dialog.locator(".spear-blade")).toBeVisible();
+  await expect(dialog.getByText("Ver recompensas")).toHaveAttribute("href", "/rpg#anomalia");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await dialog.screenshot({ path: info.outputPath("final-" + width + ".png"), animations: "disabled" });
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".rift-hit")).toContainText("Sua Lança do Criador");
+  await page.goto(harness + "?path=/historico");
+  await expect(dialog).toHaveCount(0);
+  expect(events.errors).toEqual([]);
+});

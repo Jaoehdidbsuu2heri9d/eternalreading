@@ -403,7 +403,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
             }
             if (data.anomaly_hit) {
               if (!disposed) setHit(data.anomaly_hit);
-              void queryClient.invalidateQueries({ queryKey: ["eternal-anomaly", user.id], refetchType: data.anomaly_hit.hp === 0 ? "active" : "none" });
+              void queryClient.invalidateQueries({ queryKey: ["eternal-anomaly", user.id], refetchType: data.anomaly_hit.hp === 0 || data.anomaly_hit.spear ? "active" : "none" });
             }
             void queryClient.invalidateQueries({queryKey:["system-pacts",user.id], refetchType:"none"});
             if (!disposed && data.reading_drop) {
@@ -650,7 +650,7 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           {confirmation === "confirmed" && !continuous && marathon && next && Date.parse(next.published_at) <= openedAt && (
             <MarathonNext uid={user.id} slug={manga.slug} current={chapter.id} next={next} flush={flushProgress} />
           )}
-          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-live="polite">
+          <div data-chapter-confirmed={confirmation === "confirmed" || undefined} className="rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-live="polite">
             {confirmation === "confirmed" ? (
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-400" />

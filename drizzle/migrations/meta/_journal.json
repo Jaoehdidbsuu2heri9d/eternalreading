@@ -869,6 +869,13 @@
       "when": 1801142400000,
       "tag": "0123_eternal_optimize_v6",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1801228800000,
+      "tag": "0124_lanca_do_criador",
+      "breakpoints": true
     }
   ]
 }

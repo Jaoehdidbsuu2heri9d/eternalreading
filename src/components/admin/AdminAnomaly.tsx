@@ -1,3 +1,4 @@
+import { useEncounter } from "../EternalAnomaly";
 import { invaders } from "../rupture/Boss";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -81,7 +82,8 @@ function revealConfirmation(node: HTMLDivElement | null) {
   node?.scrollIntoView({ block: "center" });
 }
 
-export function AdminAnomaly() {
+export function AdminAnomaly({uid = ""}: {uid?: string}) {
+  const { data: encounter } = useEncounter(uid);
   const qc = useQueryClient();
   const [mode, selectMode] = useState<Settings["mode"]>();
   const [boss, selectBoss] = useState("");
@@ -157,7 +159,7 @@ export function AdminAnomaly() {
         <strong>{data.active ? data.boss : "Nenhuma anomalia ativa"}</strong>
         {data.active && data.endsAt && (
           <p>
-            {data.hp?.toLocaleString("pt-BR")} de vida · {data.endsAt === "infinity" ? "sem prazo" : "até " + date(data.endsAt)}
+            {encounter?.spear && encounter.id === data.id ? "∞ Vida infinita" : data.hp?.toLocaleString("pt-BR") + " de vida"} · {data.endsAt === "infinity" ? "sem prazo" : "até " + date(data.endsAt)}
           </p>
         )}
         <p>

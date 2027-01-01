@@ -230,7 +230,7 @@ function AdminPage() {
 {is("personalizacao","molduras") && <AdminCosmetics framesOnly />}
       {is("personalizacao","cosmeticos") && <AdminCosmetics />}
       {is("gamificacao","coins") && <AdminCoins />}
-      {is("gamificacao","anomalias") && <AdminAnomaly />}
+      {is("gamificacao","anomalias") && <AdminAnomaly uid={user?.id ?? ""} />}
       {is("gamificacao","baus") && <AdminLootCrates />}
       {is("gamificacao","conquistas") && <AdminAchievements />}
       {is("apoiadores","reconhecimentos") && <AdminSupporters />}

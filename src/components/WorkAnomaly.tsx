@@ -96,9 +96,11 @@ export function WorkAnomaly({
         <Gaze boss={boss} />
       )}
       <div className="omen-copy">
-        <span>Anomalia Eterna · {Math.ceil((data.hp * 100) / data.maximum)}% de vida</span>
+        <span>Anomalia Eterna · {data.spear ? "∞ Vida infinita" : Math.ceil((data.hp * 100) / data.maximum) + "% de vida"}</span>
         <strong>{data.boss}</strong>
-        {chapter !== undefined ? (
+        {data.spear === "breach" ? (
+          <Link to="/rpg" hash="anomalia">Aceitar Pacto do Criador <ArrowUpRight size={16} aria-hidden /></Link>
+        ) : chapter !== undefined ? (
           <Link to="/ler/$obra/$capitulo" params={{ obra: slug, capitulo: String(chapter) }}>
             Comece a leitura para derrotá-
             {data.boss.includes(", a ") || boss === "Nix" || boss === "Névara" ? "la" : "lo"} · Cap.{" "}

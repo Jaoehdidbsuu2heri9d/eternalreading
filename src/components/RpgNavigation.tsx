@@ -216,6 +216,8 @@ function NextStep({ uid, hub: h, available }: { uid: string; hub: Hub; available
             <small>Anomalia {event.state === "active" ? "em curso" : "selada"}</small>
             {event.pending.length
               ? "Resgatar prêmio da invasão"
+              : event.spear
+                ? event.spear === "armed" ? "Lança do Criador pronta" : "Nêmesis · Vida infinita"
               : event.boss.split(",")[0] +
                 " · " +
                 Math.ceil((100 * event.hp) / event.maximum) +

@@ -158,3 +158,68 @@
     transform: scale(1);
   }
 }
+.spear-notice[data-breach="true"] {
+  --sky: #ff879b;
+  --dawn: #fc678a;
+}
+.spear-battle {
+  position: relative;
+  width: min(100%, 46dvh);
+  margin: auto;
+  background: radial-gradient(ellipse, #ad204f72, transparent 70%);
+  overflow: hidden;
+}
+.spear-battle strong {
+  display: block;
+  font: bold 27px/1.2 monospace;
+  color: var(--sky);
+}
+.spear-blade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.spear-notice[data-victory="true"] .rupture-mask {
+  opacity: 0.45;
+}
+.spear-notice a.cr-primary {
+  display: grid;
+  place-items: center;
+}
+.rift-panel .supreme-action {
+  --seal: #89eeff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spear-notice:not([data-motion="off"]) .spear-blade {
+    animation: spear-fall 0.85s cubic-bezier(0.6, 0, 0.92, 0.62) both;
+  }
+  .spear-notice:not([data-motion="off"])[data-victory="true"] .rupture-mask {
+    animation: spear-break 0.85s 0.8s ease-out both;
+  }
+  .spear-notice[data-motion="full"][data-breach="true"] .cr-heading {
+    animation: seal-breach 0.45s ease-out 2;
+  }
+}
+@keyframes spear-fall {
+  from {
+    transform: translate(48%, -110%);
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+@keyframes spear-break {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  18% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 0.27;
+    transform: scale(0.8);
+  }
+}

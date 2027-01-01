@@ -30,6 +30,27 @@ function announcement({ kind, amount }: Intervention) {
   }
 }
 
+export function CreatorEmblem() {
+  return (
+    <div className="cr-emblem" aria-hidden="true">
+      <div className="cr-starfield" />
+      <div className="cr-brand">
+        <LogoMark />
+      </div>
+      <Seraph portrait />
+      <svg className="cr-flares" viewBox="0 0 300 173" fill="currentColor">
+        {[0, 1].map((side) => (
+          <g key={side} transform={side ? "translate(300) scale(-1 1)" : ""}>
+            <path d="M49 25l1.5 8L56 35l-5.5 1.5L49 46l-1.5-9.5L42 35l5.5-2Z" />
+            <path d="M74 117l2 11 8 2-8 2-2 11-2-11-8-2 8-2Z" />
+            <path d="M110 10l1 5 4 1-4 1-1 5-1-5-4-1 4-1Z" />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export function CreatorNotice({
   letter,
   close,
@@ -73,22 +94,7 @@ export function CreatorNotice({
         <span ref={start} tabIndex={-1} className="cr-transmission outline-none">
           [ {preview ? "Prévia do Criador" : "Notificação do Sistema"} ]
         </span>
-        <div className="cr-emblem" aria-hidden="true">
-          <div className="cr-starfield" />
-          <div className="cr-brand">
-            <LogoMark />
-          </div>
-          <Seraph portrait />
-          <svg className="cr-flares" viewBox="0 0 300 173" fill="currentColor">
-            {[0, 1].map((side) => (
-              <g key={side} transform={side ? "translate(300) scale(-1 1)" : ""}>
-                <path d="M49 25l1.5 8L56 35l-5.5 1.5L49 46l-1.5-9.5L42 35l5.5-2Z" />
-                <path d="M74 117l2 11 8 2-8 2-2 11-2-11-8-2 8-2Z" />
-                <path d="M110 10l1 5 4 1-4 1-1 5-1-5-4-1 4-1Z" />
-              </g>
-            ))}
-          </svg>
-        </div>
+        <CreatorEmblem />
         <div className="cr-notice-type">
           <Icon size={17} aria-hidden />
           {label}
