@@ -9,6 +9,19 @@ function recoverLogo(img: HTMLImageElement | null) {
     img.src = "/favicon.png";
 }
 
+export function LogoMark() {
+  return (
+    <img
+      src={logoAsset.url}
+      alt=""
+      width={44} height={44}
+      className="size-full rounded-full bg-background object-cover"
+      ref={recoverLogo}
+      onError={({ currentTarget }) => recoverLogo(currentTarget)}
+    />
+  );
+}
+
 /** Marca do Eternal. */
 export function Logo({ className, to = "/", compact = false }: { className?: string; to?: string; compact?: boolean }) {
   const { data: theme } = useGlobalEventTheme();
@@ -23,14 +36,7 @@ export function Logo({ className, to = "/", compact = false }: { className?: str
       aria-label={brandName}
     >
       <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-white/80 via-primary/65 to-transparent p-px shadow-[0_0_20px_-8px_var(--primary)] sm:size-11">
-        <img
-          src={logoAsset.url}
-          alt=""
-          width={44} height={44}
-          className="size-full rounded-full bg-background object-cover"
-          ref={recoverLogo}
-          onError={({ currentTarget }) => recoverLogo(currentTarget)}
-        />
+        <LogoMark />
       </span>
       {!compact && (standard ? (
         <span className="flex flex-col gap-1 font-display leading-none">

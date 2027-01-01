@@ -80,3 +80,19 @@
 .cr-circle [role="status"] {
   color: #aaeedb;
 }
+.cr-target {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 22px;
+  margin: 14px 0;
+  border: 1px solid #9ccffe54;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50px, #4b4195, #14162e 145px);
+}
+.cr-seat-face {
+  display: grid;
+  padding: 3px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #bff8ff, #9e81fd 48%, #ffdb91);
+}

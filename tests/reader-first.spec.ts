@@ -239,6 +239,7 @@ test("só leitura preserva o registro e permite cancelar a maratona sem antecipa
         chapter_added: true,
         loot_drop: { name: "Baú de teste", rarity: "comum" },
         divinity: {
+          living: { notes: [], creator: { id: id(75), kind: "observe", body: "Estrelas" } },
           choice: true,
           story: 1,
           damage: 3,
@@ -1004,5 +1005,60 @@ for (const version of [5, 6]) {
     await fits(page);
     expect(history).toBe(version === 6 ? 0 : 1);
     expect(events.errors).toEqual([]);
+  });
+}
+
+for (const kind of ["observe", "skill"]) {
+  test("Criador no leitor · " + kind, async ({ page }, info) => {
+    await fixture(page);
+    const skill = kind === "skill";
+    await page.setViewportSize(skill ? { width: 1280, height: 800 } : { width: 360, height: 740 });
+    const creator = { id: id(71), kind, amount: 2, body: "Sua história ainda não terminou." };
+    await page.route("**/rpc/record_chapter_read_with_rewards", (r) =>
+      r.fulfill({
+        json: {
+          valid: true,
+          chapter_added: true,
+          divinity: {
+            living: { notes: [], creator },
+            encounter: { kind: "choose", id: 1, stage: 0, total: 1, guaranteed: true },
+          },
+        },
+      }),
+    );
+    let claims = 0;
+    await page.route("**/rpc/creator_hub", (r) => {
+      expect(r.request().postDataJSON()).toEqual({ op: "claim", payload: { id: creator.id } });
+      claims++;
+      return r.fulfill({ json: { skills: [2] } });
+    });
+    await page.goto(harness);
+    await complete(page);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toHaveCount(1);
+    await expect(dialog).toContainText(skill ? "Escrita Celestial" : "O Deus Eterno está observando você");
+    await expect(dialog).toContainText(creator.body);
+    await expect(dialog.locator(".cr-brand img")).toBeVisible();
+    await page.evaluate(({ userId, creator }) => {
+      window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId, creator } }));
+    }, { userId: uid, creator });
+    await dialog.screenshot({ path: info.outputPath(kind + ".png"), animations: "disabled" });
+    if (skill) {
+      await dialog.getByText("Aceitar habilidade").click();
+      await expect(dialog.getByRole("status")).toContainText("Habilidade recebida");
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toContainText("O destino chamou você");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.getByText("Ver aviso", { exact: true }).click();
+    await expect(dialog).toContainText(creator.body);
+    await expect(dialog.locator(".cr-emblem")).toHaveCSS("animation-name", "none");
+    expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    if (skill) await expect(dialog.getByText("Aceitar habilidade")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    expect(claims).toBe(skill ? 1 : 0);
   });
 }

@@ -32,6 +32,10 @@ for (const width of [360, 1280]) {
         },
       }),
     );
+    let observed = 0;
+    await page.route("**/rpc/public_profiles_by_ids", (r) =>
+      r.fulfill({ json: [{ id: "test", avatar_url: "/favicon.png" }] }),
+    );
     let answered = false;
     let master = true,
       seat = 0;
@@ -39,6 +43,7 @@ for (const width of [360, 1280]) {
     await page.route("**/rpc/creator_hub", (r) => {
       const { op, payload } = r.request().postDataJSON();
       if (op === "answer" && payload.answer === 1) answered = true;
+      if (op === "observe") observed++;
       if (op === "appoint") seat = payload.amount;
       return r.fulfill({
         json: {
@@ -61,6 +66,23 @@ for (const width of [360, 1280]) {
     await expect(page.getByText(/pediu sua ajuda/)).toHaveCount(0);
     await page.getByPlaceholder("@nome exato").fill("Lua");
     await page.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(page.locator(".cr-target img").first()).toHaveAttribute("src", "/favicon.png");
+    await page.getByLabel("Mensagem do Criador").fill("O céu se abriu.");
+    await page.getByText("Prévia do aviso").click();
+    const preview = page.getByRole("dialog");
+    await expect(preview).toContainText("O Deus Eterno está observando você");
+    await expect(preview).toContainText("O céu se abriu.");
+    await preview.getByText("Voltar à edição").click();
+    await page.getByLabel("Mensagem do Criador").fill("L".repeat(240));
+    await page.getByText("Prévia do aviso").click();
+    await expect(preview.locator(".cr-transmission")).toBeFocused();
+    expect(
+      await preview.evaluate((el) => el.scrollTop === 0 && el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    expect(observed).toBe(0);
+    await page.getByText("Confirmar · Observar").click();
+    await expect.poll(() => observed).toBe(1);
     await page.getByRole("button", { name: "Nomear Asa", exact: true }).click();
     await page.locator(".cr-circle select").selectOption("12");
     await page.getByText("Confirmar · Nomear Asa").click();

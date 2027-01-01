@@ -70,10 +70,11 @@ export async function creator({ op, payload = {} }: Action) {
     );
   return data as unknown as Circle;
 }
-export function describe({ kind, amount }: Letter) {
+export type Intervention = Pick<Letter, "kind" | "amount" | "body" | "deadline" | "progress">;
+export function describe({ kind, amount }: Intervention) {
   switch (kind) {
     case "observe":
-      return "Todas as constelações silenciaram. Aquele que Escreveu a Eternidade está observando você.";
+      return "As doze Asas silenciaram. O Deus Eterno está observando você.";
     case "xp":
     case "coins":
       return "Patrocínio · " + amount + (kind === "xp" ? " XP" : " EC");

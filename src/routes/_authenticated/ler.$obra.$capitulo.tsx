@@ -393,6 +393,11 @@ function ChapterReader({ user, manga, chapter, chapters, pages, cloudCheckpoint,
           if (data.chapter_added) {
             if (data.divinity) {
               if (!disposed) setDivineSignal(data.divinity);
+              const letter = data.divinity.living?.creator;
+              if (letter) {
+                void queryClient.invalidateQueries({queryKey:["creator",user.id],refetchType:"none"});
+                if (!disposed) window.dispatchEvent(new CustomEvent("eternal:awakening", { detail: { userId: user.id, creator: letter } }));
+              }
               void queryClient.invalidateQueries({queryKey:["divinity",user.id],refetchType:"none"});
               void queryClient.invalidateQueries({queryKey:["divine-marks"],refetchType:"none"});
             }

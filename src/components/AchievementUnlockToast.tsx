@@ -1,4 +1,6 @@
 import "./pulse/reveal.css";
+import { Gift } from "./creator/Gift";
+import type { Letter } from "./creator/powers";
 import type { Encounter } from "./divinity/data";
 import { EncounterDialog } from "./divinity/EncounterDialog";
 import { ReadingDropDialog, type ReadingDrop } from "./ReadingDropDialog";
@@ -28,7 +30,7 @@ export function AchievementUnlockToast({ userId, profile }: { userId?: string | 
 function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean }) {
   const qc = useQueryClient();
   const { mode, reducedMotion } = usePerformance();
-  const [queue, setQueue] = useState<(string | ReadingDrop | { omen: Omen } | { pact: PactSign } | { encounter: Encounter } | { mission: Unlocked })[]>([]);
+  const [queue, setQueue] = useState<(string | ReadingDrop | { omen: Omen } | { pact: PactSign } | { creator: Letter } | { encounter: Encounter } | { mission: Unlocked })[]>([]);
   const notice = queue[0];
   const close = useCallback(() => setQueue(q => q[0] === notice ? q.slice(1) : q), [notice]);
   const shown = notice && typeof notice !== "string" && "mission" in notice ? notice.mission : null;
@@ -59,6 +61,11 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
         if (handled.current.has(key)) return;
         handled.current.add(key);
         setQueue(pending => [...pending, { pact: detail.pact }]);
+      } else if (enabled && detail.creator?.id) {
+        const key = "creator:" + detail.creator.id;
+        if (handled.current.has(key)) return;
+        handled.current.add(key);
+        setQueue(pending => [...pending, { creator: detail.creator }]);
       } else if (enabled && detail.encounter) {
         const { kind, id } = detail.encounter;
         const key = "divinity:" + kind + ":" + id;
@@ -117,6 +124,8 @@ function UnlockListener({ userId, enabled }: { userId: string; enabled: boolean 
   if (enabled && notice) {
     if (typeof notice === "string")
       return <EternalSystem key={userId+notice} userId={userId} notice={notice} close={close} />;
+    if ("creator" in notice)
+      return <Gift key={notice.creator.id} letter={notice.creator} close={close} />;
     if ("encounter" in notice)
       return <EncounterDialog key={notice.encounter.kind + notice.encounter.id} event={notice.encounter} close={close} />;
     if ("omen" in notice)

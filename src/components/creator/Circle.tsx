@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { creator, powers, skills, roman, graces, answers, type Power, type Action } from "./powers";
+import { supabase } from "@/integrations/supabase/client";
+import { avatarStill } from "@/lib/media";
+import { UserAvatar } from "../UserAvatar";
+import { CreatorNotice } from "./CreatorNotice";
 import { Gift } from "./Gift";
 import { Seraph } from "./Seraph";
 import "./circle.css";
@@ -14,6 +18,32 @@ const direct: Power[] = [
   "contract",
   "appoint",
 ];
+function usePortraits(uid: string, ids: string[]) {
+  return useQuery({
+    queryKey: ["creator-portraits", uid, ids],
+    enabled: ids.length > 0,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const { data } = await supabase
+        .rpc("public_profiles_by_ids", { p_ids: ids })
+        .abortSignal(signal);
+      const rows = data ?? [];
+      const paths = rows.flatMap((p) => (p.avatar_path ? [avatarStill(p.avatar_path)] : []));
+      const signed = paths.length
+        ? await supabase.storage.from("avatars").createSignedUrls(paths, 3600)
+        : null;
+      const urls = new Map(signed?.data?.map((x) => [x.path, x.signedUrl]));
+      return new Map(
+        rows.map((p) => [
+          p.id,
+          (p.avatar_path && urls.get(avatarStill(p.avatar_path))) || p.avatar_url,
+        ]),
+      );
+    },
+  }).data;
+}
+
 export default function Circle({ uid }: { uid: string }) {
   const qc = useQueryClient();
   const key = ["creator", uid];
@@ -42,7 +72,10 @@ export default function Circle({ uid }: { uid: string }) {
         void qc.invalidateQueries({ queryKey: [prefix] });
     },
   });
+  const [preview, setPreview] = useState(false);
   const state = q.data;
+  const wings = usePortraits(uid, state?.seats?.map((s) => s.id) ?? []);
+  const portrait = usePortraits(uid, target && !wings?.has(target.id) ? [target.id] : []);
   if (!state)
     return (
       <section className="rpg-panel">
@@ -133,6 +166,16 @@ export default function Circle({ uid }: { uid: string }) {
           return (
             <div key={label} data-filled={!!s}>
               <strong>✧ {label}</strong>
+              {s && (
+                <span className="cr-seat-face">
+                  <UserAvatar
+                    username={s.name}
+                    avatarUrl={wings?.get(s.id)}
+                    showFrame={false}
+                    size={40}
+                  />
+                </span>
+              )}
               <span>{s?.name ?? "Livre"}</span>
               {s && state.master && (
                 <button
@@ -179,7 +222,15 @@ export default function Circle({ uid }: { uid: string }) {
           </form>
           {target && (
             <>
-              <h3>@{target.name}</h3>
+              <div className="cr-target">
+                <UserAvatar
+                  userId={target.id}
+                  username={target.name}
+                  avatarUrl={wings?.get(target.id) ?? portrait?.get(target.id)}
+                  size={60}
+                />
+                <h3>@{target.name}</h3>
+              </div>
               <div className="cr-actions">
                 {direct.map((x) => (
                   <button
@@ -281,6 +332,20 @@ export default function Circle({ uid }: { uid: string }) {
                 }
                 onChange={(e) => setBody(e.target.value)}
               />
+              <button
+                type="button"
+                disabled={amount < 1 || !Number.isInteger(amount) || amount > max}
+                onClick={() => setPreview(true)}
+              >
+                Prévia do aviso
+              </button>
+              {preview && (
+                <CreatorNotice
+                  preview
+                  letter={{ kind, amount, body: body.trim() }}
+                  close={() => setPreview(false)}
+                />
+              )}
               <button
                 disabled={
                   (!body.trim() && ["message", "contract"].includes(kind)) ||
