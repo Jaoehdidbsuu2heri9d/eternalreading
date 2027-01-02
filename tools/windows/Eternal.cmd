@@ -23,8 +23,8 @@ function Prepare-Archive($archive,$dir,$restore) {
         $item=$Matches[1]
         if($item -match '^TABLE DATA auth users '){$users+=$line;continue}
         if($item -match '^TABLE DATA auth identities '){$identities+=$line;continue}
-        # The destination already owns public and manages Realtime partitions.
-        if($item -match '^SCHEMA - public ' -or $item -match '^TABLE ATTACH realtime '){continue}
+        # Supabase manages public, PgBouncer and Realtime partitions.
+        if($item -match '^SCHEMA - (public|pgbouncer) ' -or $item -match '^TABLE ATTACH realtime '){continue}
         if($item -match "^SCHEMA - ($schemas) "){$app+=$line;continue}
         if($item -match "^TABLE DATA ($schemas) ([a-z_][a-z0-9_]*) "){$data[$Matches[1]+'.'+$Matches[2]]=1}
         if($item -match "^(TABLE DATA|SEQUENCE SET|SEQUENCE OWNED BY|FK CONSTRAINT|ROW SECURITY|MATERIALIZED VIEW DATA|MATERIALIZED VIEW|[A-Z]+) ($schemas) " -or
