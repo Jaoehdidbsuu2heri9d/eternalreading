@@ -9,13 +9,14 @@ import {
   type ErrorComponentProps,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteLegalFooter } from "@/components/SiteLegalFooter";
 import { GlobalEventTheme } from "@/components/GlobalEventTheme";
+import { maintenanceMessage, maintenancePath } from "@/lib/maintenance";
 import { runningBuild, watchUpdates } from "@/lib/silent-update";
 import { PwaProvider } from "@/components/PwaProvider";
 import { PerformanceProvider } from "@/components/PerformanceProvider";
@@ -157,6 +158,61 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.PROD || paused) return;
+    let last = 0;
+    const controller = new AbortController();
+    function check() {
+      if (document.hidden || !navigator.onLine || Date.now() - last < 15000) return;
+      last = Date.now();
+      void fetch(maintenancePath, {
+        method: "HEAD",
+        credentials: "omit",
+        cache: "no-store",
+        signal: controller.signal,
+      })
+        .then((res) => {
+          if (res.status === 204 && res.headers.get("x-eternal-maintenance") === "on")
+            setPaused(true);
+        })
+        .catch(() => {
+          /* A network failure is not a maintenance signal. */
+        });
+    }
+    check();
+    const timer = window.setInterval(check, 60000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("online", check);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("online", check);
+    };
+  }, [paused]);
+
+  // Unmounting runs the reader's existing checkpoint cleanup without reloading the tab.
+  if (paused)
+    return (
+      <main className="grid min-h-svh place-items-center bg-background p-6 text-foreground">
+        <section role="status" className="max-w-md space-y-5">
+          <strong className="tracking-widest text-primary">✦ ETERNAL READING</strong>
+          <h1 className="text-3xl font-bold">Estamos em manutenção</h1>
+          <p className="leading-relaxed text-muted-foreground">{maintenanceMessage}</p>
+          <a
+            href="/inicio"
+            className="inline-block rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground"
+          >
+            Tentar novamente
+          </a>
+        </section>
+      </main>
+    );
+  return <ActiveApp />;
+}
+
+function ActiveApp() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   useEffect(() => {

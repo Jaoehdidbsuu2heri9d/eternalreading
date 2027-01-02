@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import { maintenanceResponse } from "./lib/maintenance";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -47,6 +48,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const mode =
+        (env as { ETERNAL_MAINTENANCE?: string } | undefined)?.ETERNAL_MAINTENANCE ??
+        (typeof process !== "undefined" ? process.env["ETERNAL_MAINTENANCE"] : undefined);
+      const paused = maintenanceResponse(request, mode === "1");
+      if (paused) return paused;
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);
