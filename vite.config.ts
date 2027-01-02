@@ -6,25 +6,26 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-// Public (publishable) backend values. Used only when the build has no .env,
-// so published builds never ship without a backend connection. Not secrets.
-const PUBLIC_URL = "https://c--71ea1b67-94a5-4ed1-98d3-fcf85f2249e7-prod.lovable.cloud";
-const PUBLIC_KEY = "sb_publishable_FZ2-oLPHlQsuJc_ekqkvkQ_uCQysDBp";
+// Nitro also reads this file for the Worker. Expose only the two public values to Vite.
+import { vars } from "./wrangler.json";
 
 const version = Date.now();
 const define: Record<string, string> = { __ETERNAL_BUILD__: JSON.stringify(version) };
 if (!process.env["VITE_SUPABASE_URL"]) {
-  process.env["VITE_SUPABASE_URL"] = PUBLIC_URL;
-  define["import.meta.env.VITE_SUPABASE_URL"] = JSON.stringify(PUBLIC_URL);
+  process.env["VITE_SUPABASE_URL"] = vars.SUPABASE_URL;
+  define["import.meta.env.VITE_SUPABASE_URL"] = JSON.stringify(vars.SUPABASE_URL);
 }
 if (!process.env["VITE_SUPABASE_PUBLISHABLE_KEY"]) {
-  process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] = PUBLIC_KEY;
-  define["import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY"] = JSON.stringify(PUBLIC_KEY);
+  process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] = vars.SUPABASE_PUBLISHABLE_KEY;
+  define["import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY"] = JSON.stringify(
+    vars.SUPABASE_PUBLISHABLE_KEY,
+  );
 }
 process.env["SUPABASE_URL"] ??= process.env["VITE_SUPABASE_URL"];
 process.env["SUPABASE_PUBLISHABLE_KEY"] ??= process.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
 
 export default defineConfig({
+  nitro: { preset: "cloudflare-module", cloudflare: { nodeCompat: true, deployConfig: true } },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
@@ -32,14 +33,20 @@ export default defineConfig({
   },
   vite: {
     define,
-    plugins: [{
-      name: "eternal-version",
-      apply: "build",
-      generateBundle() {
-        if (this.environment.name === "client") {
-          this.emitFile({ type: "asset", fileName: "eternal-version.json", source: JSON.stringify({ version }) });
-        }
+    plugins: [
+      {
+        name: "eternal-version",
+        apply: "build",
+        generateBundle() {
+          if (this.environment.name === "client") {
+            this.emitFile({
+              type: "asset",
+              fileName: "eternal-version.json",
+              source: JSON.stringify({ version }),
+            });
+          }
+        },
       },
-    }],
+    ],
   },
 });

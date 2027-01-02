@@ -1,0 +1,11 @@
+{
+  "name": "eternal-reading",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "vars": {
+    "SUPABASE_URL": "https://otvbadmhwflzbfzmlrmi.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_xx5mkWGn7Ha0qN8ZR4hI4w_X7ROgb9Z",
+    "ETERNAL_MAINTENANCE": "1"
+  }
+}

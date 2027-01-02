@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "check:cloudflare": "node scripts/check-worker.mjs && npx --yes wrangler@4.177.0 deploy --dry-run --config .output/server/wrangler.json",
+    "deploy:cloudflare": "node scripts/check-worker.mjs && npx --yes wrangler@4.177.0 deploy --config .output/server/wrangler.json",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
