@@ -44,13 +44,25 @@ function Prepare-Archive($archive,$dir,$restore) {
     foreach($t in $required){if(!$data.ContainsKey($t)){throw "Falta a tabela $t no backup."}}
     # Restore managed account rows before application triggers are installed.
     [IO.File]::WriteAllLines("$dir/list.txt",[string[]]($users+$identities+$app),$utf8)
-    & $restore --no-owner --no-publications --no-subscriptions --exit-on-error --use-list "$dir/list.txt" --file "$dir/body.sql" $archive 2>$null
+    & $restore --no-owner --no-publications --no-subscriptions --exit-on-error --use-list "$dir/list.txt" --file "$dir/archive.sql" $archive 2>$null
     if($LASTEXITCODE -ne 0){throw 'Não foi possível descompactar o backup. Confira o download e o suporte Zstandard.'}
     $counts=@{}
     $current=$null
-    $reader=[IO.File]::OpenText("$dir/body.sql")
+    # Only filter pg_restore ACL statements addressed exclusively to Lovable's sandbox.
+    # Keep COPY data and every other role's privileges intact, preserving line numbers.
+    $inAcl=$false
+    $reader=[IO.File]::OpenText("$dir/archive.sql")
+    $writer=[IO.StreamWriter]::new("$dir/body.sql",$false,$utf8)
+    $writer.NewLine="`n"
     try{
         while($null -ne ($line=$reader.ReadLine())){
+            if(!$current -and $line.StartsWith('-- Name: ')){
+                $inAcl=$line.Contains('; Type: ACL;')
+            }
+            if($inAcl -and !$current -and $line -cmatch '^(GRANT [^;]+ TO|REVOKE [^;]+ FROM) "?sandbox_exec"?( WITH GRANT OPTION)?;$'){
+                $line=''
+            }
+            $writer.WriteLine($line)
             if($current){
                 if($line -ceq '\.'){$current=$null}else{$counts[$current]++}
             } elseif($line -cmatch '^COPY ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*) .* FROM stdin;$'){
@@ -59,7 +71,8 @@ function Prepare-Archive($archive,$dir,$restore) {
                 $counts[$current]=0
             }
         }
-    } finally {$reader.Dispose()}
+    } finally {$reader.Dispose(); $writer.Dispose()}
+    Remove-Item -LiteralPath "$dir/archive.sql"
     if($current -or $counts.Count -ne $data.Count){throw 'O arquivo está incompleto ou usa um formato de dados diferente.'}
     foreach($t in 'auth.users','public.profiles','public.reading_history','public.chapter_pages','public.chapter_reads'){
         if(!$counts[$t]){throw "O histórico da Eternal não foi encontrado em $t."}
@@ -138,7 +151,7 @@ function Run-Transfer($dir,$psql){
     $previous=$ErrorActionPreference
     try {
         $ErrorActionPreference='Continue'
-        $log=@(& $psql -X -w -q -v ON_ERROR_STOP=1 -f "$dir/start.sql" -f "$dir/body.sql" -f "$dir/end.sql" 2>&1)
+        $log=@(& $psql -X -w -q -v VERBOSITY=verbose -v ON_ERROR_STOP=1 -f "$dir/start.sql" -f "$dir/body.sql" -f "$dir/end.sql" 2>&1)
         $code=$LASTEXITCODE
     } finally {$ErrorActionPreference=$previous}
     if($code -ne 0 -and ($log -join ' ') -match 'certificate verify failed'){throw 'Falha ao validar o certificado do Supabase. Confira a data e hora do computador. A conexão foi bloqueada.'}
@@ -146,7 +159,12 @@ function Run-Transfer($dir,$psql){
         $detail=$log -join ' '
         if($detail -match 'ET_OCCUPIED|ET_BUSY'){throw 'Destino ocupado. Nenhum dado existente deve ser substituído.'}
         if($detail -match 'ET_COUNT|ET_RLS|ET_ACCOUNT'){throw "Verificação recusada ($($Matches[0])). Importação cancelada."}
-        if($detail -match 'body.sql:(\d+)'){throw "Falha ao restaurar a linha $($Matches[1]). Confira as extensões e permissões do Supabase."}
+        if($detail -match 'body\.sql:(\d+)'){
+            $at=$Matches[1]
+            $state=''
+            if($detail -cmatch '(?:ERROR|ERRO|FATAL): +([A-Z0-9]{5}):'){$state=" (SQLSTATE $($Matches[1]))"}
+            throw "Falha na linha $at$state. Confira o registro do PostgreSQL no Supabase."
+        }
         throw 'Não foi possível confirmar o resultado. Confira a senha do banco, a conexão e o destino antes de repetir.'
     }
 }
