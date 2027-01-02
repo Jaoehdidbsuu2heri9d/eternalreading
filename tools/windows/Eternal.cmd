@@ -23,13 +23,19 @@ function Prepare-Archive($archive,$dir,$restore) {
         $item=$Matches[1]
         if($item -match '^TABLE DATA auth users '){$users+=$line;continue}
         if($item -match '^TABLE DATA auth identities '){$identities+=$line;continue}
-        if($item -match "^SCHEMA - ($schemas) " -and $item -notmatch '^SCHEMA - public '){$app+=$line;continue}
+        # The destination already owns public and manages Realtime partitions.
+        if($item -match '^SCHEMA - public ' -or $item -match '^TABLE ATTACH realtime '){continue}
+        if($item -match "^SCHEMA - ($schemas) "){$app+=$line;continue}
         if($item -match "^TABLE DATA ($schemas) ([a-z_][a-z0-9_]*) "){$data[$Matches[1]+'.'+$Matches[2]]=1}
         if($item -match "^(TABLE DATA|SEQUENCE SET|SEQUENCE OWNED BY|FK CONSTRAINT|ROW SECURITY|MATERIALIZED VIEW DATA|MATERIALIZED VIEW|[A-Z]+) ($schemas) " -or
            $item -match '^POLICY storage (objects|buckets) ' -or $item -match '^TRIGGER auth users '){
             $app+=$line
         } elseif($item -match '^(TABLE|TABLE DATA|SCHEMA) ' -and $item -notmatch '^(TABLE( DATA)? |SCHEMA - )(auth|storage|cron|vault|extensions|graphql|graphql_public|realtime|supabase_migrations|pgsodium|pgsodium_masks|net) '){
-            throw 'O backup contém uma estrutura nova. Revise a seleção de tabelas antes de continuar.'
+            $kind='objeto'
+            if($item -cmatch '^(TABLE DATA|TABLE ATTACH|TABLE|SCHEMA -) ([a-z_][a-z0-9_]*) '){
+                $kind=$Matches[1]+' / '+$Matches[2]
+            }
+            throw "Estrutura desconhecida ($kind). A importação parou antes de enviar dados."
         }
     }
     if($users.Count -ne 1 -or $identities.Count -ne 1){throw 'O backup não contém as contas e identidades esperadas.'}
